@@ -38,6 +38,7 @@ const STAGE = "11111111-1111-4111-8111-111111111111";
 const member = { id: "viewer", email: "v@example.com", user_metadata: { full_name: "Viewer" } };
 function Where() { const { pathname, search } = useLocation(); return <div data-testid="where">{pathname + search}</div>; }
 const open = () => render(<MemoryRouter initialEntries={[`/circle?join=${STAGE}`]}><LiveCallsPanel joinStageId={STAGE} /><Where /></MemoryRouter>);
+const openViewer = () => render(<MemoryRouter initialEntries={[`/circle?join=${STAGE}&viewer=1`]}><LiveCallsPanel joinStageId={STAGE} /><Where /></MemoryRouter>);
 const row = (over: Record<string, unknown>) => ({ id: STAGE, host_user_id: "host", title: "Night set", mode: "audio", format: "audience", participant_count: 0, started_at: "2026-12-17T20:00:00Z", is_live: true, ended_at: null, ...over });
 
 beforeEach(() => {
@@ -78,6 +79,16 @@ describe("shared Stage link", () => {
     await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("join-sound-stage", expect.anything()));
   });
 
+  it("an ordinary link does not ask for viewer mode; a viewer link (?viewer=1) does, and still joins through the server", async () => {
+    mocks.row = row({});
+    open();
+    await waitFor(() => expect(mocks.invoke).toHaveBeenCalledTimes(1));
+    expect(mocks.invoke.mock.calls[0][1].body).not.toHaveProperty("viewer");
+    mocks.invoke.mockClear();
+    openViewer();
+    await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("join-sound-stage", { body: expect.objectContaining({ stage_id: STAGE, viewer: true }) }));
+  });
+
   it("while the session loads, nothing is decided: no lookup, no message, no redirect", async () => {
     mocks.auth = { user: null, loading: true };
     open();
@@ -93,6 +104,15 @@ describe("shared Stage link", () => {
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(`/auth?redirect=${encodeURIComponent(`/circle?join=${STAGE}`)}`));
     expect(mocks.selects).toBe(0);
     expect(mocks.toast).not.toHaveBeenCalled();
+  });
+});
+
+describe("viewer link, signed out", () => {
+  it("signs in first and comes back to the same Stage as a viewer", async () => {
+    mocks.auth = { user: null, loading: false };
+    openViewer();
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(`/auth?redirect=${encodeURIComponent(`/circle?join=${STAGE}&viewer=1`)}`));
+    expect(mocks.invoke).not.toHaveBeenCalled();
   });
 });
 

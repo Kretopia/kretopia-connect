@@ -18,7 +18,7 @@ describe("seeAwardsLiveView", () => {
   });
   it("builds a privacy-friendly embed and the existing join deep link", () => {
     expect(youtubeEmbedUrl("abcdefghijk")).toContain("youtube-nocookie.com/embed/abcdefghijk");
-    expect(stageJoinPath("11111111-2222-3333-4444-555555555555")).toBe("/circle?join=11111111-2222-3333-4444-555555555555");
+    expect(stageJoinPath("11111111-2222-3333-4444-555555555555")).toBe("/circle?join=11111111-2222-3333-4444-555555555555&viewer=1");
   });
 });
 
