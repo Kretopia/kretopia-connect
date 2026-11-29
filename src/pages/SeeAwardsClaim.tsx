@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { isFeatureEnabled } from "@/lib/featureFlags";
 import { getTierDisplayName, type SubscriptionTier } from "@/lib/subscriptionConfig";
+import { seeAwardCreditHref, cleanAwardCategory } from "@/lib/seeAwardCredit";
 import { claimOutcome, formatActivationCode, isPlausibleActivationCode, normalizeActivationCode, type ClaimOutcome } from "@/lib/activationCode";
 
 const STASH = "see_awards_claim_code";
@@ -84,7 +85,13 @@ export default function SeeAwardsClaim() {
           {granted ? (
             <div className="space-y-3" role="status">
               {granted.categoryLabel && <p className="text-sm text-muted-foreground">{granted.categoryLabel}</p>}
-              <Button asChild className="min-h-11 w-full"><Link to="/passport">Open my Passport</Link></Button>
+              {granted.categoryLabel && (
+                <div className="space-y-1">
+                  <Button asChild className="min-h-11 w-full"><Link to={seeAwardCreditHref(cleanAwardCategory(granted.categoryLabel))}>Add this award to your Passport</Link></Button>
+                  <p className="text-xs text-muted-foreground">You review it before it is saved. It shows as confirmed only after SEE Events Bali confirms it.</p>
+                </div>
+              )}
+              <Button asChild variant={granted.categoryLabel ? "outline" : "default"} className="min-h-11 w-full"><Link to="/passport">Open my Passport</Link></Button>
             </div>
           ) : (
             <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (user && isPlausibleActivationCode(code)) redeem(code); }}>

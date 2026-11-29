@@ -52,6 +52,7 @@ import { PassportOriginalEPK } from "@/components/epk/PassportOriginalEPK";
 import { PassportShareSheet } from "@/components/passport/PassportShareSheet";
 import { PassportOverview } from "@/components/passport/PassportOverview";
 import { ICDBCreditForm } from "@/components/profile/ICDBCreditForm";
+import { readAwardParam, seeAwardCreditDraft, type AwardCreditDraft } from "@/lib/seeAwardCredit";
 import { NextUsefulMoveCard } from "@/components/passport/NextUsefulMoveCard";
 import { useCosignRequests } from "@/hooks/useCosignRequests";
 import { isFeatureEnabled } from "@/lib/featureFlags";
@@ -138,14 +139,19 @@ const ProfileContent = () => {
   // One Add credit entry point on the owner's Passport. `/profile?add=credit` (from the record page and its empty states)
   // opens it, and the parameter is dropped at once so a reload or Back does not reopen it, and no page bounces to another.
   const [addCreditOpen, setAddCreditOpen] = useState(false);
+  // A prefilled draft credit (the SEE Awards card); the owner still has to save it.
+  const [awardDraft, setAwardDraft] = useState<AwardCreditDraft | null>(null);
   // Pilot, off by default: the owner's one next move, from their own record and the co-sign requests they sent.
   const nextMoveEnabled = isFeatureEnabled("FEATURE_PILOT_NEXT_MOVE");
   const { byCredit: cosignByCredit } = useCosignRequests(nextMoveEnabled && profile?.user_id === user?.id ? profile?.user_id : undefined);
   useEffect(() => {
     if (searchParams.get("add") !== "credit") return;
+    const award = readAwardParam(searchParams);
+    setAwardDraft(award === null ? null : seeAwardCreditDraft(award));
     setAddCreditOpen(true);
     const next = new URLSearchParams(searchParams);
     next.delete("add");
+    next.delete("award");
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
   useRestoreReturnScroll();
@@ -730,7 +736,7 @@ const ProfileContent = () => {
       {/* Add credit: manual entry always available, a found credit fills the details for review, nothing saves until "Add Credit".
           A successful save reloads the owner's data, which refreshes the Passport without a page reload. */}
       {profile?.user_id && (
-        <ICDBCreditForm open={addCreditOpen} onOpenChange={setAddCreditOpen} userId={profile.user_id} onSuccess={() => { void import("@/lib/analytics").then(({ analytics }) => analytics.creditSaved("passport")); fetchData(); }} />
+        <ICDBCreditForm open={addCreditOpen} onOpenChange={setAddCreditOpen} prefill={awardDraft} userId={profile.user_id} onSuccess={() => { void import("@/lib/analytics").then(({ analytics }) => analytics.creditSaved("passport")); fetchData(); }} />
       )}
 
       {/* EPK PDF Editor */}

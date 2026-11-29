@@ -35,6 +35,7 @@ describe("/see-awards", () => {
     expect(screen.queryByText(/ended/i)).toBeNull();
     expect(screen.getByRole("link", { name: "Claim your Passport" })).toHaveAttribute("href", "/auth?tab=signup&redirect=%2Fsee-awards");
     expect(screen.getByRole("link", { name: /Post an opportunity free/ })).toHaveAttribute("href", "/post-opportunity");
+    expect(screen.getByRole("link", { name: "Post an opportunity for your venue" })).toHaveAttribute("href", "/post-opportunity");
     expect(screen.getByRole("link", { name: "Join the SoundStage" }).getAttribute("href")).toBe(`/auth?redirect=${encodeURIComponent(`/circle?join=${STAGE}&viewer=1`)}`);
   });
   it("embeds the backup YouTube stream when the stage is not live and one is configured", () => {
