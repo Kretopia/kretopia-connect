@@ -4,6 +4,7 @@ import { processPendingPost } from "@/lib/pendingPost";
 import { User, Session } from "@supabase/supabase-js";
 import { attachPendingCreditClaim } from "@/lib/pendingCreditClaim";
 import { validatedSubscriptionToken } from "@/lib/subscriptionSession";
+import { isActivationGrantExpired } from "@/lib/activationCode";
 
 interface SubscriptionInfo {
   tier: string;
@@ -48,7 +49,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (error) throw error;
 
     if (profile) {
-      const isSubscribed = profile.subscription_status === 'active' || profile.subscription_status === 'trialing';
+      // A plan given by an activation card ends on its date; billing plans are not judged here (their end date is a renewal date).
+      const isSubscribed = (profile.subscription_status === 'active' || profile.subscription_status === 'trialing')
+        && !isActivationGrantExpired(profile.subscription_product_id, profile.subscription_end_date);
       
       return {
         tier: isSubscribed ? (profile.subscription_tier || 'pro') : 'free',
