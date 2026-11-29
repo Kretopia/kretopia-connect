@@ -25,6 +25,10 @@ const ALLOWED_CLIENT_ENV = new Set([
   // Paddle.js client-side token ("test_" / "live_") and its environment label: public by design, the page that hosts Paddle's default payment link needs both.
   "VITE_PADDLE_CLIENT_TOKEN",
   "VITE_PADDLE_ENV",
+  // SEE Awards hub: event start (ISO), the SoundStage id and the backup YouTube video id. Public by design (they appear on the page).
+  "VITE_SEE_AWARDS_START",
+  "VITE_SEE_AWARDS_STAGE_ID",
+  "VITE_SEE_AWARDS_YOUTUBE_ID",
   // Built-ins Vite always provides.
   "PROD",
   "DEV",

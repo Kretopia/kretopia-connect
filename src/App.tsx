@@ -106,6 +106,7 @@ const AdminDisputes = lazy(() => import("./pages/AdminDisputes"));
 const Settings = lazy(() => import("./pages/Settings"));
 const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
 const BillingCheckout = lazy(() => import("./pages/BillingCheckout"));
+const SeeAwards = lazy(() => import("./pages/SeeAwards"));
 const PaymentCanceled = lazy(() => import("./pages/PaymentCanceled"));
 const Terms = lazy(() => import("./pages/Terms"));
 const Privacy = lazy(() => import("./pages/Privacy"));
@@ -427,6 +428,8 @@ const AppContent = () => {
             <Route path="/payment-success" element={<PaymentSuccess />} />
             {/* Paddle's default payment link (subscriptions only): Paddle sends buyers here with ?_ptxn=. Not under /pay, which is creator payment links. */}
             <Route path="/billing/checkout" element={<BillingCheckout />} />
+            {/* SEE Events Bali Awards 2026 hub; sends visitors home while FEATURE_SEE_AWARDS is off. */}
+            <Route path="/see-awards" element={<SeeAwards />} />
             <Route path="/payment-canceled" element={<PaymentCanceled />} />
             <Route path="/pay/invoice/:id" element={<PayInvoice />} />
             <Route path="/pay/:slug" element={<PayLink />} />

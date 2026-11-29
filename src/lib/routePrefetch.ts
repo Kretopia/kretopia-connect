@@ -34,6 +34,7 @@ const ROUTE_IMPORTS: Array<[string, () => Promise<unknown>]> = [
   ["/settings", () => import("../pages/Settings")],
   ["/search", () => import("../pages/SearchPage")],
   ["/billing/checkout", () => import("../pages/BillingCheckout")],
+  ["/see-awards", () => import("../pages/SeeAwards")],
   ["/discover", () => import("../pages/Discover")],
   ["/listing", () => import("../pages/ExternalListing")],
   ["/claim-listing", () => import("../pages/ClaimListing")],
