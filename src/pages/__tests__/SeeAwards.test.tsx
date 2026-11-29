@@ -35,7 +35,8 @@ describe("/see-awards", () => {
     expect(screen.queryByText(/ended/i)).toBeNull();
     expect(screen.getByRole("link", { name: "Claim your Passport" })).toHaveAttribute("href", "/auth?tab=signup&redirect=%2Fsee-awards");
     expect(screen.getByRole("link", { name: /Post an opportunity free/ })).toHaveAttribute("href", "/post-opportunity");
-    expect(screen.getByRole("link", { name: "Join the SoundStage" }).getAttribute("href")).toBe(`/auth?redirect=${encodeURIComponent(`/circle?join=${STAGE}`)}`);
+    expect(screen.getByRole("link", { name: "Post an opportunity for your venue" })).toHaveAttribute("href", "/post-opportunity");
+    expect(screen.getByRole("link", { name: "Join the SoundStage" }).getAttribute("href")).toBe(`/auth?redirect=${encodeURIComponent(`/circle?join=${STAGE}&viewer=1`)}`);
   });
   it("embeds the backup YouTube stream when the stage is not live and one is configured", () => {
     on();
@@ -49,7 +50,7 @@ describe("/see-awards", () => {
     state.stage = { data: { is_live: true, ended_at: null }, error: null };
     renderPage();
     expect(await screen.findByText("Live now on SoundStage")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Join the live SoundStage" })).toHaveAttribute("href", `/circle?join=${STAGE}`);
+    expect(screen.getByRole("link", { name: "Join the live SoundStage" })).toHaveAttribute("href", `/circle?join=${STAGE}&viewer=1`);
     expect(screen.getByRole("link", { name: "Claim your Passport" })).toHaveAttribute("href", "/passport");
   });
   it("says ended only when the host ended the stage; a read error stays 'Starting soon'", async () => {

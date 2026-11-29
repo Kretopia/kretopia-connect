@@ -1,4 +1,4 @@
-import type { StageLinkState } from "@/lib/stageLinkState";
+import { stageJoinPath as stageJoinPathBase, type StageLinkState } from "@/lib/stageLinkState";
 
 // What the live area of /see-awards shows. The stage is the primary experience, YouTube the backup, and "starting soon" the calm
 // default. "Ended" is said ONLY when the stage row itself says the host ended it: loading, signed-out (the stage list is readable by
@@ -21,5 +21,5 @@ export function seeAwardsLiveView(input: { stageState: StageState; youtubeId: st
 
 export const youtubeEmbedUrl = (videoId: string) => `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1`;
 
-/** Where "Join the SoundStage" goes: the existing deep link; signed-out visitors sign in or up first and come back to it. */
-export const stageJoinPath = (stageId: string) => `/circle?join=${stageId}`;
+/** Where "Join the SoundStage" goes: the existing deep link as a viewer; signed-out visitors sign in or up first and come back to it. */
+export const stageJoinPath = (stageId: string) => stageJoinPathBase(stageId, true);

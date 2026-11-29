@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { roomSessionExpiry } from "../_shared/roomSessionLimits.ts";
+import { stageTokenProperties } from "../_shared/stageToken.ts";
 
 
 import { corsFor } from '../_shared/guard.ts';
@@ -44,7 +45,7 @@ serve(async (req) => {
     }
     const userId = claims.claims.sub as string;
 
-    const { stage_id, user_name } = await req.json();
+    const { stage_id, user_name, viewer } = await req.json();
     if (!stage_id) throw new Error("stage_id required");
 
     const { data: stage } = await admin
@@ -73,15 +74,9 @@ serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        properties: {
-          room_name: stage.room_name,
-          user_name: user_name || "Guest",
-          user_id: userId,
-          exp,
-          start_video_off: stage.mode === "audio" || !isHost,
-          start_audio_off: !isHost,
-          is_owner: isHost,
-        },
+        properties: stageTokenProperties({
+          roomName: stage.room_name, userName: user_name, userId, exp, mode: stage.mode, isHost, viewer,
+        }),
       }),
     });
     if (!tokenRes.ok) throw new Error(`Daily token failed: ${tokenRes.status}`);

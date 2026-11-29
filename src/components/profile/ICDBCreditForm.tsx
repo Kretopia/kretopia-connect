@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -134,11 +134,13 @@ interface ICDBCreditFormProps {
    * creative with an unconfirmed credit and no next step.
    */
   onCreditAdded?: (credit: { id: string; project_name: string; role: string; year?: number }) => void;
+  /** Opens on the details step with these fields filled. A draft: nothing is saved until the member saves it. */
+  prefill?: Partial<Record<"project_name" | "project_type" | "role" | "client_brand" | "start_date" | "description", string>> | null;
 }
 
 type FormStep = "search" | "details";
 
-export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCreditAdded }: ICDBCreditFormProps) {
+export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCreditAdded, prefill }: ICDBCreditFormProps) {
   const [step, setStep] = useState<FormStep>("search");
   const [saving, setSaving] = useState(false);
   const [showMore, setShowMore] = useState(false);
@@ -185,6 +187,13 @@ export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCredit
   });
 
   const update = (field: string, value: string) => setForm(prev => ({ ...prev, [field]: value }));
+
+  // A draft from outside (for example the SEE Awards card): fill the details and skip the search step.
+  useEffect(() => {
+    if (!open || !prefill) return;
+    setForm(prev => ({ ...prev, ...prefill, credit_category: prefill.project_type ?? prev.credit_category }));
+    setStep("details");
+  }, [open, prefill]);
 
   // Handle file upload → AI analysis → auto-fill
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

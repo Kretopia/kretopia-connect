@@ -15,4 +15,6 @@ export const STAGE_LINK_COPY: Record<Exclude<StageLinkState, "live">, { title: s
 };
 
 /** Where a signed-out visitor goes so they come back to this exact Stage after signing in. */
-export const stageJoinSignInPath = (stageId: string) => `/auth?redirect=${encodeURIComponent(`/circle?join=${stageId}`)}`;
+/** A viewer joins to watch and listen only (no microphone, camera or raised hand): the SEE Awards audience. */
+export const stageJoinPath = (stageId: string, viewer = false) => `/circle?join=${stageId}${viewer ? "&viewer=1" : ""}`;
+export const stageJoinSignInPath = (stageId: string, viewer = false) => `/auth?redirect=${encodeURIComponent(stageJoinPath(stageId, viewer))}`;

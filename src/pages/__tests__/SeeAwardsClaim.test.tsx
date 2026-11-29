@@ -44,6 +44,8 @@ describe("/see-awards/claim", () => {
     expect(screen.getByText(/No payment, no automatic renewal/)).toBeInTheDocument();
     expect(state.check).toHaveBeenCalledWith("u1", true);
     expect(sessionStorage.getItem("see_awards_claim_code")).toBeNull();
+    expect(screen.getByRole("link", { name: "Add this award to your Passport" })).toHaveAttribute("href", "/profile?add=credit&award=Best%20Venue");
+    expect(screen.getByText(/confirmed only after SEE Events Bali confirms/i)).toBeInTheDocument();
   });
   it("a wrong, used or expired code gets one clear message and a free-Passport way out; typing again clears it", async () => {
     state.user = { id: "u1" };
