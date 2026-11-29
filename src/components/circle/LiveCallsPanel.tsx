@@ -39,6 +39,7 @@ export function LiveCallsPanel({ joinStageId }: LiveCallsPanelProps) {
   // The landing search (SoundStages scope) opens this page with its words in ?q=.
   const [searchParams, setSearchParams] = useSearchParams();
   const stageQuery = (searchParams.get("q") ?? "").trim().slice(0, 120);
+  const joinAsViewer = searchParams.get("viewer") === "1";
   const clearStageQuery = () => {
     const next = new URLSearchParams(searchParams);
     next.delete("q");
@@ -64,6 +65,8 @@ export function LiveCallsPanel({ joinStageId }: LiveCallsPanelProps) {
     hostUserId: string | null;
     format: "open_1to1" | "open_group" | "audience";
     backstage: boolean;
+    /** Watch and listen only (no microphone, camera or raised hand). */
+    viewerOnly?: boolean;
   } | null>(null);
 
   const myName = useMemo(
@@ -98,9 +101,9 @@ export function LiveCallsPanel({ joinStageId }: LiveCallsPanelProps) {
     setCallOpen(true);
   };
 
-  const handleJoinStage = async (stage: SoundStage) => {
+  const handleJoinStage = async (stage: SoundStage, viewer = false) => {
     if (!user) {
-      navigate(`/auth?redirect=${encodeURIComponent(`/circle?join=${stage.id}`)}`);
+      navigate(stageJoinSignInPath(stage.id, viewer));
       return;
     }
     if (joiningStageIds.current.has(stage.id)) return;
@@ -109,7 +112,7 @@ export function LiveCallsPanel({ joinStageId }: LiveCallsPanelProps) {
       const { data, error } = await supabase.functions.invoke(
         "join-sound-stage",
         {
-          body: { stage_id: stage.id, user_name: myName },
+          body: { stage_id: stage.id, user_name: myName, ...(viewer ? { viewer: true } : {}) },
         },
       );
       if (error) throw error;
@@ -125,6 +128,7 @@ export function LiveCallsPanel({ joinStageId }: LiveCallsPanelProps) {
         hostUserId: stage.host_user_id,
         format: stage.format,
         backstage: false,
+        viewerOnly: viewer && stage.host_user_id !== user.id,
       });
       setCallOpen(true);
     } catch (e: unknown) {
@@ -148,7 +152,7 @@ export function LiveCallsPanel({ joinStageId }: LiveCallsPanelProps) {
     // Wait for the session: deciding while it loads would send a signed-in member to sign in.
     if (!joinStageId || authLoading) return;
     // Signed out: sign in first, then come back to this exact Stage (the link is kept in the redirect).
-    if (!user) { navigate(stageJoinSignInPath(joinStageId)); return; }
+    if (!user) { navigate(stageJoinSignInPath(joinStageId, joinAsViewer)); return; }
     if (joinedFromLinkRef.current === joinStageId) return;
     joinedFromLinkRef.current = joinStageId;
     (async () => {
@@ -169,7 +173,7 @@ export function LiveCallsPanel({ joinStageId }: LiveCallsPanelProps) {
         toast(STAGE_LINK_COPY[state]);
         return;
       }
-      handleJoinStage(data as SoundStage);
+      handleJoinStage(data as SoundStage, joinAsViewer);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [joinStageId, user, authLoading]);
@@ -346,6 +350,7 @@ export function LiveCallsPanel({ joinStageId }: LiveCallsPanelProps) {
           userName={myName}
           userAvatar={user?.user_metadata?.avatar_url ?? null}
           backstage={activeRoom.backstage}
+          viewerOnly={activeRoom.viewerOnly}
         />
       )}
       {activeRoom && activeRoom.kind === "link" && (

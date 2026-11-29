@@ -111,6 +111,8 @@ interface SoundStageRoomProps {
   /** Host-only soundcheck. Stage is hidden from the rail until host taps
    *  "Open the doors", which flips sound_stages.is_live = true. */
   backstage?: boolean;
+  /** Watch and listen only: no microphone prompt, no camera, no raised hand (the awards audience). The host is never a viewer. */
+  viewerOnly?: boolean;
 }
 
 type Role = "host" | "speaker" | "audience";
@@ -166,6 +168,7 @@ export function SoundStageRoom({
   userName,
   userAvatar,
   backstage = false,
+  viewerOnly = false,
 }: SoundStageRoomProps) {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -175,7 +178,8 @@ export function SoundStageRoom({
   const [isBackstage, setIsBackstage] = useState(backstage);
   const [openingDoors, setOpeningDoors] = useState(false);
   const [joining, setJoining] = useState(false);
-  const [phase, setPhase] = useState<"miccheck" | "joining" | "in">("miccheck");
+  // A viewer starts already joining: the mic check (and its microphone prompt) must not run even for one render.
+  const [phase, setPhase] = useState<"miccheck" | "joining" | "in">(viewerOnly ? "joining" : "miccheck");
   const [members, setMembers] = useState<Record<string, Member>>({});
   const [activeSpeakerId, setActiveSpeakerId] = useState<string | null>(null);
   const [handRaised, setHandRaised] = useState(false);
@@ -374,14 +378,15 @@ export function SoundStageRoom({
   // Reset to mic-check whenever the sheet opens
   useEffect(() => {
     if (open) {
-      setPhase("miccheck");
+      // A viewer sends nothing, so there is nothing to check: no microphone prompt, straight to watching.
+      setPhase(viewerOnly ? "joining" : "miccheck");
       setJoining(false);
       setMembers({});
       setHandRaised(false);
-      setMyAudio(true);
-      setMyVideo(mode === "video" && isHost);
+      setMyAudio(!viewerOnly);
+      setMyVideo(mode === "video" && isHost && !viewerOnly);
     }
-  }, [open, mode, isHost]);
+  }, [open, mode, isHost, viewerOnly]);
 
   // Local mic + camera preview — ONLY during mic-check. We must release the
   // devices before Daily joins, otherwise the camera/mic are locked by this
@@ -489,10 +494,10 @@ export function SoundStageRoom({
         const opts: DailyFactoryOptions = {
           url: roomUrl,
           token: token ?? undefined,
-          audioSource: true,
-          videoSource: mode === "video",
-          startAudioOff: false,
-          startVideoOff: mode !== "video" || !isHost,
+          audioSource: !viewerOnly,
+          videoSource: !viewerOnly && mode === "video",
+          startAudioOff: viewerOnly,
+          startVideoOff: viewerOnly || mode !== "video" || !isHost,
           userName,
           subscribeToTracksAutomatically: true,
           // HD-preferred, not HD-forced: 'adaptive-3-layers' asks Daily to
@@ -751,7 +756,7 @@ export function SoundStageRoom({
       if (onAnyTimer) clearTimeout(onAnyTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, roomUrl, token, phase]);
+  }, [open, roomUrl, token, phase, viewerOnly]);
 
   const toggleMic = async () => {
     const call = callRef.current;
@@ -1553,7 +1558,7 @@ export function SoundStageRoom({
                     )}
                   </Button>
                 </>
-              ) : (
+              ) : viewerOnly ? null : (
                 <Button
                   variant={handRaised ? "lime" : "outline"}
                   className="rounded-full h-11 px-4 gap-1.5 text-xs"
@@ -1569,7 +1574,7 @@ export function SoundStageRoom({
           </div>
           {!meSpeaker && (
             <p className="text-[10px] text-center text-muted-foreground mt-2">
-              You're listening. Raise your hand to ask to speak.
+              {viewerOnly ? "You're watching live." : "You're listening. Raise your hand to ask to speak."}
             </p>
           )}
         </div>

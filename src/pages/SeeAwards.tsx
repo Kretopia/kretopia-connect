@@ -119,6 +119,14 @@ export default function SeeAwards() {
         </Link>
       </section>
 
+      <section aria-label="For venues and promoters" className="rounded-xl border border-border bg-card p-4">
+        <p className="font-semibold">Running a venue or an event?</p>
+        <p className="mt-1 text-sm text-muted-foreground">Find the creatives for your next night: post an opportunity, free.</p>
+        <Link to="/post-opportunity" className="mt-2 inline-block text-sm font-medium underline underline-offset-4" onClick={() => track((a) => a.ctaClick("venue_post_opportunity", "see_awards"))}>
+          Post an opportunity for your venue
+        </Link>
+      </section>
+
       <footer className="border-t border-border pt-4 text-xs text-muted-foreground">Powered by Kretopia</footer>
     </main>
   );
