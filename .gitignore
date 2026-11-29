@@ -42,3 +42,6 @@ docs/
 
 # Supabase CLI local cache (project-link metadata, not shared config)
 supabase/.temp/
+
+# Local-only working files (winner lists, activation codes, print files): never committed
+/local/
