@@ -31,3 +31,12 @@ export function stageTokenProperties(i: StageTokenInput): Record<string, unknown
   }
   return base;
 }
+
+// ── Session length for the SEE Awards Stage ───────────────────────────────────────────────────────────────────────────
+// The shared ceiling (4 h, roomSessionLimits.ts) would end an 8-hour ceremony (17:00 to 01:00) at 21:00: the room, the host's token and every
+// viewer's token all stop. A Stage whose title says it is the SEE Awards runs up to 10 hours. Only that exception: every other Stage keeps its
+// ceiling. (The title test is the same as the client's isAwardsStage in src/config/seeAwards.ts; the two cannot share a file.)
+export const AWARDS_SESSION_SECONDS = 10 * 60 * 60;
+export const isAwardsStageTitle = (title: string | null | undefined): boolean => /\bsee\b.*\bawards?\b/i.test(title ?? "");
+export const stageSessionSeconds = (title: string | null | undefined, defaultSeconds: number): number =>
+  isAwardsStageTitle(title) ? Math.max(defaultSeconds, AWARDS_SESSION_SECONDS) : defaultSeconds;

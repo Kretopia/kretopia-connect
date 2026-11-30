@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { SEO } from "@/components/SEO";
 import { useAuth } from "@/hooks/useAuth";
@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getEventCountdown } from "@/lib/eventCountdown";
 import { stageLinkState } from "@/lib/stageLinkState";
 import { seeAwardsLiveView, stageJoinPath, youtubeEmbedUrl, type StageState } from "@/lib/seeAwardsLive";
-import { SEE_AWARDS_DATE_LABEL, SEE_AWARDS_QR_URL, SEE_AWARDS_TIME_ZONE, seeAwardsConfig, seeAwardsEnabled } from "@/config/seeAwards";
+import { SEE_AWARDS_DATE_LABEL, SEE_AWARDS_QR_URL, SEE_AWARDS_TIME_ZONE, resolveAwardsStageId, seeAwardsConfig, seeAwardsEnabled } from "@/config/seeAwards";
 import { ShareQRPanel } from "@/components/brand/ShareQRPanel";
 
 const CLAIM_HREF = `/auth?tab=signup&redirect=${encodeURIComponent("/see-awards")}`;
@@ -32,7 +32,7 @@ function useStageState(stageId: string | null, signedIn: boolean): StageState {
   return state;
 }
 
-function Countdown({ startAt }: { startAt: string | null }) {
+function Countdown({ startAt, endAt }: { startAt: string | null; endAt: string | null }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!startAt) return;
@@ -49,6 +49,8 @@ function Countdown({ startAt }: { startAt: string | null }) {
     <div className="min-h-[5.5rem] rounded-xl border border-border bg-card p-4" aria-live="off">
       {!left ? (
         <p className="font-semibold">{SEE_AWARDS_DATE_LABEL} · Bali</p>
+      ) : left.ended && endAt && now > Date.parse(endAt) ? (
+        <p className="font-semibold">The awards have ended. Thank you for joining.</p>
       ) : left.ended ? (
         <p className="font-semibold">The awards are on.</p>
       ) : (
@@ -67,9 +69,11 @@ export default function SeeAwards() {
   const enabled = seeAwardsEnabled();
   const { user, loading } = useAuth();
   const config = useMemo(seeAwardsConfig, []);
-  const stageState = useStageState(config.stageId, !loading && !!user);
+  const [params] = useSearchParams();
+  const stageId = resolveAwardsStageId(config.stageId, params.get("stage"));
+  const stageState = useStageState(stageId, !loading && !!user);
   const view = seeAwardsLiveView({ stageState, youtubeId: config.youtubeId });
-  const joinHref = config.stageId ? (user ? stageJoinPath(config.stageId) : `/auth?redirect=${encodeURIComponent(stageJoinPath(config.stageId))}`) : null;
+  const joinHref = stageId ? (user ? stageJoinPath(stageId) : `/auth?redirect=${encodeURIComponent(stageJoinPath(stageId))}`) : null;
 
   useEffect(() => { if (enabled) track((a) => a.pageView("see_awards")); }, [enabled]);
 
@@ -84,7 +88,7 @@ export default function SeeAwards() {
         <p className="text-muted-foreground">Join from anywhere, then claim your Passport: one shareable profile for your work and credits.</p>
       </header>
 
-      <Countdown startAt={config.startAt} />
+      <Countdown startAt={config.startAt} endAt={config.endAt} />
 
       <section aria-label="Live" className="space-y-3">
         <div className="aspect-video w-full overflow-hidden rounded-xl border border-border bg-muted">

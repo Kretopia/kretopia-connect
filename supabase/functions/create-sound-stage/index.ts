@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { ROOM_SESSION_CEILING_SECONDS } from "../_shared/roomSessionLimits.ts";
+import { stageSessionSeconds } from "../_shared/stageToken.ts";
 import { checkRoomCostGate } from "../_shared/subscriptionRoomLimits.ts";
 
 
@@ -83,7 +84,8 @@ serve(async (req) => {
     // _shared/subscriptionRoomLimits.ts. A no-op today since every tier's
     // placeholder equals the shared ceiling, but it demonstrates duration
     // actually flowing through the tier limit, not just the room count.
-    const sessionSeconds = Math.min(ROOM_SESSION_CEILING_SECONDS, costGate.limits.maxSessionSeconds);
+    // The SEE Awards Stage (17:00 to 01:00) is the one exception to the ceiling: see _shared/stageToken.ts.
+    const sessionSeconds = stageSessionSeconds(title, Math.min(ROOM_SESSION_CEILING_SECONDS, costGate.limits.maxSessionSeconds));
     const exp = Math.floor(Date.now() / 1000) + sessionSeconds;
 
     const createRes = await fetch(`${DAILY_API}/rooms`, {

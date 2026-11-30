@@ -23,3 +23,10 @@
 
 ## Rehearsal checklist (NOT TESTED until done on real devices)
 Host opens the stage; a second account opens the hub link on a phone (mobile data) and a laptop; confirm: no microphone prompt, stage audio plays, the host is heard once (no echo with the venue PA), the viewer is absent from the host's participant list, the host's mute/camera work, a viewer cannot unmute or publish even from the browser console, a 3 h session does not drop viewers, and ~100 simultaneous viewers on venue Wi-Fi (Daily plan limits to confirm with Daily).
+
+## Added 2026-11-30: the ceremony is 17:00 to 01:00 Bali time (8 hours)
+- **The 4 h ceiling would end it at 21:00.** `create-sound-stage` gives the Daily room AND the host's token `exp = now + 4 h`; `join-sound-stage` gave every joiner 4 h (2 h in the older production copy). When the room expires, everyone is dropped.
+- **Repo fix (this PR):** a Stage whose title matches /see … award(s)/ (for example "SEE Events Bali Awards 2026") gets 10 h for the room and every token (`_shared/stageToken.ts`, `stageSessionSeconds`). Every other Stage keeps 4 h.
+- **Production:** (1) patch `create-sound-stage` and `join-sound-stage` the same way, and (2) for a Stage that already exists, extend its Daily room: `POST https://api.daily.co/v1/rooms/<room_name>` with `{"properties":{"exp":1796238000}}` (1796238000 = Thursday 3 Dec 2026 03:00 Bali time) and the Daily API key as a Bearer token. `room_name` is in `sound_stages` for that Stage id.
+- **Create the Stage on the day (about 16:30), name it "SEE Events Bali Awards 2026", open the doors for the 17:00 start.** Hosts leaving ends a Stage for good; a dropped host re-enters from the Stage list.
+- **Capacity:** an Audience Stage is capped at 200 participants by `create-sound-stage`; whether hidden (viewer) participants count towards Daily's limit is NOT verified. Check the expected audience size against that cap and your Daily plan.

@@ -13,7 +13,7 @@ export function StageLayoutMenu({ prefs, onChange, showDensity = true }: { prefs
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 rounded-full" aria-label="View options" title="View options"><LayoutGrid className="h-4 w-4" /></Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64 space-y-3 p-3">
+      <PopoverContent align="end" collisionPadding={12} className="max-h-[min(30rem,calc(100vh-5rem))] w-64 max-w-[calc(100vw-1.5rem)] space-y-3 overflow-y-auto p-3">
         <div role="radiogroup" aria-label="Layout" className="space-y-1.5">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Layout</p>
           {STAGE_LAYOUTS.map((l) => (
@@ -25,11 +25,11 @@ export function StageLayoutMenu({ prefs, onChange, showDensity = true }: { prefs
         {showDensity && (
           <div role="radiogroup" aria-label="Tile size" className="space-y-1.5">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Tile size</p>
-            <div className="grid grid-cols-3 gap-1.5">
-              {STAGE_DENSITIES.map((d) => (
-                <button key={d.id} type="button" role="radio" aria-checked={prefs.density === d.id} onClick={() => onChange({ ...prefs, density: d.id })} className={cn("text-center text-xs", option(prefs.density === d.id))}>{d.label}</button>
-              ))}
-            </div>
+            {STAGE_DENSITIES.map((d) => (
+              <button key={d.id} type="button" role="radio" aria-checked={prefs.density === d.id} onClick={() => onChange({ ...prefs, density: d.id })} className={cn("block w-full", option(prefs.density === d.id))}>
+                <span className="block">{d.label}</span>
+              </button>
+            ))}
           </div>
         )}
       </PopoverContent>

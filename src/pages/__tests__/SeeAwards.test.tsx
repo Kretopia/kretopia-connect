@@ -12,20 +12,23 @@ vi.mock("@/components/brand/KretopiaQRCode", () => ({ KretopiaQRCode: ({ data }:
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 import SeeAwards from "../SeeAwards";
+import { SEE_AWARDS_PUBLISHED } from "@/config/seeAwards";
 
 const STAGE = "11111111-2222-3333-4444-555555555555";
-const renderPage = () => render(
-  <MemoryRouter initialEntries={["/see-awards"]}>
+const renderPage = (url = "/see-awards") => render(
+  <MemoryRouter initialEntries={[url]}>
     <Routes><Route path="/see-awards" element={<SeeAwards />} /><Route path="/" element={<p>home</p>} /></Routes>
   </MemoryRouter>,
 );
 const on = () => { vi.stubEnv("VITE_FEATURE_SEE_AWARDS", "true"); vi.stubEnv("VITE_SEE_AWARDS_STAGE_ID", STAGE); vi.stubEnv("VITE_SEE_AWARDS_START", "2999-12-02T18:00:00+08:00"); };
 
+const published = { ...SEE_AWARDS_PUBLISHED };
 beforeEach(() => { state.user = null; state.stage = { data: null, error: null }; });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => { vi.unstubAllEnvs(); Object.assign(SEE_AWARDS_PUBLISHED, published); });
 
 describe("/see-awards", () => {
-  it("sends visitors home while the flag is off", () => {
+  it("sends visitors home while the page is switched off", () => {
+    SEE_AWARDS_PUBLISHED.enabled = false;
     renderPage();
     expect(screen.getByText("home")).toBeInTheDocument();
   });
@@ -39,6 +42,25 @@ describe("/see-awards", () => {
     expect(screen.getByRole("link", { name: /Post an opportunity free/ })).toHaveAttribute("href", "/post-opportunity");
     expect(screen.getByRole("link", { name: "Post an opportunity for your venue" })).toHaveAttribute("href", "/post-opportunity");
     expect(screen.getByRole("link", { name: "Join the SoundStage" }).getAttribute("href")).toBe(`/auth?redirect=${encodeURIComponent(`/circle?join=${STAGE}&viewer=1`)}`);
+  });
+  it("is on with the published values: 17:00 Bali time, the awards Stage, a join button", () => {
+    renderPage();
+    expect(screen.getByText(/17:00/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Join the SoundStage" }).getAttribute("href")).toContain(encodeURIComponent("1ca033d2-9fae-41a7-b304-f05d0d36ffe5"));
+  });
+  it("a Stage replaced on the day: ?stage= points the join button at the new Stage, no publish needed", () => {
+    renderPage("/see-awards?stage=99999999-2222-3333-4444-555555555555");
+    expect(screen.getByRole("link", { name: "Join the SoundStage" }).getAttribute("href")).toContain(encodeURIComponent("99999999-2222-3333-4444-555555555555"));
+  });
+  it("an invalid ?stage= is ignored", () => {
+    renderPage("/see-awards?stage=not-an-id");
+    expect(screen.getByRole("link", { name: "Join the SoundStage" }).getAttribute("href")).toContain(encodeURIComponent("1ca033d2-9fae-41a7-b304-f05d0d36ffe5"));
+  });
+  it("after the end time it says the awards have ended, and before it never does", () => {
+    vi.stubEnv("VITE_SEE_AWARDS_START", "2020-01-01T00:00:00+08:00");
+    vi.stubEnv("VITE_SEE_AWARDS_END", "2020-01-01T08:00:00+08:00");
+    renderPage();
+    expect(screen.getByText("The awards have ended. Thank you for joining.")).toBeInTheDocument();
   });
   it("shows the SEE Awards x Kretopia QR code, branded like the Passport's, pointing at the public awards page", () => {
     on();

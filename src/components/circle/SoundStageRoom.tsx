@@ -54,7 +54,7 @@ import { StageNoticeDialog } from "@/components/circle/StageNoticeDialog";
 import { StageLayoutMenu } from "@/components/circle/StageLayoutMenu";
 import { audioGridClass, effectiveLayout, readStagePrefs, videoGridClass, writeStagePrefs, type StageLayoutPrefs } from "@/lib/stageLayout";
 import { detailNotices, welcomeNotice, type StageDetails, type StageNotice } from "@/lib/stageNotices";
-import { seeAwardsConfig } from "@/config/seeAwards";
+import { isAwardsStage as isAwardsStageFor, seeAwardsConfig } from "@/config/seeAwards";
 
 /**
  * Clubhouse / Twitter-Spaces style Sound Stage room.
@@ -938,7 +938,7 @@ export function SoundStageRoom({
     : null;
   // The public https link the QR carries (a code never carries the preview or local origin).
   const stageQrUrl = stageId ? `https://www.kretopia.com/circle?tab=stages&join=${stageId}` : null;
-  const isAwardsStage = !!stageId && seeAwardsConfig().stageId === stageId;
+  const isAwardsStage = isAwardsStageFor(stageId, title, seeAwardsConfig().stageId);
 
   // The viewer's own view options (layout, tile size), remembered in this browser.
   const [prefs, setPrefs] = useState<StageLayoutPrefs>(() => readStagePrefs(typeof window === "undefined" ? null : window.localStorage));
@@ -1641,7 +1641,7 @@ export function SoundStageRoom({
         {/* Share this Stage — the Kretopia-branded QR modal: the link, its QR code, copy and share. No attendee list, no room token,
             no recording link; the shared link only carries the stage id, which join-sound-stage re-validates (is_live, capacity)
             server-side like any other join path. */}
-        <StageShareDialog open={shareOpen} onOpenChange={setShareOpen} title={title} stageUrl={stageQrUrl ?? stageShareUrl} awards={isAwardsStage} />
+        <StageShareDialog open={shareOpen} onOpenChange={setShareOpen} title={title} stageUrl={stageQrUrl ?? stageShareUrl} awards={isAwardsStage} stageId={stageId} />
         <StageNoticeDialog notices={notices} onDismiss={dismissNotice} />
 
         {/* Invite — distinct from Share above: resolves a real recipient
