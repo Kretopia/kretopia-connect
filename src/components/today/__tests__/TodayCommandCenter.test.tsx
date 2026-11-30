@@ -168,13 +168,13 @@ describe("TodayCommandCenter", () => {
     }
   });
 
-  it("has no Holo effect: a plain card, no tilt, no sheen, no glow", () => {
+  it("has no Holo effect: no tilt and no sheen (the front card only wears a turning gradient edge)", () => {
     const signals = baseSignals({ passport: { percentage: 40, missingFields: ["Bio"], isComplete: false } });
     const { container } = renderCommandCenter(signals, { user_id: "u1", full_name: "Maya" } as ProfileRow);
     expect(screen.queryByTestId("holo-effect")).not.toBeInTheDocument();
     for (const name of ["Creative Passport and Kreto", "Today's next action", "Your activity"]) {
       const card = screen.getByRole("region", { name });
-      expect(card).toHaveClass("rounded-2xl", "border", "bg-card", "!h-[clamp(18.5rem,calc(100svh-23rem),28.75rem)]");
+      expect(card).toHaveClass("rounded-2xl", "border-[1.5px]", "bg-card", "k-today-face", "!h-[clamp(18.5rem,calc(100svh-23rem),28.75rem)]");
       expect(card.closest("[class*='perspective']")).toBeNull();
     }
     expect(container.querySelector("[style*='rotateX']")).toBeNull();

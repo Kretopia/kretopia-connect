@@ -67,7 +67,7 @@ function FlatDeck({ cards }: TodayDeckProps) {
   return (
     <div role="group" aria-label="Today cards" className="grid auto-rows-fr gap-4 lg:grid-cols-3 lg:gap-5">
       {cards.map((c) => (
-        <div key={c.id} className="min-w-0 [&>*]:h-full">
+        <div key={c.id} data-position="front" className="min-w-0 [&>*]:h-full">
           {c.node}
         </div>
       ))}
@@ -147,6 +147,7 @@ function SwipeDeck({ cards }: TodayDeckProps) {
             key={c.id}
             role="group"
             aria-roledescription="slide"
+            data-position={i === index ? "front" : "side"}
             aria-label={`Card ${i + 1} of ${n}`}
             className="min-w-0 shrink-0 basis-[88%] snap-center [&>*]:h-full"
           >
@@ -279,7 +280,7 @@ function RouletteDeck({ cards }: TodayDeckProps) {
                 "col-start-1 row-start-1 h-full w-[min(100%,26rem)] min-w-0 rounded-2xl [&>*]:h-full",
                 "transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.2,0.65,0.3,0.95)] motion-reduce:transition-none",
                 front
-                  ? "shadow-[0_0_0_1px_hsl(var(--energy)/0.3),0_24px_48px_-28px_hsl(var(--energy)/0.5)]"
+                  ? "shadow-[0_28px_56px_-26px_var(--k-g-2)]"
                   : "cursor-pointer",
               )}
             >
@@ -288,6 +289,8 @@ function RouletteDeck({ cards }: TodayDeckProps) {
           );
         })}
 
+        {/* The light the front card casts on the floor of the deck. */}
+        <span aria-hidden className="pointer-events-none absolute inset-x-[22%] bottom-0 z-0 h-8 rounded-full opacity-50 blur-2xl" style={{ background: "radial-gradient(closest-side, var(--k-g-2), transparent)" }} />
         <button
           type="button"
           onClick={() => step(-1)}
@@ -332,8 +335,9 @@ function DeckDots({ cards, active, onSelect }: { cards: DeckCard[]; active: numb
             aria-hidden
             className={cn(
               "h-1.5 rounded-full transition-[width,background-color] duration-300 motion-reduce:transition-none",
-              i === active ? "w-6 bg-foreground" : "w-1.5 bg-muted-foreground/50 group-hover/dot:bg-muted-foreground",
+              i === active ? "w-6" : "w-1.5 bg-muted-foreground/50 group-hover/dot:bg-muted-foreground",
             )}
+            style={i === active ? { background: "linear-gradient(90deg, var(--k-g-1), var(--k-g-3))" } : undefined}
           />
         </button>
       ))}
