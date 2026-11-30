@@ -2423,3 +2423,42 @@ svg.k-gradient-icon {
   text-decoration: none;
   text-decoration-line: none;
 }
+
+/* Match › Grid: the rail's cards share one footprint (the rail stretches them to its tallest, never below a floor), rise in
+   one after the other on the logo's easing, and take the logo gradient as a hairline ring when pointed at or focused. */
+@keyframes k-grid-rise {
+  0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+  100% { opacity: 1; transform: none; }
+}
+.k-grid-rail > li {
+  position: relative;
+  display: flex;
+  min-height: 31rem;
+  animation: k-grid-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+.k-grid-rail > li > * { width: 100%; height: auto; flex: 1 1 auto; }
+.k-grid-rail > li::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: linear-gradient(135deg, var(--k-g-1), var(--k-g-2) 35%, var(--k-g-3) 65%, var(--k-g-4));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.k-grid-rail > li:focus-within::after { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .k-grid-rail > li { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .k-grid-rail > li:hover { transform: translateY(-3px); }
+  .k-grid-rail > li:hover::after { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-grid-rail > li { animation: none; transition: none; }
+  .k-grid-rail > li:hover { transform: none; }
+}

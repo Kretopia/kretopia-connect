@@ -31,12 +31,14 @@ export interface SwipeFeatureProps {
   offers?: boolean;
   /** How the profile card is drawn (see HingeStyleCard). Default: unchanged. */
   cardVariant?: 'default' | 'shell';
+  /** Set by a surface that narrows the deck: when nobody is left under its lenses, the empty card says so and offers this instead of "everyone is in your circle". */
+  onClearFilters?: () => void;
 }
 
 /** What the member just answered, newest first, so Undo can take either kind back. */
 type Answered = { type: 'profile'; profile: SwipeProfile } | { type: 'offer'; offer: PublicListing; since: number };
 
-export function SwipeFeature({ onMatch, filters = DEFAULT_SWIPE_FILTERS, onProfilesCountChange, offers = false, cardVariant = 'default' }: SwipeFeatureProps) {
+export function SwipeFeature({ onMatch, filters = DEFAULT_SWIPE_FILTERS, onProfilesCountChange, offers = false, cardVariant = 'default', onClearFilters }: SwipeFeatureProps) {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
 
@@ -265,6 +267,14 @@ export function SwipeFeature({ onMatch, filters = DEFAULT_SWIPE_FILTERS, onProfi
     // A deck on its way (a scan, a top-up, the end of a round) is a wait, not an empty deck.
     if (refreshing) {
       return <MatchStateCard title="Lining up your next matches" description="Checking for new Passports and creators worth a second look." busy />;
+    }
+    const narrowed = filters.collabIntent !== 'all' || filters.roles.length > 0;
+    if (narrowed && onClearFilters) {
+      return (
+        <MatchStateCard title="No one matches these lenses" description="Widen who you want to meet and more Passports will appear. Nothing was hidden for good.">
+          <Button variant="hero" className="min-h-12" onClick={onClearFilters}>Clear lenses</Button>
+        </MatchStateCard>
+      );
     }
     // Nobody at all can be shown: everyone is yourself, already connected or off-limits. Say so, and give a way to change it.
     return (

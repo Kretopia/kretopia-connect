@@ -87,6 +87,8 @@ export function BrowseCreators() {
   // call the stale pre-clear closure, since the callback reference is
   // captured before the state update is applied.
   const [refreshToken, setRefreshToken] = useState(0);
+  /** Presentation only: "all" keeps one ranked rail, a craft id shows just that craft. */
+  const [craft, setCraft] = useState<string>("all");
   const [results, setResults] = useState<CreatorRow[]>([]);
   const [backfilled, setBackfilled] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -444,44 +446,42 @@ export function BrowseCreators() {
           </Button>
         </div>
 
-        {/* Mode toggle + save */}
-        <div className="flex items-center justify-between gap-2">
+        {/* One compact row: mode, sort, sector priority and save, so the controls take a single line of height. */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Button variant="ghost"
             aria-pressed={aiMode}
             onClick={() => setAiMode(v => !v)}
             className={cn(
-              "flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border transition-colors",
+              "flex h-8 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors",
               aiMode ? "bg-primary/10 border-primary/30 text-primary" : "border-border text-muted-foreground hover:bg-muted"
             )}
           >
             <Sparkles className="h-3 w-3" />
             {aiMode ? "Smart search on" : "Try Smart search"}
           </Button>
-          <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setShowSaveDialog(true)}>
+          {/* Sort + sector priority apply immediately, unlike the advanced filter popover which needs an explicit "Apply". */}
+          {!aiMode && (
+            <>
+              <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
+                <SelectTrigger className="h-8 w-[140px] text-xs" aria-label="Sort creators">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="recommended" className="text-xs">Recommended</SelectItem>
+                  <SelectItem value="nearest" className="text-xs">Nearest</SelectItem>
+                  <SelectItem value="most_active" className="text-xs">Most active</SelectItem>
+                </SelectContent>
+              </Select>
+              <div className="flex items-center gap-1.5">
+                <Label htmlFor="prioritize-sector" className="text-xs text-muted-foreground">Prioritize my sector</Label>
+                <Switch id="prioritize-sector" checked={prioritizeSector} onCheckedChange={setPrioritizeSector} />
+              </div>
+            </>
+          )}
+          <Button size="sm" variant="ghost" className="ml-auto h-8 text-xs" onClick={() => setShowSaveDialog(true)}>
             <Bookmark className="h-3 w-3 mr-1" /> Save search
           </Button>
         </div>
-
-        {/* Sort + sector priority — apply immediately, unlike the advanced
-            filter popover above which still needs an explicit "Apply". */}
-        {!aiMode && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
-              <SelectTrigger className="h-8 w-[150px] text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="recommended" className="text-xs">Recommended</SelectItem>
-                <SelectItem value="nearest" className="text-xs">Nearest</SelectItem>
-                <SelectItem value="most_active" className="text-xs">Most active</SelectItem>
-              </SelectContent>
-            </Select>
-            <div className="flex items-center gap-1.5">
-              <Label htmlFor="prioritize-sector" className="text-xs text-muted-foreground">Prioritize my sector</Label>
-              <Switch id="prioritize-sector" checked={prioritizeSector} onCheckedChange={setPrioritizeSector} />
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Saved searches chips */}
@@ -528,13 +528,37 @@ export function BrowseCreators() {
             Nobody matches that search exactly. Here are other real members you may want to meet.
           </p>
         )}
-        <div className="space-y-6">
-          {groupCreatorsByCraft(results).map(group => <section key={group.id} aria-label={`${group.label} creators`} className="min-w-0">
-            <ScoutFieldCarousel label={`${group.label} creators`} heading={<h2 className="flex items-center gap-2 text-sm font-bold text-foreground">{group.label}<span className="text-xs font-normal tabular-nums text-muted-foreground">{group.creators.length}</span></h2>}>
-              {group.creators.map(c => <li key={c.user_id}><CreatorPassportCard profile={c} onOpen={() => navigate(`/profile/${c.user_id}`)} /></li>)}
-            </ScoutFieldCarousel>
-          </section>)}
-        </div>
+        {(() => {
+          const groups = groupCreatorsByCraft(results);
+          const shown = craft === "all" ? null : groups.find(g => g.id === craft) ?? null;
+          const list = shown ? shown.creators : results;
+          const label = shown ? `${shown.label} creators` : "All creators";
+          return (
+            <div className="min-w-0 space-y-3">
+              {/* The crafts as chips: choose one and its people fill a single rail, instead of stacking a rail per craft down the page. */}
+              {groups.length > 1 ? (
+                <div role="radiogroup" aria-label="Craft" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+                  {[{ id: "all", label: "All", count: results.length }, ...groups.map(g => ({ id: g.id as string, label: g.label, count: g.creators.length }))].map(chip => {
+                    const on = (shown ? craft : "all") === chip.id;
+                    return (
+                      <button key={chip.id} type="button" role="radio" aria-checked={on} onClick={() => setCraft(chip.id)}
+                        className={cn("k-grid-chip inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          on ? "border-transparent text-white" : "border-border bg-card text-foreground/80 hover:border-primary/40 hover:bg-primary/5")}
+                        style={on ? { background: "linear-gradient(135deg, var(--k-g-1), var(--k-g-2) 40%, var(--k-g-3) 75%, var(--k-g-4))" } : undefined}>
+                        {chip.label}<span className={cn("tabular-nums", on ? "text-white/80" : "text-muted-foreground")}>{chip.count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+              <section aria-label={label} className="min-w-0">
+                <ScoutFieldCarousel key={shown?.id ?? "all"} label={label} railClassName="k-grid-rail" heading={<h2 className="flex items-center gap-2 text-sm font-bold text-foreground">{shown ? shown.label : "Creators for you"}<span className="text-xs font-normal tabular-nums text-muted-foreground">{list.length}</span></h2>}>
+                  {list.map((c, i) => <li key={c.user_id} style={{ "--i": Math.min(i, 12) } as React.CSSProperties}><CreatorPassportCard profile={c} onOpen={() => navigate(`/profile/${c.user_id}`)} /></li>)}
+                </ScoutFieldCarousel>
+              </section>
+            </div>
+          );
+        })()}
         </>
       )}
 

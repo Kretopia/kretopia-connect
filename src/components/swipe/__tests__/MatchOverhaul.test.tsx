@@ -4,8 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "viewer" } }) }));
 vi.mock("@/components/brand/KretoScene", () => ({ KretoScene: () => <span aria-hidden /> }));
 vi.mock("@/components/brand/KretoCharacter", () => ({ KretoCharacter: () => <span aria-label="Kreto robot" /> }));
+const deckProps: any[] = [];
+vi.mock("../MatchDeck", () => ({ MatchDeck: (props: any) => { deckProps.push(props); return <div data-testid="deck" />; } }));
 import { MatchProfileCard } from "../MatchProfileCard";
-import { MatchPulse } from "../MatchPulse";
+import { MatchUniverse } from "../MatchUniverse";
 import type { SwipeProfile } from "@/hooks/useSwipeProfiles";
 const profile = { user_id: "creator", full_name: "Ava Chen", role: "Designer", bio: "Product designer", avatar_url: null, cover_image_url: null, professional_skills: ["UX"], location: "Bali" } as SwipeProfile;
 
@@ -50,37 +52,38 @@ describe("Match discovery controls", () => {
     expect(screen.getByText('X / Twitter followers')).toBeVisible(); expect(screen.getByText('1,250')).toBeVisible();
     expect(screen.getByText(/Seeking collaborators/)).toBeVisible();
   });
-  it("dispatches one Match scan, disables repeats and allows retry after a real error", () => {
-    const listener = vi.fn(); window.addEventListener("match:scan", listener);
-    render(<MemoryRouter><MatchPulse /></MemoryRouter>);
-    fireEvent.click(screen.getByRole("button", { name: "Scan now" }));
-    fireEvent.click(screen.getByRole("button", { name: "Scanning…" }));
-    expect(listener).toHaveBeenCalledTimes(1);
-    act(() => { window.dispatchEvent(new CustomEvent("match:scanned", { detail: { count: 0, error: "unavailable" } })); });
-    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
-    expect(screen.getByText("Refresh unavailable")).toBeVisible();
-    window.removeEventListener("match:scan", listener);
-  });
-  it("explains Match in the panel: what it promises, how it works in three steps, and how to use a card", () => {
-    render(<MemoryRouter><MatchPulse /></MemoryRouter>);
+  it("is one component: the brand, the promise, the lenses and the deck, with no scan, 3D scene or question box", () => {
+    render(<MemoryRouter><MatchUniverse /></MemoryRouter>);
     expect(screen.getByText("Kretopia Match")).toBeVisible();
     expect(screen.getByRole("heading", { name: /Your Creative Universe/ })).toBeVisible();
     const promises = screen.getByRole("list", { name: "What Match promises" });
     expect(Array.from(promises.querySelectorAll("li")).map((li) => li.textContent)).toEqual(["Real Passports", "Mutual only", "Private passes"]);
-    expect(screen.getByRole("heading", { name: "How Match works" })).toBeVisible();
-    const steps = Array.from(document.querySelectorAll("ol > li")).map((li) => li.querySelector("p")?.textContent);
+    expect(screen.getByTestId("deck")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /scan now/i })).toBeNull();
+    expect(screen.queryByLabelText(/ask kreto/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /kreto 3d/i })).toBeNull();
+    // how it works lives in a disclosure, with the same three steps and the keyboard tip
+    const how = document.querySelector("details") as HTMLDetailsElement;
+    how.open = true;
+    const steps = Array.from(how.querySelectorAll("ol > li")).map((li) => li.querySelector("p")?.textContent);
     expect(steps).toEqual(["1.Discover real Passports", "2.Connect or Pass", "3.Match and talk"]);
     expect(screen.getByText(/flip a card to read the full public Passport/i)).toBeVisible();
-    // the promises are the deck's own rules: messaging only after a mutual match, nothing sent without the member
     expect(screen.getByText(/messaging opens only when the interest is mutual/i)).toBeVisible();
     expect(screen.getByText(/Nothing is ever sent without you/)).toBeVisible();
   });
 
-  it("answers a matching question instantly without an AI request", () => {
-    render(<MemoryRouter><MatchPulse /></MemoryRouter>);
-    fireEvent.change(screen.getByLabelText("Ask Kreto Match about matching"), { target: { value: "How do messages work?" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ask Kreto" }));
-    expect(screen.getByText("Messaging opens after a mutual match. That way, interest never becomes unwanted contact.")).toBeVisible();
-    expect(screen.getByLabelText("Ask Kreto Match about matching")).toHaveValue("");
+  it("narrows the deck with lenses, clears them, and reports the live count", () => {
+    deckProps.length = 0;
+    render(<MemoryRouter><MatchUniverse /></MemoryRouter>);
+    expect(deckProps.at(-1)?.filters.collabIntent).toBe("all");
+    fireEvent.click(screen.getByRole("radio", { name: "Hiring" }));
+    expect(deckProps.at(-1)?.filters.collabIntent).toBe("looking_to_hire");
+    expect(screen.getByRole("radio", { name: "Hiring" })).toHaveAttribute("aria-checked", "true");
+    act(() => { deckProps.at(-1)?.onProfilesCountChange(3); });
+    expect(screen.getByText("3 creators to discover with these lenses")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /clear/i }));
+    expect(deckProps.at(-1)?.filters.collabIntent).toBe("all");
+    act(() => { deckProps.at(-1)?.onProfilesCountChange(0); });
+    expect(screen.getByText(/You have met everyone for now/)).toBeVisible();
   });
 });

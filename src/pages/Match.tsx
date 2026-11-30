@@ -3,8 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { SEO } from "@/components/SEO";
 import { LayoutGrid, UserCheck } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
-import { MatchDeck } from "@/components/swipe";
-import { MatchPulse } from "@/components/swipe/MatchPulse";
+import { MatchUniverse } from "@/components/swipe/MatchUniverse";
 import { FeaturePageHeader } from "@/components/features/FeaturePageHeader";
 import { StudioFeatureShell } from "@/components/studio-reference/StudioFeatureShell";
 import { MATCH_TUTORIAL } from "@/components/landing/kretopia/tutorialContent";
@@ -81,7 +80,7 @@ export default function Match() {
       content: (
         <div className="w-full min-w-0 space-y-4">
           {browseView === BROWSE_VIEW_IDS.deck ? (
-            <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]"><MatchPulse /><MatchDeck cardVariant="shell" /></div>
+            <MatchUniverse />
           ) : (
             <Suspense fallback={loadingRow("Loading creators…")}>
               <BrowseCreators />
