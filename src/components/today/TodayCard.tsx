@@ -10,6 +10,8 @@ interface TodayCardProps {
   /** Small uppercase line above the title. */
   eyebrow: string;
   title: ReactNode;
+  /** The card's key figure, drawn in the brand gradient after the title ("43%"). Real data only. */
+  highlight?: ReactNode;
   /** Which Kreto scene runs across the top of this card. Every card on Today has a different one. */
   scene: KretoSceneId;
   /** Words after the K in the banner's chip ("Passport" gives "Kretopia · Passport"). */
@@ -33,26 +35,31 @@ interface TodayCardProps {
  *   ── hairline ──
  *   primary + secondary CTA  <- always the Landing pair, stacked, full width
  *
- * Plain surface: no tilt, no sheen, no glow. The card does not react to the
- * pointer; the content and the actions do. Equal height comes from the grid's
+ * The card in front wears a slowly turning logo-gradient edge (see `.k-today-face` in index.css); the others stay plain. It does not tilt or
+ * react to the pointer; the content and the actions do. Equal height comes from the grid's
  * `auto-rows-fr` (or the deck) plus the shared min height.
  */
-export function TodayCard({ label, eyebrow, title, scene, sceneLabel, children, actions, className }: TodayCardProps) {
+export function TodayCard({ label, eyebrow, title, highlight, scene, sceneLabel, children, actions, className }: TodayCardProps) {
   return (
     <section
       aria-label={label}
       className={cn(
         // The footprint follows the screen so the whole deck stays above the fold: it is exactly this tall (shrinking with the viewport height, svh, between
         // 18.5rem and 28.75rem) and never changes once rendered; content that does not fit is clipped, so cards keep what they show short.
-        "relative flex !h-[clamp(18.5rem,calc(100svh-23rem),28.75rem)] min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card",
+        "k-today-face relative flex !h-[clamp(18.5rem,calc(100svh-23rem),28.75rem)] min-w-0 flex-col overflow-hidden rounded-2xl border-[1.5px] border-border bg-card",
         className,
       )}
     >
-      <SceneBanner scene={scene} label={sceneLabel} fade className="h-16 w-full shrink-0 sm:h-24" />
+      <div className="relative shrink-0">
+        <SceneBanner scene={scene} label={sceneLabel} fade className="h-16 w-full sm:h-24" />
+        {/* The picture is scanned by a thin line of the logo's colours, and melts into the card below it. */}
+        <span aria-hidden className="k-today-scan pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: "linear-gradient(90deg, transparent, var(--k-g-2), transparent)" }} />
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-card to-transparent" />
+      </div>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col p-4 pt-3 sm:p-5 sm:pt-4">
         <header className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{eyebrow}</p>
-          <h2 className="mt-1 break-words text-lg font-bold leading-tight text-foreground sm:text-xl">{title}</h2>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{eyebrow}</p>
+          <h2 className="mt-1 flex flex-wrap items-baseline gap-x-2 break-words text-lg font-bold leading-tight text-foreground sm:text-xl"><span className="min-w-0 break-words">{title}</span>{highlight ? <span className="k-gradient-text shrink-0 font-extrabold tabular-nums">{highlight}</span> : null}</h2>
         </header>
         <div className="mt-3 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden [&>*]:shrink-0">{children}</div>
         {/* One row: the primary action takes the room, the secondary sits beside it. */}

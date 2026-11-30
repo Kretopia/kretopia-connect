@@ -238,6 +238,7 @@ function PassportKretoCard({
       label="Creative Passport and Kreto"
       eyebrow="My Creative Passport"
       title={displayName}
+      highlight={`${safeCompletion}%`}
       scene="passport" sceneLabel="Passport"
       actions={
         <>
@@ -247,25 +248,25 @@ function PassportKretoCard({
       }
     >
       <StateRow status={info.status} accent={safeCompletion === 100} />
-      <p className="mt-2 truncate text-sm text-foreground sm:hidden">{profession} <span className="text-muted-foreground">· {creditCount} credit{creditCount === 1 ? "" : "s"}</span></p>
-      <div className="mt-3 hidden min-w-0 items-center gap-4 sm:flex">
-        <PersonAvatar src={avatarUrl} name={displayName} className="h-11 w-11 text-base sm:h-14 sm:w-14 sm:text-lg" />
+      {/* The completion as a gauge around the member's face: the number is also the card's key figure. */}
+      <div className="mt-2 flex min-w-0 items-center gap-3 sm:mt-3 sm:gap-4">
+        <div role="progressbar" aria-label="Passport completion" aria-valuenow={safeCompletion} aria-valuemin={0} aria-valuemax={100} className="relative h-16 w-16 shrink-0 sm:h-[4.5rem] sm:w-[4.5rem]">
+          <svg viewBox="0 0 72 72" className="absolute inset-0 -rotate-90" aria-hidden>
+            <defs><linearGradient id="pg-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="var(--k-g-1)" /><stop offset="0.5" stopColor="var(--k-g-3)" /><stop offset="1" stopColor="var(--k-g-4)" /></linearGradient></defs>
+            <circle cx="36" cy="36" r="32" fill="none" stroke="currentColor" strokeOpacity="0.14" strokeWidth="4" />
+            <circle cx="36" cy="36" r="32" fill="none" stroke="url(#pg-grad)" strokeWidth="4" strokeLinecap="round" strokeDasharray={201.06} strokeDashoffset={201.06 * (1 - Math.max(0.02, safeCompletion / 100))} style={{ transition: "stroke-dashoffset 900ms cubic-bezier(0.2, 0.65, 0.3, 0.95)" }} />
+          </svg>
+          <PersonAvatar src={avatarUrl} name={displayName} className="absolute inset-[7px] h-auto w-auto text-base" />
+        </div>
         <div className="min-w-0">
           <p className="line-clamp-2 break-words text-sm text-foreground">{profession}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{creditCount} credit{creditCount === 1 ? "" : "s"}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{creditCount} credit{creditCount === 1 ? "" : "s"}</p>
+          <p className="mt-1 hidden line-clamp-2 text-xs leading-relaxed text-muted-foreground [@media(min-height:820px)]:block">{info.reason}</p>
         </div>
       </div>
-      <div className="mt-3 flex items-center justify-between gap-3 text-xs sm:mt-5">
-        <span className="text-muted-foreground">Passport completion</span>
-        <span className="font-bold text-foreground">{safeCompletion}%</span>
-      </div>
-      <div role="progressbar" aria-label="Passport completion" aria-valuenow={safeCompletion} aria-valuemin={0} aria-valuemax={100} className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full k-gradient-fill transition-[width] duration-500" style={{ width: `${safeCompletion}%` }} />
-      </div>
-      <p className="mt-2 line-clamp-2 hidden text-xs leading-relaxed text-muted-foreground [@media(min-height:820px)]:block">{info.reason}</p>
       <div className="hidden [@media(min-height:1100px)]:block"><FactList facts={info.facts} /></div>
       <div className="mt-auto hidden min-w-0 pt-4 [@media(min-height:1100px)]:block">
-        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Kreto · Creator intelligence</p>
+        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Kreto · Creator intelligence</p>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Your Executive Producer is here for your next move.</p>
       </div>
     </TodayCard>
@@ -295,11 +296,11 @@ function TodayActivityCard({ signals }: { signals: TodaySignals }) {
     >
       <StateRow status="This week" freshness={freshness} />
       {hasActivity ? (
-        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm text-foreground">
-          <div><strong className="block text-xl text-foreground sm:text-2xl">{activeProjects}</strong><span>active project{activeProjects === 1 ? "" : "s"}</span></div>
-          <div><strong className="block text-xl text-foreground sm:text-2xl">{upcomingCount}</strong><span>due in the next 7 days</span></div>
-          <div><strong className="block text-xl text-foreground sm:text-2xl">{completedThisWeek}</strong><span>completed this week</span></div>
-          <div><strong className="block text-xl text-foreground sm:text-2xl">{signals.unreadMessages}</strong><span>unread message{signals.unreadMessages === 1 ? "" : "s"}</span></div>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+          <div className="k-stat-tile rounded-xl border border-border px-3 py-2"><strong className="k-gradient-text block text-xl font-extrabold tabular-nums sm:text-2xl">{activeProjects}</strong><span>active project{activeProjects === 1 ? "" : "s"}</span></div>
+          <div className="k-stat-tile rounded-xl border border-border px-3 py-2"><strong className="k-gradient-text block text-xl font-extrabold tabular-nums sm:text-2xl">{upcomingCount}</strong><span>due in the next 7 days</span></div>
+          <div className="k-stat-tile rounded-xl border border-border px-3 py-2"><strong className="k-gradient-text block text-xl font-extrabold tabular-nums sm:text-2xl">{completedThisWeek}</strong><span>completed this week</span></div>
+          <div className="k-stat-tile rounded-xl border border-border px-3 py-2"><strong className="k-gradient-text block text-xl font-extrabold tabular-nums sm:text-2xl">{signals.unreadMessages}</strong><span>unread message{signals.unreadMessages === 1 ? "" : "s"}</span></div>
         </div>
       ) : <p className="mt-4 text-sm text-muted-foreground">No recent activity yet.</p>}
       <div className="mt-3 space-y-2 text-xs leading-relaxed text-muted-foreground">
@@ -516,7 +517,15 @@ function TodayPriorityCard({ signals, reducedMotion, onSignalsChanged }: TodayPr
   }
 
   return (
-    <TodayCard label="Today's next action" eyebrow="Today" title="Your next move" scene="assistant" sceneLabel="Next move" actions={actions}>
+    <TodayCard
+      label="Today's next action"
+      eyebrow="Today"
+      title="Your next move"
+      highlight={priority.kind === "task" ? new Date(`${priority.task.dueDate}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : undefined}
+      scene="assistant"
+      sceneLabel="Next move"
+      actions={actions}
+    >
       <AnimatePresence mode="wait" initial={false}>
         {body}
       </AnimatePresence>
