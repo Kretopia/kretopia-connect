@@ -2481,3 +2481,14 @@ svg.k-gradient-icon {
   .k-mc-scan, .k-mc-node, .k-mc-gauge, .k-mc-wave, .k-mc-tile { animation: none !important; }
   .k-mc-scan { opacity: 0; }
 }
+
+/* Creative Circle › ranks: the face in front is edged by a slowly turning logo-gradient (not Match's flip or tilt), and a scan line crosses its picture. */
+@property --k-tier-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes k-tier-turn { to { --k-tier-angle: 360deg; } }
+@keyframes k-tier-scan { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(7rem); opacity: 0; } }
+@keyframes k-tier-node { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.7); opacity: 0.45; } }
+.k-tier-live { background: linear-gradient(hsl(var(--card)), hsl(var(--card))) padding-box, conic-gradient(from var(--k-tier-angle), var(--k-g-1), var(--k-g-2), var(--k-g-3), var(--k-g-4), var(--k-g-1)) border-box; border: 1.5px solid transparent; animation: k-tier-turn 7s linear infinite; box-shadow: 0 0 36px -10px var(--k-g-2); }
+.k-tier-scan { animation: k-tier-scan 3.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; }
+.k-tier-node { animation: k-tier-node 1.8s ease-in-out infinite; }
+.k-tier-face:not(.k-tier-live) .k-tier-scan { display: none; }
+@media (prefers-reduced-motion: reduce) { .k-tier-live, .k-tier-scan, .k-tier-node { animation: none !important; } }
