@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { seeAwardsLiveView, stageJoinPath, youtubeEmbedUrl } from "../seeAwardsLive";
-import { readSeeAwardsConfig } from "@/config/seeAwards";
+import { readSeeAwardsConfig, SEE_AWARDS_PUBLISHED } from "@/config/seeAwards";
 
 describe("seeAwardsLiveView", () => {
   it("shows the stage when it is live, even if a backup stream is configured", () => {
@@ -30,6 +30,16 @@ describe("readSeeAwardsConfig", () => {
   it("drops anything malformed instead of rendering it (no injection into the embed or the join link)", () => {
     expect(readSeeAwardsConfig({ VITE_SEE_AWARDS_START: "soon", VITE_SEE_AWARDS_STAGE_ID: "../x", VITE_SEE_AWARDS_YOUTUBE_ID: 'a"><script>' }))
       .toEqual({ startAt: null, stageId: null, youtubeId: null });
+    expect(readSeeAwardsConfig({})).toEqual({ startAt: null, stageId: null, youtubeId: null });
+  });
+});
+
+describe("published values (a published build receives no build variables)", () => {
+  it("ship switched off and empty, so merging this file alone shows nothing", () => {
+    expect(SEE_AWARDS_PUBLISHED).toEqual({ enabled: false, startAt: "", stageId: "", youtubeId: "" });
+  });
+  it("an environment value still wins over a published one, and a malformed published value is dropped", () => {
+    expect(readSeeAwardsConfig({ VITE_SEE_AWARDS_START: "2026-12-02T18:00:00+08:00" }).startAt).toBe("2026-12-02T18:00:00+08:00");
     expect(readSeeAwardsConfig({})).toEqual({ startAt: null, stageId: null, youtubeId: null });
   });
 });

@@ -22,9 +22,9 @@ import {
   ScreenShareOff,
   Circle,
   Square,
-  Share2,
-  Check,
-  Link2,
+  QrCode,
+  Maximize2,
+  Minimize2,
   UserPlus,
 } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
@@ -49,6 +49,12 @@ import { useToast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { soundStageMemberToState } from "@/lib/stageParticipants";
+import { StageShareDialog } from "@/components/circle/StageShareDialog";
+import { StageNoticeDialog } from "@/components/circle/StageNoticeDialog";
+import { StageLayoutMenu } from "@/components/circle/StageLayoutMenu";
+import { audioGridClass, effectiveLayout, readStagePrefs, videoGridClass, writeStagePrefs, type StageLayoutPrefs } from "@/lib/stageLayout";
+import { detailNotices, welcomeNotice, type StageDetails, type StageNotice } from "@/lib/stageNotices";
+import { seeAwardsConfig } from "@/config/seeAwards";
 
 /**
  * Clubhouse / Twitter-Spaces style Sound Stage room.
@@ -927,35 +933,72 @@ export function SoundStageRoom({
 
   const [shareOpen, setShareOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [shareCopied, setShareCopied] = useState(false);
   const stageShareUrl = stageId
     ? `${window.location.origin}/circle?tab=stages&join=${stageId}`
     : null;
+  // The public https link the QR carries (a code never carries the preview or local origin).
+  const stageQrUrl = stageId ? `https://www.kretopia.com/circle?tab=stages&join=${stageId}` : null;
+  const isAwardsStage = !!stageId && seeAwardsConfig().stageId === stageId;
 
-  const copyShareLink = async () => {
-    if (!stageShareUrl) return;
+  // The viewer's own view options (layout, tile size), remembered in this browser.
+  const [prefs, setPrefs] = useState<StageLayoutPrefs>(() => readStagePrefs(typeof window === "undefined" ? null : window.localStorage));
+  const changePrefs = (next: StageLayoutPrefs) => { setPrefs(next); writeStagePrefs(window.localStorage, next); };
+  const layoutMode = effectiveLayout(prefs.layout, format);
+
+  // Full screen for the whole Stage (the room's own container, so the call and its controls stay together).
+  const [fullscreen, setFullscreen] = useState(false);
+  useEffect(() => {
+    const onChange = () => setFullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+  const toggleFullscreen = async () => {
     try {
-      await navigator.clipboard.writeText(stageShareUrl);
-      setShareCopied(true);
-      toast({ title: "Link copied" });
-      setTimeout(() => setShareCopied(false), 2000);
-    } catch {
-      toast({ title: "Couldn't copy link", variant: "destructive" });
-    }
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch { /* not allowed here (for example iPhone Safari): the control simply does nothing */ }
   };
 
-  const nativeShare = async () => {
-    if (!stageShareUrl) return;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title, text: `Join "${title}" on Kretopia`, url: stageShareUrl });
-      } catch {
-        // User cancelled the native share sheet — not an error.
+  // Notices: that you are in, and every change to the host or the Stage's details.
+  const [notices, setNotices] = useState<StageNotice[]>([]);
+  const pushNotices = useCallback((next: StageNotice[]) => {
+    if (next.length) setNotices((prev) => [...prev, ...next.filter((n) => !prev.some((p) => p.key === n.key))]);
+  }, []);
+  const dismissNotice = useCallback((key: string) => setNotices((prev) => prev.filter((n) => n.key !== key)), []);
+  const welcomedRef = useRef(false);
+  useEffect(() => {
+    if (!open) { welcomedRef.current = false; setNotices([]); return; }
+    if (phase !== "in" || welcomedRef.current || isBackstage) return;
+    welcomedRef.current = true;
+    pushNotices([welcomeNotice({ title, viewerOnly, isHost })]);
+    // The welcome closes itself after a few seconds so it never holds anyone off a live Stage; changes to the host stay until read.
+    const timer = setTimeout(() => dismissNotice("welcome"), 8000);
+    return () => clearTimeout(timer);
+  }, [open, phase, isBackstage, title, viewerOnly, isHost, pushNotices, dismissNotice]);
+
+  // Watch the Stage's row while you are in it: a new host or new details are announced once, never on the first read.
+  useEffect(() => {
+    if (!open || phase !== "in" || !stageId) return;
+    let cancelled = false;
+    let known: StageDetails | null = null;
+    const read = async () => {
+      const { data } = await supabase.from("sound_stages").select("host_user_id, title, vibe_tag, mode, format").eq("id", stageId).maybeSingle();
+      if (cancelled || !data) return;
+      const next: StageDetails = { hostUserId: data.host_user_id ?? null, title: data.title ?? title, vibeTag: data.vibe_tag ?? null, mode: data.mode ?? null, format: data.format ?? null };
+      const prev = known;
+      known = next;
+      if (!prev) return;
+      let hostName: string | null = null;
+      if (prev.hostUserId !== next.hostUserId && next.hostUserId) {
+        const { data: person } = await supabase.from("profiles").select("full_name").eq("user_id", next.hostUserId).maybeSingle();
+        hostName = (person as { full_name?: string | null } | null)?.full_name ?? null;
       }
-    } else {
-      await copyShareLink();
-    }
-  };
+      if (!cancelled) pushNotices(detailNotices(prev, next, hostName));
+    };
+    void read();
+    const timer = setInterval(() => { if (document.visibilityState === "visible") void read(); }, 15_000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [open, phase, stageId, title, pushNotices]);
 
   const toggleRecording = async () => {
     const call = callRef.current;
@@ -1129,6 +1172,21 @@ export function SoundStageRoom({
               </p>
             </div>
 
+            {phase === "in" && (
+              <StageLayoutMenu prefs={prefs} onChange={changePrefs} showDensity={mode === "video" || layoutMode === "grid"} />
+            )}
+            {phase === "in" && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 rounded-full shrink-0"
+                onClick={toggleFullscreen}
+                aria-label={fullscreen ? "Exit full screen" : "Full screen"}
+                title={fullscreen ? "Exit full screen" : "Full screen"}
+              >
+                {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+              </Button>
+            )}
             {!isBackstage && phase === "in" && (
               <Button
                 variant="ghost"
@@ -1136,9 +1194,9 @@ export function SoundStageRoom({
                 className="h-9 w-9 rounded-full shrink-0"
                 onClick={() => setShareOpen(true)}
                 aria-label="Share this Stage"
-                title="Share this Stage"
+                title="Share and QR code"
               >
-                <Share2 className="h-4 w-4" />
+                <QrCode className="h-4 w-4" />
               </Button>
             )}
             <Button
@@ -1241,7 +1299,7 @@ export function SoundStageRoom({
                   </p>
                 ) : mode === "video" ? (
                   // ===== VIDEO LAYOUTS =====
-                  format === "audience" ? (
+                  layoutMode === "spotlight" ? (
                     // Performance: ONE giant hero performer + tiny strip of co-hosts (if any)
                     <div className="space-y-2">
                       <VideoStageTile
@@ -1271,7 +1329,7 @@ export function SoundStageRoom({
                         </div>
                       )}
                     </div>
-                  ) : format === "open_1to1" ? (
+                  ) : format === "open_1to1" && prefs.layout === "auto" ? (
                     // 1:1 face-to-face — stack vertical on mobile, split desktop
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {stage.map((m) => (
@@ -1291,14 +1349,7 @@ export function SoundStageRoom({
                   ) : (
                     // Group video — balanced grid, hero only when solo
                     <div
-                      className={cn(
-                        "grid gap-2",
-                        stage.length === 1 && "grid-cols-1",
-                        stage.length === 2 && "grid-cols-1 sm:grid-cols-2",
-                        stage.length === 3 && "grid-cols-2 sm:grid-cols-3",
-                        stage.length === 4 && "grid-cols-2",
-                        stage.length >= 5 && "grid-cols-2 sm:grid-cols-3",
-                      )}
+                      className={cn("grid gap-2", videoGridClass(stage.length, prefs.density))}
                     >
                       {stage.map((m) => (
                         <VideoStageTile
@@ -1320,9 +1371,9 @@ export function SoundStageRoom({
                   <div
                     className={cn(
                       "grid gap-x-2 gap-y-5",
-                      format === "open_1to1"
+                      format === "open_1to1" && prefs.layout === "auto"
                         ? "grid-cols-2 max-w-xs mx-auto"
-                        : "grid-cols-3 sm:grid-cols-4",
+                        : audioGridClass(prefs.density),
                     )}
                   >
                     {stage.map((m) => (
@@ -1587,38 +1638,11 @@ export function SoundStageRoom({
           ))}
         </div>
 
-        {/* Share this Stage — copy link + native share only. No attendee
-            list, no room token, no recording link exposed here; the shared
-            link only carries the stage id, which join-sound-stage
-            re-validates (is_live, capacity) server-side same as any other
-            join path. */}
-        <Dialog open={shareOpen} onOpenChange={setShareOpen}>
-          <DialogContent className="max-w-sm">
-            <DialogHeader>
-              <DialogTitle>Share this Stage</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">
-                Anyone with this link can walk on to <span className="font-medium text-foreground">{title}</span> while it's live.
-              </p>
-              {stageShareUrl && (
-                <div className="rounded-lg border border-border bg-muted/40 px-3 py-2.5 font-mono text-[11px] text-foreground/80 break-all">
-                  {stageShareUrl}
-                </div>
-              )}
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" className="gap-1.5" onClick={copyShareLink}>
-                  {shareCopied ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
-                  {shareCopied ? "Copied" : "Copy link"}
-                </Button>
-                <Button className={cn("gap-1.5", STAGE_CTA_PRIMARY)} style={STAGE_CTA_GRADIENT_STYLE} onClick={nativeShare}>
-                  <Share2 className="h-4 w-4" />
-                  Share
-                </Button>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
+        {/* Share this Stage — the Kretopia-branded QR modal: the link, its QR code, copy and share. No attendee list, no room token,
+            no recording link; the shared link only carries the stage id, which join-sound-stage re-validates (is_live, capacity)
+            server-side like any other join path. */}
+        <StageShareDialog open={shareOpen} onOpenChange={setShareOpen} title={title} stageUrl={stageQrUrl ?? stageShareUrl} awards={isAwardsStage} />
+        <StageNoticeDialog notices={notices} onDismiss={dismissNotice} />
 
         {/* Invite — distinct from Share above: resolves a real recipient
             from the caller's own connections (never a guessed/typed

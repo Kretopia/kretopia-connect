@@ -4,11 +4,11 @@ import { Button } from "@/components/ui/button";
 import { SEO } from "@/components/SEO";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { isFeatureEnabled } from "@/lib/featureFlags";
 import { getEventCountdown } from "@/lib/eventCountdown";
 import { stageLinkState } from "@/lib/stageLinkState";
 import { seeAwardsLiveView, stageJoinPath, youtubeEmbedUrl, type StageState } from "@/lib/seeAwardsLive";
-import { SEE_AWARDS_DATE_LABEL, SEE_AWARDS_TIME_ZONE, seeAwardsConfig } from "@/config/seeAwards";
+import { SEE_AWARDS_DATE_LABEL, SEE_AWARDS_QR_URL, SEE_AWARDS_TIME_ZONE, seeAwardsConfig, seeAwardsEnabled } from "@/config/seeAwards";
+import { ShareQRPanel } from "@/components/brand/ShareQRPanel";
 
 const CLAIM_HREF = `/auth?tab=signup&redirect=${encodeURIComponent("/see-awards")}`;
 const track = (fn: (a: typeof import("@/lib/analytics")["analytics"]) => unknown) => {
@@ -64,7 +64,7 @@ function Countdown({ startAt }: { startAt: string | null }) {
 }
 
 export default function SeeAwards() {
-  const enabled = isFeatureEnabled("FEATURE_SEE_AWARDS");
+  const enabled = seeAwardsEnabled();
   const { user, loading } = useAuth();
   const config = useMemo(seeAwardsConfig, []);
   const stageState = useStageState(config.stageId, !loading && !!user);
@@ -117,6 +117,11 @@ export default function SeeAwards() {
         <Link to="/post-opportunity" className="text-sm underline underline-offset-4" onClick={() => track((a) => a.ctaClick("post_opportunity_free", "see_awards"))}>
           Hiring? Post an opportunity free
         </Link>
+      </section>
+
+      <section aria-label="SEE Awards QR code" className="rounded-xl border border-border bg-card p-4">
+        <p className="mb-3 text-center text-xs font-semibold uppercase tracking-widest text-muted-foreground">SEE Awards × Kretopia</p>
+        <ShareQRPanel url={SEE_AWARDS_QR_URL} size={176} caption="Scan to watch the awards live and claim your Passport" ariaLabel="Kretopia QR code for the SEE Awards" fileName="see-awards-kretopia-qr.png" shareTitle="SEE Events Bali Awards 2026 × Kretopia" />
       </section>
 
       <section aria-label="For venues and promoters" className="rounded-xl border border-border bg-card p-4">

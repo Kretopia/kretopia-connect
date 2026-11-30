@@ -111,6 +111,7 @@ describe("Stage room: the call ends by itself", () => {
 describe("Stage room: leaving on purpose is unchanged", () => {
   it("the host who chooses to leave ends the stage, and no disconnection notice appears", async () => {
     await enter(true);
+    fireEvent.click(await screen.findByRole("button", { name: "Got it" })); // the welcome modal
     fireEvent.click(screen.getByRole("button", { name: "Leave Stage" }));
     await waitFor(() => expect(endedStage()).toBe(true));
     expect(m.toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: "You were disconnected" }));
@@ -118,6 +119,7 @@ describe("Stage room: leaving on purpose is unchanged", () => {
 
   it("an audience member who chooses to leave ends nothing", async () => {
     await enter(false);
+    fireEvent.click(await screen.findByRole("button", { name: "Got it" })); // the welcome modal
     fireEvent.click(screen.getByRole("button", { name: "Leave Stage" }));
     await waitFor(() => expect(m.leave).toHaveBeenCalled());
     expect(endedStage()).toBe(false);

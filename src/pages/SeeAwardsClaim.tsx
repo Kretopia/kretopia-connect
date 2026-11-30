@@ -7,9 +7,9 @@ import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { SEO } from "@/components/SEO";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { isFeatureEnabled } from "@/lib/featureFlags";
 import { getTierDisplayName, type SubscriptionTier } from "@/lib/subscriptionConfig";
 import { seeAwardCreditHref, cleanAwardCategory } from "@/lib/seeAwardCredit";
+import { seeAwardsEnabled } from "@/config/seeAwards";
 import { claimOutcome, formatActivationCode, isPlausibleActivationCode, normalizeActivationCode, type ClaimOutcome } from "@/lib/activationCode";
 
 const STASH = "see_awards_claim_code";
@@ -27,7 +27,7 @@ const stash = {
  * (so it survives sign-up or sign-in and is not left in history), and redeemed on the server (redeem_activation_code), never here.
  */
 export default function SeeAwardsClaim() {
-  const enabled = isFeatureEnabled("FEATURE_SEE_AWARDS");
+  const enabled = seeAwardsEnabled();
   const { user, loading, checkSubscription } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();

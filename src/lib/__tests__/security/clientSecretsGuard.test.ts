@@ -26,6 +26,7 @@ const ALLOWED_CLIENT_ENV = new Set([
   "VITE_PADDLE_CLIENT_TOKEN",
   "VITE_PADDLE_ENV",
   // SEE Awards hub: event start (ISO), the SoundStage id and the backup YouTube video id. Public by design (they appear on the page).
+  "VITE_FEATURE_SEE_AWARDS",
   "VITE_SEE_AWARDS_START",
   "VITE_SEE_AWARDS_STAGE_ID",
   "VITE_SEE_AWARDS_YOUTUBE_ID",

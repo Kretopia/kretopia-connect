@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -71,6 +71,15 @@ describe("Stage room as a viewer", () => {
     expect(await screen.findByText("You're watching live.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^(mute|unmute)$/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /raise hand/i })).toBeNull();
+  });
+  it("congratulates the viewer on being in, in the branded modal, and offers the view options and the QR code", async () => {
+    room({ isHost: false, viewerOnly: true });
+    expect(await screen.findByText("You're in. Enjoy the show")).toBeInTheDocument();
+    expect(screen.getByText(/Congratulations on joining “Awards”/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(await screen.findByRole("button", { name: "View options" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Share this Stage" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Full screen" })).toBeInTheDocument();
   });
   it("an ordinary audience member still gets the mic check and the raise-hand control (nothing else changed)", async () => {
     room({ isHost: false });
