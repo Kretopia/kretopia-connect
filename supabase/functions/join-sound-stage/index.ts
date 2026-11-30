@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
-import { roomSessionExpiry } from "../_shared/roomSessionLimits.ts";
-import { stageTokenProperties } from "../_shared/stageToken.ts";
+import { roomSessionExpiry, ROOM_SESSION_CEILING_SECONDS } from "../_shared/roomSessionLimits.ts";
+import { stageSessionSeconds, stageTokenProperties } from "../_shared/stageToken.ts";
 
 
 import { corsFor } from '../_shared/guard.ts';
@@ -51,7 +51,7 @@ serve(async (req) => {
     const { data: stage } = await admin
       .from("sound_stages")
       .select(
-        "id, host_user_id, room_name, room_url, is_live, format, participant_count, mode",
+        "id, host_user_id, room_name, room_url, is_live, format, participant_count, mode, title",
       )
       .eq("id", stage_id)
       .maybeSingle();
@@ -65,7 +65,8 @@ serve(async (req) => {
     // Was previously 2h here, independent of the 4h create-sound-stage used
     // for the same stage — now unified on the shared ceiling. See
     // _shared/roomSessionLimits.ts for the full previously-inconsistent list.
-    const exp = roomSessionExpiry();
+    // 4 h for any Stage, 10 h for the SEE Awards Stage (an 8-hour ceremony): see _shared/stageToken.ts.
+    const exp = roomSessionExpiry(Date.now() + (stageSessionSeconds(stage.title, ROOM_SESSION_CEILING_SECONDS) - ROOM_SESSION_CEILING_SECONDS) * 1000);
     const isHost = stage.host_user_id === userId;
     const tokenRes = await fetch(`${DAILY_API}/meeting-tokens`, {
       method: "POST",

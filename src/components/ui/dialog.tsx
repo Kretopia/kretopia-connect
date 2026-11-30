@@ -39,13 +39,18 @@ const DialogContent = React.forwardRef<
      * height or background.
      */
     brand?: boolean;
+    /**
+     * Blur everything behind the modal so completely that the page (a moving video grid, say) cannot be made out. For a modal whose
+     * content is a code to scan: nothing behind it may compete with it. Off by default; the backdrop is otherwise the primitive's own.
+     */
+    blurBackdrop?: boolean;
   }
->(({ className, children, brand, ...props }, ref) => {
+>(({ className, children, brand, blurBackdrop, ...props }, ref) => {
   const branded = useBrandedModalSurface();
   const wearsBrand = brand ?? branded;
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay className={blurBackdrop ? "bg-black/60 backdrop-blur-3xl" : undefined} />
       <DialogPrimitive.Content
         ref={ref}
         aria-describedby={undefined}

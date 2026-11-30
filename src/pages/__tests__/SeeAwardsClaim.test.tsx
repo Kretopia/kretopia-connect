@@ -8,6 +8,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: (...a: unkno
 vi.mock("@/components/SEO", () => ({ SEO: () => null }));
 
 import SeeAwardsClaim from "../SeeAwardsClaim";
+import { SEE_AWARDS_PUBLISHED } from "@/config/seeAwards";
 
 function Where() { const l = useLocation(); return <output data-testid="where">{l.pathname}{l.search}</output>; }
 const renderAt = (url: string) => render(
@@ -20,10 +21,14 @@ beforeEach(() => { state.user = null; state.rpc.mockReset(); state.check.mockCle
 afterEach(() => vi.unstubAllEnvs());
 
 describe("/see-awards/claim", () => {
-  it("is off with the flag", () => {
+  it("is off when the page is switched off", () => {
+    const was = SEE_AWARDS_PUBLISHED.enabled;
+    SEE_AWARDS_PUBLISHED.enabled = false;
     vi.stubEnv("VITE_FEATURE_SEE_AWARDS", "false");
-    renderAt("/see-awards/claim");
-    expect(screen.getByText("home")).toBeInTheDocument();
+    try {
+      renderAt("/see-awards/claim");
+      expect(screen.getByText("home")).toBeInTheDocument();
+    } finally { SEE_AWARDS_PUBLISHED.enabled = was; }
   });
   it("moves the code out of the address bar and offers sign-up/sign-in that return here; nothing is redeemed signed out", async () => {
     renderAt("/see-awards/claim?code=ab12-cd34-ef56");

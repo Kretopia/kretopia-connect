@@ -19,11 +19,16 @@ describe("StageShareDialog (the Kretopia QR modal)", () => {
     expect(screen.getByRole("button", { name: /Download QR code/ })).toBeInTheDocument();
   });
   it("for the SEE Awards Stage it is the SEE Awards x Kretopia code and opens the awards page", () => {
-    render(<StageShareDialog open onOpenChange={() => {}} title="Awards" stageUrl="https://www.kretopia.com/circle?join=abc" awards />);
+    render(<StageShareDialog open onOpenChange={() => {}} title="Awards" stageUrl="https://www.kretopia.com/circle?join=abc" awards stageId="99999999-2222-3333-4444-555555555555" />);
     expect(screen.getByText("SEE Awards × Kretopia")).toBeInTheDocument();
     expect(screen.getByText(/Powered by Kretopia/)).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /SEE Awards/ })).toBeInTheDocument();
-    expect(screen.getByTestId("qr")).toHaveAttribute("data-payload", "https://www.kretopia.com/see-awards");
+    expect(screen.getByTestId("qr")).toHaveAttribute("data-payload", "https://www.kretopia.com/see-awards?stage=99999999-2222-3333-4444-555555555555");
+  });
+  it("blurs everything behind the QR so completely that the moving page cannot be made out", () => {
+    render(<StageShareDialog open onOpenChange={() => {}} title="Awards" stageUrl="https://www.kretopia.com/circle?join=abc" awards stageId="99999999-2222-3333-4444-555555555555" />);
+    const overlay = document.querySelector("[data-state='open'].fixed.inset-0");
+    expect(overlay?.className).toMatch(/backdrop-blur-3xl/);
   });
   it("without a link there is nothing to scan and it says so", () => {
     render(<StageShareDialog open onOpenChange={() => {}} title="Night set" stageUrl={null} awards={false} />);
@@ -58,5 +63,14 @@ describe("StageLayoutMenu", () => {
     expect(onChange).toHaveBeenCalledWith({ layout: "spotlight", density: "comfortable" });
     fireEvent.click(screen.getByRole("radio", { name: "Compact" }));
     expect(onChange).toHaveBeenLastCalledWith({ layout: "auto", density: "compact" });
+  });
+  it("lists the tile sizes one per row, so none can overflow the card, and the card never exceeds the screen", () => {
+    render(<StageLayoutMenu prefs={DEFAULT_STAGE_PREFS} onChange={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "View options" }));
+    const sizes = screen.getByRole("radiogroup", { name: "Tile size" });
+    expect(sizes.querySelectorAll("[role=radio]")).toHaveLength(3);
+    expect(sizes.innerHTML).not.toMatch(/grid-cols-3/);
+    expect(Array.from(sizes.querySelectorAll("[role=radio]")).every((r) => r.className.includes("w-full"))).toBe(true);
+    expect(document.querySelector("[role=dialog]")?.className ?? document.body.innerHTML).toMatch(/max-w-\[calc\(100vw/);
   });
 });
