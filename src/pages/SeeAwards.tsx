@@ -4,11 +4,10 @@ import { Button } from "@/components/ui/button";
 import { SEO } from "@/components/SEO";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { isFeatureEnabled } from "@/lib/featureFlags";
 import { getEventCountdown } from "@/lib/eventCountdown";
 import { stageLinkState } from "@/lib/stageLinkState";
 import { seeAwardsLiveView, stageJoinPath, youtubeEmbedUrl, type StageState } from "@/lib/seeAwardsLive";
-import { SEE_AWARDS_DATE_LABEL, SEE_AWARDS_TIME_ZONE, seeAwardsConfig } from "@/config/seeAwards";
+import { SEE_AWARDS_DATE_LABEL, SEE_AWARDS_TIME_ZONE, seeAwardsConfig, seeAwardsEnabled } from "@/config/seeAwards";
 
 const CLAIM_HREF = `/auth?tab=signup&redirect=${encodeURIComponent("/see-awards")}`;
 const track = (fn: (a: typeof import("@/lib/analytics")["analytics"]) => unknown) => {
@@ -64,7 +63,7 @@ function Countdown({ startAt }: { startAt: string | null }) {
 }
 
 export default function SeeAwards() {
-  const enabled = isFeatureEnabled("FEATURE_SEE_AWARDS");
+  const enabled = seeAwardsEnabled();
   const { user, loading } = useAuth();
   const config = useMemo(seeAwardsConfig, []);
   const stageState = useStageState(config.stageId, !loading && !!user);
