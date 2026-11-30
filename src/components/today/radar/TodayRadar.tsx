@@ -13,6 +13,7 @@ import { RadarEvents, RadarGigs } from "./RadarLists";
 import { RadarPeople } from "./RadarPeople";
 import { RadarProposals } from "./RadarProposals";
 import { RadarSignals, type Signal } from "./RadarSignals";
+import { TodayMissionControl } from "../mission/TodayMissionControl";
 import { ageLabel, buildProposals } from "./radar.logic";
 import { useRadar } from "./useRadar";
 
@@ -107,6 +108,7 @@ export function TodayRadar({ userId, profile }: TodayRadarProps) {
         </p>
       ) : (
         <div className="space-y-8 sm:space-y-10">
+          <TodayMissionControl liveStages={radar.stages} />
           <RadarSignals signals={signals} />
           <RadarLive stages={radar.stages} total={radar.liveCount} />
 

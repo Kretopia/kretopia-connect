@@ -2462,3 +2462,22 @@ svg.k-gradient-icon {
   .k-grid-rail > li { animation: none; transition: none; }
   .k-grid-rail > li:hover { transform: none; }
 }
+
+/* Today › mission control: the scanning line, pulsing nodes and the HUD's slow drawing. All purposeful, all off for reduced motion. */
+@keyframes k-mc-scan { 0% { transform: translateY(0); opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { transform: translateY(15rem); opacity: 0; } }
+@keyframes k-mc-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.7); opacity: 0.45; } }
+@keyframes k-mc-gauge { 0% { stroke-dashoffset: 164; } 100% { stroke-dashoffset: 0; } }
+@keyframes k-mc-wave { 0% { stroke-dashoffset: 260; } 100% { stroke-dashoffset: 0; } }
+@keyframes k-mc-rise { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: none; } }
+.k-mc-scan { animation: k-mc-scan 4.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; }
+.k-mc-node { animation: k-mc-pulse 1.8s ease-in-out infinite; }
+.k-mc-gauge { stroke-dashoffset: 0; animation: k-mc-gauge 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.k-mc-wave { stroke-dasharray: 260; animation: k-mc-wave 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.k-mc-tile { animation: k-mc-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; transition: border-color 0.2s ease, box-shadow 0.25s ease; }
+.k-mc-tile:nth-child(2) { animation-delay: 70ms; }
+.k-mc-tile:nth-child(3) { animation-delay: 140ms; }
+.k-mc-tile:hover, .k-mc-tile:focus-within { border-color: hsl(var(--energy) / 0.55); box-shadow: 0 0 0 1px hsl(var(--energy) / 0.25), 0 18px 40px -22px hsl(var(--energy) / 0.6); }
+@media (prefers-reduced-motion: reduce) {
+  .k-mc-scan, .k-mc-node, .k-mc-gauge, .k-mc-wave, .k-mc-tile { animation: none !important; }
+  .k-mc-scan { opacity: 0; }
+}
