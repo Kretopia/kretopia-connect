@@ -171,6 +171,11 @@ describe("Match grid: complementary collaborators, a clear next action, and neve
     expect(roles).toHaveLength(4);
     expect(roles.filter(role => role === "photographer")).toHaveLength(3);
     expect(roles.filter(role => role === "stylist")).toHaveLength(1);
+    // One ranked rail for everyone, and the craft chips narrow it to a single rail instead of stacking one per craft.
+    const allRail = screen.getAllByRole("region", { name: "All creators" }).find(element => element.tagName === "UL");
+    if (!allRail) throw new Error("Missing carousel");
+    expect(within(allRail).getByRole("button", { name: "Sam Stylist" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: /Photo & Video/ }));
     const photoRail = screen.getAllByRole("region", { name: "Photo & Video creators" }).find(element => element.tagName === "UL");
     if (!photoRail) throw new Error("Missing photo carousel");
     expect(within(photoRail).getByRole("button", { name: "Photo One" })).toBeInTheDocument();
