@@ -2,6 +2,8 @@
 // page). Nothing personal lives here: no winner names, contacts or codes.
 
 export const SEE_AWARDS_TIME_ZONE = "Asia/Makassar"; // Bali (WITA, UTC+8)
+/** What the SEE Awards QR code opens: the public awards page (watch live, claim a Passport). */
+export const SEE_AWARDS_QR_URL = "https://www.kretopia.com/see-awards";
 export const SEE_AWARDS_DATE_LABEL = "Wednesday 2 December 2026";
 
 /**

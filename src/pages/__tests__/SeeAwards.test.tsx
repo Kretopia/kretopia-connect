@@ -8,6 +8,8 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => state.stage }) }) }) },
 }));
 vi.mock("@/components/SEO", () => ({ SEO: () => null }));
+vi.mock("@/components/brand/KretopiaQRCode", () => ({ KretopiaQRCode: ({ data }: { data: string }) => <div data-testid="qr" data-payload={data} /> }));
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 import SeeAwards from "../SeeAwards";
 
@@ -37,6 +39,13 @@ describe("/see-awards", () => {
     expect(screen.getByRole("link", { name: /Post an opportunity free/ })).toHaveAttribute("href", "/post-opportunity");
     expect(screen.getByRole("link", { name: "Post an opportunity for your venue" })).toHaveAttribute("href", "/post-opportunity");
     expect(screen.getByRole("link", { name: "Join the SoundStage" }).getAttribute("href")).toBe(`/auth?redirect=${encodeURIComponent(`/circle?join=${STAGE}&viewer=1`)}`);
+  });
+  it("shows the SEE Awards x Kretopia QR code, branded like the Passport's, pointing at the public awards page", () => {
+    on();
+    renderPage();
+    expect(screen.getByRole("img", { name: "Kretopia QR code for the SEE Awards" })).toBeInTheDocument();
+    expect(screen.getByTestId("qr")).toHaveAttribute("data-payload", "https://www.kretopia.com/see-awards");
+    expect(screen.getByRole("button", { name: /Download QR code/ })).toBeInTheDocument();
   });
   it("embeds the backup YouTube stream when the stage is not live and one is configured", () => {
     on();
