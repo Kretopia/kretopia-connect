@@ -261,7 +261,7 @@ function PassportKretoCard({
         <div className="min-w-0">
           <p className="line-clamp-2 break-words text-sm text-foreground">{profession}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">{creditCount} credit{creditCount === 1 ? "" : "s"}</p>
-          <p className="mt-1 hidden line-clamp-2 text-xs leading-relaxed text-muted-foreground [@media(min-height:820px)]:block">{info.reason}</p>
+          <p className="mt-1 hidden line-clamp-1 text-xs leading-relaxed text-muted-foreground [@media(min-height:820px)]:block">{info.reason}</p>
         </div>
       </div>
       <div className="hidden [@media(min-height:1100px)]:block"><FactList facts={info.facts} /></div>

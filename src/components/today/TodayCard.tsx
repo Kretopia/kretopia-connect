@@ -45,21 +45,21 @@ export function TodayCard({ label, eyebrow, title, highlight, scene, sceneLabel,
       aria-label={label}
       className={cn(
         // The footprint follows the screen so the whole deck stays above the fold: it is exactly this tall (shrinking with the viewport height, svh, between
-        // 18.5rem and 28.75rem) and never changes once rendered; content that does not fit is clipped, so cards keep what they show short.
-        "k-today-face relative flex !h-[clamp(18.5rem,calc(100svh-23rem),28.75rem)] min-w-0 flex-col overflow-hidden rounded-2xl border-[1.5px] border-border bg-card",
+        // 20rem and 24rem: the size of the Creative Circle rank cards) and never changes once rendered; content that does not fit is clipped, so cards keep what they show short.
+        "k-today-face relative flex !h-[clamp(20rem,calc(100svh-21rem),24rem)] min-w-0 flex-col overflow-hidden rounded-2xl border-[1.5px] border-border bg-card",
         className,
       )}
     >
-      <div className="relative shrink-0">
-        <SceneBanner scene={scene} label={sceneLabel} fade className="h-16 w-full sm:h-24" />
+      <div className="relative h-[32%] min-h-[5rem] shrink-0 [@media(max-height:800px)]:h-[26%]">
+        <SceneBanner scene={scene} label={sceneLabel} fade className="h-full w-full" />
         {/* The picture is scanned by a thin line of the logo's colours, and melts into the card below it. */}
         <span aria-hidden className="k-today-scan pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: "linear-gradient(90deg, transparent, var(--k-g-2), transparent)" }} />
         <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-card to-transparent" />
       </div>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col p-4 pt-3 sm:p-5 sm:pt-4">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col p-3.5 pt-2">
         <header className="min-w-0">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{eyebrow}</p>
-          <h2 className="mt-1 flex flex-wrap items-baseline gap-x-2 break-words text-lg font-bold leading-tight text-foreground sm:text-xl"><span className="min-w-0 break-words">{title}</span>{highlight ? <span className="k-gradient-text shrink-0 font-extrabold tabular-nums">{highlight}</span> : null}</h2>
+          <h2 className="mt-1 flex flex-wrap items-baseline gap-x-2 break-words text-xl font-black leading-tight tracking-[-0.02em] text-foreground"><span className="min-w-0 break-words">{title}</span>{highlight ? <span className="k-gradient-text shrink-0 text-2xl font-extrabold tabular-nums">{highlight}</span> : null}</h2>
         </header>
         <div className="mt-3 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden [&>*]:shrink-0">{children}</div>
         {/* One row: the primary action takes the room, the secondary sits beside it. */}

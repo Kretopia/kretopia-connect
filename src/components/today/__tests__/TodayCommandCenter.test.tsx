@@ -124,8 +124,8 @@ describe("TodayCommandCenter", () => {
     expect(activity).toHaveTextContent(/3\s*completed this week/);
     expect(activity).toHaveTextContent("Next milestone: Finish deck");
     expect(screen.getByRole("region", { name: "Today's next action" })).toBeInTheDocument();
-    expect(card.className).toContain("!h-[clamp(18.5rem,calc(100svh-23rem),28.75rem)]");
-    expect(activity.className).toContain("!h-[clamp(18.5rem,calc(100svh-23rem),28.75rem)]");
+    expect(card.className).toContain("!h-[clamp(20rem,calc(100svh-21rem),24rem)]");
+    expect(activity.className).toContain("!h-[clamp(20rem,calc(100svh-21rem),24rem)]");
     expect(screen.getByRole("progressbar", { name: "Passport completion" })).toHaveAttribute("aria-valuenow", "72");
     expect(screen.getByRole("link", { name: /Complete Passport/ })).toHaveAttribute("href", "/profile");
   });
@@ -150,7 +150,7 @@ describe("TodayCommandCenter", () => {
 
       for (const region of regions) {
         // One shell: same fixed height, one eyebrow, one title.
-        expect(region.className).toContain("!h-[clamp(18.5rem,calc(100svh-23rem),28.75rem)]");
+        expect(region.className).toContain("!h-[clamp(20rem,calc(100svh-21rem),24rem)]");
         expect(region.querySelectorAll("header p")).toHaveLength(1);
         expect(region.querySelectorAll("header h2")).toHaveLength(1);
 
@@ -174,7 +174,7 @@ describe("TodayCommandCenter", () => {
     expect(screen.queryByTestId("holo-effect")).not.toBeInTheDocument();
     for (const name of ["Creative Passport and Kreto", "Today's next action", "Your activity"]) {
       const card = screen.getByRole("region", { name });
-      expect(card).toHaveClass("rounded-2xl", "border-[1.5px]", "bg-card", "k-today-face", "!h-[clamp(18.5rem,calc(100svh-23rem),28.75rem)]");
+      expect(card).toHaveClass("rounded-2xl", "border-[1.5px]", "bg-card", "k-today-face", "!h-[clamp(20rem,calc(100svh-21rem),24rem)]");
       expect(card.closest("[class*='perspective']")).toBeNull();
     }
     expect(container.querySelector("[style*='rotateX']")).toBeNull();

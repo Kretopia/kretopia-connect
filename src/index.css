@@ -2492,3 +2492,15 @@ svg.k-gradient-icon {
 .k-tier-node { animation: k-tier-node 1.8s ease-in-out infinite; }
 .k-tier-face:not(.k-tier-live) .k-tier-scan { display: none; }
 @media (prefers-reduced-motion: reduce) { .k-tier-live, .k-tier-scan, .k-tier-node { animation: none !important; } }
+
+/* Today › cards: the card in front is edged by the turning logo-gradient (the other cards stay plain), and its picture is scanned. */
+@property --k-today-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes k-today-turn { to { --k-today-angle: 360deg; } }
+@keyframes k-today-scan-move { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(6rem); opacity: 0; } }
+.k-today-scan { animation: k-today-scan-move 4.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; }
+[data-position="front"] .k-today-face {
+  border-color: transparent;
+  background: linear-gradient(hsl(var(--card)), hsl(var(--card))) padding-box, conic-gradient(from var(--k-today-angle), var(--k-g-1), var(--k-g-2), var(--k-g-3), var(--k-g-4), var(--k-g-1)) border-box;
+  animation: k-today-turn 8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .k-today-scan, [data-position="front"] .k-today-face { animation: none !important; } }
