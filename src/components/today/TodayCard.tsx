@@ -42,18 +42,21 @@ export function TodayCard({ label, eyebrow, title, scene, sceneLabel, children, 
     <section
       aria-label={label}
       className={cn(
-        "relative flex h-full min-h-[460px] min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card",
+        // The footprint follows the screen so the whole deck stays above the fold: it is exactly this tall (shrinking with the viewport height, svh, between
+        // 18.5rem and 28.75rem) and never changes once rendered; content that does not fit is clipped, so cards keep what they show short.
+        "relative flex !h-[clamp(18.5rem,calc(100svh-23rem),28.75rem)] min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card",
         className,
       )}
     >
-      <SceneBanner scene={scene} label={sceneLabel} fade className="h-36 w-full shrink-0 sm:h-44" />
-      <div className="flex min-w-0 flex-1 flex-col p-6 pt-4 sm:p-7 sm:pt-5">
+      <SceneBanner scene={scene} label={sceneLabel} fade className="h-16 w-full shrink-0 sm:h-24" />
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col p-4 pt-3 sm:p-5 sm:pt-4">
         <header className="min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{eyebrow}</p>
-          <h2 className="mt-2 break-words text-xl font-bold leading-tight text-foreground">{title}</h2>
+          <h2 className="mt-1 break-words text-lg font-bold leading-tight text-foreground sm:text-xl">{title}</h2>
         </header>
-        <div className="mt-5 flex min-w-0 flex-1 flex-col">{children}</div>
-        <div className="mt-6 grid gap-3 border-t border-border pt-5">{actions}</div>
+        <div className="mt-3 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden [&>*]:shrink-0">{children}</div>
+        {/* One row: the primary action takes the room, the secondary sits beside it. */}
+        <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2 border-t border-border pt-3 [&>*]:!h-10 [&>*]:!w-auto [&>*]:!min-w-0 [&>*]:!whitespace-nowrap [&>*]:!px-3 [&>*]:!text-[13px] max-[360px]:[&>*]:!px-2 max-[360px]:[&>*]:!text-xs [&>*:first-child]:!w-full">{actions}</div>
       </div>
     </section>
   );

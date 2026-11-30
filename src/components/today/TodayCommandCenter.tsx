@@ -84,7 +84,7 @@ function StateRow({ status, freshness, accent = false }: { status: string; fresh
 function FactList({ facts }: { facts: string[] }) {
   if (facts.length === 0) return null;
   return (
-    <ul className="mt-4 space-y-1.5 text-xs leading-relaxed text-muted-foreground">
+    <ul className="mt-3 space-y-1 sm:mt-4 sm:space-y-1.5 text-xs leading-relaxed text-muted-foreground">
       {facts.slice(0, 3).map((fact) => (
         <li key={fact} className="flex gap-2">
           <span aria-hidden className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-muted-foreground/60" />
@@ -127,7 +127,7 @@ export function TodayCommandCenter({
     setBannerPromptDismissed(true);
   };
 
-  // Shown above the cards, and as wide as they are: TodayDeck places it (see its `lead`).
+  // Shown below the cards, and as wide as they are: TodayDeck places it (see its `lead`).
   const passportBanner =
     profile && !profile.cover_image_url && !bannerPromptDismissed ? (
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -150,18 +150,23 @@ export function TodayCommandCenter({
 
   return (
     // More air between the header and the deck than between ordinary blocks: the deck is the page's one hero.
-    <div className="space-y-8">
+    <div className="space-y-3">
+      {/* The header gives the deck its room back: a tighter gap under it, so the cards sit above the fold. */}
+      <div className="-mb-4 sm:-mb-6 [&_.landing-sub]:!mt-2">
       <FeaturePageHeader
         eyebrow="Today"
-        title={firstName ? `${firstName},` : "Today,"}
-        accentTitle="here's what moves you forward today."
-        subtitle={priorityLine(signals)}
+        compact
+        oneLine
+        title="Today"
+        accentTitle="Your move."
+        subtitle={firstName ? `${firstName}, here's what moves you forward today.` : priorityLine(signals)}
         tutorial={{
           featureKey: "today",
           label: "How Today works",
           steps: TODAY_TUTORIAL,
         }}
       />
+      </div>
 
       <TodayDeck
         lead={passportBanner}
@@ -242,23 +247,24 @@ function PassportKretoCard({
       }
     >
       <StateRow status={info.status} accent={safeCompletion === 100} />
-      <div className="mt-3 flex min-w-0 items-center gap-4">
-        <PersonAvatar src={avatarUrl} name={displayName} className="h-14 w-14 text-lg" />
+      <p className="mt-2 truncate text-sm text-foreground sm:hidden">{profession} <span className="text-muted-foreground">· {creditCount} credit{creditCount === 1 ? "" : "s"}</span></p>
+      <div className="mt-3 hidden min-w-0 items-center gap-4 sm:flex">
+        <PersonAvatar src={avatarUrl} name={displayName} className="h-11 w-11 text-base sm:h-14 sm:w-14 sm:text-lg" />
         <div className="min-w-0">
           <p className="line-clamp-2 break-words text-sm text-foreground">{profession}</p>
           <p className="mt-1 text-xs text-muted-foreground">{creditCount} credit{creditCount === 1 ? "" : "s"}</p>
         </div>
       </div>
-      <div className="mt-5 flex items-center justify-between gap-3 text-xs">
+      <div className="mt-3 flex items-center justify-between gap-3 text-xs sm:mt-5">
         <span className="text-muted-foreground">Passport completion</span>
         <span className="font-bold text-foreground">{safeCompletion}%</span>
       </div>
       <div role="progressbar" aria-label="Passport completion" aria-valuenow={safeCompletion} aria-valuemin={0} aria-valuemax={100} className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
         <div className="h-full rounded-full k-gradient-fill transition-[width] duration-500" style={{ width: `${safeCompletion}%` }} />
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{info.reason}</p>
-      <FactList facts={info.facts} />
-      <div className="mt-auto min-w-0 pt-5">
+      <p className="mt-2 line-clamp-2 hidden text-xs leading-relaxed text-muted-foreground [@media(min-height:820px)]:block">{info.reason}</p>
+      <div className="hidden [@media(min-height:1100px)]:block"><FactList facts={info.facts} /></div>
+      <div className="mt-auto hidden min-w-0 pt-4 [@media(min-height:1100px)]:block">
         <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Kreto · Creator intelligence</p>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Your Executive Producer is here for your next move.</p>
       </div>
@@ -289,14 +295,14 @@ function TodayActivityCard({ signals }: { signals: TodaySignals }) {
     >
       <StateRow status="This week" freshness={freshness} />
       {hasActivity ? (
-        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 text-sm text-foreground">
-          <div><strong className="block text-2xl text-foreground">{activeProjects}</strong><span>active project{activeProjects === 1 ? "" : "s"}</span></div>
-          <div><strong className="block text-2xl text-foreground">{upcomingCount}</strong><span>due in the next 7 days</span></div>
-          <div><strong className="block text-2xl text-foreground">{completedThisWeek}</strong><span>completed this week</span></div>
-          <div><strong className="block text-2xl text-foreground">{signals.unreadMessages}</strong><span>unread message{signals.unreadMessages === 1 ? "" : "s"}</span></div>
+        <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm text-foreground">
+          <div><strong className="block text-xl text-foreground sm:text-2xl">{activeProjects}</strong><span>active project{activeProjects === 1 ? "" : "s"}</span></div>
+          <div><strong className="block text-xl text-foreground sm:text-2xl">{upcomingCount}</strong><span>due in the next 7 days</span></div>
+          <div><strong className="block text-xl text-foreground sm:text-2xl">{completedThisWeek}</strong><span>completed this week</span></div>
+          <div><strong className="block text-xl text-foreground sm:text-2xl">{signals.unreadMessages}</strong><span>unread message{signals.unreadMessages === 1 ? "" : "s"}</span></div>
         </div>
       ) : <p className="mt-4 text-sm text-muted-foreground">No recent activity yet.</p>}
-      <div className="mt-5 space-y-3 text-xs leading-relaxed text-muted-foreground">
+      <div className="mt-3 space-y-2 text-xs leading-relaxed text-muted-foreground">
         {signals.approvalCount > 0 && <p><span className="font-bold text-foreground">{signals.approvalCount}</span> Kreto suggestion{signals.approvalCount === 1 ? "" : "s"} to review</p>}
         {(signals.stamps?.waitingForCoSign ?? 0) > 0 && <p><span className="font-bold text-foreground">{signals.stamps?.waitingForCoSign}</span> credit{signals.stamps?.waitingForCoSign === 1 ? "" : "s"} awaiting co-sign</p>}
         {nextMilestone && <p>Next milestone: <span className="font-medium text-foreground">{nextMilestone.title}</span> · {nextMilestone.projectTitle} · {new Date(`${nextMilestone.dueDate}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</p>}
@@ -424,14 +430,14 @@ function TodayPriorityCard({ signals, reducedMotion, onSignalsChanged }: TodayPr
     body = (
       <motion.div key={`task-${task.id}`} {...motionProps}>
         <PriorityLabel overdue={task.overdue} />
-        <h3 className="mt-3 line-clamp-3 break-words text-lg font-bold leading-snug text-foreground">{task.title}</h3>
+        <h3 className="mt-2 line-clamp-2 break-words text-base font-bold leading-snug text-foreground sm:mt-3 sm:text-lg">{task.title}</h3>
         <p className="mt-1 truncate text-sm text-muted-foreground">
           <Link to={`/desk/${task.projectId}`} title="Open project" className="underline-offset-2 transition-colors hover:text-foreground hover:underline">
             {task.projectTitle}
           </Link>
         </p>
         {info.reason && <p className="mt-1 text-xs text-muted-foreground">{info.reason}</p>}
-        <p className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground">Due {new Date(`${task.dueDate}T12:00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric" })}</p>
+        <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">Due {new Date(`${task.dueDate}T12:00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric" })}</p>
         <FactList facts={info.facts} />
       </motion.div>
     );
@@ -451,7 +457,7 @@ function TodayPriorityCard({ signals, reducedMotion, onSignalsChanged }: TodayPr
     body = (
       <motion.div key={`approval-${approval.id}`} {...motionProps}>
         <StateRow status={info.status} freshness={info.freshness} accent />
-        <h3 className="mt-3 line-clamp-3 break-words text-lg font-bold leading-snug text-foreground">{approval.title}</h3>
+        <h3 className="mt-2 line-clamp-2 break-words text-base font-bold leading-snug text-foreground sm:mt-3 sm:text-lg">{approval.title}</h3>
         <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{approval.body}</p>
         <FactList facts={info.facts} />
       </motion.div>
@@ -472,7 +478,7 @@ function TodayPriorityCard({ signals, reducedMotion, onSignalsChanged }: TodayPr
     body = (
       <motion.div key={`gig-${gig.id}`} {...motionProps}>
         <StateRow status={info.status} freshness={info.freshness} />
-        <h3 className="mt-3 line-clamp-3 break-words text-lg font-bold leading-snug text-foreground">{gig.title}</h3>
+        <h3 className="mt-2 line-clamp-2 break-words text-base font-bold leading-snug text-foreground sm:mt-3 sm:text-lg">{gig.title}</h3>
         {gig.company ? <p className="mt-1 truncate text-sm text-muted-foreground">{gig.company}</p> : null}
         <FactList facts={info.facts} />
       </motion.div>

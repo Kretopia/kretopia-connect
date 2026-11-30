@@ -15,7 +15,7 @@ export interface DeckCard {
 interface TodayDeckProps {
   cards: DeckCard[];
   /**
-   * A bar that belongs to the deck, shown above it and exactly as wide as the cards: the page width in the flat and
+   * A bar that belongs to the deck, shown below it and exactly as wide as the cards: the page width in the flat and
    * swipe modes, and the roulette's own width (left edge of the left card to right edge of the right card) in the roulette.
    */
   lead?: ReactNode;
@@ -53,9 +53,10 @@ export function TodayDeck({ cards, lead }: TodayDeckProps) {
   const deck = reduced ? <FlatDeck cards={cards} /> : roulette ? <RouletteDeck cards={cards} /> : <SwipeDeck cards={cards} />;
   if (!lead) return deck;
   return (
-    <div className="space-y-10">
-      <div className={cn(roulette && ROULETTE_EXTENT)}>{lead}</div>
+    <div className="space-y-6">
       {deck}
+      {/* Under the deck, never above it: the cards are the page's one hero and must stay above the fold. */}
+      <div className={cn(roulette && ROULETTE_EXTENT)}>{lead}</div>
     </div>
   );
 }
