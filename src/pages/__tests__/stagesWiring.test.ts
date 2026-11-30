@@ -42,9 +42,11 @@ describe("Stages wiring", () => {
     expect(stages).toContain('accentTitle="Where creators meet, live."');
     expect(stages).toContain('label: "How this works"');
     const circle = read("src/pages/CreativeCircle.tsx");
-    expect(circle).toContain('title="Creative Circle."');
-    expect(circle).toContain('accentTitle="Invite with purpose."');
-    expect(circle).toContain('subtitle="Track attributable invitations separately from your professional network. Benefits remain subject to verified eligibility and approval."');
+    // One-line title (the accent moved into the subtitle so "Creative Circle" fits on one line from 320px); the sentence about tracking
+    // invitations separately now sits in the rank card.
+    expect(circle).toContain('title="Creative Circle"');
+    expect(circle).toContain('subtitle="Invite with purpose. Benefits remain subject to verified eligibility and approval."');
+    expect(circle).toContain("Invitations are tracked separately from your professional network.");
     expect(circle).toContain('label: "How this works"');
   });
 

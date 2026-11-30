@@ -19,6 +19,7 @@ import { StudioFeatureShell } from "@/components/studio-reference/StudioFeatureS
 import { HoloCard } from "@/components/passport/HoloCard";
 import { KretoCharacter } from "@/components/brand/KretoCharacter";
 import { TierMedallion, TierRewardsList } from "@/components/circle/TierRewardsList";
+import { MissionControl } from "@/components/mission/MissionControl";
 import { FoundingStatusPanel } from "@/components/founding/FoundingStatusPanel";
 import type { TutorialStep } from "@/components/landing/kretopia/FeatureTutorial";
 
@@ -103,25 +104,16 @@ const CreativeCircle = () => {
       <SEO title="Creative Circle | Kretopia" description="Grow your creative network, unlock rewards, and earn passive income by inviting creatives to Kretopia." />
 
       <FeaturePageHeader
-        scene="coworking"
         eyebrow="Creative Circle"
-        title="Creative Circle."
-        accentTitle="Invite with purpose."
-        subtitle="Track attributable invitations separately from your professional network. Benefits remain subject to verified eligibility and approval."
+        compact
+        oneLine
+        title="Creative Circle"
+        subtitle="Invite with purpose. Benefits remain subject to verified eligibility and approval."
         tutorial={{ featureKey: "creative-circle", label: "How this works", steps: CREATIVE_CIRCLE_TUTORIAL }}
       />
 
-      <StudioFeatureShell wrapped={{ name: "Creative Circle" }}>
+      <StudioFeatureShell>
 
-      <div className="flex justify-end">
-        <Button
-          size="sm"
-          className="gap-1.5"
-          onClick={() => document.getElementById("invite-friends")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" })}
-        >
-          <UserPlus className="h-4 w-4" /> Invite friends
-        </Button>
-      </div>
 
       {/* Hero — Current Tier, as a real Passport-grade identity surface
           (same HoloCard treatment as the owner Passport / Today's mini
@@ -129,7 +121,7 @@ const CreativeCircle = () => {
           gradient div -- this is Kretopia's one dominant status badge
           for the feature, so it gets the one dominant status treatment. */}
       <HoloCard maxTilt={6}>
-        <div className={cn("relative overflow-hidden rounded-2xl border border-border bg-card p-5", network.tier.tier !== "none" && "shadow-glow")}>
+        <div className={cn("relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5", network.tier.tier !== "none" && "shadow-glow")}>
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0 opacity-60"
@@ -187,6 +179,18 @@ const CreativeCircle = () => {
             </div>
           )}
 
+          {/* One clear action, in the card that says where you stand. */}
+          <div className="relative mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Button
+              size="sm"
+              className="gap-1.5"
+              onClick={() => document.getElementById("invite-friends")?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" })}
+            >
+              <UserPlus className="h-4 w-4" /> Invite friends
+            </Button>
+            <p className="min-w-0 flex-1 text-xs text-muted-foreground">Invitations are tracked separately from your professional network.</p>
+          </div>
+
           {/* Kreto, cheering the climb on -- same mascot presence used on
               Today and New Room, absent only for a brand-new member with
               nothing yet to celebrate. */}
@@ -197,6 +201,9 @@ const CreativeCircle = () => {
           )}
         </div>
       </HoloCard>
+
+      {/* The same mission-control strip as Today: the Kreto core and the events, from one shared config. */}
+      <MissionControl />
 
       {/* Member benefits — Perks is reached from here, as what a Circle member gets (the tier ladder and what each tier unlocks), not from a
           menu entry of its own. /perks keeps its address and its sign-in gate. */}

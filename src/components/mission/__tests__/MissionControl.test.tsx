@@ -3,11 +3,11 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../KretoCore", () => ({ KretoCore: () => <div data-testid="core" /> }));
-import { TodayMissionControl } from "../TodayMissionControl";
+import { MissionControl } from "../MissionControl";
 
-describe("TodayMissionControl", () => {
+describe("MissionControl", () => {
   it("shows the awards with its venue, status and both links, and no placeholder event", () => {
-    render(<MemoryRouter><TodayMissionControl /></MemoryRouter>);
+    render(<MemoryRouter><MissionControl /></MemoryRouter>);
     expect(screen.getByTestId("core")).toBeInTheDocument();
     const events = screen.getByRole("list", { name: "Events" });
     expect(events.querySelectorAll("li")).toHaveLength(1);
@@ -22,7 +22,7 @@ describe("TodayMissionControl", () => {
   });
 
   it("marks the awards LIVE while its Stage is live", () => {
-    render(<MemoryRouter><TodayMissionControl liveStages={[{ id: "s", title: "SEE Events Bali Awards 2026" }]} /></MemoryRouter>);
+    render(<MemoryRouter><MissionControl liveStages={[{ id: "s", title: "SEE Events Bali Awards 2026" }]} /></MemoryRouter>);
     expect(screen.getByText("LIVE")).toBeVisible();
   });
 });

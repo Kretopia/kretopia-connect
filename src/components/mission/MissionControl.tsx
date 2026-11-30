@@ -87,10 +87,11 @@ function EventTile({ event }: { event: TodayEvent }) {
 }
 
 /**
- * The top of Today's radar as a mission-control strip: the Kreto core with its HUD on one side, the events (from src/config/todayEvents.ts,
+ * A mission-control strip (Today's radar, Creative Circle): the Kreto core with its HUD on one side, the events (from src/config/todayEvents.ts,
  * sorted, each with a status chip) on the other. An event whose facts are not filled in yet is simply absent.
  */
-export function TodayMissionControl({ liveStages = [] }: { liveStages?: ReadonlyArray<{ id: string; title: string | null }> }) {
+/** Shared by Today and Creative Circle: one panel, one events config. */
+export function MissionControl({ liveStages = [] }: { liveStages?: ReadonlyArray<{ id: string; title: string | null }> }) {
   const now = useNow(60_000);
   const events = useMemo(() => visibleTodayEvents(now, liveStages).slice(0, 3), [now, liveStages]);
   return (
@@ -112,4 +113,4 @@ export function TodayMissionControl({ liveStages = [] }: { liveStages?: Readonly
   );
 }
 
-export default TodayMissionControl;
+export default MissionControl;
