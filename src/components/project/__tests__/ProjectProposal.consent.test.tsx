@@ -83,7 +83,7 @@ describe("a collaboration request carries a real brief", () => {
     send();
     await waitFor(() => expect(h.toast).toHaveBeenCalled());
     nothingWasCreated();
-    expect(screen.getByRole("alert")).toHaveTextContent(/Why this collaboration makes sense: say a little more/);
+    expect(screen.getByRole("alert")).toHaveTextContent(/Why this collaboration makes sense: /);
   });
 
   it("does not let a template stand in for the brief", async () => {

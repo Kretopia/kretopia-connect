@@ -9,6 +9,7 @@ import {
   BRIEF_FIELD_LABEL,
   BRIEF_MAX_CHARS,
   BRIEF_MIN_CHARS,
+  BRIEF_MIN_WORDS,
   cleanBriefText,
   validateCollabBrief,
   type BriefErrors,
@@ -92,7 +93,7 @@ export function CollabBriefFields({ value, onChange, recipient, project, showErr
         />
         <div className="flex items-start justify-between gap-3 text-xs">
           <p id={`${id}-help`} className={cn("text-muted-foreground", length > 0 && length < BRIEF_MIN_CHARS && "text-foreground")}>
-            At least {BRIEF_MIN_CHARS} characters.
+            At least {BRIEF_MIN_CHARS} characters and {BRIEF_MIN_WORDS} words, in your own words.
           </p>
           <span className={cn("tabular-nums", length > BRIEF_MAX_CHARS ? "text-destructive" : "text-muted-foreground")}>
             {length}/{BRIEF_MAX_CHARS}

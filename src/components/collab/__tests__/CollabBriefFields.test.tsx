@@ -39,7 +39,7 @@ describe("CollabBriefFields", () => {
       expect(field).toBeRequired();
       expect(field).toHaveAttribute("aria-required", "true");
     }
-    expect(screen.getAllByText("At least 40 characters.")).toHaveLength(2);
+    expect(screen.getAllByText("At least 40 characters and 6 words, in your own words.")).toHaveLength(2);
   });
 
   it("stays quiet until the person tries to send, then says what is missing, field by field", () => {

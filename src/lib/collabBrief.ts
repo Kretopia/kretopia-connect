@@ -41,8 +41,11 @@ function fieldError(field: BriefField, text: string): string | null {
   if (!text) return `${label}: required.`;
   const w = words(text);
   const distinct = new Set(w.map((x) => x.toLowerCase())).size;
-  if (text.length < BRIEF_MIN_CHARS || letterCount(text) < BRIEF_MIN_CHARS - 10 || w.length < BRIEF_MIN_WORDS || distinct < BRIEF_MIN_DISTINCT_WORDS) {
-    return `${label}: say a little more — at least ${BRIEF_MIN_CHARS} characters in real sentences (now ${text.length}).`;
+  // Say which rule actually failed: "at least 40 characters (now 52)" for a text that fails the word rule reads as a bug.
+  if (text.length < BRIEF_MIN_CHARS) return `${label}: ${BRIEF_MIN_CHARS - text.length} more character${BRIEF_MIN_CHARS - text.length === 1 ? "" : "s"} needed (at least ${BRIEF_MIN_CHARS}).`;
+  if (w.length < BRIEF_MIN_WORDS) return `${label}: write at least ${BRIEF_MIN_WORDS} words (now ${w.length}).`;
+  if (distinct < BRIEF_MIN_DISTINCT_WORDS || letterCount(text) < BRIEF_MIN_CHARS - 10) {
+    return `${label}: say it in a real sentence with a few different words, not repeated or filler text.`;
   }
   if (text.length > BRIEF_MAX_CHARS) return `${label}: keep it under ${BRIEF_MAX_CHARS} characters (now ${text.length}).`;
   return null;
