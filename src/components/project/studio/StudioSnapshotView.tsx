@@ -47,7 +47,7 @@ export default function StudioSnapshotView({ project, tasks, files, milestones, 
   const start = day(project.created_at);
   const end = day(project.deadline);
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-3">
+    <div className="w-full space-y-3">
       <header className="px-1">
         <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Project snapshot · read-only</p>
         <h2 className="mt-1 text-xl font-black tracking-tight text-foreground">{project.title}</h2>

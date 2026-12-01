@@ -331,7 +331,7 @@ export const ProactiveCards = ({
   };
 
   return (
-    <section className={cn("px-4 pt-3 pb-1 space-y-2.5", className)}>
+    <section className={cn("pt-3 space-y-2.5", className)}>
       {/* Thrive proactive proposals (AI) */}
       {aiProposals.map((p) => {
         const Icon = kindIcon[p.kind] ?? Sparkles;

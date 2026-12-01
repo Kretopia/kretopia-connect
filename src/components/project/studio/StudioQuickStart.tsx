@@ -28,7 +28,7 @@ export function StudioQuickStart({ projectId, onGoToTab }: StudioQuickStartProps
       }),
     );
   return (
-    <section aria-label="Quick start" className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5">
+    <section aria-label="Quick start">
       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Quick start · three taps</p>
       <h2 className="mt-1 text-lg font-black tracking-tight">Start this project in a minute</h2>
       <ol className="mt-3 grid grid-cols-3 gap-2">

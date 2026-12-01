@@ -53,6 +53,8 @@ interface SimpleProjectHeaderProps {
   }>;
   onCollaboratorsChanged?: () => void;
   compact?: boolean;
+  /** Compact only: leave the name and status out where the page itself already shows them (the Studio room). */
+  hideTitle?: boolean;
   /** Draw the Invite control in the compact header (default). The Studio's own bar draws it itself, once, so it is off there. */
   showInvite?: boolean;
   /** Next commitment indicator (CPO Studio spec, header zone) -- soonest
@@ -62,7 +64,7 @@ interface SimpleProjectHeaderProps {
   milestones?: Array<{ id: string; title: string; due_date: string | null; status: string | null }>;
 }
 
-export const SimpleProjectHeader = ({ project, collaborators, onCollaboratorsChanged, compact, showInvite = true, tasks, milestones }: SimpleProjectHeaderProps) => {
+export const SimpleProjectHeader = ({ project, collaborators, onCollaboratorsChanged, compact, hideTitle = false, showInvite = true, tasks, milestones }: SimpleProjectHeaderProps) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -328,7 +330,7 @@ export const SimpleProjectHeader = ({ project, collaborators, onCollaboratorsCha
     return (
       <>
         <div className="flex items-center gap-2 flex-1 min-w-0">
-          <div className="flex-1 min-w-0">
+          <div className={cn("flex-1 min-w-0", hideTitle && "hidden")}>
             {/* Persistent topbar chrome, not the page's content heading —
                 StudioRoom's VibeHeader renders the real <h1> for this
                 project inside the "today" tab, so this compact repeat
