@@ -124,7 +124,7 @@ describe("the browser and the server apply the same rules", () => {
 });
 
 describe("validation messages name the rule that failed", () => {
-  const field = (text: string) => { const r = validateCollabBrief({ summary: text, reason: "A fine reason that is long enough to pass every rule here." }); return r.ok ? null : r.errors.summary ?? null; };
+  const field = (text: string) => { const r = validateCollabBrief({ summary: text, reason: "A fine reason that is long enough to pass every rule here." }); return "errors" in r ? r.errors.summary ?? null : null; };
   it("counts the missing characters", () => expect(field("A short note")).toMatch(/more characters? needed \(at least 40\)/));
   it("does not blame the length when the words are too few", () => {
     const longWords = "Extraordinarily-long-compound-words-without-spacing-between-them";

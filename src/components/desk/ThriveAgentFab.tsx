@@ -1,3 +1,4 @@
+import { clearPendingKretoOpen, takePendingKretoOpen } from "@/lib/kretoOpenQueue";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useLocation } from "react-router-dom";
 import { Sparkles, Send, Trash2, HelpCircle, Mic, Square, Volume2, VolumeX, Crown, CheckCircle2, AlertCircle, X } from "lucide-react";
@@ -173,10 +174,7 @@ export const ThriveAgentFab = () => {
   // Or open in explicit plan-and-execute mode:
   //   window.dispatchEvent(new CustomEvent("thrive-copilot:open", { detail: { prompt: "...", mode: "plan" } }))
   useEffect(() => {
-    const handler = (e: Event) => {
-      const detail = (e as CustomEvent).detail as
-        | { prompt?: string; mode?: "plan" | "chat" | "voice"; context?: Record<string, unknown> }
-        | undefined;
+    const handle = (detail: { prompt?: string; mode?: "plan" | "chat" | "voice"; context?: Record<string, unknown> } | undefined) => {
       setOpen(true);
 
       // Merge in any handoff context (e.g. a selected Scout opportunity) so
@@ -272,7 +270,15 @@ export const ThriveAgentFab = () => {
       // Default: just prefill the composer.
       setTimeout(() => setText(detail.prompt!), 50);
     };
+    const handler = (e: Event) => {
+      // Handled live: the queue must not hand the same request over again.
+      clearPendingKretoOpen();
+      handle((e as CustomEvent).detail);
+    };
     window.addEventListener("thrive-copilot:open", handler);
+    // A request made while this assistant was still loading (the mascot clicked early, Pitch right after navigating): deliver it once.
+    const early = takePendingKretoOpen();
+    if (early) handle(early);
     return () => window.removeEventListener("thrive-copilot:open", handler);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [surface, surfaceContext]);

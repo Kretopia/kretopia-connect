@@ -40,6 +40,7 @@ import { GlobalIncomingCall } from "./components/calls/GlobalIncomingCall";
 import { GlobalVideoCallHost } from "./components/calls/GlobalVideoCallHost";
 import { VideoCallProvider } from "./contexts/VideoCallContext";
 import { RoomKnockToast } from "./components/calls/RoomKnockToast";
+import "./lib/kretoOpenQueue";
 const ThriveAgentFab = lazy(() => import("./components/desk/ThriveAgentFab").then(m => ({ default: m.ThriveAgentFab })));
 const KretoLauncher = lazy(() => import("./components/kreto/KretoLauncher").then(m => ({ default: m.KretoLauncher })));
 // Below-the-fold global widgets: deferred out of the entry chunk so first
