@@ -6,6 +6,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useRadar } from "@/components/today/radar/useRadar";
 import type { ProfileRow } from "@/components/today/today.types";
 import { cn } from "@/lib/utils";
+import { useCreditReward } from "@/hooks/useCreditReward";
+import { CreditVerifiedModal } from "./CreditVerifiedModal";
 
 export interface OwnerPanel {
   id: string;
@@ -45,9 +47,12 @@ export function PassportOwnerConsole({ userId, profile, panels }: { userId: stri
   const radar = useRadar({ userId, profile, enabled: true });
   const loading = Object.values(radar.status).some((s) => s === "loading");
   const visible = panels.filter((p) => p.node);
+  // A credit verified since the owner last looked is celebrated once, with the points the server awarded.
+  const { reward, totalXp, acknowledge } = useCreditReward(userId);
   return (
     <section aria-label="Only you see this" className="relative space-y-3 overflow-hidden rounded-2xl border border-dashed border-border bg-muted/20 p-3 sm:p-4">
       <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: "linear-gradient(90deg, transparent, var(--k-g-2), transparent)" }} />
+      <CreditVerifiedModal reward={reward} totalXp={totalXp} onClose={() => void acknowledge()} />
       <header className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
           <Lock className="h-3 w-3" aria-hidden />Only you see this
