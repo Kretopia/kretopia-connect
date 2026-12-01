@@ -105,7 +105,7 @@ export function VaultTab({
       {/* Smart Brief — collapsible. Pull-down to draft a brief from voice/text;
           outputs land in this Vault as the source of truth. */}
       <Collapsible open={briefOpen} onOpenChange={setBriefOpen} className="mb-4">
-        <div className="rounded-2xl border border-border bg-gradient-to-br from-[hsl(var(--energy)/0.06)] via-card to-card overflow-hidden">
+        <div className="rounded-2xl border border-border bg-card overflow-hidden">
           <CollapsibleTrigger asChild>
             <button
               type="button"

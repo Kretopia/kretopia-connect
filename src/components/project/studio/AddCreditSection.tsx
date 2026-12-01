@@ -45,7 +45,7 @@ export const AddCreditSection = ({ project, collaborators }: AddCreditSectionPro
 
   return (
     <section className="px-4 py-5">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[hsl(var(--energy)/0.18)] via-primary/8 to-transparent ring-1 ring-[hsl(var(--energy)/0.35)] p-5 text-center space-y-3">
+      <div className="relative overflow-hidden rounded-2xl bg-card ring-1 ring-[hsl(var(--energy)/0.35)] p-5 text-center space-y-3">
         <div
           aria-hidden
           className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 h-24 w-24 rounded-full bg-[hsl(var(--energy)/0.4)] blur-3xl opacity-60"

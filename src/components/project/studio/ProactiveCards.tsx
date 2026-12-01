@@ -306,10 +306,10 @@ export const ProactiveCards = ({
   if (cards.length === 0 && aiProposals.length === 0) return null;
 
   const toneClasses: Record<NudgeCard["tone"], string> = {
-    warn: "border-destructive/40 bg-gradient-to-br from-destructive/10 to-transparent",
-    money: "border-[hsl(var(--energy)/0.45)] bg-gradient-to-br from-[hsl(var(--energy)/0.08)] to-transparent",
-    info: "border-primary/30 bg-gradient-to-br from-primary/8 to-transparent",
-    celebrate: "border-primary/45 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent",
+    warn: "border-destructive/40 bg-card",
+    money: "border-[hsl(var(--energy)/0.45)] bg-card",
+    info: "border-primary/30 bg-card",
+    celebrate: "border-primary/45 bg-card",
   };
   const iconBgClasses: Record<NudgeCard["tone"], string> = {
     warn: "bg-destructive text-destructive-foreground shadow-[0_0_14px_hsl(var(--destructive)/0.4)]",
@@ -338,7 +338,7 @@ export const ProactiveCards = ({
         return (
           <div
             key={p.id}
-            className="relative overflow-hidden rounded-xl border border-primary/40 bg-gradient-to-br from-primary/12 via-primary/4 to-transparent p-3.5 flex items-start gap-3"
+            className="relative overflow-hidden rounded-xl border border-primary/40 bg-card p-3.5 flex items-start gap-3"
           >
             <div className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 bg-primary text-primary-foreground shadow-[var(--shadow-glow)]">
               <Icon className="h-4 w-4" />

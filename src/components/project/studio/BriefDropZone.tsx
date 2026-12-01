@@ -592,7 +592,7 @@ export const BriefDropZone = ({
 
     return (
       <div className="px-4 pt-5">
-        <div className="relative rounded-2xl border-2 border-primary/40 bg-gradient-to-br from-primary/10 via-card to-card p-4 sm:p-5 animate-fade-in">
+        <div className="relative rounded-2xl border-2 border-primary/40 bg-card p-4 sm:p-5 animate-fade-in">
           <div className="flex items-center gap-2 mb-2">
             <FileEdit className="h-4 w-4 text-primary" />
             <h3 className="font-semibold text-sm">Review before it's added</h3>
@@ -660,7 +660,7 @@ export const BriefDropZone = ({
 
     return (
       <div className="px-4 pt-5">
-        <div className="relative rounded-2xl border border-primary/40 bg-gradient-to-br from-primary/10 via-card to-card p-4 sm:p-5 animate-fade-in">
+        <div className="relative rounded-2xl border border-primary/40 bg-card p-4 sm:p-5 animate-fade-in">
           <button
             type="button"
             onClick={() => setSummary(null)}

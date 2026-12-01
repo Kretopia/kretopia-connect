@@ -308,7 +308,7 @@ export const StudioRoom = ({
 
   const renderWidget = (id: WidgetId): React.ReactNode => {
     const wrap = (node: React.ReactNode) => (
-      <div className="rounded-2xl border border-border/60 bg-card/40 overflow-hidden">{node}</div>
+      <div className="rounded-2xl border border-border bg-card overflow-hidden">{node}</div>
     );
     switch (id) {
       case "brief": return wrap(<BriefSection project={project} files={files} isOwner={isOwner} onUpdated={onUpdated} onAddReference={handleAddReference} currentUserId={currentUserId} />);
@@ -404,6 +404,7 @@ export const StudioRoom = ({
 
   return (
     <div className="flex-1 overflow-y-auto bg-background">
+     <div className="mx-auto w-full max-w-5xl">
       <input
         ref={fileRef}
         type="file"
@@ -542,8 +543,8 @@ export const StudioRoom = ({
       </div>
 
       {/* Desktop: 2-column draggable widget board */}
-      <div className="hidden lg:grid lg:grid-cols-12 lg:gap-4 lg:px-6 lg:pt-4 lg:pb-28 lg:max-w-[1500px] lg:mx-auto">
-        <div className="col-span-12 xl:col-span-8 space-y-3 min-w-0">
+      <div className="hidden lg:grid lg:grid-cols-12 lg:gap-4 lg:px-4 lg:pt-4 lg:pb-28">
+        <div className="col-span-12 space-y-3 min-w-0">
           {isOwner && (
             <div className="rounded-2xl border border-border/60 bg-card/40 overflow-hidden">
               {dropZone}
@@ -640,11 +641,12 @@ export const StudioRoom = ({
           </div>
           {renderColumn(isEvent ? leftOrder.filter((id) => id !== "brief") : leftOrder, "left")}
         </div>
-        <aside className="col-span-12 xl:col-span-4 space-y-3 min-w-0">
+        <aside className="col-span-12 space-y-3 min-w-0">
           {RoomChatButton}
           {renderColumn(rightOrder, "right")}
         </aside>
       </div>
+     </div>
     </div>
   );
 };

@@ -2,11 +2,10 @@ import { useState, useEffect, useLayoutEffect } from "react";
 import { toast } from "sonner";
 import { CreativeLoader } from "@/components/ui/creative-loader";
 import { useParams, useSearchParams } from "react-router-dom";
-import { X, ChevronDown, PanelRightOpen, FolderKanban } from "lucide-react";
+import { ChevronDown, FolderKanban } from "lucide-react";
 import { ProjectSettingsMenu } from "@/components/project/ProjectSettingsMenu";
 import { SimpleProjectHeader } from "@/components/project/SimpleProjectHeader";
 import { WorkspaceSidebar } from "@/components/project/WorkspaceSidebar";
-import { WorkspaceQuickPanel } from "@/components/project/WorkspaceQuickPanel";
 import { StudioProjectBar } from "@/components/project/StudioProjectBar";
 import { InviteCollaboratorDialog } from "@/components/project/InviteCollaboratorDialog";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
@@ -60,7 +59,6 @@ const ThriveDesk = () => {
   // three, and the switcher no longer occupies a permanent column of
   // width on every screen just to be available if needed.
   const [switcherOpen, setSwitcherOpen] = useState(false);
-  const [quickPanelOpen, setQuickPanelOpen] = useState(true);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [voiceCmdOpen, setVoiceCmdOpen] = useState(false);
   const [completeDialogOpen, setCompleteDialogOpen] = useState(false);
@@ -376,36 +374,6 @@ const ThriveDesk = () => {
               agentRole={agentRole}
               onUpdate={fetchProjectData}
             />
-          )}
-
-          {/* Quick Panel Toggle - Desktop only, hidden in Studio */}
-          {!isStudioRoom && !quickPanelOpen && (
-            <div className="hidden xl:flex items-start pt-3 pr-2 shrink-0">
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setQuickPanelOpen(true)}>
-                <PanelRightOpen className="h-4 w-4" />
-              </Button>
-            </div>
-          )}
-
-          {/* Right Quick Panel - Desktop only, hidden in Studio */}
-          {!isStudioRoom && quickPanelOpen && (
-            <div className="hidden xl:block w-80 border-l border-border bg-card/30 overflow-y-auto shrink-0">
-              <div className="flex items-center justify-between px-4 pt-3 pb-1">
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Quick Panel</span>
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setQuickPanelOpen(false)}>
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-              <WorkspaceQuickPanel
-                tasks={tasks}
-                files={files}
-                collaborators={collaborators}
-                projectId={projectId!}
-                onTasksChanged={fetchProjectData}
-                currentUserId={user?.id || ""}
-                onNavigateToTab={setActiveTab}
-              />
-            </div>
           )}
         </div>
       </div>

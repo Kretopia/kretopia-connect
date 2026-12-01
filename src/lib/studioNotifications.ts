@@ -20,7 +20,7 @@ import { notifyUser } from "@/lib/notifyUser";
 
 // Deep-link contract between notification links and the Studio page
 // (ThriveDesk reads ?tab=). Only tabs that every member may already open.
-export const DEEP_LINK_TABS = ["messages", "tasks", "files", "schedule", "brief", "crew"] as const;
+export const DEEP_LINK_TABS = ["messages", "tasks", "files", "schedule", "brief", "crew", "snapshot"] as const;
 export type DeepLinkTab = (typeof DEEP_LINK_TABS)[number];
 
 export const studioLink = (projectId: string, tab: DeepLinkTab) => `/desk/${projectId}?tab=${tab}`;

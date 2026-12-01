@@ -20,7 +20,7 @@ export const NextStepCard = ({ nextStep, onAction, className }: NextStepCardProp
       <div
         className={cn(
           "relative overflow-hidden rounded-2xl border border-primary/40 p-4 sm:p-5",
-          "bg-gradient-to-br from-primary/20 via-primary/5 to-transparent",
+          "bg-card",
           "shadow-[var(--shadow-card)]",
         )}
       >

@@ -199,7 +199,7 @@ export const VibeHeader = ({
       </div>
 
       {/* Bottom hairline — subtle violet glow to anchor the hero */}
-      <div className="mt-4 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
+      <div className="mt-4 h-px bg-border" />
     </section>
   );
 };
