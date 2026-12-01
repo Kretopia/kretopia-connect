@@ -16,7 +16,7 @@ interface NextStepCardProps {
  */
 export const NextStepCard = ({ nextStep, onAction, className }: NextStepCardProps) => {
   return (
-    <section className={cn("px-4 pt-4", className)}>
+    <section className={cn("pt-3", className)}>
       <div
         className={cn(
           "relative overflow-hidden rounded-2xl border border-primary/40 p-4 sm:p-5",

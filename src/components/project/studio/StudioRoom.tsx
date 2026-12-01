@@ -16,13 +16,13 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { VibeHeader } from "./VibeHeader";
+import { StudioDeskHero } from "./StudioDeskHero";
+import { StudioQuickStart } from "./StudioQuickStart";
 // StudioPulseFeed retired — merged into BriefDropZone (one true Drop Zone).
 import { NextStepCard } from "./NextStepCard";
 import { SendInvoiceNudge } from "./SendInvoiceNudge";
 import { FirstTimeHint } from "@/components/ui/first-time-hint";
 import { ProactiveCards } from "./ProactiveCards";
-import { AutopilotProjectGuide } from "./AutopilotProjectGuide";
 import { BriefSection } from "./BriefSection";
 import { BriefDropZone } from "./BriefDropZone";
 import { ImportedSourcesCard } from "./ImportedSourcesCard";
@@ -82,6 +82,8 @@ interface StudioRoomProps {
   onUpdated: () => void;
   onNavigateToTab: (tab: string, intent?: string) => void;
   flow: ProjectFlow;
+  /** The project is empty: draw the quick start inside the hero. */
+  showQuickStart?: boolean;
 }
 
 /** Next steps whose action is already offered on the room itself (chat button, brief section). */
@@ -101,6 +103,7 @@ export const StudioRoom = ({
   onUpdated,
   onNavigateToTab,
   flow,
+  showQuickStart = false,
 }: StudioRoomProps) => {
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -126,7 +129,6 @@ export const StudioRoom = ({
   // Owner sees money normally; client sees a read-only "amount due / pay" view; collaborators don't see money.
   const showMoney = (perms.canSeeMoney && moneySignal.visible) || isClient;
   const showAITools = perms.canUseAI;
-  const [autopilotOpen, setAutopilotOpen] = useState(false);
   const showPrep = perms.isOwner; // Run-of-show / call sheets stay internal until shared
 
   // Identify current user from the people list for presence metadata
@@ -404,7 +406,7 @@ export const StudioRoom = ({
 
   return (
     <div className="flex-1 overflow-y-auto bg-background">
-     <div className="mx-auto w-full max-w-5xl">
+     <div className="w-full min-w-0 px-3 pb-6 pt-3 sm:px-4 lg:px-6">
       <input
         ref={fileRef}
         type="file"
@@ -414,15 +416,15 @@ export const StudioRoom = ({
         onChange={handleReferencePick}
       />
 
-      <VibeHeader
+      <StudioDeskHero
         project={project}
         clientDisplayName={project.client_name}
         isOwner={isOwner}
-        onUpdated={onUpdated}
-        collaborators={people}
-        onlineUserIds={onlineUserIds}
         currentUserId={currentUserId}
-      />
+        onUpdated={onUpdated}
+      >
+        {showQuickStart ? <StudioQuickStart projectId={project.id} onGoToTab={onNavigateToTab} /> : null}
+      </StudioDeskHero>
 
       {/* The phase rail itself now lives in ThriveDesk, above the tab
           content, so it (and its Validate action) stay visible across
@@ -434,33 +436,6 @@ export const StudioRoom = ({
 
       {/* Proactive nudges — render once, responsive layout below */}
       {showAITools && <ProactiveCards project={project} tasks={tasks} onAction={onNavigateToTab} />}
-
-      {/* Autopilot — guided (not autonomous) setup. Only the owner sees the
-          resume banner; anyone who wants it can still reopen intentionally. */}
-      {isOwner && !project.setup_completed && (
-        <div className="px-4 pt-3">
-          <button
-            type="button"
-            onClick={() => setAutopilotOpen(true)}
-            className="w-full flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-colors p-3 text-left"
-          >
-            <div className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 bg-primary text-primary-foreground shadow-[var(--shadow-glow)]">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold leading-tight text-foreground">Finish setting up with Autopilot</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Collaborators, milestones, an AI brief and starter tasks — you confirm every step.</p>
-            </div>
-          </button>
-        </div>
-      )}
-      <AutopilotProjectGuide
-        project={project}
-        currentUserId={currentUserId}
-        open={autopilotOpen}
-        onOpenChange={setAutopilotOpen}
-        onUpdated={onUpdated}
-      />
 
       {/* Mobile: original single-scroll order */}
       <div className="lg:hidden">
@@ -543,7 +518,7 @@ export const StudioRoom = ({
       </div>
 
       {/* Desktop: 2-column draggable widget board */}
-      <div className="hidden lg:grid lg:grid-cols-12 lg:gap-4 lg:px-4 lg:pt-4 lg:pb-28">
+      <div className="hidden lg:grid lg:grid-cols-12 lg:gap-4 lg:pt-3 lg:pb-28">
         <div className="col-span-12 space-y-3 min-w-0">
           {isOwner && (
             <div className="rounded-2xl border border-border/60 bg-card/40 overflow-hidden">
