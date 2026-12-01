@@ -88,7 +88,7 @@ function FactList({ facts }: { facts: string[] }) {
       {facts.slice(0, 3).map((fact) => (
         <li key={fact} className="flex gap-2">
           <span aria-hidden className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-muted-foreground/60" />
-          <span className="line-clamp-2 min-w-0">{fact}</span>
+          <span className="min-w-0">{fact}</span>
         </li>
       ))}
     </ul>
@@ -152,10 +152,9 @@ export function TodayCommandCenter({
     // More air between the header and the deck than between ordinary blocks: the deck is the page's one hero.
     <div className="space-y-3">
       {/* The header gives the deck its room back: a tighter gap under it, so the cards sit above the fold. */}
-      <div className="-mb-4 sm:-mb-6 [&_.landing-sub]:!mt-2">
+      <div className="-mb-2 sm:-mb-4 [&_.landing-sub]:!mt-2">
       <FeaturePageHeader
         eyebrow="Today"
-        compact
         oneLine
         title="Today"
         accentTitle="Your move."
@@ -259,13 +258,13 @@ function PassportKretoCard({
           <PersonAvatar src={avatarUrl} name={displayName} className="absolute inset-[7px] h-auto w-auto text-base" />
         </div>
         <div className="min-w-0">
-          <p className="line-clamp-2 break-words text-sm text-foreground">{profession}</p>
+          <p className="break-words text-sm text-foreground">{profession}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">{creditCount} credit{creditCount === 1 ? "" : "s"}</p>
-          <p className="mt-1 hidden line-clamp-1 text-xs leading-relaxed text-muted-foreground [@media(min-height:820px)]:block">{info.reason}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{info.reason}</p>
         </div>
       </div>
-      <div className="hidden [@media(min-height:1100px)]:block"><FactList facts={info.facts} /></div>
-      <div className="mt-auto hidden min-w-0 pt-4 [@media(min-height:1100px)]:block">
+      <FactList facts={info.facts} />
+      <div className="mt-auto min-w-0 pt-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Kreto · Creator intelligence</p>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Your Executive Producer is here for your next move.</p>
       </div>
@@ -431,8 +430,8 @@ function TodayPriorityCard({ signals, reducedMotion, onSignalsChanged }: TodayPr
     body = (
       <motion.div key={`task-${task.id}`} {...motionProps}>
         <PriorityLabel overdue={task.overdue} />
-        <h3 className="mt-2 line-clamp-2 break-words text-base font-bold leading-snug text-foreground sm:mt-3 sm:text-lg">{task.title}</h3>
-        <p className="mt-1 truncate text-sm text-muted-foreground">
+        <h3 className="mt-2 break-words text-base font-bold leading-snug text-foreground sm:mt-3 sm:text-lg">{task.title}</h3>
+        <p className="mt-1 break-words text-sm text-muted-foreground">
           <Link to={`/desk/${task.projectId}`} title="Open project" className="underline-offset-2 transition-colors hover:text-foreground hover:underline">
             {task.projectTitle}
           </Link>
@@ -458,8 +457,8 @@ function TodayPriorityCard({ signals, reducedMotion, onSignalsChanged }: TodayPr
     body = (
       <motion.div key={`approval-${approval.id}`} {...motionProps}>
         <StateRow status={info.status} freshness={info.freshness} accent />
-        <h3 className="mt-2 line-clamp-2 break-words text-base font-bold leading-snug text-foreground sm:mt-3 sm:text-lg">{approval.title}</h3>
-        <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{approval.body}</p>
+        <h3 className="mt-2 break-words text-base font-bold leading-snug text-foreground sm:mt-3 sm:text-lg">{approval.title}</h3>
+        <p className="mt-1 text-sm text-muted-foreground">{approval.body}</p>
         <FactList facts={info.facts} />
       </motion.div>
     );
@@ -479,8 +478,8 @@ function TodayPriorityCard({ signals, reducedMotion, onSignalsChanged }: TodayPr
     body = (
       <motion.div key={`gig-${gig.id}`} {...motionProps}>
         <StateRow status={info.status} freshness={info.freshness} />
-        <h3 className="mt-2 line-clamp-2 break-words text-base font-bold leading-snug text-foreground sm:mt-3 sm:text-lg">{gig.title}</h3>
-        {gig.company ? <p className="mt-1 truncate text-sm text-muted-foreground">{gig.company}</p> : null}
+        <h3 className="mt-2 break-words text-base font-bold leading-snug text-foreground sm:mt-3 sm:text-lg">{gig.title}</h3>
+        {gig.company ? <p className="mt-1 break-words text-sm text-muted-foreground">{gig.company}</p> : null}
         <FactList facts={info.facts} />
       </motion.div>
     );

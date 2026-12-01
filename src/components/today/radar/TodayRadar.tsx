@@ -1,6 +1,5 @@
 import { RefreshCw } from "lucide-react";
 
-import { KretoScene } from "@/components/brand/KretoScene";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { WrappedShell } from "@/components/wrapped/WrappedShell";
 import { WrappedStatus } from "@/components/wrapped/WrappedStatus";
@@ -98,7 +97,6 @@ export function TodayRadar({ userId, profile }: TodayRadarProps) {
           >
             {radar.isFetching ? <KretopiaSpinner className="h-4 w-4" /> : <RefreshCw className="h-4 w-4" aria-hidden />}
           </button>
-          <KretoScene scene="talent-search" size="thumb" className="hidden h-16 w-32 shrink-0 rounded-xl border border-border sm:block" />
         </>
       }
     >
@@ -108,7 +106,7 @@ export function TodayRadar({ userId, profile }: TodayRadarProps) {
         </p>
       ) : (
         <div className="space-y-8 sm:space-y-10">
-          <MissionControl liveStages={radar.stages} />
+          <MissionControl liveStages={radar.stages} core={false} />
           <RadarSignals signals={signals} />
           <RadarLive stages={radar.stages} total={radar.liveCount} />
 

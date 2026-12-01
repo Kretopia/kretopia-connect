@@ -12,7 +12,8 @@ import type { ProfileRow } from "../../today.types";
  * factual reason; and Kreto proposals that only open Kreto.
  */
 
-vi.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => false }));
+// Reduced motion: the figures do not count up on screen, so the tests read the settled value straight away.
+vi.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
 const view = { inView: true };
 vi.mock("@/hooks/useInView", async () => {
   const { createRef } = await import("react");
