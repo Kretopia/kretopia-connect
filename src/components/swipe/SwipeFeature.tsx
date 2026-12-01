@@ -8,6 +8,7 @@ import { nextDeckItem } from '@/lib/swipeDeck';
 import type { PublicListing } from '@/components/external/PublishedExternalListings';
 import { ExternalOfferCard } from './ExternalOfferCard';
 import { MatchModal } from './MatchModal';
+import { InterestSentModal } from './InterestSentModal';
 import { ProfilePreviewSheet } from './ProfilePreviewSheet';
 import { MatchExplanationDialog } from '@/components/discover/MatchExplanationDialog';
 import { buildMatchReasons } from '@/lib/matchReasons';
@@ -42,7 +43,7 @@ export function SwipeFeature({ onMatch, filters = DEFAULT_SWIPE_FILTERS, onProfi
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
 
-  const { profiles, loading, refreshing, error, fetchProfiles, removeProfile } = useSwipeProfiles(user?.id, filters);
+  const { profiles, passedCount, lookAgainAtPassed, loading, refreshing, error, fetchProfiles, removeProfile } = useSwipeProfiles(user?.id, filters);
   const { recordSwipe } = useSwipeActions(user?.id);
   const { offers: externalOffers, resolve: resolveOffer, restore: restoreOffer } = useExternalOffers(user?.id, offers);
   const [profilesSinceOffer, setProfilesSinceOffer] = useState(0);
@@ -55,6 +56,7 @@ export function SwipeFeature({ onMatch, filters = DEFAULT_SWIPE_FILTERS, onProfi
   }, [profiles.length, onProfilesCountChange]);
 
   const [showMatchModal, setShowMatchModal] = useState(false);
+  const [interestSentTo, setInterestSentTo] = useState<SwipeProfile | null>(null);
   const [showMatchExplanation, setShowMatchExplanation] = useState(false);
   const [showProfilePreview, setShowProfilePreview] = useState(false);
   const [previewProfile, setPreviewProfile] = useState<SwipeProfile | null>(null);
@@ -81,7 +83,11 @@ export function SwipeFeature({ onMatch, filters = DEFAULT_SWIPE_FILTERS, onProfi
     const result = await recordSwipe(profile.user_id, 'right');
     savingRef.current = false;
     setSaving(false);
-    if (!result.success) return;
+    if (!result.success) {
+      // Nothing was saved: the card stays, and the person is told.
+      toast.error("Couldn't send your interest", { description: 'Check your connection and try again. They are still here.' });
+      return;
+    }
     
     // Add to history for undo
     setSwipeHistory(prev => [{ type: 'profile' as const, profile }, ...prev].slice(0, 5));
@@ -105,19 +111,9 @@ export function SwipeFeature({ onMatch, filters = DEFAULT_SWIPE_FILTERS, onProfi
           userId: result.matchedProfile.user_id
         });
       }
-    } else if (profile._deckTier === 'second') {
-      // Their interest was sent earlier and nothing is sent twice: say so instead of repeating the first message.
-      toast('Already on its way', {
-        description: "You showed interest before. We'll tell you the moment they answer.",
-        icon: <img src="/brand/kretopia-identity/mark/kretopia-mark-transparent.webp" alt="" className="h-5 w-5" />,
-        duration: 4500,
-      });
     } else {
-      toast.success('Kretopia interest sent', {
-        description: 'Pending for now — if they connect too, your new connection will appear in Connected.',
-        icon: <img src="/brand/kretopia-identity/mark/kretopia-mark-transparent.webp" alt="" className="h-5 w-5" />,
-        duration: 4500,
-      });
+      // Saved on the server: say who, and what happens next.
+      setInterestSentTo(profile);
     }
   }, [recordSwipe, removeProfile, onMatch]);
 
@@ -128,7 +124,10 @@ export function SwipeFeature({ onMatch, filters = DEFAULT_SWIPE_FILTERS, onProfi
     const result = await recordSwipe(profile.user_id, 'left');
     savingRef.current = false;
     setSaving(false);
-    if (!result.success) return;
+    if (!result.success) {
+      toast.error("Couldn't save your pass", { description: 'Check your connection and try again.' });
+      return;
+    }
 
     setProfilesSinceOffer(n => n + 1);
     setSwipeHistory(prev => {
@@ -276,6 +275,14 @@ export function SwipeFeature({ onMatch, filters = DEFAULT_SWIPE_FILTERS, onProfi
         </MatchStateCard>
       );
     }
+    // Everyone new has been answered. The people you passed come back only if you ask; the ones you showed interest to or connected with never do.
+    if (passedCount > 0) {
+      return (
+        <MatchStateCard title="You have met everyone new" description={`New creators join every day. You passed ${passedCount} ${passedCount === 1 ? 'person' : 'people'} earlier: look at ${passedCount === 1 ? 'them' : 'them'} again only if you want to.`}>
+          <Button variant="hero" className="min-h-12" onClick={lookAgainAtPassed}>Look again at people I passed</Button>
+        </MatchStateCard>
+      );
+    }
     // Nobody at all can be shown: everyone is yourself, already connected or off-limits. Say so, and give a way to change it.
     return (
       <MatchStateCard title="Everyone available is already in your circle" description="New creators join Kretopia every day. Bring someone you would love to meet.">
@@ -293,9 +300,7 @@ export function SwipeFeature({ onMatch, filters = DEFAULT_SWIPE_FILTERS, onProfi
         <p className="text-xs text-muted-foreground">
           {tier === 'passed'
             ? "You've met everyone new. These are people you passed earlier."
-            : tier === 'second'
-              ? 'Interest already sent. Waiting for their answer.'
-              : `${freshCount} creator${freshCount !== 1 ? 's' : ''} to discover`}
+            : `${freshCount} creator${freshCount !== 1 ? 's' : ''} to discover`}
           {externalOffers.length > 0 && ` · ${externalOffers.length} offer${externalOffers.length !== 1 ? 's' : ''} found outside Kretopia`}
         </p>
         {swipeHistory.length > 0 && (
@@ -327,6 +332,7 @@ export function SwipeFeature({ onMatch, filters = DEFAULT_SWIPE_FILTERS, onProfi
         />
       )}
 
+      <InterestSentModal profile={interestSentTo} onClose={() => setInterestSentTo(null)} />
       <MatchModal
         open={showMatchModal}
         onOpenChange={setShowMatchModal}

@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   restore: vi.fn(),
   enabledSeen: [] as boolean[],
   toastSuccess: vi.fn(),
+  toastError: vi.fn(),
   invoke: vi.fn(),
   windowOpen: vi.fn(),
 }));
@@ -53,7 +54,7 @@ vi.mock("@/hooks/useExternalOffers", async () => {
     },
   };
 });
-vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: (...a: unknown[]) => state.toastSuccess(...a) }) }));
+vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: (...a: unknown[]) => state.toastSuccess(...a), error: (...a: unknown[]) => state.toastError(...a) }) }));
 vi.mock("@/integrations/supabase/client", () => {
   const chain: Record<string, unknown> = {};
   for (const m of ["select", "eq", "single", "maybeSingle", "delete"]) chain[m] = () => chain;
@@ -99,6 +100,7 @@ beforeEach(() => {
   state.resolve.mockReset();
   state.restore.mockReset();
   state.toastSuccess.mockReset();
+  state.toastError.mockReset();
   state.invoke.mockReset();
   state.enabledSeen.length = 0;
   vi.stubGlobal("open", state.windowOpen);
@@ -261,13 +263,11 @@ describe("Match deck with offers: people are answered exactly as before", () => 
     renderDeck();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "like Ada" })); });
     await waitFor(() => expect(state.recordSwipe).toHaveBeenCalledWith("p-Ada", "right"));
-    await waitFor(() => expect(state.toastSuccess).toHaveBeenCalled());
-    const [title, options] = state.toastSuccess.mock.calls.at(-1)!;
-    expect(title).toBe("Kretopia interest sent");
-    expect(options.description).toMatch(/Pending for now/);
-    expect(options.description).toMatch(/if they connect too/i);
-    // "Sent interests" is not a Match section any more, so there is nothing to open from this toast.
-    expect(options.action).toBeUndefined();
+    // Saved on the server: a branded confirmation names the person and says what happens next.
+    expect(await screen.findByText("Interest sent to Ada")).toBeInTheDocument();
+    expect(screen.getByText(/If Ada connects too/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Keep discovering" })).toBeInTheDocument();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Keep discovering" })); });
     await answerPerson("Bo");
     await waitFor(() => expect(state.recordSwipe).toHaveBeenCalledWith("p-Bo", "left"));
     expect(state.resolve).not.toHaveBeenCalled();
@@ -281,6 +281,9 @@ describe("Match deck with offers: people are answered exactly as before", () => 
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "like Ada" })); });
     expect(screen.getByText("card:Ada")).toBeInTheDocument();
     expect(state.toastSuccess).not.toHaveBeenCalled();
+    // The failure is said out loud, and no confirmation modal claims the interest was saved.
+    expect(state.toastError).toHaveBeenCalledWith("Couldn't send your interest", expect.anything());
+    expect(screen.queryByText("Interest sent to Ada")).toBeNull();
   });
   it("keeps a profile when passing fails", async () => {
     state.recordSwipe.mockResolvedValue({ success: false, isMatch: false });
