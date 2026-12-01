@@ -139,7 +139,7 @@ export const EventProducerDashboard = ({ project, currentUserId }: Props) => {
 
   return (
     <section className="px-4 lg:px-0">
-      <div className="rounded-2xl border border-[hsl(var(--energy)/0.4)] bg-gradient-to-br from-[hsl(var(--energy)/0.1)] via-card/60 to-transparent p-4 space-y-3">
+      <div className="rounded-2xl border border-[hsl(var(--energy)/0.4)] bg-card p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className={`flex items-center gap-1 text-[10px] font-black uppercase tracking-[0.22em] ${isLiveWindow ? "text-[hsl(var(--energy))]" : "text-muted-foreground"}`}>

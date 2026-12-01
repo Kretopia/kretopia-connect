@@ -34,6 +34,7 @@ import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 
 // Together > Crew is loaded only when it is opened.
 const StudioCrewView = lazy(() => import("@/components/project/studio/StudioCrewView"));
+const StudioSnapshotView = lazy(() => import("@/components/project/studio/StudioSnapshotView"));
 import type { Collaborator } from "@/hooks/useProjectData";
 import type { AgentRoleInfo } from "@/hooks/useAgentRole";
 
@@ -108,7 +109,7 @@ export const DeskTabContent = memo(({
     )}
 
     {activeTab !== "messages" && activeTab !== "today" && (
-      <div className="p-4 md:p-6 pb-24 md:pb-6">
+      <div className="mx-auto w-full max-w-5xl p-4 md:p-6 pb-24 md:pb-6">
         {activeTab === "tasks" && (
           <>
             <UsageLimitBanner current={tasks.length} limit={FREE_LIMITS.tasks} itemName="tasks" isPro={isPro} />
@@ -120,6 +121,18 @@ export const DeskTabContent = memo(({
               currentUserId={currentUserId}
             />
           </>
+        )}
+
+        {activeTab === "snapshot" && (
+          <Suspense fallback={<div className="flex justify-center py-12"><KretopiaSpinner className="h-6 w-6" /></div>}>
+            <StudioSnapshotView
+              project={project}
+              tasks={tasks}
+              files={files as any}
+              milestones={milestones}
+              collaborators={collaborators as any}
+            />
+          </Suspense>
         )}
 
         {activeTab === "crew" && (

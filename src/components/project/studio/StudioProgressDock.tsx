@@ -69,10 +69,9 @@ export function StudioProgressDock({ flow, onGoToTab, onValidateStep, onPinStage
         "left-3 right-[5.25rem] bottom-[calc(4.9rem+env(safe-area-inset-bottom))] lg:left-1/2 lg:right-auto lg:bottom-4 lg:w-[26rem] lg:-translate-x-1/2",
       )}
     >
-      <span aria-hidden className="pointer-events-none absolute inset-x-3 top-0 h-px" style={{ background: "linear-gradient(90deg, var(--k-g-1), var(--k-g-2), var(--k-g-3), var(--k-g-4))" }} />
       {/* The thin track: gradient fill to the current %, always visible. */}
       <div aria-hidden className="absolute inset-x-3 bottom-1 h-[3px] overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full" style={{ width: `${Math.max(pct, 3)}%`, background: "linear-gradient(90deg, var(--k-g-1), var(--k-g-3), var(--k-g-4))", transition: `width 600ms ${EASE}` }} />
+        <div className="h-full rounded-full bg-[hsl(var(--energy))]" style={{ width: `${Math.max(pct, 3)}%`, transition: `width 600ms ${EASE}` }} />
       </div>
 
       <button
@@ -88,7 +87,7 @@ export function StudioProgressDock({ flow, onGoToTab, onValidateStep, onPinStage
           <span className="mx-1.5 text-muted-foreground/60">·</span>
           <span className="font-semibold text-foreground">{current?.label}</span>
         </span>
-        <span className="k-gradient-text shrink-0 text-sm font-extrabold tabular-nums">{pct}%</span>
+        <span className="shrink-0 text-sm font-extrabold tabular-nums text-foreground">{pct}%</span>
         <ChevronUp className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-300", expanded ? "rotate-180" : "")} aria-hidden />
       </button>
 
@@ -122,11 +121,10 @@ export function StudioProgressDock({ flow, onGoToTab, onValidateStep, onPinStage
                         aria-hidden
                         className={cn(
                           "flex h-5 w-5 items-center justify-center rounded-full border text-[10px] transition-all",
-                          status === "complete" && "border-transparent text-white",
+                          status === "complete" && "border-transparent bg-[hsl(var(--energy))] text-background",
                           isCurrent && "border-[hsl(var(--energy))] bg-[hsl(var(--energy)/0.18)] shadow-[0_0_12px_hsl(var(--energy)/0.7)]",
                           status === "todo" && "border-border bg-muted text-muted-foreground",
                         )}
-                        style={status === "complete" ? { background: "linear-gradient(135deg, var(--k-g-1), var(--k-g-3))" } : undefined}
                       >
                         {status === "complete" ? <Check className="h-3 w-3" /> : status === "todo" ? <Lock className="h-2.5 w-2.5" /> : <span className="k-mc-node h-1.5 w-1.5 rounded-full bg-[hsl(var(--energy))]" />}
                       </span>

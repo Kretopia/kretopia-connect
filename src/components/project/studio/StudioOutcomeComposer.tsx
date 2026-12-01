@@ -137,7 +137,7 @@ export function StudioOutcomeComposer({ projectId, projectTitle }: Props) {
 
   return (
     <section className="px-4 pt-3">
-      <div className="rounded-2xl border border-border bg-gradient-to-br from-primary/5 via-card to-card p-3 sm:p-4">
+      <div className="rounded-2xl border border-border bg-card p-3 sm:p-4">
         <div className="flex items-center gap-2 mb-2">
           {/* Kreto's own presence at the room's one direct-command input --
               a real avatar for who's actually reading "Tell Kreto what you

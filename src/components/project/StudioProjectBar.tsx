@@ -18,7 +18,7 @@ const TOGETHER_TABS: readonly string[] = ["messages", "schedule", "crew", "call_
 
 /** The sections of each of the two views, in the order a project moves through them. Each one is an existing tab; Crew gathers the people sections. */
 const VIEW_SECTIONS = {
-  build: [{ id: "today", label: "Overview" }, { id: "brief", label: "Brief" }, { id: "tasks", label: "Tasks" }, { id: "files", label: "Files" }, { id: "approvals", label: "Approvals" }],
+  build: [{ id: "today", label: "Overview" }, { id: "brief", label: "Brief" }, { id: "tasks", label: "Tasks" }, { id: "files", label: "Files" }, { id: "approvals", label: "Approvals" }, { id: "snapshot", label: "Snapshot" }],
   together: [{ id: "messages", label: "Chat" }, { id: "schedule", label: "Schedule" }, { id: "crew", label: "Crew" }],
 } as const;
 export const studioViewOf = (tab: string): "build" | "together" => (TOGETHER_TABS.includes(tab) ? "together" : "build");
@@ -62,7 +62,7 @@ export function StudioProjectBar({ leading, identity, trailing, invite, activeTa
       onClick={() => { if (view !== id) onTabChange(to); }}
       className={cn(
         "relative z-10 inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-semibold max-[359px]:[&>svg]:hidden sm:px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--energy)/0.6)]",
-        view === id ? "text-white" : "text-muted-foreground hover:text-foreground",
+        view === id ? "text-foreground" : "text-muted-foreground hover:text-foreground",
       )}
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden />
@@ -72,8 +72,7 @@ export function StudioProjectBar({ leading, identity, trailing, invite, activeTa
 
   return (
     <header className="relative z-30 shrink-0 border-b border-border/60 bg-background/80 backdrop-blur-xl">
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px" style={{ background: "linear-gradient(90deg, var(--k-g-1), var(--k-g-2) 35%, var(--k-g-3) 65%, var(--k-g-4))" }} />
-      <div className="flex min-h-14 items-center gap-2 px-3 sm:px-4">
+            <div className="flex min-h-14 items-center gap-2 px-3 sm:px-4">
         {leading}
         {identity}
         {trailing}
@@ -82,9 +81,8 @@ export function StudioProjectBar({ leading, identity, trailing, invite, activeTa
         <div role="tablist" aria-label="Studio view" className="relative flex h-10 min-w-0 flex-1 rounded-full border border-border bg-muted/40 sm:max-w-sm">
           <span
             aria-hidden
-            className="absolute inset-y-0 left-0 w-1/2 rounded-full"
+            className="absolute inset-y-0 left-0 w-1/2 rounded-full border border-[hsl(var(--energy)/0.55)] bg-[hsl(var(--energy)/0.14)]"
             style={{
-              background: "linear-gradient(135deg, var(--k-g-1), var(--k-g-2) 45%, var(--k-g-3))",
               transform: `translateX(${view === "build" ? "0%" : "100%"})`,
               transition: `transform 300ms ${EASE}`,
             }}
@@ -146,7 +144,7 @@ export function StudioProjectBar({ leading, identity, trailing, invite, activeTa
             >
               {sec.label}
               {n !== undefined && n > 0 ? <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground">{n > 99 ? "99+" : n}</span> : null}
-              {on ? <span aria-hidden className="absolute inset-x-3 -bottom-px h-0.5 rounded-full" style={{ background: "linear-gradient(90deg, var(--k-g-1), var(--k-g-3))" }} /> : null}
+              {on ? <span aria-hidden className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-[hsl(var(--energy))]" /> : null}
             </button>
           );
         })}

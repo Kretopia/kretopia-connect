@@ -109,7 +109,7 @@ export function EventHeroCard({ project }: Props) {
 
   return (
     <section className="px-4 lg:px-0 pt-4">
-      <div className="relative overflow-hidden rounded-2xl border border-[hsl(var(--energy)/0.35)] bg-gradient-to-br from-[hsl(var(--energy)/0.12)] via-primary/5 to-transparent p-4">
+      <div className="relative overflow-hidden rounded-2xl border border-[hsl(var(--energy)/0.35)] bg-card p-4">
         <div
           aria-hidden
           className="pointer-events-none absolute -top-12 -right-10 h-40 w-40 rounded-full bg-[hsl(var(--energy)/0.35)] blur-3xl opacity-40"

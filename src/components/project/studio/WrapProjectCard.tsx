@@ -79,7 +79,7 @@ export function WrapProjectCard({
   if (alreadyDone) {
     return (
       <section className="px-4 py-5">
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/15 via-primary/5 to-transparent ring-1 ring-primary/30 p-5 space-y-3">
+        <div className="relative overflow-hidden rounded-2xl bg-card ring-1 ring-primary/30 p-5 space-y-3">
           <div className="relative flex items-start gap-3">
             <div className="h-10 w-10 rounded-xl bg-primary/15 ring-1 ring-primary/30 flex items-center justify-center shrink-0">
               <Share2 className="h-5 w-5 text-primary" />
@@ -177,7 +177,7 @@ export function WrapProjectCard({
 
   return (
     <section className="px-4 py-5">
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/15 via-primary/5 to-transparent ring-1 ring-primary/30 p-5 space-y-3">
+      <div className="relative overflow-hidden rounded-2xl bg-card ring-1 ring-primary/30 p-5 space-y-3">
         <div
           aria-hidden
           className="pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full bg-primary/30 blur-3xl opacity-50"

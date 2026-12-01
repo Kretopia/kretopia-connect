@@ -104,8 +104,8 @@ export const MoneySection = ({ project, isOwner, clientView = false, onOpenInvoi
         className={cn(
           "relative overflow-hidden rounded-2xl ring-1 p-4 space-y-3 transition-all",
           isPaid
-            ? "bg-gradient-to-br from-[hsl(var(--energy)/0.18)] via-[hsl(var(--energy)/0.06)] to-transparent ring-[hsl(var(--energy)/0.35)]"
-            : "bg-gradient-to-br from-primary/12 via-primary/[0.04] to-transparent ring-border"
+            ? "bg-card ring-[hsl(var(--energy)/0.35)]"
+            : "bg-card ring-border"
         )}
       >
         {/* Decorative glow */}

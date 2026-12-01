@@ -186,14 +186,14 @@ export const BriefSection = ({
       ) : project.description ? (
         <div className="space-y-4">
           {/* Editorial quote-style brief card */}
-          <div className="relative rounded-2xl border border-border bg-gradient-to-br from-card via-card to-primary/[0.03] p-5 sm:p-6">
+          <div className="relative rounded-2xl border border-border bg-card p-5 sm:p-6">
             <span className="absolute -top-3 left-5 text-5xl font-black text-primary/30 leading-none select-none pointer-events-none">
               &ldquo;
             </span>
             <p className="text-[15px] sm:text-base leading-relaxed whitespace-pre-wrap text-foreground/90 font-medium">
               {project.description}
             </p>
-            <div className="absolute bottom-3 right-4 h-1 w-8 rounded-full bg-gradient-to-r from-transparent to-primary/40" />
+            <div className="absolute bottom-3 right-4 h-1 w-8 rounded-full bg-card" />
           </div>
 
           {isOwner && (
@@ -220,7 +220,7 @@ export const BriefSection = ({
           onClick={() => isOwner && setVoiceOpen(true)}
           className={cn(
             "group w-full text-left rounded-2xl p-5 transition-all",
-            "border border-dashed border-primary/30 bg-gradient-to-br from-primary/5 to-transparent",
+            "border border-dashed border-primary/30 bg-card",
             "hover:border-primary/60 hover:from-primary/10",
             "disabled:opacity-70 disabled:cursor-not-allowed",
           )}
@@ -313,7 +313,7 @@ export const BriefSection = ({
               className={cn(
                 "group flex flex-col items-center justify-center gap-2 w-full rounded-2xl",
                 "border border-dashed border-border h-28",
-                "bg-gradient-to-br from-muted/30 to-transparent",
+                "bg-card",
                 "hover:border-primary/50 hover:from-primary/5 transition-all",
               )}
             >
@@ -329,7 +329,7 @@ export const BriefSection = ({
                 className={cn(
                   "group flex items-center justify-center gap-2 w-full rounded-2xl",
                   "border border-dashed border-primary/40 h-11",
-                  "bg-gradient-to-br from-primary/5 to-transparent",
+                  "bg-card",
                   "hover:border-primary/70 hover:from-primary/10 transition-all",
                 )}
               >

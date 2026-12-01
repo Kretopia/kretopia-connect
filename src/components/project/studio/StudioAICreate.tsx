@@ -138,7 +138,7 @@ export const StudioAICreate = ({ projectId, currentUserId, isPro }: StudioAICrea
     usage && usage.cap !== -1 ? `${usage.used}/${usage.cap} today` : usage?.cap === -1 ? "Unlimited" : null;
 
   const content = (
-    <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-accent/5">
+    <Card className="border-primary/20 bg-card">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-lg">
           <Sparkles className="h-5 w-5 text-primary" />

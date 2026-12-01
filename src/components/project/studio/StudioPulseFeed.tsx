@@ -148,7 +148,7 @@ export const StudioPulseFeed = ({ projectId, currentUserId }: Props) => {
           onDrop={onDrop}
           className={cn(
             "relative w-full aspect-[16/10] rounded-2xl overflow-hidden",
-            "bg-gradient-to-br from-primary/5 via-background to-[hsl(var(--energy)/0.08)]",
+            "bg-card",
             "ring-1 ring-border hover:ring-[hsl(var(--energy))] transition-all",
             "group",
             dragOver && "ring-2 ring-[hsl(var(--energy))] scale-[1.01]",

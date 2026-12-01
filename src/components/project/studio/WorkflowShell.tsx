@@ -32,7 +32,7 @@ export function WorkflowShell({
 }: WorkflowShellProps) {
   return (
     <div className="-m-4 md:-m-6">
-      <header className="relative overflow-hidden border-b border-border/60 bg-gradient-to-br from-[hsl(var(--energy)/0.08)] via-background to-primary/5">
+      <header className="relative overflow-hidden border-b border-border/60 bg-background">
         {/* radial accent */}
         <div
           aria-hidden
