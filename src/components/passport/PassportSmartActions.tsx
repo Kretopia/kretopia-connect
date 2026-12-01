@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Crown, FileDown, FileText, PencilLine, QrCode, Share2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Crown, FileDown, FileText, ListChecks, PencilLine, QrCode, Share2 } from "lucide-react";
 
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,8 @@ interface PassportSmartActionsProps {
     /** The PDF needs a paid plan: a crown says so, and pressing the tile explains. */
     locked?: boolean;
   };
+  /** The credits tile ("Manage credits", or "Add your first credit"): it links to /credits, so it is a link, not a button. */
+  credits?: { label: string };
   className?: string;
 }
 
@@ -55,9 +58,12 @@ const iconClass = "h-6 w-6";
  * The owner's Passport actions on one line: Edit, Share, QR, the press kit and, when the card can make it, the PDF. The Edit tile
  * says "Edit" and nothing else (it used to carry the Passport's strength as a percentage).
  */
-export function PassportSmartActions({ onEdit, onShare, onShowQR, onDownloadEPK, pdf, className }: PassportSmartActionsProps) {
+export function PassportSmartActions({ onEdit, onShare, onShowQR, onDownloadEPK, pdf, credits, className }: PassportSmartActionsProps) {
+  // Tiles in even rows: six (or fewer) in two rows of three on a phone, one row of up to six from the small breakpoint.
+  const count = 4 + (pdf ? 1 : 0) + (credits ? 1 : 0);
+  const wide = count === 6 ? "sm:grid-cols-6" : count === 5 ? "sm:grid-cols-5" : "sm:grid-cols-4";
   return (
-    <ul aria-label="Passport actions" className={cn("grid gap-2", pdf ? "grid-cols-5" : "grid-cols-4", className)}>
+    <ul aria-label="Passport actions" className={cn("grid grid-cols-3 gap-2", wide, className)}>
       <Tile label="Edit" ariaLabel="Edit Passport" onClick={onEdit}>
         <PencilLine className={iconClass} aria-hidden />
       </Tile>
@@ -87,6 +93,16 @@ export function PassportSmartActions({ onEdit, onShare, onShowQR, onDownloadEPK,
             </span>
           )}
         </Tile>
+      )}
+      {credits && (
+        <li className="min-w-0">
+          <Button asChild variant="outline" className={tileBase}>
+            <Link to="/credits" aria-label={credits.label} title={credits.label}>
+              <ListChecks className={iconClass} aria-hidden />
+              <span className="truncate">Credits</span>
+            </Link>
+          </Button>
+        </li>
       )}
     </ul>
   );

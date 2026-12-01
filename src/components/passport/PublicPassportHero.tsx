@@ -62,10 +62,12 @@ export interface PublicPassportOwner {
   /** The PDF button of the action line. The document fills it in (it holds the data the PDF is made of); the owner's page does not. */
   pdf?: { onDownload: () => void; busy?: boolean; locked?: boolean };
   /**
-   * What only the owner sees (Kreto's entry, the Passport intelligence, the press to confirm, the reach). It is not drawn by the card:
-   * the document lays it out as a band under the card and the record (see PassportPrivateBand).
+   * What only the owner sees (Get paid, the opportunities around them, Kreto's entry, the Passport intelligence, the press to confirm,
+   * the reach), drawn inside the card at the card's own width, under the actions (see PassportOwnerConsole).
    */
-  privateBand?: ReactNode;
+  ownerConsole?: ReactNode;
+  /** The credits tile of the action dock ("Manage credits", or "Add your first credit"); it links to /credits. */
+  credits?: { label: string };
 }
 
 interface PublicPassportHeroProps {
@@ -219,6 +221,7 @@ export function PublicPassportHero({
           {ownerMode && (
             <div className="space-y-2">
               <PassportSmartActions
+                credits={ownerMode.credits}
                 pdf={ownerMode.pdf}
                 onEdit={ownerMode.onEdit}
                 onShare={ownerMode.onShare ?? onShare}
@@ -227,6 +230,8 @@ export function PublicPassportHero({
               />
               {/* How the public sees it: the same Passport, one press away, directly under the actions that change or share it. */}
               {viewSwitch && <PassportViewSwitch nav={viewSwitch} />}
+              {/* What only the owner sees, inside the card: Get paid first, then the opportunities, then the private tools. */}
+              {ownerMode.ownerConsole}
             </div>
           )}
 

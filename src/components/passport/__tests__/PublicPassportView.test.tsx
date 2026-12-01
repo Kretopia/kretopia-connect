@@ -143,7 +143,7 @@ describe("PublicPassportView: one Passport for visitors and for its owner", () =
 describe("the owner's controls on the shared Passport card", () => {
   const owner = {
     onEdit: vi.fn(), onShowQR: vi.fn(), onDownloadEPK: vi.fn(), onChangePhoto: vi.fn(),
-    privateBand: <p>private overview</p>,
+    ownerConsole: <section aria-label="Only you see this"><p>private overview</p></section>,
   };
   const renderOwned = (props: { owner?: typeof owner } = { owner }) =>
     render(
@@ -165,22 +165,20 @@ describe("the owner's controls on the shared Passport card", () => {
     renderOwned();
     expect(await screen.findByRole("button", { name: "Change photo" })).toBeInTheDocument();
     const tiles = within(screen.getByRole("list", { name: "Passport actions" }));
-    // Edit, Share, QR, press kit and, because the document holds the data it is made of, the PDF
-    expect(tiles.getAllByRole("listitem")).toHaveLength(5);
+    // Edit, Share, QR, press kit, the PDF (the document holds the data it is made of) and the credits link: one dock of six
+    expect(tiles.getAllByRole("listitem")).toHaveLength(6);
     expect(tiles.getByRole("button", { name: "Download PDF" })).toBeInTheDocument();
     // one document: the Passport's own heading and record are there around the controls, not a second page
     expect(screen.getByRole("region", { name: /Dee's Creative Passport/ })).toBeInTheDocument();
   });
 
-  it("lays the owner's private blocks out as a band under the card, labelled, inside the same Passport frame", async () => {
+  it("draws the owner's private console inside the Passport card itself, labelled", async () => {
     world.signedInAs = "u1";
     renderOwned();
     const band = await screen.findByRole("region", { name: "Only you see this" });
     expect(within(band).getByText("private overview")).toBeInTheDocument();
     const card = screen.getByRole("button", { name: "Change photo" }).closest("article") as HTMLElement;
-    expect(card).not.toContainElement(band);
-    expect(Boolean(card.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
-    expect(screen.getByRole("region", { name: /Dee's Creative Passport/ })).toContainElement(band);
+    expect(card).toContainElement(band);
   });
 
   it("makes the PDF from the button on the card, and shows no second PDF bar", async () => {
@@ -415,7 +413,8 @@ describe("At a glance: the visitor's actions, not a second list of the credits",
     world.signedInAs = "u1";
     renderPage({ embedded: true, owner: { onEdit: vi.fn(), onShowQR: vi.fn(), onDownloadEPK: vi.fn(), onChangePhoto: vi.fn() } });
     const manage = await screen.findByRole("link", { name: "Manage credits" });
-    expect(glance().getByRole("link", { name: "Manage credits" })).toBe(manage);
+    // in the card's action dock, with Edit, Share, QR and the rest, not scattered elsewhere on the card
+    expect(within(screen.getByRole("list", { name: "Passport actions" })).getByRole("link", { name: "Manage credits" })).toBe(manage);
     expect(glance().queryByRole("group", { name: /Work with/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Message" })).toBeNull();
   });

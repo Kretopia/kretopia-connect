@@ -14,7 +14,6 @@ import { PassportExpertise } from "@/components/passport/PassportExpertise";
 import { PassportPageHeader } from "@/components/passport/PassportPageHeader";
 import { passportNavFor } from "@/lib/passport/passportNav";
 import { PassportClaimCreditsDialog } from "@/components/passport/PassportClaimCreditsDialog";
-import { PassportPrivateBand } from "@/components/passport/PassportPrivateBand";
 import { useEpkPdfDownload } from "@/hooks/useEpkPdfDownload";
 import { PassportOriginalEPK } from "@/components/epk/PassportOriginalEPK";
 import { PassportCollaborationActions, PassportCollaborationCta } from "@/components/passport/PassportCollaborationCta";
@@ -48,7 +47,6 @@ import {
   Image as ImageIcon,
   Star,
   Award,
-  ListChecks,
   Sparkles,
   UserCheck,
   ArrowRight,
@@ -555,7 +553,7 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
   const isOwner = currentUserId === userId;
   // The card's controls come from the owner's page; the PDF is made here, where the data is, so it joins them here.
   const heroOwner: PublicPassportOwner | undefined = isOwner && owner
-    ? { ...owner, pdf: { onDownload: () => void pdf.download(), busy: pdf.generating, locked: !pdf.isPro } }
+    ? { ...owner, credits: { label: glance.total === 0 ? "Add your first credit" : "Manage credits" }, pdf: { onDownload: () => void pdf.download(), busy: pdf.generating, locked: !pdf.isPro } }
     : undefined;
   const firstName = profile.full_name?.split(' ')[0] || 'this creator';
   // Skills for the SEO tags, as before; the section a reader sees is built from the same two columns (see buildExpertise).
@@ -636,13 +634,6 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
                       />
                     )
                   }
-                  ownerActions={
-                    heroOwner ? (
-                      <Button asChild variant="outline" size="sm" className="w-full gap-2">
-                        <Link to="/credits"><ListChecks className="h-4 w-4" aria-hidden />{glance.total === 0 ? "Add your first credit" : "Manage credits"}</Link>
-                      </Button>
-                    ) : undefined
-                  }
                 />
                 <HireMeTrustBar
                   userId={profile.user_id}
@@ -707,7 +698,6 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
 
           </PublicPassportHero>
           }
-          below={isOwner && owner?.privateBand ? <PassportPrivateBand>{owner.privateBand}</PassportPrivateBand> : undefined}
         >
           {/* Expertise, CV-style, from what the record already holds: roles, skills, credentials, awards and where the work was featured. */}
           <PassportExpertise expertise={expertise} onEditRoles={heroOwner ? owner?.onEdit : undefined} />

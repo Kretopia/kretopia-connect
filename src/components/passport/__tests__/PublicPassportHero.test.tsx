@@ -221,11 +221,21 @@ describe("the owner's card: the owner card's controls, grafted onto the Passport
     expect(screen.queryByRole("button", { name: "Download PDF" })).toBeNull();
   });
 
-  it("does not draw the owner's private blocks itself: the document lays them out under the card and the record", () => {
-    draw(controls({ privateBand: <p>private overview</p> }), { children: <p>public record</p> });
-    expect(screen.queryByText("private overview")).toBeNull();
-    expect(screen.queryByRole("region", { name: "Only you see this" })).toBeNull();
+  it("draws the owner's private console inside the card, under the actions, and not as a band of its own", () => {
+    draw(controls({ ownerConsole: <section aria-label="Only you see this"><p>private overview</p></section> }), { children: <p>public record</p> });
+    const card = screen.getByRole("button", { name: "Change photo" }).closest("article") as HTMLElement;
+    const console = screen.getByRole("region", { name: "Only you see this" });
+    expect(card).toContainElement(console);
+    const actions = screen.getByRole("list", { name: "Passport actions" });
+    expect(Boolean(actions.compareDocumentPosition(console) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(screen.getByText("public record")).toBeInTheDocument();
+  });
+
+  it("puts the credits link in the same action dock as Edit, Share, QR, the press kit and the PDF", () => {
+    draw(controls({ credits: { label: "Manage credits" }, pdf: { onDownload: vi.fn() } }));
+    const dock = screen.getByRole("list", { name: "Passport actions" });
+    expect(within(dock).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(dock).getByRole("link", { name: "Manage credits" })).toHaveAttribute("href", "/credits");
   });
 
   it("says how many credits other people tagged to the owner, and nothing when there are none", () => {
@@ -262,7 +272,7 @@ describe("the owner's card: the owner card's controls, grafted onto the Passport
   });
 
   it("is exactly the public card for anyone who is not the owner, even if controls are passed", () => {
-    draw(controls({ privateBand: <p>private overview</p>, taggedCount: 3, pdf: { onDownload: vi.fn() } }), { isOwner: false });
+    draw(controls({ ownerConsole: <p>private overview</p>, taggedCount: 3, pdf: { onDownload: vi.fn() } }), { isOwner: false });
     expect(screen.queryByRole("button", { name: "Change photo" })).toBeNull();
     expect(screen.queryByRole("list", { name: "Passport actions" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Only you see this" })).toBeNull();
