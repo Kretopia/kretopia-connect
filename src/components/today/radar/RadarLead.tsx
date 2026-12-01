@@ -3,6 +3,7 @@ import { CalendarClock, MapPin, Video } from "lucide-react";
 import { MediaImage } from "@/components/media/MediaImage";
 import { KretoScene } from "@/components/brand/KretoScene";
 import { OutlineCta } from "@/components/ui/glass-cta";
+import { KretoEmpty } from "./KretoEmpty";
 import { formatEventWhen, type NextEvent } from "@/lib/nextEvent";
 import { startsIn } from "./radar.logic";
 
@@ -19,13 +20,8 @@ function EventArt() {
 export function RadarLead({ event }: { event: NextEvent | null }) {
   if (!event) {
     return (
-      <section aria-label="Your next event" className="flex min-h-[148px] items-center gap-4 rounded-2xl border border-dashed border-border bg-card/60 p-5">
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Your next event</p>
-          <p className="mt-2 text-base font-semibold text-foreground">Nothing on your calendar yet.</p>
-          <p className="mt-1 text-xs text-muted-foreground">Pick one below, or host your own.</p>
-        </div>
-        <OutlineCta to="/meetup" size="sm" className="min-h-11 shrink-0">Browse events</OutlineCta>
+      <section aria-label="Your next event">
+        <KretoEmpty scene="event" large title="Your next event" body="Nothing on your calendar yet." detail="Pick one below, or host your own." to="/meetup" cta="Browse events" />
       </section>
     );
   }

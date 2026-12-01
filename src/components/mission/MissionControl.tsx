@@ -91,20 +91,22 @@ function EventTile({ event }: { event: TodayEvent }) {
  * sorted, each with a status chip) on the other. An event whose facts are not filled in yet is simply absent.
  */
 /** Shared by Today and Creative Circle: one panel, one events config. */
-export function MissionControl({ liveStages = [] }: { liveStages?: ReadonlyArray<{ id: string; title: string | null }> }) {
+export function MissionControl({ liveStages = [], core = true }: { liveStages?: ReadonlyArray<{ id: string; title: string | null }>; core?: boolean }) {
   const now = useNow(60_000);
   const events = useMemo(() => visibleTodayEvents(now, liveStages).slice(0, 3), [now, liveStages]);
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" data-mission-control>
+    <div className={core ? "grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" : "grid gap-4"} data-mission-control>
+      {core ? (
       <div className="relative h-56 overflow-hidden rounded-2xl border border-border sm:h-64 lg:h-auto lg:min-h-[17rem]" style={{ background: "radial-gradient(120% 90% at 50% 40%, hsl(var(--card)), hsl(var(--background)))" }}>
         <span aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: "linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px)", backgroundSize: "28px 28px" }} />
         <KretoCore className="absolute inset-0" />
         <Hud />
       </div>
+      ) : null}
       <div className="min-w-0">
         <h3 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Events · sorted by date</h3>
         {events.length > 0 ? (
-          <ul className="grid gap-3" aria-label="Events">{events.map((e) => <EventTile key={e.id} event={e} />)}</ul>
+          <ul className={core ? "grid gap-3" : "grid gap-3 lg:grid-cols-2"} aria-label="Events">{events.map((e) => <EventTile key={e.id} event={e} />)}</ul>
         ) : (
           <p className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">No events to show yet.</p>
         )}

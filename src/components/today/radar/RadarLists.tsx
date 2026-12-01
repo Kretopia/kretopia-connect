@@ -4,6 +4,7 @@ import { formatDistance } from "date-fns";
 
 import { MediaImage } from "@/components/media/MediaImage";
 import { Skeleton } from "@/components/ui/skeleton";
+import { KretoEmpty } from "./KretoEmpty";
 import { formatEventWhen } from "@/lib/nextEvent";
 import { hasRealCompensation } from "@/lib/scoutPay";
 import { startsIn, type NearbyEvent, type RadarGig } from "./radar.logic";
@@ -44,9 +45,7 @@ export function RadarEvents({ events, state, total }: { events: NearbyEvent[]; s
       ) : state === "error" ? (
         <p className="rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground">Couldn't load events right now.</p>
       ) : events.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground">
-          No public events in the next two weeks{total === 0 ? "" : " besides yours"}. Hosting one puts you on everyone's radar.
-        </p>
+        <KretoEmpty scene="event" body={`No public events in the next two weeks${total === 0 ? "" : " besides yours"}. Hosting one puts you on everyone's radar.`} to="/meetup" cta="Browse" />
       ) : (
         <ul className="space-y-2">
           {events.map((e) => {
@@ -103,9 +102,7 @@ export function RadarGigs({ gigs, state, now = new Date() }: { gigs: RadarGig[];
       ) : state === "error" ? (
         <p className="rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground">Couldn't load your gigs right now.</p>
       ) : gigs.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground">
-          Scout hasn't found a fit yet. It keeps looking while Today is open.
-        </p>
+        <KretoEmpty scene="scout" body="Scout hasn't found a fit yet. It keeps looking while Today is open." to="/scout" cta="Open Scout" />
       ) : (
         <ul className="space-y-2">
           {gigs.map((g) => {

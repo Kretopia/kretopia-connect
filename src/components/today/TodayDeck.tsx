@@ -22,11 +22,11 @@ interface TodayDeckProps {
 }
 
 /**
- * The roulette's visible width, left edge of the left card to right edge of the right card: about 594px (883px when the cards were 26rem, scaled to 17.5rem)
- * (the front card is a fixed 17.5rem, the size of the Creative Circle rank cards, and the side cards stand 62% of it to each
+ * The roulette's visible width, left edge of the left card to right edge of the right card: about 714px (883px when the cards were 26rem, scaled to 21rem)
+ * (the front card is a fixed 21rem, and the side cards stand 62% of it to each
  * side, scaled and turned). It does not depend on the page width, so the bar can be this wide, centred.
  */
-const ROULETTE_EXTENT = "mx-auto w-full max-w-[37.2rem]";
+const ROULETTE_EXTENT = "mx-auto w-full max-w-[44.6rem]";
 
 /** Pointer travel before a drag counts as a drag, and before it turns the deck by one card. */
 const DRAG_SLOP_PX = 6;
@@ -65,9 +65,9 @@ export function TodayDeck({ cards, lead }: TodayDeckProps) {
 
 function FlatDeck({ cards }: TodayDeckProps) {
   return (
-    <div role="group" aria-label="Today cards" className="flex flex-wrap justify-center gap-4 lg:gap-5">
+    <div role="group" aria-label="Today cards" className="flex flex-wrap items-stretch justify-center gap-4 lg:gap-5">
       {cards.map((c) => (
-        <div key={c.id} data-position="front" className="w-[17.5rem] min-w-0 [&>*]:h-full">
+        <div key={c.id} data-position="front" className="w-[21rem] max-w-full min-w-0 [&>*]:h-full">
           {c.node}
         </div>
       ))}
@@ -140,7 +140,7 @@ function SwipeDeck({ cards }: TodayDeckProps) {
         tabIndex={0}
         onScroll={onScroll}
         onKeyDown={onKeyDown}
-        className="relative flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto rounded-2xl px-[calc(50%-8.75rem)] pb-1 [scrollbar-width:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--energy)/0.5)] [&::-webkit-scrollbar]:hidden"
+        className="relative flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto rounded-2xl px-[calc(50%-10.5rem)] pb-1 [scrollbar-width:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--energy)/0.5)] [&::-webkit-scrollbar]:hidden"
       >
         {cards.map((c, i) => (
           <div
@@ -149,7 +149,7 @@ function SwipeDeck({ cards }: TodayDeckProps) {
             aria-roledescription="slide"
             data-position={i === index ? "front" : "side"}
             aria-label={`Card ${i + 1} of ${n}`}
-            className="min-w-0 shrink-0 basis-[17.5rem] snap-center [&>*]:h-full"
+            className="min-w-0 shrink-0 basis-[21rem] snap-center [&>*]:h-full"
           >
             {c.node}
           </div>
@@ -277,7 +277,7 @@ function RouletteDeck({ cards }: TodayDeckProps) {
                 pointerEvents: hidden ? "none" : undefined,
               }}
               className={cn(
-                "col-start-1 row-start-1 h-full w-[17.5rem] min-w-0 rounded-2xl [&>*]:h-full",
+                "col-start-1 row-start-1 h-full w-[21rem] min-w-0 rounded-2xl [&>*]:h-full",
                 "transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.2,0.65,0.3,0.95)] motion-reduce:transition-none",
                 front
                   ? "shadow-[0_28px_56px_-26px_var(--k-g-2)]"

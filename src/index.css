@@ -2504,3 +2504,17 @@ svg.k-gradient-icon {
   animation: k-today-turn 8s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) { .k-today-scan, [data-position="front"] .k-today-face { animation: none !important; } }
+
+/* Today › radar: Kreto's forms. Pointer drift on the art (mouse only), a slow float, a scan line, a lift on the tiles. Off for reduced motion. */
+@keyframes k-kr-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes k-kr-scan-move { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateY(9rem); opacity: 0; } }
+.k-kr-art { transform: translate(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -5px)) scale(1.06); transition: transform 0.35s cubic-bezier(0.2, 0.65, 0.3, 0.95); will-change: transform; }
+.k-kr-float { animation: k-kr-float 5.5s ease-in-out infinite; }
+.k-kr-scan { animation: k-kr-scan-move 5s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; }
+.k-kr-tile { transition: transform 0.25s cubic-bezier(0.2, 0.65, 0.3, 0.95), border-color 0.2s ease, box-shadow 0.25s ease; }
+@media (hover: hover) and (pointer: fine) { .k-kr-tile:hover { transform: translateY(-2px); box-shadow: 0 18px 36px -22px var(--k-g-2); } }
+@media (prefers-reduced-motion: reduce) {
+  .k-kr-art { transform: scale(1.04) !important; transition: none; }
+  .k-kr-float, .k-kr-scan { animation: none !important; }
+  .k-kr-tile, .k-kr-tile:hover { transform: none !important; transition: none; }
+}

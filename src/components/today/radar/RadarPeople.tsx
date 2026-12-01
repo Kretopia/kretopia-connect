@@ -1,6 +1,7 @@
 import { MapPin, ShieldCheck } from "lucide-react";
 
 import { MediaImage } from "@/components/media/MediaImage";
+import { KretoArt } from "./KretoArt";
 import { PersonAvatar } from "@/components/media/PersonAvatar";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { OutlineCta } from "@/components/ui/glass-cta";
@@ -31,11 +32,14 @@ export function RadarPeople({
 
   return (
     <section aria-labelledby="discover-creatives-title" className="space-y-3">
-      <div>
-        <h3 id="discover-creatives-title" className="text-base font-bold text-foreground">
-          Discover Creatives
-        </h3>
-        <p className="text-xs text-muted-foreground">Real Passports from the Kretopia community.</p>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 id="discover-creatives-title" className="text-base font-bold text-foreground">
+            Discover <span className="k-gradient-text">Creatives</span>
+          </h3>
+          <p className="text-xs text-muted-foreground">Real Passports from the Kretopia community.</p>
+        </div>
+        <KretoArt scene="talent-search" className="k-kr-float hidden h-12 w-24 shrink-0 rounded-xl border border-border sm:block" />
       </div>
 
       {state === "loading" ? (
@@ -56,7 +60,7 @@ export function RadarPeople({
                 const creditsLabel = summarizeCredits(credits[p.user_id] ?? []);
                 return (
                   <CarouselItem key={p.user_id} className="basis-[78%] pl-3 sm:basis-[46%] lg:basis-[29%]">
-                    <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors focus-within:border-[hsl(var(--energy)/0.45)] hover:border-[hsl(var(--energy)/0.45)]">
+                    <article className="k-kr-tile flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-colors focus-within:border-[hsl(var(--energy)/0.45)] hover:border-[hsl(var(--energy)/0.45)]">
                       <div className="relative">
                         <MediaImage
                           src={p.cover_image_url}
