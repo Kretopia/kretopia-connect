@@ -7,7 +7,8 @@ import { ProjectSettingsMenu } from "@/components/project/ProjectSettingsMenu";
 import { SimpleProjectHeader } from "@/components/project/SimpleProjectHeader";
 import { WorkspaceSidebar } from "@/components/project/WorkspaceSidebar";
 import { WorkspaceQuickPanel } from "@/components/project/WorkspaceQuickPanel";
-import { StudioToolBar } from "@/components/project/StudioToolBar";
+import { StudioProjectBar } from "@/components/project/StudioProjectBar";
+import { InviteCollaboratorDialog } from "@/components/project/InviteCollaboratorDialog";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { KretoMark } from "@/components/brand/KretoMark";
 import { ConfirmCreditBanner } from "@/components/project/ConfirmCreditBanner";
@@ -19,8 +20,7 @@ import { useAgentRole } from "@/hooks/useAgentRole";
 
 import { MobileProjectHub } from "@/components/project/mobile/MobileProjectHub";
 import { StudioRoom } from "@/components/project/studio/StudioRoom";
-import { StudioStages } from "@/components/project/studio/StudioStages";
-import { StudioMoveDock } from "@/components/project/studio/StudioMoveDock";
+import { StudioProgressDock } from "@/components/project/studio/StudioProgressDock";
 import { ProjectCompleteDialog } from "@/components/project/studio/ProjectCompleteDialog";
 import { DeskCommandPalette } from "@/components/desk/DeskCommandPalette";
 import { VoiceCommandSheet } from "@/components/desk/VoiceCommandSheet";
@@ -262,74 +262,61 @@ const ThriveDesk = () => {
   }
 
   return (
-    <div className="flex flex-col overflow-hidden bg-background h-[calc(100dvh-4rem)] pb-[calc(6.5rem+env(safe-area-inset-bottom))] touch-pan-y lg:h-[100dvh] lg:pb-0">
+    <div className="flex flex-col overflow-hidden bg-background h-[calc(100dvh-4rem)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] touch-pan-y lg:h-[100dvh] lg:pb-16">
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        {/* Workspace Header — the Project switcher used to be a permanent
-            left-hand column (Studio simplification pass moved it here, up
-            top, as an on-demand Popover); the Kretopia mark on its trigger
-            is the one piece of explicit brand identity inside Studio's own
-            chrome, rather than a generic Sparkles icon. */}
-        <header className="h-14 border-b-2 border-primary/20 bg-card flex items-center gap-3 px-4 shrink-0 shadow-sm">
-          <Popover open={switcherOpen} onOpenChange={setSwitcherOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="ghost" className="shrink-0 gap-1.5 pl-1.5 pr-2.5" aria-label="Switch Project">
-                <KretoMark size="xs" variant="compact" />
-                <span className="hidden sm:inline text-sm font-semibold">Studios</span>
-                <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-80 p-0 overflow-hidden">
-              <WorkspaceSidebar
-                projects={projects}
-                activeProjectId={projectId}
-                onClose={() => setSwitcherOpen(false)}
-                onProjectCreated={fetchProjects}
-              />
-            </PopoverContent>
-          </Popover>
-          <SimpleProjectHeader
-            project={project}
-            collaborators={collaborators}
-            onCollaboratorsChanged={fetchProjectData}
-            tasks={tasks}
-            milestones={milestones}
-            compact
-          />
-          <ProjectSettingsMenu
-            project={project}
-            collaborators={collaborators}
-            currentUserId={user?.id || ""}
-            isPro={isPro}
-            onProjectUpdated={fetchProjectData}
-            onNavigateToTab={setActiveTab}
-          />
-        </header>
-
-        {/* Stages — Make (Kickoff + Build) and Deliver (Wrap + Complete). A real
-            header row (not a sticky trick over a scrolling child), so it is
-            genuinely always visible: same instance across every tab, including
-            rolling back to an earlier one. The "Move to…" action is the dock
-            at the bottom-right of the room (see StudioMoveDock). */}
-        <div className="bg-background/95 border-b border-border/60 shrink-0">
-          <StudioStages
-            flow={flow}
-            onPhaseClick={goToTabWithIntent}
-            onPinStage={handlePinStage}
-          />
-        </div>
-
-        {/* Unified tool bar — same on mobile and desktop when drilled into a tool */}
-        {!isStudioRoom && (
-          <StudioToolBar
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            workspaceType={project?.workspace_type ?? "general"}
-            dealType={project?.deal_type ?? "paid"}
-            taskCount={tasks.filter(t => t.status !== 'done').length}
-            messageCount={messages.length}
-          />
-        )}
+        {/* One header for the whole Studio: the Studios switcher, the project's identity (title, status, the crew, calls), the Build /
+            Together switch, a Tools menu with every other tab, and the one primary action, Invite. The global features stay in the main top
+            bar. Where the project stands lives in the progress dock at the bottom of the room (StudioProgressDock). */}
+        <StudioProjectBar
+          leading={
+            <Popover open={switcherOpen} onOpenChange={setSwitcherOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" className="h-11 shrink-0 gap-1.5 pl-1.5 pr-2.5" aria-label="Switch Project">
+                  <KretoMark size="xs" variant="compact" />
+                  <span className="hidden sm:inline text-sm font-semibold">Studios</span>
+                  <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-80 p-0 overflow-hidden">
+                <WorkspaceSidebar
+                  projects={projects}
+                  activeProjectId={projectId}
+                  onClose={() => setSwitcherOpen(false)}
+                  onProjectCreated={fetchProjects}
+                />
+              </PopoverContent>
+            </Popover>
+          }
+          identity={
+            <SimpleProjectHeader
+              project={project}
+              collaborators={collaborators}
+              onCollaboratorsChanged={fetchProjectData}
+              tasks={tasks}
+              milestones={milestones}
+              showInvite={false}
+              compact
+            />
+          }
+          trailing={
+            <ProjectSettingsMenu
+              project={project}
+              collaborators={collaborators}
+              currentUserId={user?.id || ""}
+              isPro={isPro}
+              onProjectUpdated={fetchProjectData}
+              onNavigateToTab={setActiveTab}
+            />
+          }
+          invite={user?.id === project.created_by ? <InviteCollaboratorDialog projectId={project.id} onInvite={fetchProjectData} /> : undefined}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          workspaceType={project?.workspace_type ?? "general"}
+          dealType={project?.deal_type ?? "paid"}
+          taskCount={tasks.filter((t) => t.status !== "done").length}
+          messageCount={messages.length}
+        />
 
         {/* Kreto's one-time "Studio is ready" acknowledgement — only when
             New Room's real navigate() call included the confirmation flag
@@ -415,12 +402,13 @@ const ThriveDesk = () => {
         </div>
       </div>
 
-      {/* "Move to…" — docked bottom-right. On mobile it only floats over the room
-          itself: on tool tabs (chat, files…) it would sit on top of composers. */}
-      <StudioMoveDock
+      {/* Where the Studio stands, as a discreet dock at the bottom of the room: the step and its %, a track of dots, and per step what
+          is left plus one action (and the explicit "Move to…" once the step's own requirement is met). */}
+      <StudioProgressDock
         flow={flow}
+        onGoToTab={goToTabWithIntent}
         onValidateStep={handleValidateStep}
-        className={isStudioRoom ? undefined : "hidden lg:flex"}
+        onPinStage={handlePinStage}
       />
 
       {/* Kreto is mounted globally via ThriveAgentFab — no per-page launcher needed. */}
