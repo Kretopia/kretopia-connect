@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   auth: { user: null as null | { id: string }, loading: false },
-  deck: { profiles: [] as unknown[], loading: false, refreshing: false, error: null as string | null, passedCount: 0, lookAgainAtPassed: undefined as undefined | (() => void) },
+  deck: { profiles: [] as unknown[], loading: false, refreshing: false, error: null as string | null, passedCount: undefined as number | undefined, lookAgainAtPassed: undefined as (() => void) | undefined } as { profiles: unknown[]; loading: boolean; refreshing: boolean; error: string | null; passedCount?: number; lookAgainAtPassed?: () => void },
   navigate: vi.fn(),
   fetchProfiles: vi.fn(),
 }));
@@ -13,8 +13,8 @@ vi.mock("@/hooks/useSwipeProfiles", () => ({
   useSwipeProfiles: () => ({
     profiles: state.deck.profiles,
     allProfilesCount: state.deck.profiles.length,
-    passedCount: (state.deck as { passedCount?: number }).passedCount ?? 0,
-    lookAgainAtPassed: (state.deck as { lookAgainAtPassed?: () => void }).lookAgainAtPassed ?? (() => {}),
+    passedCount: state.deck.passedCount ?? 0,
+    lookAgainAtPassed: state.deck.lookAgainAtPassed ?? (() => {}),
     loading: state.deck.loading,
     refreshing: state.deck.refreshing,
     error: state.deck.error,
