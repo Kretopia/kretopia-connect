@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { KretoEmpty } from "./KretoEmpty";
 import { formatEventWhen } from "@/lib/nextEvent";
 import { hasRealCompensation } from "@/lib/scoutPay";
+import { cn } from "@/lib/utils";
 import { startsIn, type NearbyEvent, type RadarGig } from "./radar.logic";
 import type { SignalState } from "./useRadar";
 
@@ -95,8 +96,16 @@ const ago = (iso: string | null, now: Date) =>
 
 export function RadarGigs({ gigs, state, now = new Date() }: { gigs: RadarGig[]; state: SignalState; now?: Date }) {
   return (
-    <section aria-label="Gigs for you">
-      <ListHeader title="Gigs for you" href="/scout" linkLabel="Open Scout" />
+    <section aria-label="Gigs for you" className="space-y-3 rounded-2xl border border-[hsl(var(--energy)/0.3)] bg-card p-3 sm:p-4">
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-base font-black tracking-tight text-foreground">Gigs <span className="k-gradient-text">for you</span></h3>
+          <p className="text-xs text-muted-foreground">{state === "ready" && gigs.length > 0 ? `${gigs.length} ${gigs.length === 1 ? "opportunity" : "opportunities"} Scout found for your Passport.` : "Opportunities Scout finds for your Passport."}</p>
+        </div>
+        <Link to="/scout" className="inline-flex min-h-11 shrink-0 items-center gap-1 text-xs font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--energy)/0.6)]">
+          Open Scout <ArrowRight className="h-3 w-3" aria-hidden />
+        </Link>
+      </header>
       {state === "loading" ? (
         <RowSkeleton />
       ) : state === "error" ? (
@@ -104,18 +113,33 @@ export function RadarGigs({ gigs, state, now = new Date() }: { gigs: RadarGig[];
       ) : gigs.length === 0 ? (
         <KretoEmpty scene="scout" body="Scout hasn't found a fit yet. It keeps looking while Today is open." to="/scout" cta="Open Scout" />
       ) : (
-        <ul className="space-y-2">
-          {gigs.map((g) => {
+        <ul className="grid gap-2 md:grid-cols-3">
+          {gigs.map((g, i) => {
             const when = g.posted_at ? `Posted ${ago(g.posted_at, now)}` : `Found ${ago(g.scouted_at, now)}`;
             const pay = hasRealCompensation(g.compensation) ? g.compensation : null;
+            const place = g.remote ? "Remote" : g.location;
             return (
-              <li key={g.id}>
-                <Link to="/scout" className={rowClass} aria-label={`${g.title}. Open Scout.`}>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-foreground">{g.title}</span>
-                    <span className="block truncate text-[11px] text-muted-foreground">
-                      {[g.company, g.remote ? "Remote" : g.location, pay, when].filter(Boolean).join(" · ")}
-                    </span>
+              <li key={g.id} className="min-w-0">
+                <Link
+                  to="/scout"
+                  aria-label={`${g.title}. Open Scout.`}
+                  className={cn(
+                    "group flex h-full min-h-[8.5rem] flex-col gap-2 rounded-xl border bg-background p-3 transition-colors hover:border-[hsl(var(--energy)/0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--energy)/0.6)]",
+                    i === 0 ? "border-[hsl(var(--energy)/0.45)]" : "border-border",
+                  )}
+                >
+                  {i === 0 ? <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-[hsl(var(--energy))]">Best fit</span> : null}
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 break-words text-sm font-bold leading-snug text-foreground">{g.title}</span>
+                    {g.company ? <span className="mt-0.5 block truncate text-xs text-muted-foreground">{g.company}</span> : null}
+                  </span>
+                  <span className="flex flex-wrap gap-1.5">
+                    {place ? <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-foreground"><MapPin className="h-3 w-3" aria-hidden />{place}</span> : null}
+                    {pay ? <span className="rounded-full border border-[hsl(var(--energy)/0.4)] bg-[hsl(var(--energy)/0.1)] px-2 py-0.5 text-[11px] font-semibold text-foreground">{pay}</span> : null}
+                  </span>
+                  <span className="mt-auto flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                    <span className="truncate">{when}</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-foreground">View in Scout <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden /></span>
                   </span>
                 </Link>
               </li>
