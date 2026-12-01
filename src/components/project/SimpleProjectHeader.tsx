@@ -53,6 +53,8 @@ interface SimpleProjectHeaderProps {
   }>;
   onCollaboratorsChanged?: () => void;
   compact?: boolean;
+  /** Draw the Invite control in the compact header (default). The Studio's own bar draws it itself, once, so it is off there. */
+  showInvite?: boolean;
   /** Next commitment indicator (CPO Studio spec, header zone) -- soonest
    *  upcoming due task/milestone across the Work Room. Optional: omitting
    *  these simply hides the indicator rather than guessing a date. */
@@ -60,7 +62,7 @@ interface SimpleProjectHeaderProps {
   milestones?: Array<{ id: string; title: string; due_date: string | null; status: string | null }>;
 }
 
-export const SimpleProjectHeader = ({ project, collaborators, onCollaboratorsChanged, compact, tasks, milestones }: SimpleProjectHeaderProps) => {
+export const SimpleProjectHeader = ({ project, collaborators, onCollaboratorsChanged, compact, showInvite = true, tasks, milestones }: SimpleProjectHeaderProps) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -360,7 +362,7 @@ export const SimpleProjectHeader = ({ project, collaborators, onCollaboratorsCha
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <div className="flex -space-x-1.5">
+          <div className="flex -space-x-1.5 max-[359px]:hidden">
             {collaborators.slice(0, 3).map((collab) => (
               <div key={collab.id} className="relative">
                 <Avatar className="h-6 w-6 border-2 border-background">
@@ -425,7 +427,7 @@ export const SimpleProjectHeader = ({ project, collaborators, onCollaboratorsCha
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          {isOwner && (
+          {isOwner && showInvite && (
             <div className="hidden sm:block">
               <InviteCollaboratorDialog projectId={project.id} onInvite={() => onCollaboratorsChanged?.()} />
             </div>
