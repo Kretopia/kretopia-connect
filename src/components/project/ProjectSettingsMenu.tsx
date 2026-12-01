@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MoreVertical, Settings, Trash2, StickyNote, FolderLock, Clapperboard, ListChecks, UserCheck, Music2, History, Crown, LayoutTemplate } from "lucide-react";
+import { MoreVertical, Settings, Trash2, StickyNote, FolderLock, Clapperboard, ListChecks, UserCheck, Music2, History, Crown, LayoutTemplate, Plus, Pause, Archive, RotateCcw, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -109,6 +109,17 @@ export function ProjectSettingsMenu({
     } finally {
       setSaving(false);
     }
+  };
+
+  /** Reversible exits: a project is paused or archived with one tap and brought back with one tap (the status values the rest of the app already uses). */
+  const quickStatus = async (next: "on_hold" | "archived" | "active", title: string, description: string) => {
+    const { error } = await supabase.from("projects").update({ status: next }).eq("id", project.id);
+    if (error) {
+      toast({ title: "Couldn't update the project", description: error.message, variant: "destructive" });
+      return;
+    }
+    toast({ title, description });
+    onProjectUpdated();
   };
 
   const handleDeleteProject = async () => {
@@ -270,6 +281,47 @@ export function ProjectSettingsMenu({
               <Settings className="h-4 w-4" />
               Settings
             </DropdownMenuItem>
+          )}
+
+          <DropdownMenuItem onClick={() => navigate("/desk/new-room")} className="gap-2">
+            <Plus className="h-4 w-4" />
+            New project in 30s
+          </DropdownMenuItem>
+
+          {isOwner && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Step away</DropdownMenuLabel>
+              {project.status === "on_hold" || project.status === "archived" ? (
+                <DropdownMenuItem onClick={() => void quickStatus("active", "Project is active again", "Everything is where you left it.")} className="gap-2">
+                  <RotateCcw className="h-4 w-4" />
+                  {project.status === "archived" ? "Restore project" : "Resume project"}
+                </DropdownMenuItem>
+              ) : (
+                <>
+                  <DropdownMenuItem onClick={() => void quickStatus("on_hold", "Project paused", "Nothing is deleted. Resume it any time from this menu.")} className="gap-2">
+                    <Pause className="h-4 w-4" />
+                    Pause project
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => void quickStatus("archived", "Project archived", "It is out of the way, not deleted. Restore it any time from this menu.")} className="gap-2">
+                    <Archive className="h-4 w-4" />
+                    Archive project
+                  </DropdownMenuItem>
+                </>
+              )}
+              <DropdownMenuItem
+                onClick={() => {
+                  setTitle(project.title);
+                  setDescription(project.description || "");
+                  setStatus("completed");
+                  setSettingsOpen(true);
+                }}
+                className="gap-2"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                Wrap &amp; close…
+              </DropdownMenuItem>
+            </>
           )}
 
           {isOwner && (

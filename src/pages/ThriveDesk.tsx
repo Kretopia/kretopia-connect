@@ -21,6 +21,7 @@ import { useAgentRole } from "@/hooks/useAgentRole";
 import { MobileProjectHub } from "@/components/project/mobile/MobileProjectHub";
 import { StudioRoom } from "@/components/project/studio/StudioRoom";
 import { StudioProgressDock } from "@/components/project/studio/StudioProgressDock";
+import { StudioQuickStart } from "@/components/project/studio/StudioQuickStart";
 import { ProjectCompleteDialog } from "@/components/project/studio/ProjectCompleteDialog";
 import { DeskCommandPalette } from "@/components/desk/DeskCommandPalette";
 import { VoiceCommandSheet } from "@/components/desk/VoiceCommandSheet";
@@ -338,6 +339,13 @@ const ThriveDesk = () => {
             onConfirmed={fetchProjectData}
           />
         )}
+
+        {/* An empty project starts with three taps (describe it, invite the crew, add the first task); it goes away with the first real content. */}
+        {isStudioRoom && tasks.length === 0 && files.length === 0 && messages.length === 0 && collaborators.length <= 1 ? (
+          <div className="shrink-0 px-3 pt-3 sm:px-4">
+            <StudioQuickStart projectId={projectId!} onGoToTab={goToTabWithIntent} />
+          </div>
+        ) : null}
 
         {/* Content + Quick Panel */}
         <div className="flex-1 flex min-h-0 overflow-hidden">
