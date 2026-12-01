@@ -13,6 +13,8 @@ import { EPKShareToolbar } from "@/components/epk/EPKShareToolbar";
 import { PassportExpertise } from "@/components/passport/PassportExpertise";
 import { PassportPageHeader } from "@/components/passport/PassportPageHeader";
 import { passportNavFor } from "@/lib/passport/passportNav";
+import { PassportCreditsTrust } from "@/components/passport/PassportCreditsTrust";
+import { summarizeCreditsTrust } from "@/lib/passport/creditsTrust";
 import { PassportClaimCreditsDialog } from "@/components/passport/PassportClaimCreditsDialog";
 import { useEpkPdfDownload } from "@/hooks/useEpkPdfDownload";
 import { PassportOriginalEPK } from "@/components/epk/PassportOriginalEPK";
@@ -207,6 +209,11 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
           })),
         glanceCounts,
       ),
+    [credits, glanceCounts],
+  );
+  // Verified and Co-signed first: the totals come from the database, the rest from the credits that were loaded.
+  const creditsTrust = useMemo(
+    () => summarizeCreditsTrust(credits.filter((c) => c.source !== 'portfolio').map((c) => ({ evidence: (c.evidence ?? 'self_claimed') as CreditEvidenceStatus })), glanceCounts),
     [credits, glanceCounts],
   );
   const [industryStats, setIndustryStats] = useState<IndustryStat[]>([]);
@@ -699,6 +706,13 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
           </PublicPassportHero>
           }
         >
+          {/* Credits and Co-Signs first: what the Passport can prove, before the CV-style summary and the work. */}
+          <PassportCreditsTrust
+            trust={creditsTrust}
+            proof={glance.proof}
+            isOwner={isOwner}
+            onOpenCredit={(project) => openProject(project)}
+          />
           {/* Expertise, CV-style, from what the record already holds: roles, skills, credentials, awards and where the work was featured. */}
           <PassportExpertise expertise={expertise} onEditRoles={heroOwner ? owner?.onEdit : undefined} />
           {/* The credits, once: the cards below are the record, and each opens its project. */}
