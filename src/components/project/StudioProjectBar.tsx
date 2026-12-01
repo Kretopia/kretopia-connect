@@ -14,7 +14,13 @@ import { getTabLabel, resolveTabs, TAB_META, type DealType, type DeskTabKey, typ
 import { cn } from "@/lib/utils";
 
 /** The tabs that are about the crew; everything else is the work. */
-const TOGETHER_TABS: readonly string[] = ["messages", "schedule", "call_sheet", "run_of_show", "roll_call"];
+const TOGETHER_TABS: readonly string[] = ["messages", "schedule", "crew", "call_sheet", "run_of_show", "roll_call"];
+
+/** The sections of each of the two views, in the order a project moves through them. Each one is an existing tab; Crew gathers the people sections. */
+const VIEW_SECTIONS = {
+  build: [{ id: "today", label: "Overview" }, { id: "brief", label: "Brief" }, { id: "tasks", label: "Tasks" }, { id: "files", label: "Files" }, { id: "approvals", label: "Approvals" }],
+  together: [{ id: "messages", label: "Chat" }, { id: "schedule", label: "Schedule" }, { id: "crew", label: "Crew" }],
+} as const;
 export const studioViewOf = (tab: string): "build" | "together" => (TOGETHER_TABS.includes(tab) ? "together" : "build");
 
 /** The logo's easing. */
@@ -98,6 +104,10 @@ export function StudioProjectBar({ leading, identity, trailing, invite, activeTa
           <DropdownMenuContent align="end" className="max-h-[70vh] w-56 overflow-y-auto">
             <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Everything in this Studio</DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => onTabChange("crew")} className={cn("min-h-11", activeTab === "crew" && "bg-accent text-accent-foreground")}>
+              <Users className="mr-2 h-4 w-4 text-muted-foreground" aria-hidden />
+              <span className="flex-1">Crew</span>
+            </DropdownMenuItem>
             {tabs.map((id) => {
               const m = TAB_META[id];
               if (!m) return null;
@@ -118,6 +128,29 @@ export function StudioProjectBar({ leading, identity, trailing, invite, activeTa
 
         {invite ? <div className="shrink-0">{invite}</div> : null}
       </div>
+      {/* The sections of the active view: one tap each, scrolling sideways on a phone. */}
+      <nav aria-label={view === "build" ? "Build sections" : "Together sections"} className="flex gap-1.5 overflow-x-auto px-3 pb-2 [scrollbar-width:none] sm:px-4 [&::-webkit-scrollbar]:hidden">
+        {VIEW_SECTIONS[view].map((sec) => {
+          const on = activeTab === sec.id;
+          const n = sec.id === "tasks" ? taskCount : sec.id === "messages" ? messageCount : undefined;
+          return (
+            <button
+              key={sec.id}
+              type="button"
+              aria-current={on ? "page" : undefined}
+              onClick={() => onTabChange(sec.id)}
+              className={cn(
+                "relative inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--energy)/0.6)]",
+                on ? "bg-[hsl(var(--energy)/0.14)] text-foreground" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {sec.label}
+              {n !== undefined && n > 0 ? <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground">{n > 99 ? "99+" : n}</span> : null}
+              {on ? <span aria-hidden className="absolute inset-x-3 -bottom-px h-0.5 rounded-full" style={{ background: "linear-gradient(90deg, var(--k-g-1), var(--k-g-3))" }} /> : null}
+            </button>
+          );
+        })}
+      </nav>
     </header>
   );
 }

@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { lazy, memo, Suspense } from "react";
 import { WidgetErrorBoundary } from "@/components/project/studio/WidgetErrorBoundary";
 import { TodayWorkspace } from "@/components/project/today/TodayWorkspace";
 import { FileBrowser } from "@/components/project/files/FileBrowser";
@@ -30,6 +30,10 @@ import { DeliverablesBoard } from "@/components/project/DeliverablesBoard";
 import { UsageLimitBanner } from "@/components/project/ProGate";
 import { FreeTierGate } from "@/components/FreeTierGate";
 import { cn } from "@/lib/utils";
+import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
+
+// Together > Crew is loaded only when it is opened.
+const StudioCrewView = lazy(() => import("@/components/project/studio/StudioCrewView"));
 import type { Collaborator } from "@/hooks/useProjectData";
 import type { AgentRoleInfo } from "@/hooks/useAgentRole";
 
@@ -116,6 +120,22 @@ export const DeskTabContent = memo(({
               currentUserId={currentUserId}
             />
           </>
+        )}
+
+        {activeTab === "crew" && (
+          <Suspense fallback={<div className="flex justify-center py-12"><KretopiaSpinner className="h-6 w-6" /></div>}>
+            <StudioCrewView
+              project={project}
+              collaborators={collaborators as any}
+              currentUserId={currentUserId}
+              messages={messages}
+              files={files}
+              tasks={tasks}
+              milestones={milestones}
+              onUpdated={onUpdate}
+              onOpenChat={() => setTab("messages")}
+            />
+          </Suspense>
         )}
 
         {activeTab === "schedule" && (
