@@ -288,33 +288,47 @@ export async function streamCopilot({
   const decoder = new TextDecoder();
   let buffer = "";
   let streamDone = false;
+  let received = false;
 
-  while (!streamDone) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
+  try {
+    while (!streamDone) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
 
-    let idx: number;
-    while ((idx = buffer.indexOf("\n")) !== -1) {
-      let line = buffer.slice(0, idx);
-      buffer = buffer.slice(idx + 1);
-      if (line.endsWith("\r")) line = line.slice(0, -1);
-      if (line.startsWith(":") || line.trim() === "") continue;
-      if (!line.startsWith("data: ")) continue;
-      const json = line.slice(6).trim();
-      if (json === "[DONE]") {
-        streamDone = true;
-        break;
-      }
-      try {
-        const parsed = JSON.parse(json);
-        const c = parsed.choices?.[0]?.delta?.content as string | undefined;
-        if (c) onDelta(c);
-      } catch {
-        buffer = line + "\n" + buffer;
-        break;
+      let idx: number;
+      while ((idx = buffer.indexOf("\n")) !== -1) {
+        let line = buffer.slice(0, idx);
+        buffer = buffer.slice(idx + 1);
+        if (line.endsWith("\r")) line = line.slice(0, -1);
+        if (line.startsWith(":") || line.trim() === "") continue;
+        if (!line.startsWith("data: ")) continue;
+        const json = line.slice(6).trim();
+        if (json === "[DONE]") {
+          streamDone = true;
+          break;
+        }
+        try {
+          const parsed = JSON.parse(json);
+          const c = parsed.choices?.[0]?.delta?.content as string | undefined;
+          if (c) {
+            received = true;
+            onDelta(c);
+          }
+        } catch {
+          buffer = line + "\n" + buffer;
+          break;
+        }
       }
     }
+  } catch (e) {
+    // The connection dropped while the reply was arriving. A user's own Stop is an AbortError and is theirs to handle.
+    if (signal?.aborted || (e instanceof DOMException && e.name === "AbortError")) throw e;
+    // The server saved the person's message before it answered, so say what is true: the question is kept, the reply is not complete.
+    onError(received
+      ? "The reply was interrupted before it finished. Your message is saved: try again to get the full answer."
+      : describeKretoNetworkFailure(e));
+    return;
   }
 
   onDone();

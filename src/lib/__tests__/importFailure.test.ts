@@ -47,3 +47,9 @@ describe("Kreto chat network wording", () => {
     expect(describeKretoNetworkFailure(new Error("Please sign in"))).toBe("Please sign in");
   });
 });
+
+describe("browsers word a dropped connection differently", () => {
+  it.each(["network error", "NetworkError when attempting to fetch resource.", "terminated", "net::ERR_HTTP2_PROTOCOL_ERROR", "Error in input stream"])("%s", (message) => {
+    expect(describeKretoNetworkFailure(new TypeError(message))).toMatch(/dropped before a reply arrived\. Your message is kept/);
+  });
+});

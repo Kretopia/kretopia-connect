@@ -41,7 +41,7 @@ export function isNetworkFailure(err: unknown): boolean {
   const e = err as { name?: string; message?: string } | null;
   if (!e) return false;
   if (e.name === "FunctionsFetchError" || e.name === "FunctionsRelayError") return true;
-  return /load failed|failed to fetch|networkerror|network request failed|the network connection was lost/i.test(e.message ?? "");
+  return /load failed|failed to fetch|networkerror|network error|network request failed|the network connection was lost|terminated|connection (?:reset|closed)|error in input stream|err_(?:network|connection|http2|incomplete)/i.test(e.message ?? "");
 }
 
 const byStatus = (status: number): ImportFailureCode =>
