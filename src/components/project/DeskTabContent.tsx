@@ -109,7 +109,7 @@ export const DeskTabContent = memo(({
     )}
 
     {activeTab !== "messages" && activeTab !== "today" && (
-      <div className="mx-auto w-full max-w-5xl p-4 md:p-6 pb-24 md:pb-6">
+      <div className="w-full p-3 sm:p-4 lg:p-6 pb-24 md:pb-6">
         {activeTab === "tasks" && (
           <>
             <UsageLimitBanner current={tasks.length} limit={FREE_LIMITS.tasks} itemName="tasks" isPro={isPro} />
