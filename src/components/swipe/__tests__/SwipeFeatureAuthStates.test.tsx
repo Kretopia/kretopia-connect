@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   auth: { user: null as null | { id: string }, loading: false },
-  deck: { profiles: [] as unknown[], loading: false, refreshing: false, error: null as string | null },
+  deck: { profiles: [] as unknown[], loading: false, refreshing: false, error: null as string | null, passedCount: undefined as number | undefined, lookAgainAtPassed: undefined as (() => void) | undefined } as { profiles: unknown[]; loading: boolean; refreshing: boolean; error: string | null; passedCount?: number; lookAgainAtPassed?: () => void },
   navigate: vi.fn(),
   fetchProfiles: vi.fn(),
 }));
@@ -13,6 +13,8 @@ vi.mock("@/hooks/useSwipeProfiles", () => ({
   useSwipeProfiles: () => ({
     profiles: state.deck.profiles,
     allProfilesCount: state.deck.profiles.length,
+    passedCount: state.deck.passedCount ?? 0,
+    lookAgainAtPassed: state.deck.lookAgainAtPassed ?? (() => {}),
     loading: state.deck.loading,
     refreshing: state.deck.refreshing,
     error: state.deck.error,
@@ -112,11 +114,12 @@ describe("Match deck: who is looking", () => {
     expect(screen.getByText(/You've met everyone new/)).toBeInTheDocument();
   });
 
-  it("people who were already sent interest come back last, and are labelled as waiting", () => {
+  it("offers a look back at the people you passed only as an explicit choice when the deck is empty", () => {
     state.auth = { user: { id: "u1" }, loading: false };
-    state.deck = { profiles: [{ user_id: "p1", full_name: "Ada", _deckTier: "second" }], loading: false, refreshing: false, error: null };
+    state.deck = { profiles: [], passedCount: 2, lookAgainAtPassed: vi.fn(), loading: false, refreshing: false, error: null };
     renderDeck();
-    expect(screen.getByText(/Interest already sent/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Look again at people I passed" })).toBeInTheDocument();
+    expect(screen.queryByText(/Interest already sent/)).toBeNull();
   });
 
   it("counts only the people you have not answered as 'to discover'", () => {

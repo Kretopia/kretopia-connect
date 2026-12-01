@@ -98,6 +98,9 @@ export function useSwipeProfiles(currentUserId: string | undefined, filters: Swi
   const rescanQueued = useRef(false);
   const runAgain = useRef<(() => void) | null>(null);
   const removedIds = useRef(new Set<string>());
+  /** Set only by the viewer's explicit "look again at people I passed". */
+  const includePassed = useRef(false);
+  const [passedCount, setPassedCount] = useState(0);
   const interestedIds = useRef(new Set<string>());
 
   // `silent` tops the deck up in the background: no spinner, no blank frame, and the
@@ -236,17 +239,17 @@ export function useSwipeProfiles(currentUserId: string | undefined, filters: Swi
         if (!p.full_name || p.full_name === 'New User' || p.full_name === '') return false;
         return true;
       });
-      // The deck is rounds, and it is never left empty while anyone in `base` exists: first people the viewer has not answered, then,
-      // once those run out, the ones they passed (a pass is a "not now"), then, as a last resort, the ones they already sent interest
-      // to and who have not answered yet (answering again changes nothing and sends nothing: see recordSwipe).
+      // Whoever the viewer answered never comes back on its own: a pass is saved (swipes), an interest sent is pending, a connection is
+      // excluded above. The only way back is the viewer's explicit "Look again at people I passed" (includePassed): never the ones they
+      // sent interest to, never anyone they connected with.
       let filtered = base.filter(p => !swipedIds.has(p.user_id) && !interestedIds.current.has(p.user_id) && !removedIds.current.has(p.user_id));
       let tier: DeckTier = 'fresh';
-      if (filtered.length === 0 && (forceRescan || removedIds.current.size === 0)) {
-        const passed = base.filter(p => !pendingIds.has(p.user_id) && !interestedIds.current.has(p.user_id));
-        const second = base.filter(p => pendingIds.has(p.user_id) || interestedIds.current.has(p.user_id));
-        if (passed.length > 0) { filtered = passed; tier = 'passed'; }
-        else if (second.length > 0) { filtered = second; tier = 'second'; }
-        if (filtered.length > 0) removedIds.current.clear();
+      const passedPool = base.filter(p => swipedIds.has(p.user_id) && !pendingIds.has(p.user_id) && !interestedIds.current.has(p.user_id));
+      setPassedCount(passedPool.length);
+      if (filtered.length === 0 && includePassed.current && passedPool.length > 0) {
+        filtered = passedPool;
+        tier = 'passed';
+        removedIds.current.clear();
       }
       // A fully excluded pool must not trigger an endless empty-deck rescan.
       if (base.length === 0) removedIds.current.clear();
@@ -551,8 +554,13 @@ export function useSwipeProfiles(currentUserId: string | undefined, filters: Swi
     });
   }, [currentUserId]);
 
+  /** The viewer asked to see the people they passed once more. Nothing else brings a passed profile back. */
+  const lookAgainAtPassed = useCallback(() => { includePassed.current = true; void fetchProfiles(true); }, [fetchProfiles]);
+
   return {
     profiles,
+    passedCount,
+    lookAgainAtPassed,
     allProfilesCount: allProfiles.length,
     loading,
     refreshing,

@@ -14,6 +14,8 @@ import {
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { KretoScene } from "@/components/brand/KretoScene";
 import { CardPill, CardShell } from "@/components/cards/CardShell";
+import { FeaturedEventCard } from "@/components/events/FeaturedEventCard";
+import { pickFeaturedEvent } from "@/lib/featuredEvent";
 import { isSameMonth, startOfMonth } from "date-fns";
 import { validEventTimeZone, formatEventTime, getEventTiming } from "@/lib/eventTime";
 import { formatCurrencyAmount } from "@/lib/currency";
@@ -514,18 +516,42 @@ const Events = ({ embedded }: { embedded?: boolean }) => {
                   action={{ label: "Try again", icon: Calendar, onClick: fetchEvents }}
                 />
               ) : filteredEvents.length === 0 ? (
-                <EmptyState
-                  icon={Sparkles}
-                  eyebrow="Be the catalyst"
-                  title="No events found"
-                  description="The best events start with one host stepping up. Be the first creative gathering in your area."
-                  action={{ label: "Host an Event", icon: Plus, onClick: handleHostEvent }}
-                />
+                <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                  <KretoScene scene="event" size="thumb" className="h-32 w-full sm:h-40" />
+                  <EmptyState
+                    icon={Sparkles}
+                    eyebrow={searchQuery.trim() || categoryFilter !== "all" ? "Nothing here" : "Be the catalyst"}
+                    title="No events found"
+                    description={searchQuery.trim() || categoryFilter !== "all" ? "Nothing matches this search or filter. Clear it to see every upcoming event." : "The best events start with one host stepping up. Be the first creative gathering in your area."}
+                    action={{ label: "Host an Event", icon: Plus, onClick: handleHostEvent }}
+                  />
+                </div>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {filteredEvents.map(event => (
-                    <EventCard key={event.id} event={event} onClick={() => handleEventClick(event)} />
-                  ))}
+                <div className="space-y-4">
+                  {/* Featured only on the unfiltered list: a search or a filter is a request for something specific. */}
+                  {(() => {
+                    const featured = !searchQuery.trim() && categoryFilter === "all" ? pickFeaturedEvent(filteredEvents, (e) => getEventTiming(e).ended) : null;
+                    if (!featured) return null;
+                    const online = featured.event_mode === "online" || featured.event_type === "virtual";
+                    return (
+                      <FeaturedEventCard
+                        title={featured.title}
+                        coverUrl={featured.cover_image_url}
+                        category={CATEGORY_LABELS[featured.category] || featured.category}
+                        when={formatEventTime(featured.start_time, featured.timezone)}
+                        place={online ? "Online" : featured.event_mode === "hybrid" ? "Hybrid" : featured.venue_name || featured.venue_address || "Location not listed"}
+                        price={formatEventPrice(featured)}
+                        host={featured.creator_name}
+                        cta={featured.my_status === "going" ? "View booking" : featured.is_ticketed ? "View ticket options" : "View event & RSVP"}
+                        onOpen={() => handleEventClick(featured)}
+                      />
+                    );
+                  })()}
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {filteredEvents.map(event => (
+                      <EventCard key={event.id} event={event} onClick={() => handleEventClick(event)} />
+                    ))}
+                  </div>
                 </div>
               )}
             </TabsContent>

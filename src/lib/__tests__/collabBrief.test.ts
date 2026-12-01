@@ -122,3 +122,17 @@ describe("the browser and the server apply the same rules", () => {
     expect(server.parseBriefMessage(text)).toEqual(parseBriefMessage(text));
   });
 });
+
+describe("validation messages name the rule that failed", () => {
+  const field = (text: string) => { const r = validateCollabBrief({ summary: text, reason: "A fine reason that is long enough to pass every rule here." }); return "errors" in r ? r.errors.summary ?? null : null; };
+  it("counts the missing characters", () => expect(field("A short note")).toMatch(/more characters? needed \(at least 40\)/));
+  it("does not blame the length when the words are too few", () => {
+    const longWords = "Extraordinarily-long-compound-words-without-spacing-between-them";
+    expect(longWords.length).toBeGreaterThan(40);
+    expect(field(longWords)).toMatch(/at least 6 words \(now 1\)/);
+  });
+  it("trims and collapses whitespace before judging", () => {
+    expect(field("   " + "word ".repeat(3) + "\n\n  ")).toMatch(/more characters? needed/);
+  });
+  it("accepts exactly the minimum once the other rules hold", () => expect(field("We make a short film about the tide and coast")).toBeNull());
+});
