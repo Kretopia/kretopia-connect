@@ -27,7 +27,7 @@ export function CreditVerifiedModal({ reward, totalXp, onClose }: CreditVerified
   const co = reward?.status === "peer";
   return (
     <Dialog open={!!reward} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-sm overflow-hidden border-border p-0">
+      <DialogContent className="max-w-sm overflow-hidden p-0">
         <div className="relative h-28">
           <KretoScene scene="celebration" size="thumb" className="h-full w-full" />
           <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-card to-transparent" />

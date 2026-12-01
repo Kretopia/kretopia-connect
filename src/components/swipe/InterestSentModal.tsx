@@ -20,7 +20,7 @@ export function InterestSentModal({ profile, onClose }: InterestSentModalProps) 
   const first = profile?.full_name?.split(" ")[0] ?? "them";
   return (
     <Dialog open={!!profile} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-sm overflow-hidden border-border p-0">
+      <DialogContent className="max-w-sm overflow-hidden p-0">
         <div className="relative h-28">
           <KretoScene scene="match" size="thumb" className="h-full w-full" />
           <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-card to-transparent" />
