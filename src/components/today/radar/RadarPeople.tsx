@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { MapPin, ShieldCheck } from "lucide-react";
 
 import { MediaImage } from "@/components/media/MediaImage";
 import { KretoArt } from "./KretoArt";
+import { CreativeSearch } from "./CreativeSearch";
 import { PersonAvatar } from "@/components/media/PersonAvatar";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { OutlineCta } from "@/components/ui/glass-cta";
@@ -28,7 +30,8 @@ export function RadarPeople({
   state: SignalState;
 }) {
   const reducedMotion = useReducedMotion();
-  if (state === "ready" && people.length === 0) return null;
+  const [searching, setSearching] = useState(false);
+  // The search stays available even when there is no one to suggest: that is when it is most useful.
 
   return (
     <section aria-labelledby="discover-creatives-title" className="space-y-3">
@@ -42,7 +45,9 @@ export function RadarPeople({
         <KretoArt scene="talent-search" className="k-kr-float hidden h-12 w-24 shrink-0 rounded-xl border border-border sm:block" />
       </div>
 
-      {state === "loading" ? (
+      <CreativeSearch onActiveChange={setSearching} />
+
+      {searching ? null : state === "ready" && people.length === 0 ? null : state === "loading" ? (
         <div className="flex gap-3 overflow-hidden" aria-busy="true">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-80 shrink-0 basis-[78%] rounded-2xl sm:basis-[46%] lg:basis-[29%]" />
