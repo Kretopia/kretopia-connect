@@ -46,6 +46,7 @@ import { ProfileCompletionProgress } from "@/components/profile/ProfileCompletio
 import { ProfileStrengthBar } from "@/components/profile/ProfileStrengthBar";
 import { checkProfileCompletion } from "@/lib/profileCompletion";
 import { PassportAnchorStrip } from "@/components/passport/PassportAnchorStrip";
+import { PassportOwnerConsole } from "@/components/passport/PassportOwnerConsole";
 import { PassportKretoEntry } from "@/components/passport/PassportKretoEntry";
 import { EPKPdfEditor } from "@/components/epk/EPKPdfEditor";
 import { PassportOriginalEPK } from "@/components/epk/PassportOriginalEPK";
@@ -544,41 +545,63 @@ const ProfileContent = () => {
       onChangePhoto: () => fileInputRef.current?.click(),
       isUploadingAvatar,
       taggedCount,
-      // The owner's band under the document: Kreto, the Passport intelligence and the press to confirm side by side. The reach sits
-      // under Kreto's entry, the two shortest blocks sharing a column.
-      privateBand: (
-        <>
-          <div className="space-y-6">
-            {nextMoveEnabled && (
-              <NextUsefulMoveCard
-                userId={profile.user_id}
-                input={{
-                  profile,
-                  creditCount: credits?.length || 0,
-                  cosignStates: [...cosignByCredit.values()].flat().map((r) => r.state),
-                }}
-                onUse={(move, choice) => void import("@/lib/analytics").then(({ analytics }) => analytics.nextActionUsed(move, choice))}
-              />
-            )}
-            <PassportKretoEntry />
-            <div className="empty:hidden"><SocialStatsInline userId={profile.user_id} /></div>
-          </div>
-          <div className="overflow-hidden rounded-2xl border border-border bg-card">
-            <PassportOverview
-              embedded
-              userId={profile.user_id}
-              credits={credits || []}
-              verified={verified}
-              cosigns={cosigns}
-              standing={standing}
-              onReviewCredits={() => navigate('/credits')}
-              onAddCredit={() => setAddCreditOpen(true)}
-            />
-          </div>
-          <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-            <PressLinksSection userId={profile.user_id} isOwnProfile onRefresh={() => setPassportRev((r) => r + 1)} />
-          </div>
-        </>
+      // What only the owner sees, inside the Passport card (see PassportOwnerConsole): Get paid, the opportunities around them, then the
+      // private tools as tabs: Kreto and the next move, the Passport intelligence, the press to confirm and the reach.
+      ownerConsole: (
+        <PassportOwnerConsole
+          userId={profile.user_id}
+          profile={profile as never}
+          panels={[
+            {
+              id: "kreto",
+              label: "Kreto",
+              node: (
+                <>
+                  {nextMoveEnabled && (
+                    <NextUsefulMoveCard
+                      userId={profile.user_id}
+                      input={{
+                        profile,
+                        creditCount: credits?.length || 0,
+                        cosignStates: [...cosignByCredit.values()].flat().map((r) => r.state),
+                      }}
+                      onUse={(move, choice) => void import("@/lib/analytics").then(({ analytics }) => analytics.nextActionUsed(move, choice))}
+                    />
+                  )}
+                  <PassportKretoEntry />
+                </>
+              ),
+            },
+            {
+              id: "intelligence",
+              label: "Insights",
+              node: (
+                <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                  <PassportOverview
+                    embedded
+                    userId={profile.user_id}
+                    credits={credits || []}
+                    verified={verified}
+                    cosigns={cosigns}
+                    standing={standing}
+                    onReviewCredits={() => navigate('/credits')}
+                    onAddCredit={() => setAddCreditOpen(true)}
+                  />
+                </div>
+              ),
+            },
+            {
+              id: "press",
+              label: "Press",
+              node: (
+                <div className="rounded-2xl border border-border bg-card p-4">
+                  <PressLinksSection userId={profile.user_id} isOwnProfile onRefresh={() => setPassportRev((r) => r + 1)} />
+                </div>
+              ),
+            },
+            { id: "reach", label: "Reach", node: <SocialStatsInline userId={profile.user_id} /> },
+          ]}
+        />
       ),
     };
   })();
