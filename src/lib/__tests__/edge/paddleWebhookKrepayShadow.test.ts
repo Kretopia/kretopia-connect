@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPaddleSignatureHeader } from "../../../../supabase/functions/_shared/paddleSignature";
 import { handlePaddleWebhook } from "../../../../supabase/functions/_shared/paddleWebhook";
+import { fakeDb } from "../krepay/fakeLedgerDb";
 
 // The REAL Paddle webhook handler with the KrePay ledger in shadow mode: the ledger mirrors a completed plan payment and must never change
 // the answer, the event ledger or the profile, whether it works, fails, or is switched off.
@@ -76,5 +77,67 @@ describe("paddle-webhook with the KrePay ledger in shadow mode", () => {
     const calls = w.rpcCalls.length;
     expect((await deliver(completed(), w, "shadow")).status).toBe(200);
     expect(w.rpcCalls).toHaveLength(calls);
+  });
+});
+
+describe("paddle-webhook refunds with the KrePay ledger in shadow mode", () => {
+  const approved = (id = "evt_a1") => ({
+    event_id: id, event_type: "adjustment.updated", occurred_at: new Date(NOW * 1000).toISOString(),
+    data: { id: "adj_1", action: "refund", type: "full", status: "approved", transaction_id: "txn_1", currency_code: "USD", totals: { currency_code: "USD", subtotal: "2900", tax: "232", total: "3132", fee: "172", earnings: "2728" } },
+  });
+  // the Paddle event ledger of the webhook plus the in-memory ledger of the recorder
+  const rig = (opts: { ledgerFails?: boolean } = {}) => {
+    const events = new Map<string, unknown>();
+    const ledger = fakeDb({ failPost: opts.ledgerFails });
+    const db = {
+      from(table: string) {
+        if (table === "paddle_webhook_events") {
+          return {
+            insert: async (row: { event_id: string }) => { if (events.has(row.event_id)) return { error: { code: "23505" } }; events.set(row.event_id, row); return { error: null }; },
+            delete: () => ({ eq: async (_c: string, id: string) => { events.delete(id); return { error: null }; } }),
+          };
+        }
+        if (table.startsWith("krepay_")) return ledger.db.from(table);
+        const b: any = { select: () => b, eq: () => b, or: () => b, maybeSingle: async () => ({ data: null, error: null }), update: () => b };
+        return b;
+      },
+      rpc: ledger.db.rpc,
+    };
+    return { db, events, ledger };
+  };
+  const send = async (event: unknown, r: ReturnType<typeof rig>, mode?: string) => {
+    const raw = JSON.stringify(event);
+    const req = new Request("https://fn.example/paddle-webhook", { method: "POST", headers: { "paddle-signature": await buildPaddleSignatureHeader(raw, SECRET, NOW) }, body: raw });
+    const res = await handlePaddleWebhook(req, { db: r.db as any, env: ENV(mode), nowSeconds: NOW, log: () => {} });
+    return { status: res.status, text: await res.text() };
+  };
+
+  it("same answer and same event ledger off, shadow working and shadow broken; the ledger gets the refund against the recorded payment", async () => {
+    const off = rig(); await send(completed(), off, undefined);
+    const resOff = await send(approved(), off, undefined);
+    expect(resOff).toEqual({ status: 200, text: "ok" });
+    expect(off.ledger.entries).toHaveLength(0);
+
+    const on = rig(); await send(completed(), on, "shadow");
+    const resOn = await send(approved(), on, "shadow");
+    expect(resOn).toEqual(resOff);
+    expect([...on.events.keys()]).toEqual([...off.events.keys()]);
+    expect(on.ledger.entries.map((e) => e.kind)).toEqual(["subscription_payment", "subscription_refund"]);
+    expect(on.ledger.entries[1]).toMatchObject({ key: "paddle:adj:adj_1:approved", provider_ref: "txn_1", currency: "USD" });
+    expect(on.ledger.entries[1].lines.map((l) => [l.direction, l.amount_minor])).toEqual([["debit", 2900], ["credit", 2728], ["credit", 172]]);
+
+    const broken = rig({ ledgerFails: true }); await send(completed(), broken, "shadow");
+    expect(await send(approved(), broken, "shadow")).toEqual(resOff);
+    expect([...broken.events.keys()]).toEqual([...off.events.keys()]);
+  });
+
+  it("a redelivery posts nothing again, and a refund of an unrecorded payment posts nothing", async () => {
+    const r = rig(); await send(completed(), r, "shadow");
+    await send(approved(), r, "shadow");
+    expect((await send(approved(), r, "shadow")).status).toBe(200);
+    expect(r.ledger.entries).toHaveLength(2);
+    const lone = rig();
+    expect((await send(approved(), lone, "shadow")).status).toBe(200); // payment never recorded
+    expect(lone.ledger.entries).toHaveLength(0);
   });
 });

@@ -11,17 +11,27 @@
 //   Dr provider_clearing  earnings   what Paddle owes Kretopia
 //   Dr provider_fees      fee        Paddle's fee (the first provider fee any slice records)
 //   Cr platform_revenue   earnings + fee   revenue net of tax and discount
+//
+// REFUNDS (adjustment.created / adjustment.updated, action refund). The live notification destination must be subscribed to adjustment.* (see
+// docs/billing/PADDLE_GO_LIVE_RUNBOOK.md): until then no refund reaches this code and a refunded plan payment stays as revenue in the ledger.
+// Recorded when the adjustment is APPROVED (one entry per adjustment, key paddle:adj:<id>:approved, kind subscription_refund, provider_ref the
+// original transaction id): the mirror of the payment's arithmetic, in the adjustment's own figures:
+//   Dr platform_revenue earnings + fee   /   Cr provider_clearing earnings   +   Cr provider_fees fee
+// Only if the original payment is in the ledger, the currency is the same, the figures add up (earnings + fee + tax = total), Paddle retains no fee
+// on the refund (retained_fee absent or 0: the fee semantics would be a guess) and the refunds so far do not exceed the payment's revenue.
+// status reversed (a refund that did not go through): the exact mirror of the approved entry. Pending or rejected adjustments post nothing.
+//
 // Tax is neither an asset nor revenue of Kretopia (Paddle remits it), so it never appears. The entry is posted only if the provider's own
 // figures add up (earnings + fee + tax = total); otherwise it is skipped and reported, never guessed. Currency is the transaction's.
 //
 // NOT recorded, and why it matters:
-//   * Paddle adjustments (refunds, credits, chargebacks): the live notification destination is not subscribed to adjustment.* (see
-//     docs/billing/PADDLE_GO_LIVE_RUNBOOK.md), so a refunded plan payment stays as revenue in the ledger. Reconciliation will not show it either.
+//   * Paddle credits and chargebacks (adjustment actions other than refund): a credit moves no cash yet, a chargeback is a dispute Paddle handles
+//     as merchant of record; neither is consumed.
 //   * payout of Paddle's balance to Kretopia's bank (no event is consumed), conversion to the payout currency (details.payout_totals), invoicing.
 //   * Stripe plan subscriptions and paid-circle subscriptions: see docs/KREPAY_2_0_TECHNICAL_AUDIT.md section 12.
 //   provider_clearing is shared by every provider in a currency: the entries of this slice are told apart by kind and key prefix (paddle:).
 
-import { checkEntry } from "./ledger.ts";
+import { checkEntry, reversalOf } from "./ledger.ts";
 import { isSupportedCurrency } from "./money.ts";
 import { ensureAccount, postEntry, toEntry, type Db, type PostLine } from "./ledgerDb.ts";
 import { ledgerMode, type ShadowResult } from "./recordPayment.ts";
@@ -67,4 +77,84 @@ export async function shadowRecordPaddleTransaction(db: Db, event: PaddleEventLi
   } catch (e) {
     return { status: "failed", message: e instanceof Error ? e.message : String(e) };
   }
+}
+
+// ---- refunds ---------------------------------------------------------------------------------------------------------------------------
+const approvedKey = (adjustmentId: string) => `paddle:adj:${adjustmentId}:approved`;
+const reversedKey = (adjustmentId: string) => `paddle:adj:${adjustmentId}:reversed`;
+
+export async function shadowRecordPaddleAdjustment(db: Db, event: PaddleEventLike, rawMode: string | undefined | null): Promise<ShadowResult> {
+  if (ledgerMode(rawMode) !== "shadow") return { status: "off" };
+  try {
+    if (event.event_type !== "adjustment.created" && event.event_type !== "adjustment.updated") return { status: "ignored", reason: "event_type" };
+    const a = event.data as { id?: unknown; action?: unknown; status?: unknown; transaction_id?: unknown; currency_code?: unknown; totals?: Record<string, unknown> };
+    const adjustmentId = typeof a.id === "string" && a.id ? a.id : "";
+    if (!adjustmentId) return { status: "skipped", reason: "bad_amount" };
+    if (a.action !== "refund") return { status: "ignored", reason: "kind_not_wired" };
+    if (a.status === "reversed") return await reverseRefund(db, adjustmentId);
+    if (a.status !== "approved") return { status: "ignored", reason: "not_paid" };
+
+    const txnId = typeof a.transaction_id === "string" && a.transaction_id ? a.transaction_id : "";
+    if (!txnId) return { status: "skipped", reason: "no_original_payment" };
+    const t = a.totals;
+    if (!t) return { status: "skipped", reason: "no_breakdown" };
+    const currency = typeof t.currency_code === "string" ? t.currency_code.toUpperCase() : typeof a.currency_code === "string" ? a.currency_code.toUpperCase() : "";
+    if (typeof a.currency_code === "string" && typeof t.currency_code === "string" && a.currency_code.toUpperCase() !== t.currency_code.toUpperCase()) return { status: "skipped", reason: "currency_mismatch" };
+    if (!isSupportedCurrency(currency)) return { status: "skipped", reason: "unsupported_currency" };
+    const earnings = minor(t.earnings), fee = minor(t.fee), tax = minor(t.tax), total = minor(t.total);
+    if (earnings === null || fee === null || tax === null || total === null) return { status: "skipped", reason: "no_breakdown" };
+    if (earnings + fee + tax !== total) return { status: "skipped", reason: "amount_mismatch" };
+    if (t.retained_fee !== undefined && t.retained_fee !== null && minor(t.retained_fee) !== 0) return { status: "skipped", reason: "no_breakdown" }; // fee kept by Paddle: not guessed
+    const revenue = earnings + fee;
+    if (revenue === 0) return { status: "skipped", reason: "bad_amount" };
+
+    const { data: original, error } = await db.from("krepay_journal_entries").select("id, currency").eq("kind", "subscription_payment").eq("provider_ref", txnId).maybeSingle();
+    if (error) throw new Error(`original payment lookup: ${error.message}`);
+    if (!original) return { status: "skipped", reason: "no_original_payment" };
+    if (original.currency !== currency) return { status: "skipped", reason: "currency_mismatch" };
+    const { data: lines } = await db.from("krepay_journal_lines").select("account_id, direction, amount_minor").eq("entry_id", original.id);
+    const paidRevenue = (lines ?? []).filter((l: { direction: string }) => l.direction === "credit").reduce((n: number, l: { amount_minor: number }) => n + l.amount_minor, 0);
+    const { data: already, error: sumErr } = await db.rpc("krepay_subscription_refunded_revenue", { p_transaction_id: txnId });
+    if (sumErr) throw new Error(`refunded revenue: ${sumErr.message}`);
+    const knownBefore = await db.from("krepay_journal_entries").select("id").eq("idempotency_key", approvedKey(adjustmentId)).maybeSingle();
+    if (!knownBefore.data && Number(already ?? 0) + revenue > paidRevenue) return { status: "skipped", reason: "refund_exceeds_payment" };
+
+    const specs: PostLine[] = [
+      { account_id: await ensureAccount(db, null, "platform_revenue", currency), direction: "debit", amount_minor: revenue },
+      ...(earnings > 0 ? [{ account_id: await ensureAccount(db, null, "provider_clearing", currency), direction: "credit" as const, amount_minor: earnings }] : []),
+      ...(fee > 0 ? [{ account_id: await ensureAccount(db, null, "provider_fees", currency), direction: "credit" as const, amount_minor: fee }] : []),
+    ];
+    const entry = toEntry({ idempotencyKey: approvedKey(adjustmentId), kind: "subscription_refund", currency, providerRef: txnId }, specs);
+    const check = checkEntry(entry);
+    if (!check.ok) return { status: "failed", message: `entry refused before posting: ${check.violations.join(",")}` };
+    return { status: "recorded", entryId: await postEntry(db, entry, specs), amountMinor: revenue };
+  } catch (e) {
+    return { status: "failed", message: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** A refund Paddle later reports as reversed: post the exact mirror of what was recorded as approved. Nothing recorded, nothing to undo. */
+async function reverseRefund(db: Db, adjustmentId: string): Promise<ShadowResult> {
+  const { data: original, error } = await db.from("krepay_journal_entries").select("id, currency, provider_ref").eq("idempotency_key", approvedKey(adjustmentId)).maybeSingle();
+  if (error) throw new Error(`approved refund lookup: ${error.message}`);
+  if (!original) return { status: "skipped", reason: "no_original_payment" };
+  const { data: rows } = await db.from("krepay_journal_lines").select("account_id, direction, amount_minor").eq("entry_id", original.id);
+  const lines = (rows ?? []) as PostLine[];
+  if (lines.length < 2) return { status: "failed", message: "approved refund entry has an unexpected shape" };
+  const mirrored = reversalOf({ ...toEntry({ idempotencyKey: approvedKey(adjustmentId), kind: "subscription_refund", currency: original.currency as string, providerRef: (original.provider_ref as string | null) ?? null }, lines), id: original.id as string }, reversedKey(adjustmentId));
+  const specs: PostLine[] = mirrored.lines.map((l) => ({ account_id: l.accountId, direction: l.direction, amount_minor: l.amountMinor }));
+  const check = checkEntry(mirrored);
+  if (!check.ok) return { status: "failed", message: `entry refused before posting: ${check.violations.join(",")}` };
+  const { data, error: postErr } = await db.rpc("krepay_post_entry", {
+    p_idempotency_key: mirrored.idempotencyKey, p_kind: mirrored.kind, p_currency: mirrored.currency, p_lines: specs, p_reverses: original.id, p_provider_ref: mirrored.providerRef ?? null,
+  });
+  if (postErr || !data) throw new Error(`post refund reversal: ${postErr?.message ?? "no id"}`);
+  return { status: "recorded", entryId: data as string, amountMinor: specs.filter((l) => l.direction === "debit").reduce((n, l) => n + l.amount_minor, 0) };
+}
+
+/** The one call the Paddle webhook makes. Never throws. */
+export async function shadowRecordPaddleEvent(db: Db, event: PaddleEventLike, rawMode: string | undefined | null): Promise<ShadowResult> {
+  if (ledgerMode(rawMode) !== "shadow") return { status: "off" };
+  if (event.event_type.startsWith("adjustment.")) return shadowRecordPaddleAdjustment(db, event, rawMode);
+  return shadowRecordPaddleTransaction(db, event, rawMode);
 }

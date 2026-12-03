@@ -44,6 +44,12 @@ export function fakeDb(opts: { failPost?: boolean; managers?: Record<string, str
         const sum = entries.filter((e) => e.kind === "refund" && e.provider_ref === a.p_provider_ref).reduce((s, e) => s + e.lines.filter((l) => l.direction === "debit").reduce((x, l) => x + l.amount_minor, 0), 0);
         return { data: sum, error: null };
       }
+      if (fn === "krepay_subscription_refunded_revenue") {
+        const revenueIds = new Set([...accounts].filter(([k]) => k.split("|")[1] === "platform_revenue").map(([, v]) => v));
+        const sum = entries.filter((e) => e.kind === "subscription_refund" && e.provider_ref === a.p_transaction_id && !entries.some((r) => r.reverses === e.id))
+          .reduce((n, e) => n + e.lines.filter((l) => l.direction === "debit" && revenueIds.has(l.account_id)).reduce((x, l) => x + l.amount_minor, 0), 0);
+        return { data: sum, error: null };
+      }
       if (fn === "krepay_refunded_by_account") {
         const m = new Map<string, number>();
         for (const e of entries.filter((x) => x.kind === "refund" && x.provider_ref === a.p_provider_ref)) for (const l of e.lines.filter((x) => x.direction === "debit")) m.set(l.account_id, (m.get(l.account_id) ?? 0) + l.amount_minor);

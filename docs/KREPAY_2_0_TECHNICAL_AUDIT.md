@@ -46,7 +46,8 @@ Scope: the repository `Kretopia/kretopia-connect` as of `main`. Not covered: the
 | Ledger wired to creator cash-outs (Stripe payout from the creator's own connected account, recorded at `payout.paid`, reversed if returned) (shadow mode), plus read-only payout reconciliation (review-only migration) | yes (not deployed, not enabled, migration not applied) | yes: unit, real-handler (off / working / broken ledger), scratch-Postgres SQL checks and end to end | no | unknown | no | n/a | **not verified** |
 | Ledger wired to card disputes (withdrawal held at platform level, reinstated if won, unallocated loss if lost) (shadow mode), plus read-only `krepay_open_disputes()` (review-only migration) | yes (not deployed, not enabled, migration not applied) | yes: unit, real-handler (off / working / broken ledger), scratch-Postgres SQL checks and end to end | no | unknown | no | **not verified** | n/a |
 | Ledger wired to Kretopia plan payments collected by **Paddle** (`transaction.completed`: revenue net of tax, Paddle fee, amount due from Paddle) (shadow mode), plus read-only reconciliation against the Paddle event ledger (review-only migration) | yes (not deployed, not enabled, migration not applied) | yes: unit, real-handler (off / working / broken ledger), scratch-Postgres SQL checks and end to end | **no** (payload shape from Paddle's documentation, no sandbox event exercised) | unknown | no | **not verified** | n/a |
-| Ledger wired to Stripe plan subscriptions, paid-circle subscriptions, Paddle adjustments (refunds), guest wallets, ThriveFund (contributions and tranche releases), Stripe processing fees, dispute fees | **no** | no | no | no | no | no | no |
+| Ledger wired to approved **Paddle refunds** of plan payments (`adjustment.*`, action refund: revenue, fee and amount due from Paddle reversed; a reversed refund is mirrored) (shadow mode), plus read-only refund reconciliation (review-only migration) | yes (not deployed, not enabled, migration not applied) | yes: unit, real-handler (off / working / broken ledger), scratch-Postgres SQL checks and end to end | **no** (payload shape from Paddle's documentation) | unknown | no | **not verified** | n/a |
+| Ledger wired to Stripe plan subscriptions, paid-circle subscriptions, Paddle credits and chargebacks, guest wallets, ThriveFund (contributions and tranche releases), Stripe processing fees, dispute fees | **no** | no | no | no | no | no | no |
 | Unified KrePay IA / UI redesign, Kreto visual pass | **no** | no | n/a | n/a | n/a | n/a | n/a |
 | Analytics KPIs, admin ops console, recruiter earnings engine, membership billing UI | **no** | no | no | no | no | no | no |
 
@@ -156,8 +157,29 @@ Recorded (off unless `KREPAY_LEDGER_MODE=shadow`; never throws; the webhook answ
 `transaction.completed` → `Dr provider_clearing (earnings) / Dr provider_fees (fee) / Cr platform_revenue (earnings + fee)`, key `paddle:txn:<id>:completed`, kind `subscription_payment`. Tax never appears (Paddle remits it). The entry is posted only if Paddle's own figures add up (`earnings + fee + tax = total`) and the currency is consistent; free or fully discounted transactions and unreadable payloads are skipped and reported. **First slice to record a provider fee** (Paddle gives it in the payload; Stripe does not).
 
 **Limits that matter:**
-- **Refunds are invisible.** The notification destination is not subscribed to `adjustment.*`, so a refunded plan payment stays as revenue in the ledger and reconciliation still reads `matched`. Subscribing and recording adjustments is a follow-up.
+- **Refunds**: recorded by the next slice (section 13), but only once the notification destination is subscribed to `adjustment.*`. Until then a refunded plan payment stays as revenue.
 - `provider_clearing` is shared by providers in one currency; this slice's entries are told apart by kind and key prefix `paddle:`.
 - Amounts are in the transaction currency; conversion to the payout currency (`details.payout_totals`) and Paddle's payout to the bank are not modelled.
 - **Not verified against a real Paddle event.** The field names (`details.totals.earnings/fee/tax/total`) follow Paddle's documentation; the repository has no captured sandbox payload. The fail-closed checks mean a different shape posts nothing rather than something wrong.
 - A lost shadow write is logged, not retried. `krepay_subscription_reconciliation()` (review-only migration `20261203180000`, read-only) compares the Paddle event ledger with the ledger: `matched`, `missing_in_ledger`, `amount_differs`, `not_recordable`, `ledger_only`.
+
+## 13. Paddle refund wiring (slice 7): what is recorded, what is refused, what you must switch on
+**Action needed from you first:** the live Paddle notification destination is subscribed to `transaction.completed` and `subscription.*` (runbook), not to `adjustment.created` / `adjustment.updated`. Without that subscription no refund event reaches the function, nothing is recorded, and refunded plan payments stay as revenue. The code cannot check or change this; it is a Paddle dashboard setting.
+
+Recorded (same shadow switch, same never-throws rule; `paddle-webhook` calls one dispatcher, `shadowRecordPaddleEvent`):
+- `adjustment.*` with `action = refund` and `status = approved` → `Dr platform_revenue (earnings + fee) / Cr provider_clearing (earnings) / Cr provider_fees (fee)`, kind `subscription_refund`, key `paddle:adj:<id>:approved`, referencing the original transaction. Pending, rejected and non-refund adjustments are ignored.
+- `status = reversed` after an approval → the exact mirror entry (`reversal:subscription_refund`, key `paddle:adj:<id>:reversed`). The database allows a reversal once and only of an entry it mirrors.
+
+Fail-closed rules (each skips and reports, never guesses):
+- the original payment must be in the ledger (`no_original_payment`) and in the same currency;
+- Paddle's figures must add up (`earnings + fee + tax = total`);
+- a non-zero `retained_fee` is skipped (`no_breakdown`): which part of the fee Paddle keeps is not in a form this slice can split safely;
+- cumulative refunded revenue for a transaction may not exceed the payment (`refund_exceeds_payment`); a replay of an already recorded approval is unaffected.
+
+Checked: unit and real-handler tests, SQL checks on scratch Postgres, and an end-to-end run on real Postgres (half refund, replay without duplicate, second half, over-refund refused, reversal freeing room, a new refund after it, unknown payment skipped; platform revenue, clearing and fees all back to zero, no unbalanced entry).
+
+Not recorded: Paddle credits, chargebacks and partial-fee-retention refunds; conversion to the payout currency.
+
+**Not verified against a real Paddle event.** The adjustment field semantics (`totals.fee`, `totals.earnings`, `totals.retained_fee`, `transaction_id`, `status`) follow Paddle's documentation; the repository has no captured payload. A different shape posts nothing rather than something wrong.
+
+`krepay_subscription_refund_reconciliation()` and `krepay_subscription_refunded_revenue()` (review-only migration `20261203190000`, service role only, read-only) compare the stored `adjustment.*` events with the ledger: `matched`, `in_flight`, `missing_in_ledger`, `amount_differs`, `not_recordable`, `ledger_not_reversed`, `ledger_only`. It can only show what Paddle events were stored, so it cannot detect a destination that is not subscribed.
