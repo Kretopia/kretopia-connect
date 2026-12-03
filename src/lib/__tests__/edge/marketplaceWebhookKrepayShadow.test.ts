@@ -104,3 +104,42 @@ describe("stripe-marketplace-webhook with the KrePay ledger in shadow mode", () 
     // (the posted entry is asserted in recordMilestone.test.ts; here only that the real handler hands it a milestone)
   });
 });
+
+describe("disputes with the KrePay ledger in shadow mode", () => {
+  const disputeEvent = (type: string, o: Record<string, unknown> = {}) => ({ id: `evt_d${++seq}`, type, livemode: false, data: { object: { id: "dp_1", charge: "ch_1", amount: 5000, currency: "usd", status: "needs_response", payment_intent: "pi_paid", balance_transactions: [{ amount: -5000, fee: 1500 }], ...o } } });
+  const run = async (mode: string | undefined, fails: boolean) => {
+    world.db = new MemoryDb();
+    world.db.seed("milestones", [{ id: "m1", title: "Logo", project_id: "p1", created_by: "brand", requested_by: null, status: "paid", escrow_status: "none", payment_intent_id: "pi_paid", paid_to: "creator" }]);
+    world.db.seed("projects", [{ id: "p1", status: "completed", created_by: "brand" }]);
+    world.db.seed("krepay_journal_entries", [{ id: "orig", kind: "payment", provider_ref: "pi_paid", currency: "USD" }]);
+    world.db.seed("krepay_journal_lines", [{ entry_id: "orig", account_id: "acc-clearing", direction: "debit", amount_minor: 5000 }, { entry_id: "orig", account_id: "acc-payee", direction: "credit", amount_minor: 5000 }]);
+    world.rpcCalls = []; world.rpcFails = fails; world.mode = mode;
+    const res = await deliver(disputeEvent("charge.dispute.created"));
+    const m = world.db.rows("milestones")[0];
+    return { status: res.status, milestone: { status: m.status, escrow_status: m.escrow_status }, project: world.db.rows("projects")[0].status, notifications: world.db.rows("notifications").map((n) => n.title) };
+  };
+
+  it("the same alert and the same untouched rows off, with a working ledger, and with a broken one; the ledger holds the withdrawn amount at platform level", async () => {
+    const off = await run(undefined, false);
+    expect(off).toMatchObject({ status: 200, milestone: { status: "paid" }, project: "completed" });
+    expect(off.notifications).toEqual(["Payment disputed — needs review"]);
+    expect(world.rpcCalls).toHaveLength(0);
+    const on = await run("shadow", false);
+    expect(on).toEqual(off);
+    const post = world.rpcCalls.find((c) => c.fn === "krepay_post_entry");
+    expect(post?.args).toMatchObject({ p_kind: "dispute_withdrawal", p_currency: "USD", p_idempotency_key: "stripe:dispute:dp_1:withdrawn", p_provider_ref: "pi_paid" });
+    expect((post!.args.p_lines as { direction: string; amount_minor: number }[]).map((l) => [l.direction, l.amount_minor])).toEqual([["debit", 5000], ["credit", 5000]]);
+    const broken = await run("shadow", true);
+    expect(broken).toEqual(off);
+  });
+
+  it("an inquiry (no money moved) raises the same alert and posts nothing", async () => {
+    world.db = new MemoryDb();
+    world.db.seed("milestones", [{ id: "m1", title: "Logo", project_id: "p1", created_by: "brand", requested_by: null, status: "paid", escrow_status: "none", payment_intent_id: "pi_paid", paid_to: "creator" }]);
+    world.rpcCalls = []; world.rpcFails = false; world.mode = "shadow";
+    const res = await deliver(disputeEvent("charge.dispute.created", { status: "warning_needs_response", balance_transactions: [] }));
+    expect(res.status).toBe(200);
+    expect(world.db.rows("notifications")).toHaveLength(1);
+    expect(world.rpcCalls.filter((c) => c.fn === "krepay_post_entry")).toHaveLength(0);
+  });
+});

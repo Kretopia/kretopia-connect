@@ -3,6 +3,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { resolveStripeSecretKey, assertEventMatchesMode } from "../_shared/stripeEnv.ts";
 import { claimWebhookEvent, releaseWebhookEvent } from "../_shared/webhookLedger.ts";
+import { shadowRecordPayout } from "../_shared/krepay/recordPayout.ts";
 
 
 const log = (s: string, d?: unknown) => console.log(`[stripe-wallet-webhook] ${s}`, d ?? "");
@@ -74,6 +75,14 @@ serve(async (req) => {
           failure_reason: p.failure_message ?? null,
         }).eq("stripe_payout_id", p.id);
         if (payoutErr) throw new Error(`creator_payouts update failed: ${payoutErr.message}`);
+        // KrePay ledger, shadow mode (off unless KREPAY_LEDGER_MODE=shadow): mirrors a payout Stripe reports as paid (or one returned after
+        // it was paid). It never throws and never changes the response (see _shared/krepay/recordPayout.ts).
+        try {
+          const shadow = await shadowRecordPayout(admin, event as never, Deno.env.get("KREPAY_LEDGER_MODE"));
+          if (shadow.status !== "off" && shadow.status !== "ignored") log("KrePay ledger (shadow)", shadow);
+        } catch (shadowErr) {
+          log("WARNING: KrePay ledger (shadow) threw", String(shadowErr));
+        }
         break;
       }
       case "balance.available": {

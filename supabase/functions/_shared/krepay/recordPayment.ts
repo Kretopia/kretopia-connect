@@ -10,17 +10,19 @@
 //   * milestone payments, manager-commission transfers:               see recordMilestone.ts
 //   * charge.refunded for a payment recorded above:                   the refund is spread over the original credit lines in proportion to
 //                                                                     what each still holds, Cr provider_clearing for the new part of the refund
-//   NOT recorded: provider processing fees (not in the event), wallet top-ups/transfers/payouts, disputes, subscriptions. A payment without a named payee, or a refund without its original payment, is skipped and reported, never guessed.
+//   * charge.dispute.*:                                               see recordDispute.ts
+//   NOT recorded: provider processing fees and dispute fees (not in the event), subscriptions. A payment without a named payee, or a refund without its original payment, is skipped and reported, never guessed.
 //   Because coverage is partial, ledger balances are NOT authoritative for any person yet.
 
 import { checkEntry } from "./ledger.ts";
 import { allocate, isSupportedCurrency, money } from "./money.ts";
 import { ensureAccount, idOf, postEntry, toEntry, type Db, type PostLine } from "./ledgerDb.ts";
 import { shadowRecordMilestonePayment, shadowRecordManagerTransfer } from "./recordMilestone.ts";
+import { shadowRecordDispute } from "./recordDispute.ts";
 
 export type ShadowResult =
   | { status: "off" }
-  | { status: "ignored"; reason: "event_type" | "not_paid" | "kind_not_wired" | "escrow_authorization" | "no_milestone" }
+  | { status: "ignored"; reason: "event_type" | "not_paid" | "kind_not_wired" | "escrow_authorization" | "no_milestone" | "dispute_status" }
   | { status: "skipped"; reason: "no_payee" | "bad_amount" | "unsupported_currency" | "no_original_payment" | "nothing_new" | "refund_exceeds_payment" | "currency_mismatch" | "no_breakdown" | "amount_mismatch" | "manager_unresolved" | "no_manager" }
   | { status: "recorded"; entryId: string; amountMinor: number }
   | { status: "failed"; message: string };
@@ -144,6 +146,7 @@ export async function shadowRecordStripeEvent(db: Db, event: { id: string; type:
   if (mode === "off") return { status: "off" };
   try {
     if (event.type === "charge.refunded") return await shadowRecordRefund(db, event, mode);
+    if (event.type.startsWith("charge.dispute.")) return await shadowRecordDispute(db, event, mode);
     if (event.type === "transfer.created") return await shadowRecordManagerTransfer(db, event);
     if (event.type === "payment_intent.succeeded") return await shadowRecordMilestonePayment(db, event);
     if (event.type === "checkout.session.completed") {

@@ -19,7 +19,9 @@ export type AccountKind =
   | "provider_fees" // processing fees charged by the provider
   | "refunds_payable"
   | "adjustments" // operator adjustments: each one references an audit record
-  | "payee_settlement"; // paid by a payer for a payee and settled to them by the provider; a record, NOT a balance KrePay lets them withdraw
+  | "payee_settlement" // paid by a payer for a payee and settled to them by the provider; a record, NOT a balance KrePay lets them withdraw
+  | "dispute_holds" // money a card network pulled back from the platform's provider balance while a dispute is open (platform level, nobody's balance)
+  | "dispute_losses"; // a dispute that was lost: money that left for good, NOT allocated to anyone (who bears it is an operator decision)
 
 /** Which side increases the account. Used to turn debits and credits into a signed balance. */
 export const NORMAL_SIDE: Readonly<Record<AccountKind, "debit" | "credit">> = {
@@ -33,6 +35,8 @@ export const NORMAL_SIDE: Readonly<Record<AccountKind, "debit" | "credit">> = {
   refunds_payable: "credit",
   adjustments: "debit",
   payee_settlement: "credit",
+  dispute_holds: "debit",
+  dispute_losses: "debit",
 };
 
 /** Accounts that may never go below zero (they are what people are owed and may withdraw). */
