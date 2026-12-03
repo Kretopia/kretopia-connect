@@ -561,7 +561,7 @@ serve(async (req) => {
               ? ((surface_context as Record<string, unknown>).project_id ??
                  (surface_context as Record<string, unknown>).active_project_id)
               : null) as string | null;
-          // IDOR fix (STUDIO_OVERHAUL_V2_AUDIT.md security risk #3): this
+          // IDOR fix (docs/reports/STUDIO_OVERHAUL_V2_AUDIT.md security risk #3): this
           // block used the service-role `admin` client to read Studio Brain
           // facts/entities for whatever project_id showed up in the
           // client-supplied surface_context, with no check that the caller

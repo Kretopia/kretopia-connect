@@ -319,7 +319,7 @@ const ThriveDesk = () => {
 
         {/* Kreto's one-time "Studio is ready" acknowledgement — only when
             New Room's real navigate() call included the confirmation flag
-            (KRETO_NEW_ROOM_INTEGRATION_REPORT.md); a no-op on every other
+            (docs/reports/KRETO_NEW_ROOM_INTEGRATION_REPORT.md); a no-op on every other
             visit to this route, including a refresh of this same one. */}
         <StudioCreatedAcknowledgement />
 

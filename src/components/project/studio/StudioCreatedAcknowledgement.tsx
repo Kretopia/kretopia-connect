@@ -4,7 +4,7 @@ import { KretoPresence } from "@/components/brand/KretoPresence";
 
 /**
  * One-time Kreto "your Studio is ready" acknowledgement, per the approved
- * success-state design (KRETO_NEW_ROOM_STATE_MAPPING_AUDIT.md): New Room's
+ * success-state design (docs/reports/KRETO_NEW_ROOM_STATE_MAPPING_AUDIT.md): New Room's
  * own modal already closes and navigates here ~80ms after a real, confirmed
  * project creation -- no artificial delay is added there, and no fake
  * success animation exists in the closing modal. This is the "success" the

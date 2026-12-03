@@ -214,5 +214,5 @@ WHERE p.pronamespace = 'public'::regnamespace
   AND p.proname IN ('wallet_debit', 'wallet_credit', 'accept_application', 'notify_application_status', 'notify_new_application');
 -- Confirms prosecdef = true (SECURITY DEFINER) and proconfig contains
 -- search_path=public for each — both already reviewed by direct source
--- read in KREPAY_CRITICAL_SECURITY_RUNBOOK.md §8; this is the
+-- read in docs/reports/KREPAY_CRITICAL_SECURITY_RUNBOOK.md §8; this is the
 -- live-catalog cross-check of that same claim.

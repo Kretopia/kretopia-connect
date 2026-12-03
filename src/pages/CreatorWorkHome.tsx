@@ -39,7 +39,7 @@ export const CreatorWorkHome = ({ company = false }: { company?: boolean }) => {
   // "needs an invoice" tile, etc). This list mixes Projects the viewer
   // owns with ones they're only a collaborator/client/guest on, so a
   // single global flag can't gate it correctly -- see
-  // STUDIO_ROLE_VISIBILITY_REPORT.md.
+  // docs/reports/STUDIO_ROLE_VISIBILITY_REPORT.md.
   const [moneyVisibleByProject, setMoneyVisibleByProject] = useState<Record<string, boolean>>({});
   const [folders, setFolders] = useState<StudioFolder[]>([]);
   const [folderFilter, setFolderFilter] = useState<string>("all");

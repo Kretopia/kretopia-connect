@@ -10,7 +10,7 @@
  * hierarchy levels (section labels, card titles) that were previously
  * hand-rolled independently in 66+ files with inconsistent tags (`<p>`,
  * `<span>`, `<h3>`, `<label>` all used for the same visual role — see
- * GLOBAL_UX_UI_INVENTORY.md) and inconsistent sizing.
+ * docs/reports/GLOBAL_UX_UI_INVENTORY.md) and inconsistent sizing.
  *
  * All three render a real semantic heading by default (never a styled
  * <span>/<p> pretending to be one) and inherit the one brand font via the
@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 
 /** Standard entrance: matches CinematicHeaderPlate's own reveal (see
- *  MOTION_SYSTEM.md's "standard" token) so a PageTitle and a cinematic
+ *  docs/reports/MOTION_SYSTEM.md's "standard" token) so a PageTitle and a cinematic
  *  hero title never feel like two different animation systems. */
 const STANDARD_EASE = [0.2, 0.65, 0.3, 0.95] as const;
 

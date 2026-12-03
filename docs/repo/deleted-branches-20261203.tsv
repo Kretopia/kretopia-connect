@@ -1,0 +1,372 @@
+branch	tip_sha	reason
+branding/edge-copy-thrive	23addce1be0aedc24778b921a0690a49d52e620b	PR #67 merged into main, branch tip == PR head
+branding/ui-thrive-to-kreto-kretopia	78dcdc54e8532daaa5371942163a4185457c2945	PR #66 merged into main, branch tip == PR head
+chore/overhaul-final-validation	9a6bb7097c4344b0340ecfa0d9b954e88784c388	PR #257 merged into main, branch tip == PR head
+chore/platform-baseline	06bdcf6d4606fbf8e50cd459b2cd1477ac14b18b	PR #226 merged into main, branch tip == PR head
+chore/post-105	a11113f083fc67609dbfad43bea2f37b00c153e4	PR #106 merged into main, branch tip == PR head
+chore/remove-guide-and-dead-routes	fe6cf199ff2577b1af703b9efbfc180fc1fac5f6	ancestor of main
+chore/repo-hygiene	1c80088ae073d8a84749f4106436358a8ee5d101	ancestor of main
+chore/roadmap-centralize-gemini-models	1fae372335fe5637153b2eaf9249f723ebf2ca2d	PR #43 merged into main, branch tip == PR head
+chore/roadmap-centralize-gemini-models-stragglers	9f67b248657c836ec02a83725d44cc89b8103cab	PR #47 merged into main, branch tip == PR head
+chore/roadmap-remove-dormant-ai-providers	133962149011a8e38539b85e56738a367b16e920	PR #42 merged into main, branch tip == PR head
+chore/scouted-claim-security	faeb910c2902f8933bbbee40e46c479397760518	PR #278 merged into main, branch tip == PR head
+chore/security-lockdown-phase5	3f6f2da261f9ce97a85db0b2d4d3756559b8282b	PR #296 merged into main, branch tip == PR head
+claude/activation-loop-20261121	2cea5e3e6e04085d4a8ad7dbfb37be5894008650	ancestor of main
+claude/circle-overhaul-20261130	2a87fcbc65fd0121e1b78dca7014b9c05c7d8e3d	ancestor of main
+claude/circle-tiers-20261130	6e514ca11f6ce997e3d75697ee4544109651e299	ancestor of main
+claude/consent-terms-20261122	9af53028266cb63dce168d4a1c7c8ec8fd4921fb	ancestor of main
+claude/consolidation-signup-routes-20261110	a3899c9934a62662d6d931f89a9e169d02365e38	ancestor of main
+claude/dec2-company-run-20261126	ad88ce48c7a3c69be20858c5844bb790cddbfdb1	ancestor of main
+claude/dec2-cosign-evidence-20261126	debaddc90b3658766e899b0bf8cb9e43c8b11f9f	ancestor of main
+claude/dec2-first-run-20261126	51b2590eba8384f8d70f78fc707169bc7aedd2ac	ancestor of main
+claude/dec2-readiness-20261125	35a02b1360f65e27cf1828c3a528b32cc98e6d51	ancestor of main
+claude/dec2-stage-evidence-20261125	425a9c5da4f4e96fb20f78798b1c2ed793cfaa7a	ancestor of main
+claude/dec2-status-20261125	59add07f797ab948e372e2e6a201b34ba21d800b	ancestor of main
+claude/event-page-qr-20261110	f8707f4ad45be93febad572b04c2304f195fe0be	ancestor of main
+claude/event-rsvp-email-followup-20261111	01cae637709123cbb97b8c615ea480a38ef7633a	ancestor of main
+claude/events-passport-footer-nav-20261109	e7857263055a357adf0c47eea1f3cf37269a2acf	ancestor of main
+claude/fix-discovery-test-clock-20261121	01ba9af06b91ae6a48be85678a24ef708a7da368	ancestor of main
+claude/fix-post-opportunity-returning-20261126	ba6af333d7240493d7266ed1760bd8aad4aa22cb	ancestor of main
+claude/frontend-followups-20261125	646a407b688695eacd1be21d381657c84cf44bf7	ancestor of main
+claude/gracious-ritchie-84gj4u	8aca18438b28e15a73df1215961ef2100959c4f1	ancestor of main
+claude/hero-dark-planet-20261127	a2adc4eef09b24856d0c3dd4a208601adcfd2263	ancestor of main
+claude/hero-kreto-universe-20261126	edaf0c1f69d7ef5b48ae958906a43fb18484f263	ancestor of main
+claude/hero-scout-label-20261127	57f768495f93fa5d49139f2fc9e381fb0660f907	ancestor of main
+claude/hero-search-explore-by-20261126	02db43240e87eb69c2f4223da62e4f95a4604bfe	ancestor of main
+claude/hero-search-scopes-20261127	5b75cf2ae9977bf6d9d14c5696b30a54598c8cec	ancestor of main
+claude/hero-search-test-timeout-20261129	9786245cd05d1f75dc257af71089d1f65edd6f44	ancestor of main
+claude/hero-supporting-line-20261127	eaa3cd6ec0d77358b734a80a7a037c41a1d0579d	ancestor of main
+claude/hero-topic-pills-20261127	338f10ebc30bb7478dba9b631341a6cc21c96863	ancestor of main
+claude/hero-twilight-planet-20261127	1535296ec1c5cd6e94a264916dd972fe5f2538ec	ancestor of main
+claude/hotfix-event-rsvp-20261110	99c0e431c7290a4576ff4d8cceb2488031ae0b92	ancestor of main
+claude/krepay-ledger-20261128	97108b5b7fea253aed7a00782828d0610e5f040e	ancestor of main
+claude/kreto-overhaul-plan-20261115	9755bd38634d95d182b8ecbcec6f24ee89f3f5f9	ancestor of main
+claude/kreto-phase2-profiles-20261115	bcaa7aaa618ecb235be69009a4cef453f380d940	ancestor of main
+claude/kreto-phase3-context-20261115	1b431315a0acecb3a36e907a9e8cd447ab1fa860	ancestor of main
+claude/kreto-phase5-ui-20261121	54f1d1a2fc35903f1d6b5b5b3dab1c06b70266c7	ancestor of main
+claude/kreto-phase6-validation-20261121	31f73e5acbd05b14a35abfad967eefeb8df656fc	ancestor of main
+claude/match-deck-20261128	c6e6db143fb408cc82a9f3b42b1b8d9e042bf003	ancestor of main
+claude/match-overhaul-20261130	a0a1e71fe3cd8234dd34b98345c18603608ffb58	ancestor of main
+claude/match-studio-passport-polish-20261113	6167eedfcea2adcff830ff806bfd8fbbfe99b4f9	ancestor of main
+claude/match-tabs-grid-search-20261126	9f8bc6f21a1c00e8e8331bcab790b1636f7742e5	ancestor of main
+claude/orchestrator-reconcile-20261121	9e5e88c65ff9faba625c7d3eb40587051a88422c	ancestor of main
+claude/paddle-billing-20261128	e9253a07d8a1823a03097246c8084a1c8e33c718	ancestor of main
+claude/paddle-pay-link-20261128	462a7b47eb19f3b6068adafb71ff2cd9b860ba53	ancestor of main
+claude/paddle-prod-parity-20261128	15fad04e522e2cab1c29e18b8c70015cfdfdd8f3	ancestor of main
+claude/paddle-runbook-20261128	4e97b6719f788b78e73de409a44957a4bd923375	ancestor of main
+claude/paid-event-guest-list-20261125	1539e126ba67c0836cced7723b511826b1c8a27b	ancestor of main
+claude/passport-credits-trust-20261201	3f2b665ed6f9374f8b914f660a170629fc0fa12b	ancestor of main
+claude/passport-private-20261201	eb30c408f9fad3284cec27f893f2be097021fd31	ancestor of main
+claude/passport-view-switch-20261125	bbbd906318f38db3dc54889473db08b52bf349b2	ancestor of main
+claude/pause-paid-event-tickets-20261126	9409f9451e29f7d48e81c2e8bb37319524fb2bb1	ancestor of main
+claude/pause-paid-stage-checkout-20261125	d95e9dd04db8ec5a20f65f9b2208d6ae13d66027	ancestor of main
+claude/public-discovery-search-20261127	5385147c0883a3c3d1e7fe9287ae7032a381b4e0	ancestor of main
+claude/remove-unused-match-cards-20261126	ad5959f5209d10c11ac8ccecc61ea3078517bda2	ancestor of main
+claude/rsvp-ticketed-events-20261125	1e7918c8cf1852af7c4a9da4a88363aaa56c4c93	ancestor of main
+claude/search-page-20261127	3524b699efee2f3ce4727e002cef679debf48bbd	ancestor of main
+claude/security-compliance-review-20261113	5ad29c2e817181e9113dce53902edb01c11ad875	ancestor of main
+claude/see-awards-20261129	1c7628372f52aadf92f4b0021e4a06dc794f1f1a	ancestor of main
+claude/see-awards-activate-20261130	166fb805597afd6a71abeae5118d3de98772dfd7	ancestor of main
+claude/see-awards-stage-viewer-20261129	91f94693c58bbe2c688b80ee1f1e05e62f1a5252	ancestor of main
+claude/see-feedback-20261203	17c49ddad3f7a4c25ec57586afd3d0c795ea1b70	ancestor of main
+claude/soundstage-overhaul-20261130b	75e422ddaff02ae2d005ccf86afa6ab260c2300b	ancestor of main
+claude/soundstage-readiness-20261125	064eeb6e67782e1d54f3fa929153aa21043788da	ancestor of main
+claude/stage-rehearsal-20261125	444b4c97e3b4e4f5293fa6ef4a30c68a5f1fe3aa	ancestor of main
+claude/stage-rsvp-email-20261125	59dda08837e02dfa2ddca803e0a9057ff107c053	ancestor of main
+claude/stage-ticket-email-20261125	6f518c045bfa2035ecd382ecc81ea55e9b11d9c2	ancestor of main
+claude/stage-ticket-seat-20261125	52f40db9648a95672e543420855ae15bf43c042a	ancestor of main
+claude/studio-hero-fullwidth-20261201	d278f3103cb38338d99583d981665b858b6f604a	ancestor of main
+claude/studio-nav-dock-20261201	ff59fc5529bfab1fc1a3a07a916cdb12bda36f24	ancestor of main
+claude/studio-snapshot-calm-20261201	cfe8d09900e19461d39677f36534349971b07c01	ancestor of main
+claude/studio-two-views-20261201	64cfef07ac7bf1d1312955628efcdf212ba94b0a	ancestor of main
+claude/today-card-size-20261130	7fe86a355fe21da214918b32d1c50cdc41634b79	ancestor of main
+claude/today-overhaul-20261130	118a8e6545b14615bcdf98e0b405dbe75157b31d	ancestor of main
+claude/today-radar-kreto-20261201	aefb5b494f221bc112c0d7be76489c2d5ea58258	ancestor of main
+claude/xenodochial-diffie-01083f	00c81180dc2e828d994e64e9bd0a994c09df87d7	PR #284 merged into main, branch tip == PR head
+cleanup/scout-recap-links	fded879ef160c66bdff02852d376ec3e8c7f1fa0	PR #62 merged into main, branch tip == PR head
+copilot/fix-pr312-ci	418d690eec3b1792cf4709923683a9b1d49261f9	ancestor of main
+design/cdo-audit-back-nav	9a1c127cd8ea14249f9559bc493f0b496b0a6f3c	PR #24 merged into main, branch tip == PR head
+design/cdo-audit-back-nav-3	198ea262681afb44e0992a33c483388eca5cfade	PR #31 merged into main, branch tip == PR head
+design/cdo-audit-back-nav-5	524b4935ef1993bcd161c080fc8dda3d66bd9318	PR #37 merged into main, branch tip == PR head
+design/cdo-audit-cta-migration	70b2dde9ca6c6477796b8590b46eb9d8e50ab814	PR #26 merged into main, branch tip == PR head
+design/cdo-audit-cta-migration-2	52a730a8956103c2c4efe3067dbef9ee6f3a041f	PR #32 merged into main, branch tip == PR head
+design/cdo-audit-cta-migration-3	5efafe6aed2e7e293478d041a5e3958fa529745b	PR #34 merged into main, branch tip == PR head
+design/cdo-audit-error-states	28da84b9692dc19c7e4d779675a4bad648fb0244	PR #30 merged into main, branch tip == PR head
+design/cdo-audit-inputs	f7456fd18705fc2ccb5cad727c78722803f65477	PR #28 merged into main, branch tip == PR head
+design/cdo-audit-kreto-ai-wording	4f42f49f547b9f28e5f051bfd308f596d0a47c48	PR #21 merged into main, branch tip == PR head
+design/cdo-audit-kreto-identity	f55d6aa1bb1f1acb85c03c475d76f3737f282eeb	PR #20 merged into main, branch tip == PR head
+design/cdo-audit-marketing-cta	821b7509253f2e0aadef1e5cfc2bdaab07b102ab	PR #29 merged into main, branch tip == PR head
+design/cdo-audit-phase1	d48ceff63cfe6be21d9a96ae90e01924c2dacf28	PR #19 merged into main, branch tip == PR head
+design/cdo-audit-quick-actions	412c45b6839d0733dcce1982fa731f75b52897cf	PR #33 merged into main, branch tip == PR head
+design/cdo-audit-rollout	42e365f3874caa5d8383b2727da422dc7284a558	PR #18 merged into main, branch tip == PR head
+design/cdo-audit-room-chat	6c5e2a56ae641c4f8dccb530be2906cd2e90662d	PR #35 merged into main, branch tip == PR head
+design/cdo-audit-settings-shell	3dedad14ac9ffb88dd50cd3da30a908dffab39bb	PR #27 merged into main, branch tip == PR head
+design/cdo-audit-soundstages	02aa07f0bec50928dedc54c56c51321efe1b928f	PR #36 merged into main, branch tip == PR head
+design/cdo-audit-team-provenance	a34584844ebf3ba75d4391c98be5aa5f3dc181a0	PR #22 merged into main, branch tip == PR head
+design/cdo-audit-templates-v2	8a7e2ff252603160af4c0c065f11968ecdb186f4	PR #25 merged into main, branch tip == PR head
+design/cdo-audit-track-time	1f390ebf23281e8cadcebefe9e9a8c5bef5b0958	PR #23 merged into main, branch tip == PR head
+docs/agents-today-radar	0c6412cec7a0246c1b963509869ff4fc550092ee	PR #110 merged into main, branch tip == PR head
+docs/anon-execute-triage	f02090b9ddfaf864db66eb15653e8e768765194f	PR #235 merged into main, branch tip == PR head
+docs/bundle-after-179	1d9785f71b50c0f7cdf67f212f97da8294b19277	PR #182 merged into main, branch tip == PR head
+docs/bundle-e-to-aa	47832608ee456e06bdaa3e1e5ede477ef3c65d15	PR #188 merged into main, branch tip == PR head
+docs/bundle-e-to-ab	c4c4be9dfcd8120457357147f012af8b7dfa97a8	PR #192 merged into main, branch tip == PR head
+docs/bundle-e-to-ak	0eb9e7414892b251d90ade72a8507a25b9492561	PR #200 merged into main, branch tip == PR head
+docs/call-transcripts-grants-and-export-buckets	60be42c20e45a9fb6e9502b11db962088ca33d52	PR #231 merged into main, branch tip == PR head
+docs/e-to-i-checklist-and-m-a-preflight	fa752aefa789047f2a5a855525c7ff7c818bd267	PR #150 merged into main, branch tip == PR head
+docs/edge-paste-set	3b7a66b271fb3553a8d821a3cf6e2080d897b103	PR #238 merged into main, branch tip == PR head
+docs/feedback-screenshots-report	8e18fbe01509f2c7a9c48cc028bb78187a8a2e18	PR #241 merged into main, branch tip == PR head
+docs/gate-audit-company-experience-matrix	2a904da50adf962cc4d904fe3aa1cf11534c8415	PR #141 merged into main, branch tip == PR head
+docs/guest-invite-token-report	dd0cd2b2d2c3093ca1ba1c0244c082c9bff26367	PR #236 merged into main, branch tip == PR head
+docs/intake-tables-report	d42e95086746ae4f71ab5997b3e4c3d6e1d185cf	PR #243 merged into main, branch tip == PR head
+docs/leads-merge-proposal	e81d1691b21c87bc50fa3c9d712f80f4a7e955b0	PR #72 merged into main, branch tip == PR head
+docs/leads-report-pr-ref	0516130fddf930dfa8d1a6f17248dac0968a1d3a	PR #71 merged into main, branch tip == PR head
+docs/matrix-refresh-after-152	f4756bdb12d09d84e5bd93b1979b6a5c7a4bc29f	PR #153 merged into main, branch tip == PR head
+docs/outbound-proposals	8d73bed03598941cbb393025b3cdae006a07255d	PR #166 merged into main, branch tip == PR head
+docs/paid-state-writers-map	f05053f62d88bc17699c97199f76731865a78ab9	PR #183 merged into main, branch tip == PR head
+docs/phase1-release-evidence	33ce9a08582352eaf822dfbd7331b5e829dd9074	PR #154 merged into main, branch tip == PR head
+docs/product-decisions	6a505045b6a4bf115e1b8a8742803c600246ce18	PR #246 merged into main, branch tip == PR head
+docs/projects-update-escalation-report	26d79ef85fe211e4cf644261412fc825cd22abe7	PR #233 merged into main, branch tip == PR head
+docs/recording-id-unique-report	1f63ae55d70cf1a3859990769665bc2d12a60730	PR #239 merged into main, branch tip == PR head
+docs/roadmap-canonical-product-map	1954de0c82d9544eacf9fcf79c52758e55d018c0	PR #39 merged into main, branch tip == PR head
+docs/roadmap-kreto-credit-control	b54cdb27db58de6484031f16285b7edeb736fef1	PR #300 merged into main, branch tip == PR head
+docs/schema-policy-impact-commerce	cb7de5a3a00580512476be0b7a1043a5d85a82d5	PR #160 merged into main, branch tip == PR head
+docs/schema-policy-impact-meetings	c93991d8125a04e4f7a61c5b8e0ee475e48296f0	PR #147 merged into main, branch tip == PR head
+docs/security-deployment-bundle-e-to-q	285baef505f55182b3dec34808d18890864279c0	PR #164 merged into main, branch tip == PR head
+docs/security-deployment-bundle-e-to-r	b65c216041ddef1051d68645bf0b58195330660f	PR #168 merged into main, branch tip == PR head
+docs/security-deployment-bundle-e-to-u	5f4f95dc7c377d7a3642faed223d1bf3d0844022	PR #173 merged into main, branch tip == PR head
+docs/security-deployment-bundle-e-to-y	0a37b4881ab6ad95f1df6a9bdca37baad7715df4	PR #181 merged into main, branch tip == PR head
+docs/security-remediation-review	b193b462db8a1fd642c8b714b1adfdbc21d4e3f5	ancestor of main
+docs/security-slices-deployment-runbook	44e8ee45f9083827fce60ca1e96c176e70414deb	PR #148 merged into main, branch tip == PR head
+docs/session-summary-2026-10-03	562e8a4333e2960fcaa16b8ddb2d6db9ca232ade	PR #57 merged into main, branch tip == PR head
+docs/thrivefund-pending-pledge-proposal	0665dd252f835e958910643f6a01936accf46f66	PR #186 merged into main, branch tip == PR head
+docs/thrivefund-pledge-state-proposal	1ae5200085b5bf689625e715fd80782163cc0aa8	PR #180 merged into main, branch tip == PR head
+feat/ai-rate-limit-table	8df89f5a8b3de4ed143725c0910ddda9346f9b00	PR #82 merged into main, branch tip == PR head
+feat/auth-left-panel	cfbf92d601a8a2e6b3ef163e5299f0dbc9023886	PR #271 merged into main, branch tip == PR head
+feat/brief-followup-20261106	f0b1f3da5536f010144431a7d041760b83e3b1b5	ancestor of main
+feat/card-unification	35e04603dbb711244849b58f7978e106cc59cec4	ancestor of main
+feat/claim-gig-by-token	8a5318bf0cf26fd4a77fb90098efbd81976f3fcc	PR #107 merged into main, branch tip == PR head
+feat/cpo-scenes-and-bottom-wrapped	733ee7f4554966c234862e596c0a0c728e405cfd	PR #119 merged into main, branch tip == PR head
+feat/credit-confirmation-flow	d266a3c6784a9e8f0d199d5e2a570305d5ec3d8d	PR #88 merged into main, branch tip == PR head
+feat/demo-surface-consistency	b7d9aa6e3e45525d2a8849ea808c5b8058a24393	PR #298 merged into main, branch tip == PR head
+feat/designer-legal-footer-peek	c192d40c27cb1cfc50bea4c2dfef8817c1a25d81	PR #266 merged into main, branch tip == PR head
+feat/designer-navbar	a0d68602152f1cfb2ff5ef3231aea31e5999b178	PR #267 merged into main, branch tip == PR head
+feat/discover-wrapped	a6eba0c1ab67b1aaa374228451844ad42dd7c3ca	PR #265 merged into main, branch tip == PR head
+feat/discovery-complementary-reland	4236a0c042a3657ea5dfe37b8e040276eba84bfa	PR #222 merged into main, branch tip == PR head
+feat/discovery-limits	caf7d775a63c41242f0ffb242f4d50b135f193d1	PR #292 merged into main, branch tip == PR head
+feat/email-branded-qr	e493a21ceb7f1db958f6119a88b00fbb5202bb5b	PR #92 merged into main, branch tip == PR head
+feat/email-holo-kit	6b477d4d800b20bfd12ef1943be1b02e55a07022	PR #93 merged into main, branch tip == PR head
+feat/email-noreply-unsubscribe	f462fe1cd30cc9a0d1ff0b9d6b604950434e9e03	PR #95 merged into main, branch tip == PR head
+feat/event-rsvp-confirmation	91f7a28cf1292d61e9592e7694c6ab2bf5e4c9a3	PR #84 merged into main, branch tip == PR head
+feat/expire-stale-gigs	f44b2df50861bc5f05a4fff7f90e1fec936ea45f	PR #288 merged into main, branch tip == PR head
+feat/external-discovery-claim-loop	ba6023c2e2dc064e22915f18f6b1720f23920a84	PR #275 merged into main, branch tip == PR head
+feat/external-feed-drafts	701d747c7debdb753387c002914be6c8b5d904d9	PR #279 merged into main, branch tip == PR head
+feat/external-lanes-match	c6d9c230be9089d2860acd661c23300140fedd5b	PR #280 merged into main, branch tip == PR head
+feat/extract-brief-date-and-caps	ab4c85aceda9136fc5d52759d5a77f99ea67371a	PR #258 merged into main, branch tip == PR head
+feat/features-overhaul	146f2f1b73c4031e23b1e68e0eed18bab0b03070	PR #120 merged into main, branch tip == PR head
+feat/gate2-approval-validity-mvp	4f580b46f20af950501bdc307749f16795424073	PR #51 merged into main, branch tip == PR head
+feat/gate3-desk-agent-add-collaborator	352073485b0c4acbb7f1fc88a003c63d74ea5ed2	PR #56 merged into main, branch tip == PR head
+feat/gate3-execution-guard-mvp	04bf1737907074f89a1cc40412e85d74c83df80b	PR #53 merged into main, branch tip == PR head
+feat/gate3-second-sender-outreach	61b8eb4a91029768f05bb2c2e5bbc2dd99b4a3e6	PR #54 merged into main, branch tip == PR head
+feat/hero-label-radius-cta	ead78fdc2c7476fd0aba2264cada8dbc01985cba	PR #269 merged into main, branch tip == PR head
+feat/hero-search-navbar-tweaks	ee5b15afe4bbd920407a8c6a3057703d104bdc8d	PR #268 merged into main, branch tip == PR head
+feat/kreto-flight-rhythm	07cb2b42a40464e94da265f0378c0c621da46960	PR #133 merged into main, branch tip == PR head
+feat/kreto-library-scenes	9a01d3dbecac450e2a5e4cacf01cf5537bd044ce	PR #112 merged into main, branch tip == PR head
+feat/kreto-side-hide	af0b98f196fdbe4312f532d476be549c152c45c8	PR #136 merged into main, branch tip == PR head
+feat/kretopia-loader-everywhere	d1569128c525bd720bb0d39d524e5ea8f96b49db	PR #97 merged into main, branch tip == PR head
+feat/landing-hero-and-second-section	368603807ce50baab52e88be8d3cbc7e86affa4b	ancestor of main
+feat/landing-hero-kreto-waving-parity	d921e373242656af3efe4d2f105e4435cefc2f27	PR #174 merged into main, branch tip == PR head
+feat/landing-hero-waving-hd	c22a662bf3d65d2cb03a627c78feb51c0d34f1a1	PR #177 merged into main, branch tip == PR head
+feat/landing-passport-match-videos	74bba4126e694b20a0c45691bbdba98a3ec32245	PR #155 merged into main, branch tip == PR head
+feat/match-interest-first	b0c951ad4a8c12f690294e5f1513a41a47a0e336	PR #210 merged into main, branch tip == PR head
+feat/messages-first-message	3ca2a10fc3b678b3f615a44d45315d6eadbf7863	PR #124 merged into main, branch tip == PR head
+feat/mobile-kreto-mascot-no-install-banner	e62ebe42f5072a09a8a886ccd2201c650ceaa812	PR #191 merged into main, branch tip == PR head
+feat/navbar-mobile-rows-and-signed-in	9d9df3e1dbc4606cdf256d469bda0ffa7baed688	PR #270 merged into main, branch tip == PR head
+feat/open-public-feeds	0c866f570148159d1bdfd2b7698b707310b1d09e	PR #285 merged into main, branch tip == PR head
+feat/passport-directory-overhaul	c1e630eecc370fa0ca1c09eb19c50415038506ac	PR #131 merged into main, branch tip == PR head
+feat/passport-executive-producer-image	152ee33c7309dcc54a49e21c95b724ef38fdb0c6	PR #126 merged into main, branch tip == PR head
+feat/passport-wrapped-public-profile	43229fb9529d7e1dff947ef9fe09dc48362fa226	PR #115 merged into main, branch tip == PR head
+feat/premium-gates-off-until-kickoff	e740e83cbf1551407830b2767195d72696702f3d	PR #170 merged into main, branch tip == PR head
+feat/product-corrections	9910b174f979b09e2e5309ce76630467783fe9bb	PR #247 merged into main, branch tip == PR head
+feat/public-passport-hiring-glance	0c0bb9ab80432514458821d0af68cfa205b3dfc8	PR #87 merged into main, branch tip == PR head
+feat/pwa-push-passport-cosign	edfceaba4b5afd5af948f678074673133d03b301	ancestor of main
+feat/scout-all-sources	0f5c5209c775bce52c517ad525c3860750791a58	PR #291 merged into main, branch tip == PR head
+feat/scout-cards-phases-4-6	8690f8ec7be297ed4c22694d4d1ddc0c345b5894	PR #116 merged into main, branch tip == PR head
+feat/scout-scan-now-only	a032ae4a7ce06256eed2a2408ed3e481cebe4727	PR #125 merged into main, branch tip == PR head
+feat/scout-wrapped	35651ab6911d6195f6e025f282c585cbfacfe0c0	PR #113 merged into main, branch tip == PR head
+feat/scout-wrapped-shell	0fddda2045d88fd5ae8f6d64faace66c62c01205	PR #114 merged into main, branch tip == PR head
+feat/settings-messages-overhaul	40ebbb89749e232a7b2d3c6eea40920ce8f21023	PR #122 merged into main, branch tip == PR head
+feat/settings-overhaul	ed7adfe8d790d554fcf49b6e93cfcc83102e5030	PR #272 merged into main, branch tip == PR head
+feat/source-himalayas	5266f5be4f6421188967abf92ee39c71c06afbd4	PR #289 merged into main, branch tip == PR head
+feat/spotlight-magazine-carousel	3fc776fbc40f51065143a7ed60c2ee3a879b0f1d	PR #132 merged into main, branch tip == PR head
+feat/stages-circle-p0	6472b2eb9ba3620e72372f2b026b8efeaf09c283	PR #283 merged into main, branch tip == PR head
+feat/studio-notifications	17d129551dc86bb45de881c9b1e458d3eb316cf6	PR #61 merged into main, branch tip == PR head
+feat/studio-room-kretopia-stages	bfe355830641a4519c5900566dd29ca859f759bd	PR #76 merged into main, branch tip == PR head
+feat/studio-work-continuity	3fc20b893228b33a331ea79aac34e2c78869064c	PR #100 merged into main, branch tip == PR head
+feat/studio-wrapped	7d65fedf64b6bd4b4d971f6a45195b14b76c8866	PR #118 merged into main, branch tip == PR head
+feat/survey-oct7-scout-credits	5a3e63ab9de77f2e5bfe3c53b4b5d9d7e99ce82d	PR #86 merged into main, branch tip == PR head
+feat/today-discovery-deck	001f0afeef423b7cfb45ce76f79e284eef6f1cf4	PR #102 merged into main, branch tip == PR head
+feat/today-radar	7108f393dacf48da7f4c7a6c6b11b9dd66767f23	PR #109 merged into main, branch tip == PR head
+feat/today-scout-overhaul	f1fb0cc0fbf24a1ba9b220344359932aa6410972	PR #101 merged into main, branch tip == PR head
+feat/ui-ux-corrective-overhaul	9b4f8d3ff089e3227b34c5b26cd060324bc2819c	PR #256 merged into main, branch tip == PR head
+feat/weekly-matches-email	5e2c1f8715b961c33fcd60b324645434075bf0e3	PR #60 merged into main, branch tip == PR head
+feat/weekly-update-email	5fa4e543dd2bb7f58a17e4581614ae6cf46593e5	PR #59 merged into main, branch tip == PR head
+feat/welcome-email-dedupe-tips	25d733a7876854cca368c558aab3e9c1b6c2f989	PR #58 merged into main, branch tip == PR head
+feature/kretopia-homepage-editorial-restructure	036bfbca67fe660de40f54dc803bf798940c7b55	ancestor of main
+feature/stages-krepay-events-overhaul	c6cf5a6792613dfd40db1a4a5e62b9f583d98262	ancestor of main
+fix/analytics-throttle	cf48a7bacac5d18467e767f6194a1cb869099606	PR #245 merged into main, branch tip == PR head
+fix/call-minimize-toolbar	407dc444df3e5b149676ad3b26752dc01d6e360f	PR #250 merged into main, branch tip == PR head
+fix/call-transcripts-no-client-update	503204717f0c355a4b2d7eb5770003c909a295de	PR #232 merged into main, branch tip == PR head
+fix/capture-milestone-auth-401	b568ca44fa6659189a76d69d731c390498587ef7	PR #214 merged into main, branch tip == PR head
+fix/claim-gig-truthful-result	ee0b7b26bb86b1819bceed053bac3acca9494198	PR #105 merged into main, branch tip == PR head
+fix/claim-owner-controls	f7ffdc97eb83c4ceabc72b546dfb4f9e9afb540d	PR #281 merged into main, branch tip == PR head
+fix/close-public-view-writes	3370005a700d35803f8d79e4430567d96cb5b988	PR #287 merged into main, branch tip == PR head
+fix/company-recruitment-goal	b5904a8d49c464f161c2209da7f128d1a09f4265	PR #219 merged into main, branch tip == PR head
+fix/cron-history-retention	324413184bb2837402cb3d1946e2f8f3b73f2149	PR #244 merged into main, branch tip == PR head
+fix/drop-client-write-policies-ai-usage	e6fb0ebb9127032b3e097a8202a22bb1e1fbd63f	PR #81 merged into main, branch tip == PR head
+fix/email-from-domain-aligned	2b4b0f1217460f8de8434f8f03e8b40c510d6827	PR #85 merged into main, branch tip == PR head
+fix/email-invite-accept	524b3ad0434f4b15754f263a0db3d7b3fe771f18	PR #77 merged into main, branch tip == PR head
+fix/email-kretopia-cta	113cc4ead6c33a526eb07549ed49b65fbaa4dead	PR #90 merged into main, branch tip == PR head
+fix/email-settings-columns-test-timeout	d79916de2f7805d3766b840c0001a326865bbd48	PR #171 merged into main, branch tip == PR head
+fix/email-templates-sweep	36a125171258cb3c849be3dc1a9a3c9d93700921	PR #91 merged into main, branch tip == PR head
+fix/energy-label-contrast	c9348407dc122cef5456e9cfa4818749ee3f2f48	PR #264 merged into main, branch tip == PR head
+fix/engineering-gaps-a-f	6254576d55ef244515f80dac2f5947c9e6901363	PR #274 merged into main, branch tip == PR head
+fix/epk-brand-teal	dc8c0acc98aeabc4757b8f252ab4ba343289089f	PR #261 merged into main, branch tip == PR head
+fix/event-card-public-description	884678c4eaea48dcbe254696b785a60f402a19c0	PR #96 merged into main, branch tip == PR head
+fix/event-email-idempotency-retry	9620e5d8f9a87931ec184d5d02a2aadb735c16fa	PR #89 merged into main, branch tip == PR head
+fix/external-discovery-first-use	a012b88abdfcf40a4c6dd6048135f4c23bb06d94	PR #276 merged into main, branch tip == PR head
+fix/feedback-screenshots-private	8aa0e4952a2b7e0ae310fc7cf79696b3b7cc2ced	PR #242 merged into main, branch tip == PR head
+fix/generate-gig-cover-owner-check	92e19efa678766c02b6c554a69f2243767e2d72f	PR #79 merged into main, branch tip == PR head
+fix/gig-claim-migration-idempotent	bba8b4c4948828f53e0b80edd74297d6efab9f3e	PR #108 merged into main, branch tip == PR head
+fix/guest-invite-token-secret	ca54d9ec931c377a814d8bdff0add6079ed9542e	PR #237 merged into main, branch tip == PR head
+fix/kreto-always-on-screen	cdb3b6b1891024a76f7d1627d97156a9b6ee5692	PR #140 merged into main, branch tip == PR head
+fix/kreto-calibration-grip-head-only	822557afe0ef2d9241875ebf51848df9c57a4d10	PR #138 merged into main, branch tip == PR head
+fix/kreto-chat-stability	3a2184c8eca0ad45ac50424c1189940811a1f7d6	PR #211 merged into main, branch tip == PR head
+fix/kreto-focus-opportunity	6d79af740259654437dd0a09dfa8391a959c83d4	PR #294 merged into main, branch tip == PR head
+fix/kreto-grip-and-single-direction	085ff5f64f4e22b1a59fdc667fb920ef60c9327b	PR #134 merged into main, branch tip == PR head
+fix/kreto-heading-head-only-paths	c7720fa89043fa070fb8bbfbd21622cf362c5db9	PR #139 merged into main, branch tip == PR head
+fix/kreto-instant-routing	f0acf293d7df336593bc710c080654e31fdc5f3a	PR #293 merged into main, branch tip == PR head
+fix/kreto-peek-persistence-and-heading	8e86e1f6c112980d64a1ebe0b86449c00ae41ffe	PR #135 merged into main, branch tip == PR head
+fix/kreto-side-reveal	edb3e9d7aaf7c83c3a2998ca9c0284e1f1cb40f8	PR #137 merged into main, branch tip == PR head
+fix/landing-cta-soft-pink	2ae25e73f3f7177df35b605d51156d8a0078664b	PR #17 merged into main, branch tip == PR head
+fix/landing-dark-first-paint	3e720cefa797fb68ec8233f219d04441ff14f2f8	PR #127 merged into main, branch tip == PR head
+fix/landing-overhaul-auth-diagnosis	0679805e263b23c2bf36485dab49108a1dfb30bc	PR #3 merged into main, branch tip == PR head
+fix/landing-search-holo-cards	fe46b24abf2b1e822bce9435c2b9824cb397cf7b	PR #1 merged into main, branch tip == PR head
+fix/landing-videos-source-refresh	a934ee21e27019063ad7500e1168d7457b3ff68a	PR #4 merged into main, branch tip == PR head
+fix/lead-scout-duplicates-main	4c7594818d6333864e9d370b4b136e1dd0c59658	PR #70 merged into main, branch tip == PR head
+fix/lifecycle-email-guards	a718f65b1f8dfff137ebcf10763d015410e9d16e	PR #94 merged into main, branch tip == PR head
+fix/match-guest-deck	555032db9e66051c52d5a2639fe59bb1cdf46354	PR #216 merged into main, branch tip == PR head
+fix/match-same-frame-as-chapters	4ec20d334beb7212899735d0eb1edc65da7ed702	PR #129 merged into main, branch tip == PR head
+fix/match-video-autoplay-fallback	2476110dde8d918beee367f5f8705c09f99b50e7	PR #128 merged into main, branch tip == PR head
+fix/match-video-hd-reencode	24c29548ab11a6aa4151db78413735bea00f71f8	PR #130 merged into main, branch tip == PR head
+fix/milestone-payee-explicit	8b38b49e539079451a20b88e7765b7404f60eea8	PR #212 merged into main, branch tip == PR head
+fix/mobile-header-cta	e386442ad7903f7023103ad725519481bd1176de	PR #217 merged into main, branch tip == PR head
+fix/navbar-search-landing-hero	f627cf77536dec635d9bc4845ef65cbaf6e4c11e	ancestor of main
+fix/offers-pool-beyond-30	364ac85656c337bfdc8196e2941d4ff0aa5ec564	PR #286 merged into main, branch tip == PR head
+fix/paid-events-no-free-join	0c155d3b7d8e94550d4a205fe4a752cdacd0c31f	PR #213 merged into main, branch tip == PR head
+fix/payments-live-ready	44eefe9f150bed439f29b7780d31220802b04a6c	PR #273 merged into main, branch tip == PR head
+fix/performance-ux-correction-pass	788687929f197a8ad0de7d65bba513dda754a919	PR #260 merged into main, branch tip == PR head
+fix/project-created-by-guard	479e169ca0df0ee4556031fbfee2a5dc04c5957e	PR #227 merged into main, branch tip == PR head
+fix/project-invitations	b2e39c7aac7a9a89f9f2729bcad4338e93e4c21c	PR #75 merged into main, branch tip == PR head
+fix/project-owner-columns-guard	4c6f25ee7e45b524acfd2d3cc865540136f3cbd4	PR #248 merged into main, branch tip == PR head
+fix/project-payer-columns-guard	a9b5b87e8b69f30f75f265d915cc9e0fde083c18	PR #234 merged into main, branch tip == PR head
+fix/project-status-archived	e60f4b91fe6175edda3cb19e025acac9d333e84f	PR #249 merged into main, branch tip == PR head
+fix/public-passport-no-booking-link-clean-pdf	b6241c29d6aa4beaf24d19c91e3fbe6ef5d05396	PR #117 merged into main, branch tip == PR head
+fix/push-deno-check	33cf0cd99dca2a0f1c685907caeb859f8e77e380	ancestor of main
+fix/recording-id-unique-index	6898b8a7100556be362001b649dc0eabbba9f10f	PR #240 merged into main, branch tip == PR head
+fix/resend-invite-toast	52acbf18e4eb4afacc016051a8121c892b3da727	PR #251 merged into main, branch tip == PR head
+fix/resend-refusal-not-success	1a667194845cc5ac417a7a5989ec58bdb206a8c2	PR #252 merged into main, branch tip == PR head
+fix/restore-ai-rate-limit	164cf69df468dcb928a1acff725433c9ab349d67	ancestor of main
+fix/restrict-ai-usage-counter-rpcs	80cf5c65e5486c3a0aafd329d58cc98c0d02a57f	PR #80 merged into main, branch tip == PR head
+fix/roadmap-gateway-timeout-guard	365c2b0bfb049faeebc621464bb3fbec72eef5b8	PR #44 merged into main, branch tip == PR head
+fix/roadmap-kretotab-orch-actions	075b653efd0aa8e516d79077b21564edc491ec70	PR #40 merged into main, branch tip == PR head
+fix/roadmap-passport-selfclaimed-badge	c096cd9f1b63700daf14d64aff32a03d156062db	PR #41 merged into main, branch tip == PR head
+fix/roadmap-phase1-approval-drift-guard	21202e5d21dc4f038c53bee3cab24f13f72d83e4	PR #38 merged into main, branch tip == PR head
+fix/roadmap-token-caps-short-drafts	0dcd17fa425d371321818b8337f23c805dd29b21	PR #46 merged into main, branch tip == PR head
+fix/roadmap-token-caps-short-labels	2b358c6d9230c97b57c83bc536e2ec966fda772d	PR #45 merged into main, branch tip == PR head
+fix/roadmap-token-caps-structured-small	1def46173f2ea0ec098617a8fd10af0bac413c67	PR #48 merged into main, branch tip == PR head
+fix/route-studio-outcome-free	49d8f4046af5f8208c02952d48635a6bbc08e365	PR #169 merged into main, branch tip == PR head
+fix/samsung-internet-pwa-install	2d881aa8904bd7e76e4a7475f9ad15535f6dac8c	ancestor of main
+fix/scout-gigs-trust-body-user-id	2ea707850ebe265bbfe2a147f992a1a5b586bba2	PR #83 merged into main, branch tip == PR head
+fix/scout-object-skills	b53d56899ad367ee5d8bf39e1e9bbb4520ae938b	PR #104 merged into main, branch tip == PR head
+fix/security-edge-guards	a8c4a85e944e750e93c95c58d36f5e9bc448f46c	PR #99 merged into main, branch tip == PR head
+fix/security-register-status	4b6c9d32475b943f7b2de07809d9ad6af115e52a	PR #103 merged into main, branch tip == PR head
+fix/send-project-invitation-no-guesturl	0ba4041e5be533de153a3ddaa9adbba86470abe7	PR #74 merged into main, branch tip == PR head
+fix/sentry-replay-masking	08225e96b0017e781d04726b5ff72cb9f39f3cd7	PR #230 merged into main, branch tip == PR head
+fix/settings-drawer-messages-empty	428cd16f18a84d7a88e67154a48f7e3933ff8f3b	PR #123 merged into main, branch tip == PR head
+fix/signup-redirect-profile	ca1123da625677eb2ba6874ed2c77da7bbfb00be	PR #78 merged into main, branch tip == PR head
+fix/source-credit-names	d8e091c73bbc4111d0f88af3ad8b1e93bc528a68	PR #282 merged into main, branch tip == PR head
+fix/ssrf-url-fetchers	1c15fd5a43d3aaeda99d3085e74c9ba176852cde	PR #228 merged into main, branch tip == PR head
+fix/studio-calls-audit-defects	338a59ceaeeb3a792347cb9728ba671f91662946	PR #229 merged into main, branch tip == PR head
+fix/studio-calls-recordings-visibility	359ec99e8eb399a0d8ef8397d3c9e4955eca5306	PR #225 merged into main, branch tip == PR head
+fix/today-bottom-gap	d1da11c56df475cb9ae29dcf2fd27713e81f7a7f	PR #290 merged into main, branch tip == PR head
+fix/verification-email-refusal	898001aab6a3a5dc9f652081a6d047932b120850	PR #253 merged into main, branch tip == PR head
+fix/voice-search-anon-mic	24e166e2d0e35abef110be9a2af68661a6ae8344	PR #5 merged into main, branch tip == PR head
+perf/bundle-audit	80156d6581bceecd55032f2a6f6f3dd7293a09ed	PR #262 merged into main, branch tip == PR head
+perf/lazy-mapbox	d8bc1771676f35f5b268222a8341804e421a897c	PR #263 merged into main, branch tip == PR head
+perf/lead-scout-search	39a683604bf774def3dc8a433378fdae19bcaea6	PR #73 merged into main, branch tip == PR head
+refactor/passport-credits-proof	5ed28999c255ccf1f4527f60839d6a65e3f2311a	PR #221 merged into main, branch tip == PR head
+restore/match-guest-deck-pr216	c599a42d9c79ea5b28585cccdd1c0fabbca2e4fe	PR #224 merged into main, branch tip == PR head
+restore/spotlight-pr215	53b412867270b87bb247dc03ceadb5af945124dc	PR #223 merged into main, branch tip == PR head
+revert/accidental-main-push	76421cc836348d603b3c059b20be4a61802a93b9	PR #299 merged into main, branch tip == PR head
+review/about-founder-identity-20261104	25c3a8350dfa93e931ede3cdde1f6aa65918fac1	ancestor of main
+review/about-hd-alignment	8eb5b2782097dbae4725361121ddd6402a47df17	ancestor of main
+review/about-us-v4	580c7011665f0555a961bb7cb2bade96abc3c9e6	ancestor of main
+review/contact-v5-2-20261104-162215	b6c9a5d1e472afb621d27626d4b23b005fd44083	ancestor of main
+review/guide-content-routing-20261104	c1eab74643cd63c87e02552d5e85e01c53348010	ancestor of main
+review/landing-public-first-v6-20261104	5bf7aa28119bc8fa4f54ad1349b093c9c0b9062b	ancestor of main
+review/legal-institutional-20261104	ffc47d5f5a1e743eaf71b97c34e99cd15afa58e2	ancestor of main
+review/public-pages-brand-alignment-20261106	418d690eec3b1792cf4709923683a9b1d49261f9	ancestor of main
+security/agent-dm-exact-approval	1751ce4fb5c7caf1373386f053ca698925391f33	PR #163 merged into main, branch tip == PR head
+security/agent-handlers-approval-binding	8a49c4b20e50828e671fdea742bfbc2a85b8048e	PR #172 merged into main, branch tip == PR head
+security/booking-recording-consent	d4facb73dd3d7da02caba009455d98b33d839cc6	PR #145 merged into main, branch tip == PR head
+security/company-org-access-primitive	002fdbe179bc509dc521e32377bd8646edcf8342	PR #189 merged into main, branch tip == PR head
+security/create-milestone-payment-review	3f5abc92b5a960d7615940fb752defafb28bac92	PR #197 merged into main, branch tip == PR head
+security/daily-webhook-freshness	d0cb2da93d96076f8a18cfd1ab4da73ad03916ad	PR #144 merged into main, branch tip == PR head
+security/event-ticket-checkout-total	7f988c6650213ba30f3bc2a20f7bd632bca3fcb1	PR #190 merged into main, branch tip == PR head
+security/gate1-project-access-guards	84f332e90a43bbaa2032ea0d4c250998808c5d8b	PR #50 merged into main, branch tip == PR head
+security/gmail-credential-not-in-browser	67c7e149d71f0cae174cc4f5f1760790e87808d2	PR #167 merged into main, branch tip == PR head
+security/guest-wallet-review	7202f3cc4dee09dae43e97a4ca927aaf76f38e25	PR #201 merged into main, branch tip == PR head
+security/invoice-link-checkout-review	66aab5518d656d8002a89d754546153276d30600	PR #203 merged into main, branch tip == PR head
+security/invoice-provider-reference	80927f7112bb7494251a29bab5273418636ef173	PR #187 merged into main, branch tip == PR head
+security/meeting-client-recording-consent	9c6d41855814f7c3533164a5ed56c0399dd55ae2	PR #175 merged into main, branch tip == PR head
+security/meeting-context-access	2f21336ee357e17db4b099532de199242c5ee9e7	PR #146 merged into main, branch tip == PR head
+security/meeting-token-revoked-participants	38814a7d0f08aecaa721e27d71f978839055b5b8	PR #142 merged into main, branch tip == PR head
+security/milestone-payout-review	3dc1e75d82bd90c54c82358a46f2078342317972	PR #196 merged into main, branch tip == PR head
+security/outbound-fifth-pass	804e59e63831f17ca1cf82f11d8845db99f6ef9c	PR #179 merged into main, branch tip == PR head
+security/outbound-fourth-pass	f5ee9f5f9fc1912fbd8dbe3c62b623683f645936	PR #178 merged into main, branch tip == PR head
+security/outbound-senders	984e51be8f753c8635505ec8926cd012a59d9bc7	PR #161 merged into main, branch tip == PR head
+security/outbound-senders-review	44fc455e6324483a192b83449e46e77170518e90	PR #162 merged into main, branch tip == PR head
+security/outbound-senders-third-pass	91fdb7ed6102bad1e3b52ab9495a597b3e41aefa	PR #165 merged into main, branch tip == PR head
+security/product-file-path-ownership	593f7d8341966f262983d7124cd91429fc9a561e	PR #159 merged into main, branch tip == PR head
+security/purchase-event-ticket-review	0c4182e04df2cce18ffb8853cb99168861cedfbe	PR #194 merged into main, branch tip == PR head
+security/recording-clients-participants-only	0cee155d07696a4f49e9de14a994137b9fec7575	PR #152 merged into main, branch tip == PR head
+security/recording-link-canonical-audience	b8f507a196c43c0a607ae4ca599cc680a7f7857d	PR #143 merged into main, branch tip == PR head
+security/recording-link-include-clients	eb5358b3ffb0d141975801dfe41110fba0654650	PR #151 merged into main, branch tip == PR head
+security/recording-link-project-members-only	07411238b556e82c3009cae8d5093704baf3a829	PR #149 merged into main, branch tip == PR head
+security/room-creators-recording-consent	21ed6a0592868a3f4ceea5192168b92c7cd00d0f	PR #176 merged into main, branch tip == PR head
+security/share-link-approval-scope	58ebdd86a9f406b5f2feb2803c9846a094909701	PR #156 merged into main, branch tip == PR head
+security/signed-url-issuers	efde70748969819c33e41c788da00d64ad73326e	PR #157 merged into main, branch tip == PR head
+security/stage-ticket-review	7ca5edd6202a727eccda656d2fb5e6aa2f42d201	PR #204 merged into main, branch tip == PR head
+security/studio-generators-access	a8911b02cc16b347f28a1aac162d10f12188ceae	PR #158 merged into main, branch tip == PR head
+security/thrivefund-finalizer-verifies	eb15fd54722f440250b367644938c13c68394458	PR #184 merged into main, branch tip == PR head
+security/thrivefund-pledge-request-limits	e2069311dc9e973600c3b186789e5cf68dee7140	PR #185 merged into main, branch tip == PR head
+security/verify-event-ticket-claim	b8ea5f48aff12dc18f49e83c1c597a0f69f95987	PR #193 merged into main, branch tip == PR head
+security/wallet-add-bank-topup-review	f72084076fa4af2beaa0324f63db404ca5fd6be7	PR #199 merged into main, branch tip == PR head
+security/wallet-payout-review	7d237107d7eadd726c0eed1d31e6b8eceadfe0b6	PR #198 merged into main, branch tip == PR head
+security/wallet-transfer-review	1eeef7eb8dbea84107e1ab736dee2dfd8f5afa9d	PR #195 merged into main, branch tip == PR head
+security/webhook-ledger-review	20256486408f54b36e2ecfe9c22b2a2c4f5a53cc	PR #202 merged into main, branch tip == PR head
+test/claim-screen-before-start	d0efd6508d07d159e8177960343503b712cdf5c1	PR #277 merged into main, branch tip == PR head
+test/gate2-approval-validity	63d69d77ecc8c6194b31477f5388146ac354b108	PR #52 merged into main, branch tip == PR head
+test/gate3-execution-guard	b9f7a29b5db5cc319b11c6564cae0cc6a31e99ab	PR #55 merged into main, branch tip == PR head
+test/landing-chapter-nav-active-mark	fc91344f52b21801d7b7f1dd467eb0d97b33d6c6	PR #259 merged into main, branch tip == PR head
+ui/circle-polish	524147ee1075f23033d28fedca7d3578ff18cab3	PR #205 merged into main, branch tip == PR head
+ui/credits-record	2a8ebb3bc40334fad1a0be32ced78299a1d47705	PR #206 merged into main, branch tip == PR head
+ui/events-polish	d417c20003210d3237c3b6f80806e156faa6321d	PR #208 merged into main, branch tip == PR head
+ui/founding-circle-scene	348c6b46d180b34de72ac2eef99caa31566a680f	PR #121 merged into main, branch tip == PR head
+ui/kreto-panel-close-button	18a1e57b87e9dc4bb618eee09cf5e9ec9994142d	PR #64 merged into main, branch tip == PR head
+ui/kreto-robot-in-tip-header	b5d584eb01248d6ad6340aee369ed5cbfe00a137	PR #63 merged into main, branch tip == PR head
+ui/perks-upgrade	92841e5b5e42dd233afe01495c94e810874f0dba	PR #209 merged into main, branch tip == PR head
+ui/spotlight-cleanup	380b33ff3bac7da5d92aca38b36d0f357716e11d	PR #207 merged into main, branch tip == PR head
+ui/spotlight-p1-fixes	2bcd3a485f5debcdbb68072d6276480746616af7	PR #215 merged into main, branch tip == PR head
+wip/backup-claude-pensive-tesla-o6ed14	fc53b61859f3995552df1eb6ffad811f4fd84035	ancestor of main
+wip/backup-feature-stages-krepay-events-overhaul	c6cf5a6792613dfd40db1a4a5e62b9f583d98262	ancestor of main

@@ -5,7 +5,7 @@ import { KretoTip } from "../KretoTip";
 
 /**
  * Regression coverage for Kreto's controlled rollout across KretoTip's
- * route groups (KRETO_3D_REFERENCE_AND_RIGHTS_AUDIT.md §13): Studio shipped
+ * route groups (docs/reports/KRETO_3D_REFERENCE_AND_RIGHTS_AUDIT.md §13): Studio shipped
  * in the pilot, Scout, Passport and Events are the rollout surfaces
  * approved after pilot review so far. Events has since been moved to the
  * Kretopia K-mark (like Scout) on the owner's direction. This guards that the embodied

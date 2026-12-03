@@ -193,7 +193,7 @@ serve(async (req) => {
 
           // Transfer commission to manager's Stripe Connect account.
           //
-          // Idempotent by construction (ESCROW_TRANSFER_IDEMPOTENCY_REPORT.md):
+          // Idempotent by construction (docs/reports/ESCROW_TRANSFER_IDEMPOTENCY_REPORT.md):
           // a 'reserved' row is inserted into milestone_commission_transfers
           // BEFORE calling Stripe, keyed on (milestone_id, manager_id) --
           // a deterministic key derived from stable business identity, not a

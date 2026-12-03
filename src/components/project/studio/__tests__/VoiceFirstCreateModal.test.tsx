@@ -5,7 +5,7 @@ import { VoiceFirstCreateModal } from "../VoiceFirstCreateModal";
 import { scaffoldProjectDefaults } from "@/lib/scaffoldProject";
 
 /**
- * Regression coverage for New Room's accessibility contract (NEW_ROOM_UX_AUDIT.md
+ * Regression coverage for New Room's accessibility contract (docs/reports/NEW_ROOM_UX_AUDIT.md
  * §7): this is a hand-rolled full-screen overlay, not a Radix Dialog, so none
  * of focus trap / focus return / aria-labelledby come for free -- these tests
  * guard the behavior added to close that gap, plus the core prompt-mode
@@ -13,7 +13,7 @@ import { scaffoldProjectDefaults } from "@/lib/scaffoldProject";
  * depends on.
  *
  * Also covers the Kreto embodied-presence state mapping approved in
- * KRETO_NEW_ROOM_STATE_MAPPING_AUDIT.md: idle/attentive/listening/processing/
+ * docs/reports/KRETO_NEW_ROOM_STATE_MAPPING_AUDIT.md: idle/attentive/listening/processing/
  * caution/proposal_ready/error, each tied to a real trigger, never a fake
  * one. `KretoCharacter` itself is mocked to a thin `data-state` stub -- its
  * own rendering (the real character image, sr-only text per state) is

@@ -1,7 +1,7 @@
 /**
  * KretoCharacter — Kretopia's real, owned 3D character render of Kreto.
  * Confirmed team-owned asset (not a third-party reference) -- see
- * KRETO_CHARACTER_ASSET_REPORT.md. Five cropped stills from the source
+ * docs/reports/KRETO_CHARACTER_ASSET_REPORT.md. Five cropped stills from the source
  * "Meet Kreto" artwork: the main character plus four role variants
  * (Scout, Connector, Producer, Publicist).
  *

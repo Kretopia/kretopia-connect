@@ -1,7 +1,7 @@
 /**
  * KretoPresence — Kreto's embodied visual presence. Global rollout component
- * per KRETO_GLOBAL_PRESENCE_SYSTEM.md, built on the Phase A pilot
- * (KRETO_3D_REFERENCE_AND_RIGHTS_AUDIT.md).
+ * per docs/reports/KRETO_GLOBAL_PRESENCE_SYSTEM.md, built on the Phase A pilot
+ * (docs/reports/KRETO_3D_REFERENCE_AND_RIGHTS_AUDIT.md).
  *
  * Original design, not a reproduction of any external reference. Built
  * entirely from the character rules in Kretopia_Kreto_Evolution_Brief_v1.docx
@@ -22,7 +22,7 @@
  * already used throughout Landing and this repo generally.
  *
  * State is entirely caller-driven and never invented here: this component
- * has no internal timers or fake progress (KRETO_STATE_MACHINE_REPORT.md).
+ * has no internal timers or fake progress (docs/reports/KRETO_STATE_MACHINE_REPORT.md).
  * Every state must correspond to something actually true at the call site --
  * see each integration's own comment for which state(s) it actually passes
  * and why. "attentive" is the one exception: it is real DOM hover/focus on
@@ -52,8 +52,8 @@ const SIZE_PX: Record<KretoPresenceSize, number> = {
   compact: 40,
   card: 72,
   hero: 200,
-  // 240-360px range per KRETO_GLOBAL_PRESENCE_SYSTEM.md §3. No surface uses
-  // this yet (DEFERRED in KRETO_SURFACE_PLACEMENT_MAP.md) -- reserved for a
+  // 240-360px range per docs/reports/KRETO_GLOBAL_PRESENCE_SYSTEM.md §3. No surface uses
+  // this yet (DEFERRED in docs/reports/KRETO_SURFACE_PLACEMENT_MAP.md) -- reserved for a
   // future, separately-approved Kreto primary-feature empty state, which per
   // §3's own "must be lazy-loaded" rule should reach this via that feature's
   // existing route-level code splitting, not a new lazy boundary in here.
@@ -78,7 +78,7 @@ const STATE_LABEL: Record<KretoPresenceState, string> = {
 
 /** Signal-dot color per state. Pink for "working towards/delivered good
  *  news" states; the existing --warning token (already defined for both
- *  Day and Night, KRETO_STATE_MACHINE_REPORT.md) for "review this" states
+ *  Day and Night, docs/reports/KRETO_STATE_MACHINE_REPORT.md) for "review this" states
  *  the brief explicitly permits amber for; a calm muted grey for
  *  error/offline (never a scary red or a flashing state, per the brief's
  *  own "never imply the robot failed emotionally" rule). */
@@ -95,10 +95,10 @@ function signalColor(state: KretoPresenceState): string {
 }
 
 /** Which states get a continuous loop vs. a single one-shot acknowledgement
- *  vs. nothing at all -- KRETO_STATE_MACHINE_REPORT.md §"Motion per state".
+ *  vs. nothing at all -- docs/reports/KRETO_STATE_MACHINE_REPORT.md §"Motion per state".
  *  "loop-listen" is deliberately a calmer, steadier pulse than "loop-fast"
  *  (processing) -- New Room already has its own large pulsing stop-button
- *  while genuinely recording (KRETO_NEW_ROOM_INTEGRATION_REPORT.md), so
+ *  while genuinely recording (docs/reports/KRETO_NEW_ROOM_INTEGRATION_REPORT.md), so
  *  Kreto's own cue here reads as "present and picking this up" rather than
  *  competing with it as a second anxious animation. */
 type SignalMotion = "loop-slow" | "loop-listen" | "loop-fast" | "once-in" | "once-nod" | "none";
@@ -161,7 +161,7 @@ export const KretoPresence = ({
     isInteractive && state === "idle" && hovered ? "attentive" : state;
   const stateLabel = STATE_LABEL[effectiveState];
   // "calm stable stance" (caution) and "static/quiet" (error/offline) per
-  // KRETO_GLOBAL_PRESENCE_SYSTEM.md §2 -- no breathing, no motion at all.
+  // docs/reports/KRETO_GLOBAL_PRESENCE_SYSTEM.md §2 -- no breathing, no motion at all.
   const isCalm = effectiveState === "caution" || effectiveState === "error" || effectiveState === "offline";
   const motionState = signalMotion(effectiveState);
 

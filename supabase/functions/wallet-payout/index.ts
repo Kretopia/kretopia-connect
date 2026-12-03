@@ -49,7 +49,7 @@ serve(async (req) => {
     // must not create two real payouts. Falls back to a server-generated
     // key (still correct per-request, just not retry-safe) if the client
     // didn't supply one — Stripe's own idempotency dedup is keyed on this
-    // value for ~24h. See KREPAY_PAYMENT_AUDIT.md finding #5.
+    // value for ~24h. See docs/reports/KREPAY_PAYMENT_AUDIT.md finding #5.
     const payout = await stripe.payouts.create({
       amount: amountCents,
       currency,

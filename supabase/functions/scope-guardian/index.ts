@@ -43,7 +43,7 @@ serve(async (req) => {
     // Fetch project context if projectId provided
     let projectContext = "";
     if (projectId) {
-      // IDOR fix (STUDIO_CURRENT_STATE_AUDIT.md finding 3): this function
+      // IDOR fix (docs/reports/STUDIO_CURRENT_STATE_AUDIT.md finding 3): this function
       // used to fetch and embed the project's title/description/status
       // and every milestone's amount into the AI prompt for ANY
       // authenticated caller who supplied a projectId, with no check that

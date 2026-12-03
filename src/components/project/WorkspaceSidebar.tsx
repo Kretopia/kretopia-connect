@@ -51,7 +51,7 @@ const STATUS_DOT: Record<string, string> = {
  * always-mounted sidebar isn't a good trade. An "unread activity"
  * indicator was also left out -- there's no last-viewed-at signal
  * anywhere in this data model to compute it from (see
- * STUDIO_ROOM_NAVIGATOR_REPORT.md).
+ * docs/reports/STUDIO_ROOM_NAVIGATOR_REPORT.md).
  */
 export function WorkspaceSidebar({ projects, activeProjectId, onClose, onProjectCreated }: WorkspaceSidebarProps) {
   const navigate = useNavigate();

@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
  * calls, messages, onboarding or public pages). It replaced the docked
  * "Ask Kreto" composer bar, so there is still exactly one entry point.
  *
- * Kreto pilot surface #1 (KRETO_3D_REFERENCE_AND_RIGHTS_AUDIT.md): shows
+ * Kreto pilot surface #1 (docs/reports/KRETO_3D_REFERENCE_AND_RIGHTS_AUDIT.md): shows
  * KretoPresence at state="idle" only. This button is hidden the moment any
  * dialog opens (see below), which is exactly when a real request would be
  * "processing" -- while this launcher is visible, Kreto is, truthfully,

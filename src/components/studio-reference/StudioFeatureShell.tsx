@@ -24,7 +24,7 @@ interface StudioFeatureShellProps {
  * 2rem padding, unbounded width until the 2xl breakpoint) that several
  * Studio-reference surfaces were incorrectly stacking with an explicit
  * max-w-*, double-applying horizontal padding. See
- * STUDIO_CONTAINER_ALIGNMENT_REPORT.md.
+ * docs/reports/STUDIO_CONTAINER_ALIGNMENT_REPORT.md.
  */
 export function StudioFeatureShell({ children, className, as: Component = "div", wrapped }: StudioFeatureShellProps) {
   return (

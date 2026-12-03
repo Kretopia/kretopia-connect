@@ -274,7 +274,7 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
         // existing, already-granted-to-anon safe path (same one HandleResolver
         // and Circle's Browse tab already use). Its column list is a subset
         // of what this page used to request — see CreatorEPK's field-gap note
-        // in PASSPORT_AND_CONVERSION_AUDIT.md for what's temporarily absent
+        // in docs/reports/PASSPORT_AND_CONVERSION_AUDIT.md for what's temporarily absent
         // (is_claimed, website, calendly_url, collab_intent, rate_range,
         // average_rating, total_reviews, achievement_badges, passion_skills,
         // icdb_creator_id, job_title, sub_roles, model_stats, mother_agency,

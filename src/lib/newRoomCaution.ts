@@ -3,7 +3,7 @@ import type { WorkspaceType } from "@/lib/workspaceConfigs";
 /** Real, honest triggers only -- deliberately NOT a generic "is this draft
  * good enough" heuristic. Each reason maps to a concrete signal already
  * present in VoiceFirstCreateModal's own state, per the approved product
- * decision (KRETO_NEW_ROOM_STATE_MAPPING_AUDIT.md): a project type that
+ * decision (docs/reports/KRETO_NEW_ROOM_STATE_MAPPING_AUDIT.md): a project type that
  * couldn't be confidently inferred, or a draft that fell back to raw
  * unstructured text because extraction failed non-fatally. Missing
  * deliverables is a real caution condition too but already has its own

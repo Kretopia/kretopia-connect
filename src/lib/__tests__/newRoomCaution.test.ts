@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { getNewRoomCautionReasons } from "../newRoomCaution";
 
 /**
- * KRETO_NEW_ROOM_STATE_MAPPING_AUDIT.md's approved caution decision: only
+ * docs/reports/KRETO_NEW_ROOM_STATE_MAPPING_AUDIT.md's approved caution decision: only
  * flag a draft when it has a real, specific unresolved detail -- never for
  * every normal draft. These are the two real signals VoiceFirstCreateModal
  * has for that today (a raw/unstructured fallback, an unconfident type

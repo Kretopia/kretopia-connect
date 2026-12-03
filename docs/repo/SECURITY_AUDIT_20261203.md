@@ -1,0 +1,31 @@
+# Security audit: kretopia-connect, 2026-12-03
+
+Scope: the repository (files, history, workflows, dependencies, GitHub settings) as seen from `main` + this cleanup branch. Not in scope: the production databases and their live RLS, Supabase/Stripe/Paddle dashboards, Lovable settings, the deployed edge functions. Static review only, no exploitation.
+
+Legend: **Fixed** = changed in this branch, verified. **Your action** = I could not or should not do it from here. **Decision** = a product/business choice.
+
+## Findings
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| 1 | High | The repository is **public** (`visibility: public`) and tracks internal material: security reports and runbooks (escrow, KrePay, privilege drift, `FUNCTION_SECURITY_MATRIX`), three investor decks, a Stripe secret *inventory* document, production SQL scripts (`security/`, 13 files, 18 were swept in by a bulk add on 2026-11-03), cron-secret handling SQL. No secret value was found (see 9), but the documents describe the system's weak points and the business to anyone. History cannot be scrubbed without rewriting it, which the project forbids (Lovable sync). | **Your action**: make the repository private (Settings > General > Danger zone). The 61 files flagged in `file-classification.tsv` are the sensitive ones. |
+| 2 | High | GitHub **secret scanning, push protection and Dependabot security updates are all disabled** (`security_and_analysis`). They are free on a public repository, and they are the safety net for the next accidental key. | **Your action**: Settings > Code security > enable secret scanning, push protection, Dependabot alerts and security updates. (Settings writes are refused to this session.) |
+| 3 | High (Decision) | Commit `1cc6c24f6` ("Fix 24 selected security findings", by the Lovable bot) changed `PREMIUM_ENFORCED` from `false` to `true`, in `src/lib/premiumSwitch.ts` **and** `supabase/functions/_shared/premiumSwitch.ts`. The documented intent is "off: every account has Pro access"; 7 tests in `premiumSwitch.test.ts` and `thriveAiChatProfiles.test.ts` now fail on `main` (CI is red). If unintended, every free account lost Pro features the moment this deploys. | **Decision**: I did not change it. Confirm whether Premium is meant to be enforced; if not, set both constants back to `false` (two lines). |
+| 4 | Medium | **`thirdweb` was an unused dependency** (no import anywhere; added by an automatic "Changes" commit) that dragged in WalletConnect, Reown, Coinbase, MetaMask and hey-api trees: 41 of the 87 production-dependency advisories, 3 of the 5 critical ones. | **Fixed**: removed from `package.json`, `package-lock.json` and `bun.lock` (bun.lock change is a pure prune: 1 line added, 1398 removed). |
+| 5 | Medium | Direct dependencies with advisories fixable inside their semver range: `react-router-dom` (runtime), `zod`, `recharts`, `vite`, `postcss`, and ~30 transitive packages. | **Fixed**: `npm audit fix` applied to `package-lock.json`; `react-router-dom` ^6.30.6 and `zod` ^4.6.7 also updated through `bun update` so the Lovable (bun) build gets them too. Production dependencies: **87 -> 16 vulnerabilities, critical 5 -> 0.** Typecheck, build and all tests except the 7 of finding 3 pass. |
+| 6 | Medium | 16 production advisories remain (9 moderate, 7 high) and 2 critical in dev tooling; they need **breaking** upgrades: `@lovable.dev/mcp-js` (to 3.6.2, major) and the `vite-plugin-pwa` chain (workbox-build, serialize-javascript, lodash, glob). | **Decision**: schedule as a separate change with a browser check; not forced here. |
+| 7 | Medium | The `main` ruleset only forbids deletion and non-fast-forward. It does **not** require pull requests, reviews or passing checks, so any writer (including bots) can push straight to `main`: this is how finding 3 landed. | **Your action / Decision**: require a pull request and the `CI` check on `main` (allow the Lovable bot explicitly if its sync must keep pushing). |
+| 8 | Low | Three lockfiles coexist (`bun.lock`, `bun.lockb`, `package-lock.json`); CI installs with npm, Lovable builds with bun, `bun.lockb` is a stale binary. They resolve different versions. | **Your action**: pick one package manager; delete the other lockfiles in a dedicated change. Not touched. |
+| 9 | Info (good) | **No secrets found**: no private keys, `sk_live_`, `whsec_`, AWS, GitHub, Slack, Google, SendGrid or Resend tokens in tracked files; the only JWT-shaped strings are the project's **anon** key in `vite.config.ts` / `vitest.config.ts` (role `anon`, public by design). A bounded history search for the same patterns also found nothing. `.env*` is ignored. | None needed. Secret scanning (2) would confirm it continuously. |
+| 10 | Info (good) | Workflows are hardened: all three that use secrets are `workflow_dispatch` only, `permissions: contents: read`, bound to the `production` environment; the deploy workflow passes inputs through `env` and validates function names with a strict regex before use (no command injection). | None needed. |
+| 11 | Low | Third-party actions are pinned to tags, not commit SHAs (`supabase/setup-cli@v1`, `actions/checkout@v4`, `actions/setup-node@v4`). A moved tag would run new code with the production token. | **Your action**: pin to SHAs. I could not resolve them from this session and will not guess one. |
+| 12 | Info | The 24 findings fixed by the bot commit were not re-audited function by function, and the 300+ edge functions were not reviewed one by one in this pass. `docs/reports/FUNCTION_SECURITY_MATRIX.md` is the existing inventory. | Open: a per-function review (auth, input validation, service-role use) is the next audit. |
+
+## What changed in the code for this audit
+`package.json`, `package-lock.json`, `bun.lock` only (dependencies). No application source was modified for security. Verified: `tsc` clean, `vite build` OK, test suite 591 files pass, 2 fail (the 7 tests of finding 3, failing identically on a clean `main`).
+
+## Recommended order
+1. Finding 3 (is Premium meant to be on?), because it affects every user now.
+2. Findings 1 and 2 (private repository, secret scanning), five minutes in GitHub settings.
+3. Finding 7 (protect `main`).
+4. Findings 6, 8, 11 as a planned dependency change.
