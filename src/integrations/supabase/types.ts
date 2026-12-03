@@ -23,6 +23,7 @@ export type Database = {
           model: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           daily_allowance?: number
           est_credits?: number
@@ -51,6 +52,7 @@ export type Database = {
           denials_budget: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           credits_cap: number
           credits_reserved?: number
@@ -82,6 +84,7 @@ export type Database = {
           user_id: string
           window_key: string
         }
+        ComputedFields: never
         Insert: {
           cap?: number
           credits_used?: number
@@ -112,6 +115,7 @@ export type Database = {
           usage_date: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           call_count?: number
           feature_key: string
@@ -144,6 +148,7 @@ export type Database = {
           usage: Json | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cached_input_tokens?: number | null
           created_at?: string
@@ -180,19 +185,20 @@ export type Database = {
         Row: {
           fetched_at: string
           model: string
-          pricing: Json
+          pricing: NonNullable<Json>
           source: string
         }
+        ComputedFields: never
         Insert: {
           fetched_at?: string
           model: string
-          pricing: Json
+          pricing: NonNullable<Json>
           source?: string
         }
         Update: {
           fetched_at?: string
           model?: string
-          pricing?: Json
+          pricing?: NonNullable<Json>
           source?: string
         }
         Relationships: []
@@ -210,6 +216,7 @@ export type Database = {
           object_path: string
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           conversation_id?: string | null
           created_at?: string
@@ -242,6 +249,7 @@ export type Database = {
           updated_at: string
           used: number
         }
+        ComputedFields: never
         Insert: {
           bucket: string
           updated_at?: string
@@ -260,6 +268,7 @@ export type Database = {
           updated_at: string
           used: number
         }
+        ComputedFields: never
         Insert: {
           bucket: string
           updated_at?: string
@@ -278,6 +287,7 @@ export type Database = {
           legacy_user_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           email: string
           legacy_user_id: string
@@ -312,7 +322,10 @@ export type Database = {
           used: number
         }[]
       }
-      consume_public_presence_search: { Args: never; Returns: boolean }
+      consume_public_presence_search: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       consume_username_auth_attempt: {
         Args: { _bucket: string; _day_cap: number; _minute_cap: number }
         Returns: boolean
