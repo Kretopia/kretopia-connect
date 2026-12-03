@@ -105,6 +105,34 @@ set role anon;
 select pg_temp.expect_fail($q$select count(*) from public.krepay_ledger_accounts$q$, 'permission denied');
 reset role;
 
+\echo '-- 10. payment wiring helpers: find-or-create accounts (incl. the NULL-owner platform account), refund deltas, payee_settlement rules'
+select public.krepay_ensure_account(null, 'provider_clearing', 'EUR') = 'a0000000-0000-0000-0000-000000000001'::uuid as same_global \gset
+select pg_temp.assert(:'same_global'::boolean, 'ensure_account must return the existing global account');
+select public.krepay_ensure_account('00000000-0000-0000-0000-00000000000a', 'payee_settlement', 'EUR') as ps1 \gset
+select public.krepay_ensure_account('00000000-0000-0000-0000-00000000000a', 'payee_settlement', 'EUR') = :'ps1'::uuid as ps_same \gset
+select pg_temp.assert(:'ps_same'::boolean, 'ensure_account must be idempotent');
+select pg_temp.expect_fail($q$select public.krepay_ensure_account(null, 'payee_settlement', 'EUR')$q$, 'krepay_account_owner_required');
+select public.krepay_post_entry('pay-ps','payment','EUR', jsonb_build_array(
+  jsonb_build_object('account_id','a0000000-0000-0000-0000-000000000001','direction','debit','amount_minor',5000),
+  jsonb_build_object('account_id',:'ps1','direction','credit','amount_minor',5000)), null, 'pi_x') as pe \gset
+select public.krepay_post_entry('refund-ps-1','refund','EUR', jsonb_build_array(
+  jsonb_build_object('account_id',:'ps1','direction','debit','amount_minor',1000),
+  jsonb_build_object('account_id','a0000000-0000-0000-0000-000000000001','direction','credit','amount_minor',1000)), null, 'pi_x') as r1e \gset
+select public.krepay_post_entry('refund-ps-2','refund','EUR', jsonb_build_array(
+  jsonb_build_object('account_id',:'ps1','direction','debit','amount_minor',1500),
+  jsonb_build_object('account_id','a0000000-0000-0000-0000-000000000001','direction','credit','amount_minor',1500)), null, 'pi_x') as r2e \gset
+select public.krepay_refunded_minor('pi_x') = 2500 as sum_ok, public.krepay_refunded_minor('pi_none') = 0 as none_ok \gset
+select pg_temp.assert(:'sum_ok'::boolean and :'none_ok'::boolean, 'refunded sum must add the refund entries of that payment only');
+-- a refund after the payee's side was fully settled elsewhere must still be recordable: payee_settlement is not a non-negative account
+select public.krepay_post_entry('refund-ps-3','refund','EUR', jsonb_build_array(
+  jsonb_build_object('account_id',:'ps1','direction','debit','amount_minor',2500),
+  jsonb_build_object('account_id','a0000000-0000-0000-0000-000000000001','direction','credit','amount_minor',2500)), null, 'pi_x') is not null as full_ok \gset
+select pg_temp.assert(:'full_ok'::boolean, 'full refund must post');
+set role authenticated;
+select pg_temp.expect_fail($q$select public.krepay_ensure_account(null,'provider_clearing','EUR')$q$, 'permission denied');
+select pg_temp.expect_fail($q$select public.krepay_refunded_minor('pi_x')$q$, 'permission denied');
+reset role;
+
 \echo 'ALL KREPAY LEDGER CHECKS PASSED'
 
 -- Concurrency (run from two shells against the same database; account a...02 must hold >= 1000 beforehand):

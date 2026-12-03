@@ -18,7 +18,8 @@ export type AccountKind =
   | "provider_clearing" // money the provider holds or owes, mirrored from provider records
   | "provider_fees" // processing fees charged by the provider
   | "refunds_payable"
-  | "adjustments"; // operator adjustments: each one references an audit record
+  | "adjustments" // operator adjustments: each one references an audit record
+  | "payee_settlement"; // paid by a payer for a payee and settled to them by the provider; a record, NOT a balance KrePay lets them withdraw
 
 /** Which side increases the account. Used to turn debits and credits into a signed balance. */
 export const NORMAL_SIDE: Readonly<Record<AccountKind, "debit" | "credit">> = {
@@ -31,6 +32,7 @@ export const NORMAL_SIDE: Readonly<Record<AccountKind, "debit" | "credit">> = {
   provider_fees: "debit",
   refunds_payable: "credit",
   adjustments: "debit",
+  payee_settlement: "credit",
 };
 
 /** Accounts that may never go below zero (they are what people are owed and may withdraw). */

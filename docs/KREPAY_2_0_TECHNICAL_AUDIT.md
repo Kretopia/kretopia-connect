@@ -40,7 +40,8 @@ Scope: the repository `Kretopia/kretopia-connect` as of `main`. Not covered: the
 | Ledger migration | yes (**not applied anywhere**) | yes, scratch Postgres | n/a | n/a | n/a | no | no |
 | Stripe Connect payments / payouts / onboarding | pre-existing | not re-tested here | not verified here | unknown | unknown | **not verified** | **not verified** |
 | Paddle subscriptions | pre-existing slice | pre-existing tests | not verified here | unknown | unknown | not verified | n/a |
-| Wiring the ledger into payment flows | **no** | no | no | no | no | no | no |
+| Ledger wired to Stripe invoice and payment-link payments + refunds (shadow mode, `KREPAY_LEDGER_MODE=shadow`, off by default) | yes (not deployed, not enabled) | yes: unit, real-handler and real-Postgres end to end | no | unknown | no | **not verified** | n/a |
+| Ledger wired to milestones, escrow, wallet top-ups/transfers/payouts, disputes, Paddle subscriptions | **no** | no | no | no | no | no | no |
 | Unified KrePay IA / UI redesign, Kreto visual pass | **no** | no | n/a | n/a | n/a | n/a | n/a |
 | Analytics KPIs, admin ops console, recruiter earnings engine, membership billing UI | **no** | no | no | no | no | no | no |
 
@@ -53,3 +54,13 @@ This session delivered a verified **foundation**. The following were not built: 
 - **`PREMIUM_ENFORCED`**: confirm the intended value before any entitlement migration.
 - **Pricing and plan contents**: not invented here; `entitlements.ts` maps existing tiers into plan families only.
 - **Custody/escrow**: any holding of funds needs regulatory review by the licensed provider's terms; this code does not custody money, it only records provider facts.
+
+## 7. Payment wiring (slice 1): what it does and does not do
+Hook: one `try` block in `stripe-marketplace-webhook/index.ts`, after the duplicate check and before event dispatch, calling `shadowRecordStripeEvent` (`_shared/krepay/recordPayment.ts`).
+- **Mode**: `KREPAY_LEDGER_MODE` unset or anything other than `shadow` means off and nothing is called. Shadow never throws, never changes the HTTP answer, the invoice update or any notification (tested on the real handler, with the ledger working, broken, and off).
+- **Recorded**: `checkout.session.completed`, paid, `kind` = `invoice` or `payment_link`: `Dr provider_clearing / Cr payee_settlement` for the provider's `amount_total` and currency. `charge.refunded` for a payment recorded this way: the provider's cumulative refunded figure becomes an exact delta (`krepay_refunded_minor`), never beyond the payment.
+- **Not recorded, on purpose**: provider processing fees (not in the event), milestone and escrow payments, wallet top-ups/transfers/payouts, disputes, Paddle subscriptions, a payment with no named payee, a refund whose original payment the ledger never saw (all skipped and logged, never guessed).
+- **Consequence**: coverage is partial, so ledger balances are **not authoritative for any person**; `payee_settlement` is a record of what was paid for a payee and settled by the provider, not a balance KrePay lets them withdraw.
+- **Idempotency**: key `stripe:<event id>:payment` / `stripe:refund:<charge>:<cumulative>`; a redelivered event returns the same entry (checked on real Postgres).
+- **To switch on (your decision, in this order)**: apply the migration (paste), deploy `stripe-marketplace-webhook`, set `KREPAY_LEDGER_MODE=shadow`, watch the `KrePay ledger (shadow)` log lines, compare ledger totals with Stripe for a period before building anything on top.
+- **Rollback**: unset the variable (instant); the tables can stay.

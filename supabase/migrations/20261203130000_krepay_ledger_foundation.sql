@@ -13,13 +13,13 @@
 create table if not exists public.krepay_ledger_accounts (
   id uuid primary key default gen_random_uuid(),
   owner_user_id uuid,
-  kind text not null check (kind in ('user_available','user_pending','project_commitment','platform_revenue','recruiter_payable','provider_clearing','provider_fees','refunds_payable','adjustments')),
+  kind text not null check (kind in ('user_available','user_pending','project_commitment','platform_revenue','recruiter_payable','provider_clearing','provider_fees','refunds_payable','adjustments','payee_settlement')),
   currency text not null check (currency ~ '^[A-Z]{3}$'),
   balance_minor bigint not null default 0,
   created_at timestamptz not null default now(),
   -- Money owed to people can never be negative. Enforced here, so no code path can forget it.
   constraint krepay_account_non_negative check (kind not in ('user_available','user_pending','project_commitment','recruiter_payable') or balance_minor >= 0),
-  constraint krepay_account_owner_required check (kind not in ('user_available','user_pending','recruiter_payable') or owner_user_id is not null)
+  constraint krepay_account_owner_required check (kind not in ('user_available','user_pending','recruiter_payable','payee_settlement') or owner_user_id is not null)
 );
 create unique index if not exists krepay_ledger_accounts_unique on public.krepay_ledger_accounts (owner_user_id, kind, currency) nulls not distinct;
 
@@ -78,7 +78,7 @@ begin
   if acct.currency <> ent_currency then
     raise exception 'krepay: account % holds % but entry is %', acct.id, acct.currency, ent_currency using errcode = '23514';
   end if;
-  normal_credit := acct.kind in ('user_available','user_pending','project_commitment','platform_revenue','recruiter_payable','refunds_payable');
+  normal_credit := acct.kind in ('user_available','user_pending','project_commitment','platform_revenue','recruiter_payable','refunds_payable','payee_settlement');
   signed := case when (new.direction = 'credit') = normal_credit then new.amount_minor else -new.amount_minor end;
   update public.krepay_ledger_accounts set balance_minor = balance_minor + signed where id = acct.id; -- check constraint refuses a negative owed balance
   return new;
@@ -143,6 +143,28 @@ returns boolean language sql security definer set search_path = public as $$
   with ins as (insert into public.krepay_provider_events(provider, event_id, event_type, occurred_at) values (p_provider, p_event_id, p_event_type, p_occurred_at) on conflict do nothing returning 1)
   select exists (select 1 from ins) $$;
 
+-- Helpers for the payment wiring (service role only) -------------------------------------------------------------------------------------
+-- Find-or-create an account without a race (the unique index treats a NULL owner as one value).
+create or replace function public.krepay_ensure_account(p_owner uuid, p_kind text, p_currency text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare aid uuid;
+begin
+  select id into aid from public.krepay_ledger_accounts where owner_user_id is not distinct from p_owner and kind = p_kind and currency = p_currency;
+  if aid is not null then return aid; end if;
+  insert into public.krepay_ledger_accounts(owner_user_id, kind, currency) values (p_owner, p_kind, p_currency) on conflict do nothing;
+  select id into aid from public.krepay_ledger_accounts where owner_user_id is not distinct from p_owner and kind = p_kind and currency = p_currency;
+  return aid;
+end $$;
+
+-- How much of a provider payment has already been recorded as refunded (so a cumulative provider figure becomes an exact delta).
+create or replace function public.krepay_refunded_minor(p_provider_ref text)
+returns bigint language sql stable security definer set search_path = public as $$
+  select coalesce(sum(l.amount_minor), 0)::bigint
+  from public.krepay_journal_entries e
+  join public.krepay_journal_lines l on l.entry_id = e.id and l.direction = 'credit'
+  join public.krepay_ledger_accounts a on a.id = l.account_id and a.kind = 'provider_clearing'
+  where e.kind = 'refund' and e.provider_ref = p_provider_ref $$;
+
 -- Access ---------------------------------------------------------------------------------------------------------------------------------
 alter table public.krepay_ledger_accounts enable row level security;
 alter table public.krepay_journal_entries enable row level security;
@@ -164,3 +186,7 @@ revoke all on function public.krepay_post_entry(text,text,text,jsonb,uuid,text) 
 revoke all on function public.krepay_claim_provider_event(text,text,text,timestamptz) from public, anon, authenticated;
 grant execute on function public.krepay_post_entry(text,text,text,jsonb,uuid,text) to service_role;
 grant execute on function public.krepay_claim_provider_event(text,text,text,timestamptz) to service_role;
+revoke all on function public.krepay_ensure_account(uuid,text,text) from public, anon, authenticated;
+revoke all on function public.krepay_refunded_minor(text) from public, anon, authenticated;
+grant execute on function public.krepay_ensure_account(uuid,text,text) to service_role;
+grant execute on function public.krepay_refunded_minor(text) to service_role;
