@@ -25,8 +25,13 @@
 // figures add up (earnings + fee + tax = total); otherwise it is skipped and reported, never guessed. Currency is the transaction's.
 //
 // NOT recorded, and why it matters:
-//   * Paddle credits and chargebacks (adjustment actions other than refund): a credit moves no cash yet, a chargeback is a dispute Paddle handles
-//     as merchant of record; neither is consumed.
+//   * Paddle CREDITS (adjustment action credit / credit_reverse): deliberately posted as nothing. Paddle's documentation says a credit reduces the
+//     amount due "without returning funds" and exists only for manually-collected transactions (invoices), needs no approval, and never says
+//     whether the merchant's balance falls when it is created or when it is applied, nor what credit_reverse or totals.fee / earnings mean for it.
+//     createTransaction (paddleApi.ts) only creates collection_mode "automatic" transactions, so the documented flow cannot produce one on a
+//     plan payment. Any posting rule would be a guess about money: it waits for a real captured event and a decision (audit section 14).
+//     Reported as ignored / credit_not_recorded; krepay_subscription_credit_watch() lists what the event ledger holds.
+//   * Paddle chargebacks (other adjustment actions): a dispute Paddle handles as merchant of record; not consumed.
 //   * payout of Paddle's balance to Kretopia's bank (no event is consumed), conversion to the payout currency (details.payout_totals), invoicing.
 //   * Stripe plan subscriptions and paid-circle subscriptions: see docs/KREPAY_2_0_TECHNICAL_AUDIT.md section 12.
 //   provider_clearing is shared by every provider in a currency: the entries of this slice are told apart by kind and key prefix (paddle:).
@@ -90,6 +95,9 @@ export async function shadowRecordPaddleAdjustment(db: Db, event: PaddleEventLik
     const a = event.data as { id?: unknown; action?: unknown; status?: unknown; transaction_id?: unknown; currency_code?: unknown; totals?: Record<string, unknown> };
     const adjustmentId = typeof a.id === "string" && a.id ? a.id : "";
     if (!adjustmentId) return { status: "skipped", reason: "bad_amount" };
+    // A credit posts nothing, on purpose (see the header): Paddle's documentation does not say whether it lowers what Paddle owes Kretopia,
+    // and it only exists on manually-collected invoices while Kretopia creates automatic transactions. Reported distinctly so it is never silent.
+    if (a.action === "credit" || a.action === "credit_reverse") return { status: "ignored", reason: "credit_not_recorded" };
     if (a.action !== "refund") return { status: "ignored", reason: "kind_not_wired" };
     if (a.status === "reversed") return await reverseRefund(db, adjustmentId);
     if (a.status !== "approved") return { status: "ignored", reason: "not_paid" };
