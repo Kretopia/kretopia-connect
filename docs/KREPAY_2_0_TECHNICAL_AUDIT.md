@@ -43,7 +43,8 @@ Scope: the repository `Kretopia/kretopia-connect` as of `main`. Not covered: the
 | Ledger wired to Stripe invoice and payment-link payments + refunds (shadow mode, `KREPAY_LEDGER_MODE=shadow`, off by default) | yes (not deployed, not enabled) | yes: unit, real-handler and real-Postgres end to end | no | unknown | no | **not verified** | n/a |
 | Ledger wired to milestone payments (non-escrow checkout, escrow capture), manager-commission transfers and their refunds (shadow mode) | yes (not deployed, not enabled) | yes: unit, real-handler and real-Postgres end to end | no | unknown | no | **not verified** | **not verified** |
 | Ledger wired to internal-wallet top-ups and wallet-to-wallet transfers (shadow mode), plus read-only reconciliation and an operator opening-balance function (review-only migration) | yes (not deployed, not enabled, migration not applied) | yes: unit, real-handler (off / working / broken ledger) and scratch-Postgres SQL checks | no | unknown | no | **not verified** | n/a (no wallet withdrawal exists) |
-| Ledger wired to wallet payouts, guest wallets, ThriveFund, disputes, Paddle subscriptions, provider fees | **no** | no | no | no | no | no | no |
+| Ledger wired to creator cash-outs (Stripe payout from the creator's own connected account, recorded at `payout.paid`, reversed if returned) (shadow mode), plus read-only payout reconciliation (review-only migration) | yes (not deployed, not enabled, migration not applied) | yes: unit, real-handler (off / working / broken ledger), scratch-Postgres SQL checks and end to end | no | unknown | no | n/a | **not verified** |
+| Ledger wired to guest wallets, ThriveFund (contributions and tranche releases), disputes, Paddle subscriptions, provider fees | **no** | no | no | no | no | no | no |
 | Unified KrePay IA / UI redesign, Kreto visual pass | **no** | no | n/a | n/a | n/a | n/a | n/a |
 | Analytics KPIs, admin ops console, recruiter earnings engine, membership billing UI | **no** | no | no | no | no | no | no |
 
@@ -102,3 +103,20 @@ Cutover (migration `20261203150000_krepay_wallet_reconciliation.sql`, review-onl
 3. Until a person's balance is opened, the database refuses their ledger transfers (non-negative rule); this is logged as `failed` and the real transfer is unaffected.
 
 Limits: ledger balances are still **not authoritative**; a lost shadow write is logged, not retried (no reconciliation job); no real Stripe or sandbox event has been exercised.
+
+## 10. Payout wiring (slice 4): which money-out paths exist, which one is recorded, and what it cannot see
+Every money-out call in `supabase/functions`, read from the code:
+| Path | Money moves | Ledger |
+| --- | --- | --- |
+| `wallet-payout` → `stripe.payouts.create` **on the creator's connected account**, status from `payout.*` in `stripe-wallet-webhook` | creator's own Stripe balance → their bank | **recorded** (this slice) |
+| Manager commission `stripe.transfers.create` (`stripe-marketplace-webhook`, `capture-milestone-payment`) | platform balance → manager's connected account | already recorded in slice 2 via `transfer.created` |
+| Talent share of a milestone | **no code path** (slice 2 finding) | held and owed (`user_pending`), never settled |
+| `thrivefund-release-milestone` → `stripe.transfers.create` | platform balance → creator's connected account | **not recorded**: ThriveFund contributions are not in the ledger, so a release would have no inflow to match |
+| `release-escrow`, `batch-milestone-payout`, `capture-milestone-payment` captures | capture of a held payment | milestone captures already recorded (slice 2) |
+| Internal wallet | no withdrawal exists | n/a (slice 3) |
+
+Recorded (off unless `KREPAY_LEDGER_MODE=shadow`; never throws; the webhook answers as before): `payout.paid` → `Dr payee_settlement (creator) / Cr provider_clearing`, key `stripe:payout:<id>:paid`, one entry per payout whatever the number of events. `payout.failed` → the exact mirror only if a paid entry exists (a bank return); a payout that never paid has nothing to undo. The creator is resolved from the connected account on the signed event (`creator_wallets.stripe_account_id`), never from payload claims. Pending/in-transit, the platform's own payouts and unknown accounts are skipped.
+
+**Limit that matters:** a connected balance is funded by more than the ledger sees (manager commissions, ThriveFund tranches, direct charges, anything before the ledger). A payout can therefore take `payee_settlement` **below zero**. It is deliberately not refused (the money really left); the negative figure is the measure of what the ledger cannot see, not a creator's balance. `krepay_payout_reconciliation()` (review-only migration `20261203160000`, read-only) compares `creator_payouts` with the ledger per payout: `matched`, `in_flight`, `missing_in_ledger` (a lost shadow write), `amount_differs`, `ledger_not_reversed`, `ledger_only` (for example an automatic Stripe payout the application never recorded).
+
+Also: a payout reported `paid` that the application's own webhook update could not store is retried by Stripe and the ledger key keeps it single; a lost shadow write is logged, not retried (reconciliation finds it). No real Stripe or sandbox event has been exercised; whether the Stripe endpoint delivers `payout.paid` / `payout.failed` for connected accounts cannot be seen from the repository.
