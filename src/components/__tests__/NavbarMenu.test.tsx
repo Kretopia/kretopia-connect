@@ -55,7 +55,7 @@ describe("the signed-in hamburger menu", () => {
     expect(within(menu).getByRole("button", { name: /Settings/ })).toBeInTheDocument();
     expect(within(menu).getByRole("button", { name: "theme" })).toBeInTheDocument();
     expect(within(menu).getByRole("button", { name: /Sign Out/ })).toBeInTheDocument();
-    for (const repeated of ["Messages", "Studios", "Gigs", "Talent", "KrePay"]) {
+    for (const repeated of ["Messages", "Studios", "Gigs", "Hire talent", "KrePay"]) {
       expect(within(menu).queryByRole("button", { name: new RegExp(`^${repeated}$`) })).not.toBeInTheDocument();
     }
     // Modules that are only reachable here stay.
@@ -83,18 +83,17 @@ describe("Match sits right after Today", () => {
     for (const gone of ["Scout", "Perks", "Founding Circle"]) expect(within(menu).queryByRole("button", { name: gone })).not.toBeInTheDocument();
   });
 
-  it("Company: the menu lists Match immediately after Today, as before at the same route", () => {
+  it("Company: Match is in the primary nav, so the menu does not repeat it", () => {
     tone.isBusiness = true;
     const menu = openMenu();
     const tiles = [...menu.querySelectorAll(".k-menu-tile")].map((tile) => tile.getAttribute("aria-label"));
-    expect(tiles.indexOf("Today")).toBeGreaterThanOrEqual(0);
-    expect(tiles.indexOf("Match")).toBe(tiles.indexOf("Today") + 1);
+    expect(tiles).toContain("Today");
+    expect(tiles).not.toContain("Match");
     for (const gone of ["Scout", "Perks", "Founding Circle"]) expect(tiles).not.toContain(gone);
     expect(tiles).toContain("Creative Circle");
-    fireEvent.click(within(menu).getByRole("button", { name: "Match" }));
-    // the company's own nav is unchanged: it has no Today to put Match after
     const rubrics = document.querySelector(".k-site-nav") as HTMLElement;
-    expect(within(rubrics).getAllByRole("link", { hidden: true }).map((l) => l.textContent)).toEqual(["Studios", "Gigs", "Talent", "KrePay"]);
+    expect(within(rubrics).getAllByRole("link", { hidden: true }).map((l) => l.textContent)).toEqual(["Studios", "Gigs", "Hire talent", "Match", "KrePay"]);
+    expect(within(rubrics).getByRole("link", { name: "Match", hidden: true })).toHaveAttribute("href", "/match");
   });
 });
 

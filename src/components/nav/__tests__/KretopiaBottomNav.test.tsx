@@ -46,6 +46,18 @@ describe("mobile navigation", () => {
     expect(screen.getByRole("link", { name: /^Gigs/ })).toHaveAttribute("href", "/opportunities");
   });
 
+  it("names the two doors: a creator's Scout is for finding work, a company's Hire is for hiring", () => {
+    isBusiness = false;
+    const { unmount } = renderAt("/");
+    expect(screen.getByRole("link", { name: /^Scout/ })).toHaveAttribute("aria-label", expect.stringMatching(/Find work/));
+    unmount();
+    isBusiness = true;
+    renderAt("/desk");
+    const hire = screen.getByRole("link", { name: /^Hire talent/ });
+    expect(hire).toHaveAttribute("href", "/talent-finder");
+    expect(hire.textContent).toBe("Hire");
+  });
+
   it("shows five equal entries, Match right after Home (Today), and no + button or reserved slot", () => {
     isBusiness = false;
     renderAt("/");
@@ -77,10 +89,11 @@ describe("mobile navigation", () => {
     expect(desktop).toMatch(/label: "Today" \},\s*(\/\/[^\n]*\n\s*)*\{ path: "\/match", icon: Heart, label: "Match" \}/);
   });
 
-  it("Company accounts also get four entries", () => {
+  it("Company accounts get five entries, Match among them", () => {
     isBusiness = true;
     renderAt("/desk");
-    expect(Array.from(screen.getByTestId("nav-grid").children)).toHaveLength(4);
+    expect(Array.from(screen.getByTestId("nav-grid").children)).toHaveLength(5);
+    expect(screen.getByRole("link", { name: /^Match/ })).toHaveAttribute("href", "/match");
   });
 
   it("marks only the current entry, with a translucent pill and no gradient", () => {

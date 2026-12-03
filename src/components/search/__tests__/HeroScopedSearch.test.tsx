@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { clearPublicSearchMemory } from "@/lib/publicSearch";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -57,6 +58,7 @@ const gig = { id: "g1", title: "Film editor", type: "Paid Job", compensation: nu
 const jam = { id: "e1", title: "Electronic music night", start_time: "2030-05-01T20:00:00Z", venue_name: "The Loft" };
 
 beforeEach(() => {
+  clearPublicSearchMemory(); // the search remembers answers for a few seconds: every test starts from a cold one
   mocks.people.mockReset();
   mocks.tables.mockReset();
   mocks.people.mockResolvedValue({ users: [], hasMore: false });
@@ -214,6 +216,16 @@ describe("hero search topic labels", () => {
     fireEvent.keyDown(pill("scout"), { key: "ArrowLeft" });
     fireEvent.keyDown(pill("all"), { key: "ArrowLeft" });
     expect(pill("match")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("Match shows the creatives to match with, grouped as Match, and not the opportunities", async () => {
+    mocks.people.mockResolvedValue({ users: [person("p1", "Ada Lovelace")], hasMore: false });
+    mocks.tables.mockResolvedValue({ data: [gig], error: null });
+    render(<TopicsHarness initial="match" />);
+    type("photograph");
+    await waitFor(() => expect(results()).toHaveTextContent("Ada Lovelace"));
+    expect(within(results()).getByRole("region", { name: "Match" })).toHaveTextContent("Creatives to match with");
+    expect(results()).not.toHaveTextContent("Film editor");
   });
 
   it("answers inside the one results panel, for every topic", async () => {
@@ -376,5 +388,34 @@ describe("hero search for a visitor (public discovery, no account needed)", () =
     await waitFor(() => expect(results()).toHaveTextContent("Ethan Auguste"));
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
     expect(where()).toBe("/profile/p1");
+  });
+});
+
+describe("hero search speed", () => {
+  it("shows a content-shaped skeleton while the first answer is on its way, then the rows", async () => {
+    let release: (v: unknown) => void = () => {};
+    mocks.people.mockImplementation(() => new Promise((r) => { release = r; }));
+    render(<TopicsHarness initial="people" />);
+    type("photograph");
+    expect(await screen.findByRole("status", { name: "Searching Kretopia" })).toBeInTheDocument();
+    // The skeleton is there at once; the question follows after the short typing delay.
+    await waitFor(() => expect(mocks.people).toHaveBeenCalledTimes(1));
+    release({ users: [person("p1", "Ada Lovelace")], hasMore: false });
+    await waitFor(() => expect(results()).toHaveTextContent("Ada Lovelace"));
+    expect(screen.queryByRole("status", { name: "Searching Kretopia" })).toBeNull();
+  });
+
+  it("switching topic after All answers from memory: the sources are not asked again", async () => {
+    mocks.people.mockResolvedValue({ users: [person("p1", "Ada Lovelace")], hasMore: false });
+    mocks.tables.mockImplementation((table: string) => ({ data: table === "opportunities" ? [opportunity()] : [], error: null }));
+    render(<TopicsHarness />);
+    type("photograph");
+    await waitFor(() => expect(results()).toHaveTextContent("Ada Lovelace"));
+    const asked = mocks.people.mock.calls.length;
+    fireEvent.click(pill("scout"));
+    await waitFor(() => expect(results()).toHaveTextContent("Hotel Campaign Bali"));
+    fireEvent.click(pill("people"));
+    await waitFor(() => expect(results()).toHaveTextContent("Ada Lovelace"));
+    expect(mocks.people.mock.calls.length).toBe(asked);
   });
 });

@@ -126,7 +126,7 @@ export const AccountSwitcher = ({ currentAccountType, onSwitch, onManagerModeCha
                 Currently: {isCompany ? "Company / Brand" : "Personal Creator"}
               </p>
               <p className="text-xs text-muted-foreground">
-                Switch to {targetLabel} to change your profile layout
+                {isCompany ? "Switch to Personal Creator to find work yourself." : "Switch to Company / Brand to hire creatives and post gigs."}
               </p>
             </div>
           </div>

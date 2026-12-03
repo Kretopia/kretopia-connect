@@ -16,7 +16,7 @@ import { searchVerificationUsers, VERIFICATION_SEARCH_PAGE_SIZE } from "@/lib/ve
 import { Button } from "@/components/ui/button";
 import { analytics } from "@/lib/analytics";
 import { directTarget, queryClass, type RoutableResult } from "@/lib/searchResultView";
-import { fetchPublicSearch } from "@/lib/publicSearch";
+import { fetchPublicSearch, hasCachedPublicSearch, type PublicSearchResults } from "@/lib/publicSearch";
 import { SEARCH_SCOPES, DEFAULT_SEARCH_SCOPE, isSearchScope, scopeSearchTarget, scopeSources, searchScopeMeta, type SearchScope } from "@/lib/heroSearchScope";
 import { searchScoutPeople, scoutSearchTarget, SCOUT_PEOPLE_PAGE_SIZE } from "@/lib/scoutPeopleSearch";
 import { HeroIntentPanel, type IntentResult } from "@/components/search/HeroIntentPanel";
@@ -115,6 +115,12 @@ const TYPE_META = {
 // "Opportunities" are the three canonical groups. Only real, existing
 // database records are ever shown here — no AI-guessed or web-sourced
 // suggestions when a name doesn't match anything real.
+/** What the scope-less (All) panel asks, and how many rows of each family it shows. */
+const INTENT_ALL = { people: true, skills: true, opportunities: true, events: false, work: false, stages: false };
+/** How long to wait after the last keystroke before asking: short, because the answers are cached, coalesced and abortable, so an extra question costs little. */
+const INTENT_TYPING_DELAY_MS = 80;
+const INTENT_LIMITS = { people: 3, opportunities: 3, events: 3, work: 3 };
+
 const RESULT_GROUP_LABEL: Record<SearchResult["type"], string> = {
   event: "Events",
   creator: "Users",
@@ -240,7 +246,9 @@ export function UnifiedSearchDropdown({
       setHasMoreUsers(false);
       setLoading(true);
     }
-    const timer = setTimeout(() => doSearch(trimmedQuery), usersOnly || variant === "hero" ? 150 : 350);
+    // A question that was just answered (typing back, switching topic) needs no typing delay: it is shown from memory at once.
+    const cached = intentMode && hasCachedPublicSearch(trimmedQuery, scope ? scopeSources(scope) : INTENT_ALL, INTENT_LIMITS);
+    const timer = setTimeout(() => doSearch(trimmedQuery), cached ? 0 : intentMode ? INTENT_TYPING_DELAY_MS : usersOnly || variant === "hero" ? 150 : 350);
     return () => { clearTimeout(timer); abortRef.current?.abort(); };
   }, [query, usersOnly, user?.id, variant, intentMode, scope]);
 
@@ -257,10 +265,20 @@ export function UnifiedSearchDropdown({
       if (intentMode) {
         // Only the sources of the scope are asked: all of them under All, one under a chosen scope (the same public reads as the Search
         // Page, a few rows each). Skills are answered from the vocabulary and SoundStages opens its own page, so neither fetches anything.
-        const want = scope ? scopeSources(scope) : { people: true, skills: true, opportunities: true, events: false, work: false, stages: false };
-        const found = await fetchPublicSearch(q, want, { people: 3, opportunities: 3, events: 3, work: 3 });
+        const want = scope ? scopeSources(scope) : INTENT_ALL;
+        const started = performance.now();
+        let first: number | null = null;
+        const show = (r: PublicSearchResults) => {
+          if (controller.signal.aborted) return;
+          if (first === null && (r.people.length || r.opportunities.length || r.work.length || r.events.length)) first = Math.round(performance.now() - started);
+          setResults([...r.people, ...r.opportunities, ...r.work, ...r.events]);
+          setResultsFor(q);
+        };
+        // The rows that are ready appear while the slower sources are still answering.
+        const found = await fetchPublicSearch(q, want, INTENT_LIMITS, show);
         if (controller.signal.aborted) return;
-        setResults([...found.people, ...found.opportunities, ...found.work, ...found.events]);
+        show(found);
+        (window as unknown as { __searchTiming?: unknown }).__searchTiming = { scope: scope ?? "all", firstResultMs: first, finalMs: Math.round(performance.now() - started) };
         setResultsFor(q);
         setLoading(false);
         return;

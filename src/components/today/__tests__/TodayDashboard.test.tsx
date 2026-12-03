@@ -28,6 +28,7 @@ vi.mock("../today.selectors", () => ({
 }));
 vi.mock("../TodayCommandCenter", () => ({ TodayCommandCenter: () => <div data-testid="command-center" /> }));
 vi.mock("../radar/TodayRadar", () => ({ TodayRadar: () => <section data-testid="radar" /> }));
+vi.mock("../ModeEntryStrip", () => ({ ModeEntryStrip: () => <section data-testid="mode-entry" /> }));
 
 const profile = { user_id: "u1", full_name: "Maya" } as unknown as ProfileRow;
 

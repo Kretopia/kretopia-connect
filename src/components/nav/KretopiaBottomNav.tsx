@@ -18,14 +18,15 @@ const CREATIVE_ITEMS = [
   { path: "/", icon: Home, label: "Home", hint: "Today, insights, and Kreto's brief" },
   { path: "/match", icon: Heart, label: "Match", hint: "People to work with, matched to you" },
   { path: "/profile", icon: BadgeCheck, label: "Passport", hint: "Your verified creative identity" },
-  { path: SCOUT_PATH, icon: Briefcase, label: "Scout", name: "Scout", hint: "Gigs, search and shortlist" },
+  { path: SCOUT_PATH, icon: Briefcase, label: "Scout", name: "Scout", hint: "Find work: gigs matched to your Passport" },
   { path: "/desk", icon: LayoutGrid, label: "Studio", hint: "Projects, files, and collaborators" },
 ];
 
 const COMPANY_ITEMS = [
   { path: "/desk", icon: LayoutGrid, label: "Studios", hint: "Your briefs & active projects" },
   { path: "/opportunities", icon: Briefcase, label: "Gigs", hint: "Roles you've posted & talent pool" },
-  { path: "/talent-finder", icon: UserSearch, label: "Talent", hint: "Find creators to hire" },
+  { path: "/talent-finder", icon: UserSearch, label: "Hire", name: "Hire talent", hint: "Find creatives to hire" },
+  { path: "/match", icon: Heart, label: "Match", hint: "Swipe to meet creatives, matched to your brief" },
   { path: "/thrivepay", icon: Wallet, label: "Pay", hint: "Pay creators & manage invoices" },
 ];
 

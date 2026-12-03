@@ -1,7 +1,7 @@
+import { Skeleton } from "@/components/ui/skeleton";
 import type { KeyboardEvent, ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Briefcase, Building2, CalendarDays, ChevronRight, Clapperboard, Music, Palette, Radio, Search, Wand2, type LucideIcon } from "lucide-react";
 
-import { KretopiaLoader } from "@/components/brand/KretopiaLoader";
 import { resultsSummary } from "@/lib/searchResultView";
 import { SearchResultRow } from "@/components/search/SearchResultRow";
 import type { PublicSearchResult } from "@/lib/publicSearch";
@@ -93,6 +93,24 @@ function PlainSection({ label, caption, children }: { label: string; caption: st
       </header>
       {children}
     </section>
+  );
+}
+
+/** The shape of the answer while it is on its way: three rows, so the panel does not jump when the first one arrives. */
+function ResultSkeleton() {
+  return (
+    <div role="status" aria-busy="true" aria-label="Searching Kretopia" className="space-y-1 px-2 py-2">
+      <span className="sr-only">Searching Kretopia</span>
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="flex items-center gap-3 rounded-lg px-2 py-1.5" aria-hidden>
+          <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
+          <span className="min-w-0 flex-1 space-y-1.5">
+            <Skeleton className="h-3 w-2/5" />
+            <Skeleton className="h-2.5 w-3/5" />
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -207,7 +225,14 @@ function HeroIntentPanelBody({ query, people, opportunities, loading, error, cat
         </div>
       ) : null}
 
-      {shownPeople.length > 0 ? (
+      {shownPeople.length > 0 && scope === "match" ? (
+        <PlainSection label="Match" caption="Creatives to match with">
+          {shownPeople.map((p) => <SearchResultRow key={`creator-${p.id}`} result={p} onSelect={onSelectResult} onKeyDown={onKeyDown} />)}
+          <SeeAll label={`Match with professionals for “${typed}”`} onClick={() => onSeeAll("skills")} onKeyDown={onKeyDown} />
+        </PlainSection>
+      ) : null}
+
+      {shownPeople.length > 0 && scope !== "match" ? (
         <Section intent="people">
           {shownPeople.map((p) => <SearchResultRow key={`creator-${p.id}`} result={p} onSelect={onSelectResult} onKeyDown={onKeyDown} />)}
           <SeeAll label={`See everyone for “${typed}”`} onClick={() => onSeeAll("people")} onKeyDown={onKeyDown} />
@@ -259,7 +284,7 @@ function HeroIntentPanelBody({ query, people, opportunities, loading, error, cat
         </PlainSection>
       ) : null}
 
-      {loading && !hasAny && !sources.stages ? <KretopiaLoader size="sm" label="Searching Kretopia" className="px-4" /> : null}
+      {loading && !hasAny && !sources.stages ? <ResultSkeleton /> : null}
 
       {!loading && error && !hasAny ? (
         <div className="px-4 py-4 text-center">

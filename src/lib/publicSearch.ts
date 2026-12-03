@@ -55,8 +55,8 @@ interface OpportunityRow { id: string; title: string; type?: string | null; comp
 interface JamRow { id: string; title: string; start_time?: string | null; venue_name?: string | null; cover_image_url?: string | null }
 interface CreditRow { id: string; project_name?: string | null; role?: string | null; year?: number | string | null; project_type?: string | null; thumbnail_url?: string | null }
 
-const rowsOf = <T,>(outcome: PromiseSettledResult<unknown>): T[] | null => {
-  if (outcome.status !== "fulfilled") return null;
+const rowsOf = <T,>(outcome: PromiseSettledResult<unknown> | undefined): T[] | null => {
+  if (!outcome || outcome.status !== "fulfilled") return null;
   if (outcome.value === null) return [];
   const reply = outcome.value as { error: unknown; data: unknown[] | null };
   return reply.error ? null : ((reply.data ?? []) as T[]);
@@ -76,7 +76,7 @@ export function resultHref(result: Pick<PublicSearchResult, "type" | "id" | "tit
  * Asks the public sources the caller wants and returns their rows. It fails only when every source that was asked failed (a
  * partial answer is still an answer); work is a bonus source and its absence is never an error.
  */
-export async function fetchPublicSearch(q: string, want: PublicSearchSources, limits: PublicSearchLimits): Promise<PublicSearchResults> {
+async function fetchPublicSearchFresh(q: string, want: PublicSearchSources, limits: PublicSearchLimits, onPartial?: (partial: PublicSearchResults) => void): Promise<PublicSearchResults> {
   const nothing = Promise.resolve(null);
   const like = escapePostgrestValue(`%${q}%`);
   // The first opportunities read adds the miniature and the timing; if a deployment lacks one of those columns it repeats with the
@@ -86,7 +86,7 @@ export async function fetchPublicSearch(q: string, want: PublicSearchSources, li
     if (!rich.error) return rich;
     return supabase.from("opportunities").select("id, title, type, compensation, location").eq("status", "active").ilike("title", `%${q}%`).limit(limits.opportunities);
   };
-  const [people, gigs, jams, credits] = await Promise.allSettled([
+  const sources: Array<PromiseLike<unknown>> = [
     want.people ? searchScoutPeople(q, 0) : nothing,
     want.opportunities ? readOpportunities() : nothing,
     want.events
@@ -100,68 +100,146 @@ export async function fetchPublicSearch(q: string, want: PublicSearchSources, li
           .limit(limits.events)
       : nothing,
     want.work ? supabase.from("credits").select("id, project_name, role, year, project_type, thumbnail_url").ilike("project_name", `%${q}%`).limit(limits.work * 3) : nothing,
-  ]);
+  ];
+  // Each source answers on its own clock: the rows that are ready are shown at once (onPartial) while the slower ones are still on their way.
+  const settled: Array<PromiseSettledResult<unknown> | undefined> = [undefined, undefined, undefined, undefined];
+  const assemble = (final: boolean): PublicSearchResults => {
+    const [people, gigs, jams, credits] = settled;
+    const gigRows = rowsOf<OpportunityRow>(gigs);
+    const jamRows = rowsOf<JamRow>(jams);
+    const peopleOk = people?.status === "fulfilled";
+    const failed = [want.people && !peopleOk, want.opportunities && gigRows === null, want.events && jamRows === null].filter(Boolean).length;
+    const asked = [want.people, want.opportunities, want.events].filter(Boolean).length;
+    if (final && asked > 0 && failed === asked) throw people?.status === "rejected" ? people.reason : new Error("search failed");
 
-  const gigRows = rowsOf<OpportunityRow>(gigs);
-  const jamRows = rowsOf<JamRow>(jams);
-  const peopleOk = people.status === "fulfilled";
-  const failed = [want.people && !peopleOk, want.opportunities && gigRows === null, want.events && jamRows === null].filter(Boolean).length;
-  const asked = [want.people, want.opportunities, want.events].filter(Boolean).length;
-  if (asked > 0 && failed === asked) throw people.status === "rejected" ? people.reason : new Error("search failed");
+    const peopleRows: PublicSearchResult[] = people?.status === "fulfilled" && people.value
+      ? (people.value as Awaited<ReturnType<typeof searchScoutPeople>>).users.slice(0, limits.people).map((p) => {
+          const why = whyPerson(q, { name: p.full_name, role: p.role, bio: p.bio, location: p.location });
+          const evidence = snippetAround(p.bio, q);
+          return {
+            type: "creator" as const,
+            id: p.user_id,
+            title: p.full_name || "Kretopia user",
+            subtitle: [p.role, p.location].filter(Boolean).join(" · "),
+            avatar: p.avatar_url,
+            thumbnail: p.avatar_url,
+            why,
+            detail: evidence && evidence !== why ? evidence : null,
+          };
+        })
+      : [];
+    const opportunities: PublicSearchResult[] = (gigRows ?? []).map((o) => {
+      const timing = opportunityTiming(o.application_deadline, o.created_at);
+      return {
+        type: "gig" as const,
+        id: o.id,
+        title: o.title,
+        subtitle: [o.type, o.compensation, o.location].filter(Boolean).join(" · "),
+        thumbnail: o.image_url ?? null,
+        why: whyOpportunity(q, { title: o.title, type: o.type, skills: o.skills, location: o.location }),
+        timing: timing?.label ?? null,
+        closed: timing?.closed ?? false,
+      };
+    });
+    const events: PublicSearchResult[] = (jamRows ?? []).map((j) => ({
+      type: "event" as const,
+      id: j.id,
+      title: j.title,
+      subtitle: [j.start_time ? new Date(j.start_time).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : null, j.venue_name].filter(Boolean).join(" · "),
+      thumbnail: j.cover_image_url ?? null,
+    }));
+    // Work: one row per project name (a credit is one person's line on it), with the kind of project and how many credits carry it.
+    const projects = new Map<string, { row: CreditRow; count: number }>();
+    for (const c of rowsOf<CreditRow>(credits) ?? []) {
+      const key = String(c.project_name ?? "").trim().toLowerCase();
+      if (!key) continue;
+      const seen = projects.get(key);
+      if (seen) seen.count += 1;
+      else projects.set(key, { row: c, count: 1 });
+    }
+    const work: PublicSearchResult[] = Array.from(projects.values()).slice(0, limits.work).map(({ row, count }) => ({
+      type: "credit" as const,
+      id: row.id,
+      title: row.project_name ?? "",
+      subtitle: [row.project_type, row.year].filter(Boolean).join(" · "),
+      thumbnail: row.thumbnail_url ?? null,
+      detail: `${count} ${count === 1 ? "credit" : "credits"} on Kretopia`,
+    }));
 
-  const peopleRows: PublicSearchResult[] = people.status === "fulfilled" && people.value
-    ? people.value.users.slice(0, limits.people).map((p) => {
-        const why = whyPerson(q, { name: p.full_name, role: p.role, bio: p.bio, location: p.location });
-        const evidence = snippetAround(p.bio, q);
-        return {
-          type: "creator" as const,
-          id: p.user_id,
-          title: p.full_name || "Kretopia user",
-          subtitle: [p.role, p.location].filter(Boolean).join(" · "),
-          avatar: p.avatar_url,
-          thumbnail: p.avatar_url,
-          why,
-          detail: evidence && evidence !== why ? evidence : null,
-        };
-      })
-    : [];
-  const opportunities: PublicSearchResult[] = (gigRows ?? []).map((o) => {
-    const timing = opportunityTiming(o.application_deadline, o.created_at);
-    return {
-      type: "gig" as const,
-      id: o.id,
-      title: o.title,
-      subtitle: [o.type, o.compensation, o.location].filter(Boolean).join(" · "),
-      thumbnail: o.image_url ?? null,
-      why: whyOpportunity(q, { title: o.title, type: o.type, skills: o.skills, location: o.location }),
-      timing: timing?.label ?? null,
-      closed: timing?.closed ?? false,
-    };
-  });
-  const events: PublicSearchResult[] = (jamRows ?? []).map((j) => ({
-    type: "event" as const,
-    id: j.id,
-    title: j.title,
-    subtitle: [j.start_time ? new Date(j.start_time).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : null, j.venue_name].filter(Boolean).join(" · "),
-    thumbnail: j.cover_image_url ?? null,
-  }));
-  // Work: one row per project name (a credit is one person's line on it), with the kind of project and how many credits carry it.
-  const projects = new Map<string, { row: CreditRow; count: number }>();
-  for (const c of rowsOf<CreditRow>(credits) ?? []) {
-    const key = String(c.project_name ?? "").trim().toLowerCase();
-    if (!key) continue;
-    const seen = projects.get(key);
-    if (seen) seen.count += 1;
-    else projects.set(key, { row: c, count: 1 });
+    return { people: peopleRows, opportunities, work, events };
+  };
+  // (the answers are awaited only now, after assemble exists: each one that lands calls it, so a partial is never empty by accident)
+  await Promise.all(sources.map((source, i) => Promise.resolve(source).then(
+    (value): PromiseSettledResult<unknown> => ({ status: "fulfilled", value }),
+    (reason): PromiseSettledResult<unknown> => ({ status: "rejected", reason }),
+  ).then((outcome) => { settled[i] = outcome; if (onPartial) onPartial(assemble(false)); })));
+  return assemble(true);
+}
+
+
+// ── Speed: what was just asked is answered at once ──────────────────────────────────────────────────────────────────────────────
+// A short, bounded, public-only memory of the answers. Typing, backspacing and switching topics ask the same questions again and again; the
+// answer to a question already asked (or on its way) is reused for 30 seconds, and the answer to All also serves any topic that asks for a part
+// of it. Only public rows ever pass through here, so nothing private can be remembered.
+const TTL_MS = 30_000;
+const MAX_ENTRIES = 40;
+interface Entry { at: number; want: PublicSearchSources; limits: PublicSearchLimits; result: Promise<PublicSearchResults>; done: PublicSearchResults | null }
+const memory = new Map<string, Entry>();
+const FAMILIES = ["people", "opportunities", "events", "work"] as const;
+
+const norm = (q: string) => q.trim().toLowerCase();
+const sameLimits = (a: PublicSearchLimits, b: PublicSearchLimits) => FAMILIES.every((f) => a[f] === b[f]);
+const covers = (have: PublicSearchSources, need: PublicSearchSources) => FAMILIES.every((f) => !need[f] || have[f]);
+const pick = (all: PublicSearchResults, need: PublicSearchSources): PublicSearchResults => ({
+  people: need.people ? all.people : [],
+  opportunities: need.opportunities ? all.opportunities : [],
+  events: need.events ? all.events : [],
+  work: need.work ? all.work : [],
+});
+
+function recall(q: string, want: PublicSearchSources, limits: PublicSearchLimits): { entry: Entry; exact: boolean } | null {
+  const now = Date.now();
+  for (const [key, e] of memory) if (now - e.at > TTL_MS) memory.delete(key);
+  const key = norm(q);
+  let partial: Entry | null = null;
+  for (const [entryKey, e] of memory) {
+    if (!sameLimits(e.limits, limits) || !entryKey.startsWith(`${key}\u0000`)) continue;
+    if (FAMILIES.every((f) => e.want[f] === want[f])) return { entry: e, exact: true };
+    if (!partial && covers(e.want, want)) partial = e;
   }
-  const work: PublicSearchResult[] = Array.from(projects.values()).slice(0, limits.work).map(({ row, count }) => ({
-    type: "credit" as const,
-    id: row.id,
-    title: row.project_name ?? "",
-    subtitle: [row.project_type, row.year].filter(Boolean).join(" · "),
-    thumbnail: row.thumbnail_url ?? null,
-    detail: `${count} ${count === 1 ? "credit" : "credits"} on Kretopia`,
-  }));
+  return partial ? { entry: partial, exact: false } : null;
+}
 
-  return { people: peopleRows, opportunities, work, events };
+/** True when this question can be answered from memory right now (no network): the caller can skip its typing delay. */
+export function hasCachedPublicSearch(q: string, want: PublicSearchSources, limits: PublicSearchLimits): boolean {
+  const hit = recall(q, want, limits);
+  return !!hit && hit.entry.done !== null;
+}
+
+/**
+ * Asks the public sources the caller wants and returns their rows. It fails only when every source that was asked failed (a partial answer is
+ * still an answer); work is a bonus source and its absence is never an error. `onPartial` receives the rows that are ready while slower
+ * sources are still answering, so the first result is as early as the fastest source.
+ */
+export function fetchPublicSearch(q: string, want: PublicSearchSources, limits: PublicSearchLimits, onPartial?: (partial: PublicSearchResults) => void): Promise<PublicSearchResults> {
+  const hit = recall(q, want, limits);
+  if (hit) {
+    const { entry, exact } = hit;
+    if (entry.done) { const out = exact ? entry.done : pick(entry.done, want); onPartial?.(out); return Promise.resolve(out); }
+    return entry.result.then((all) => (exact ? all : pick(all, want)));
+  }
+  const key = `${norm(q)}\u0000${FAMILIES.map((f) => (want[f] ? 1 : 0)).join("")}\u0000${FAMILIES.map((f) => limits[f]).join(",")}`;
+  const entry: Entry = { at: Date.now(), want, limits, done: null, result: undefined as unknown as Promise<PublicSearchResults> };
+  entry.result = fetchPublicSearchFresh(q, want, limits, onPartial).then(
+    (result) => { entry.done = result; return result; },
+    (error) => { memory.delete(key); throw error; },
+  );
+  if (memory.size >= MAX_ENTRIES) memory.delete(memory.keys().next().value ?? "");
+  memory.set(key, entry);
+  return entry.result;
+}
+
+/** Test seam: forget everything. */
+export function clearPublicSearchMemory(): void {
+  memory.clear();
 }

@@ -1,3 +1,4 @@
+import { ModeEntryStrip } from "@/components/today/ModeEntryStrip";
 import { useEffect, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { useAuth } from "@/hooks/useAuth";
@@ -62,6 +63,7 @@ export function TodayDashboard({ firstName, profile, profileFull, myCredits = 0 
         >
           <TodayCommandCenter firstName={firstName} profile={effectiveProfile} creditCount={myCredits} signals={signals} onSignalsChanged={refresh} />
           {/* After the decision cards, never before: the live radar (next event, events, gigs, people to meet). */}
+          <ModeEntryStrip />
           <TodayRadar userId={user.id} profile={effectiveProfile} />
         </motion.div>
       )}

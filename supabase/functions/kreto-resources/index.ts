@@ -43,12 +43,21 @@ async function tokensLeftToday(admin: Parameters<typeof gateAiCall>[0], userId: 
     return null;
   }
 }
+/** Phase durations as a Server-Timing header: each mark's time since the one before it. Durations only, never data. */
+const serverTiming = (started: number, marks: Array<[string, number]>) => {
+  let last = started;
+  return marks.map(([name, at]) => { const part = `${name};dur=${Math.max(0, at - last)}`; last = at; return part; }).concat(`total;dur=${Date.now() - started}`).join(', ');
+};
 const json = (corsHeaders: Record<string, string>, data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 Deno.serve(async (request) => {
   const corsHeaders = corsFor(request);
+  // Where the time goes before the first token, readable in DevTools > Network > Timing as Server-Timing (no data, only phase durations).
+  const started = Date.now();
+  const marks: Array<[string, number]> = [];
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   const identity = await resolveKretoIdentity(request);
+  marks.push(['identity', Date.now()]);
   if (!identity) return json(corsHeaders, { error: 'Please sign in again to use Kreto.', code: 'AUTH_REQUIRED' }, 401);
   const parsed = Schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json(corsHeaders, { error: 'Invalid request.' }, 400);
@@ -110,14 +119,20 @@ Deno.serve(async (request) => {
     // No legacy automation is enabled here. This is a gate around the existing
     // manual chat endpoint; legacy conversation storage and session stay intact.
     if (!identity.legacy) return json(corsHeaders, { error: 'A connected Kretopia account is required.' }, 403);
-    const { data: conversation, error: conversationError } = await identity.client.from('ai_conversations').select('id,user_id').eq('id', body.conversation_id).eq('user_id', identity.id).maybeSingle();
-    if (conversationError || !conversation) return json(corsHeaders, { error: 'Conversation not found.' }, 403);
+    // The three reads before the gate do not depend on each other: run them together (one round trip instead of three, before the first token).
     const attachmentIds = [...new Set(body.attachments.map(a => a.id))];
-    const { data: files, error: fileError } = attachmentIds.length ? await admin.from('kreto_attachments').select('*').eq('owner_id', identity.id).in('id', attachmentIds).gt('expires_at', new Date().toISOString()) : { data: [], error: null };
+    const [conversationRead, fileRead, tokensLeft] = await Promise.all([
+      identity.client.from('ai_conversations').select('id,user_id').eq('id', body.conversation_id).eq('user_id', identity.id).maybeSingle(),
+      attachmentIds.length ? admin.from('kreto_attachments').select('*').eq('owner_id', identity.id).in('id', attachmentIds).gt('expires_at', new Date().toISOString()) : Promise.resolve({ data: [], error: null }),
+      // Read before reserving: thrive-ai-chat measures its estimate against the lower of this and its own ledger, so the
+      // question it asks ("about N% of what's left today") matches the allowance the composer shows.
+      tokensLeftToday(admin, identity.id),
+    ]);
+    marks.push(['checks', Date.now()]);
+    const { data: conversation, error: conversationError } = conversationRead;
+    if (conversationError || !conversation) return json(corsHeaders, { error: 'Conversation not found.' }, 403);
+    const { data: files, error: fileError } = fileRead;
     if (fileError || (files ?? []).length !== attachmentIds.length) return json(corsHeaders, { error: 'An attachment is missing or expired. Remove it and retry.' }, 410);
-    // Read before reserving: thrive-ai-chat measures its estimate against the lower of this and its own ledger, so the
-    // question it asks ("about N% of what's left today") matches the allowance the composer shows.
-    const tokensLeft = await tokensLeftToday(admin, identity.id);
     const gate = await gateAiCall(admin, identity.id, 'kreto_message', 1);
     if (!gate.allowed) return gate.response;
     // Deep and Maximum can answer at length: reserve their larger output ceiling, never less than before.
@@ -125,6 +140,7 @@ Deno.serve(async (request) => {
     const tokenEstimate = Math.ceil((body.messages.reduce((n, m) => n + m.content.length, 0) + (files ?? []).reduce((n, f) => n + f.extracted_text.length, 0)) / 4) + outputReserve;
     const tokenGate = await gateAiCall(admin, identity.id, 'kreto_tokens', tokenEstimate, 0);
     if (!tokenGate.allowed) { await releaseAiCredit(admin, identity.id, 'kreto_message', 1); return tokenGate.response; }
+    marks.push(['gates', Date.now()]);
     const release = async () => { await releaseAiCredit(admin, identity.id, 'kreto_message', 1); await releaseAiCredit(admin, identity.id, 'kreto_tokens', tokenEstimate, 0); };
     // Supply extracted text as request-only context. Do not persist a second
     // copy in legacy messages, where Cloud TTL deletion could not erase it.
@@ -140,6 +156,7 @@ Deno.serve(async (request) => {
       await release();
       return json(corsHeaders, { error: 'Chat unavailable. Your draft has been kept.' }, 503);
     }
+    marks.push(['model-headers', Date.now()]);
     if (!upstream.ok || !upstream.body) { await release(); return new Response(upstream.body, { status: upstream.status, headers: { ...corsHeaders, 'Content-Type': upstream.headers.get('Content-Type') ?? 'application/json' } }); }
     // The existing endpoint persists its user turn before returning headers.
     // Bind only a real, owner-readable message; never a client-supplied message ID.
@@ -158,7 +175,7 @@ Deno.serve(async (request) => {
       async cancel() { await reader.cancel(); await settle(false); },
     });
     const route = Object.fromEntries(KRETO_ROUTE_HEADERS.flatMap(h => { const v = upstream.headers.get(h); return v ? [[h, v]] : []; }));
-    return new Response(stream, { headers: { ...corsHeaders, 'Content-Type': 'text/event-stream', 'Access-Control-Expose-Headers': ['X-Copilot-Conversation-Id', ...KRETO_ROUTE_HEADERS].join(', '), 'X-Copilot-Conversation-Id': body.conversation_id, ...route } });
+    return new Response(stream, { headers: { ...corsHeaders, 'Content-Type': 'text/event-stream', 'Access-Control-Expose-Headers': ['X-Copilot-Conversation-Id', 'Server-Timing', ...KRETO_ROUTE_HEADERS].join(', '), 'X-Copilot-Conversation-Id': body.conversation_id, 'Server-Timing': serverTiming(started, marks), ...route } });
   } catch (error) {
     return json(corsHeaders, { error: error instanceof Error ? error.message : 'Kreto unavailable.' }, 503);
   }

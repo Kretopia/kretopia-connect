@@ -158,7 +158,8 @@ const Navbar = memo(({ user }: NavbarProps) => {
     ? [
         { path: "/desk", icon: LayoutDashboard, label: "Studios" },
         { path: "/opportunities", icon: Briefcase, label: "Gigs" },
-        { path: "/talent-finder", icon: Search, label: "Talent" },
+        { path: "/talent-finder", icon: Search, label: "Hire talent", hint: "Find creatives to hire" },
+        { path: "/match", icon: Heart, label: "Match", hint: "Swipe to meet creatives" },
         { path: "/thrivepay", icon: Wallet, label: "KrePay" },
       ]
     : [
@@ -173,7 +174,7 @@ const Navbar = memo(({ user }: NavbarProps) => {
         // Match sits right after Today, here and in the mobile bottom nav (and so is not repeated in the Menu below).
         { path: "/match", icon: Heart, label: "Match" },
         { path: "/desk", icon: LayoutGrid, label: "Studio" },
-        { path: SCOUT_PATH, icon: Compass, label: "Scout" },
+        { path: SCOUT_PATH, icon: Compass, label: "Scout", hint: "Find work: gigs matched to your Passport" },
         { path: "/profile", icon: BadgeCheck, label: "Passport" },
       ];
 
@@ -304,7 +305,7 @@ const Navbar = memo(({ user }: NavbarProps) => {
           <div className="k-site-nav hidden lg:flex">
             {/* Mode toggle removed — single unified nav */}
 
-            {desktopNavItems.map(({ path, label }) => {
+            {desktopNavItems.map(({ path, label, hint }: { path: string; label: string; hint?: string }) => {
               const isActive =
                 location.pathname === path ||
                 (path === "/desk" && location.pathname.startsWith("/desk")) ||
@@ -320,7 +321,7 @@ const Navbar = memo(({ user }: NavbarProps) => {
                     location.pathname.startsWith("/accounting") ||
                     location.pathname.startsWith("/credits")));
               return (
-                <Link key={path} to={path} aria-current={isActive ? "page" : undefined}>
+                <Link key={path} to={path} title={hint} aria-current={isActive ? "page" : undefined}>
                   {label}
                 </Link>
               );

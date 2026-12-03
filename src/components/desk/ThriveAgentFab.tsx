@@ -28,6 +28,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
   streamCopilot,
+  warmPrimaryThread,
   loadCopilotHistory,
   inferSurface,
   SURFACE_LABEL,
@@ -319,6 +320,11 @@ export const ThriveAgentFab = () => {
   }, [user]);
 
   // When the drawer opens for the first time, hydrate persisted history.
+  // Opening Kreto is the moment to look up the shared thread, so the first message does not wait for it.
+  useEffect(() => {
+    if (open) warmPrimaryThread(user?.id);
+  }, [open, user?.id]);
+
   useEffect(() => {
     if (!open || historyLoaded || !user) return;
     let cancelled = false;

@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const getSession = vi.fn();
+const lookups = vi.hoisted(() => ({ n: 0 }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     auth: { getSession: (...a: unknown[]) => getSession(...a) },
     rpc: () => Promise.resolve({}),
-    from: () => ({ select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: { id: "c1" } }) }) }) }) }),
+    from: () => { lookups.n += 1; return { select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: { id: "c1" } }) }) }) }) }; },
   },
 }));
 
-import { streamCopilot } from "../thriveCopilot";
+import { lastKretoTiming, streamCopilot, warmPrimaryThread } from "../thriveCopilot";
 
 const enc = new TextEncoder();
 const sse = (text: string) => `data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n`;
@@ -70,5 +71,28 @@ describe("streamCopilot", () => {
   it("surfaces the server's own error for a refused request", async () => {
     const out = await run(new Response(JSON.stringify({ error: "Invalid request." }), { status: 400 }));
     expect(out.errors).toEqual(["Invalid request."]);
+  });
+
+  it("looks the shared thread up once per page load, not once per message, and can do it ahead of the first message", async () => {
+    const send = async () => {
+      vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(streamOf([sse("ok"), "data: [DONE]\n"]), { status: 200 }))));
+      await streamCopilot({ messages: [{ role: "user", content: "hi" }], surface: "home", onDelta: () => {}, onDone: () => {}, onError: () => {} });
+    };
+    lookups.n = 0;
+    warmPrimaryThread("u1");
+    await send();
+    await send();
+    await send();
+    expect(lookups.n).toBe(1);
+  });
+
+  it("records where the time went: until the server answered and until the first word", async () => {
+    const out = await run(new Response(streamOf([sse("Hello"), "data: [DONE]\n"]), { status: 200, headers: { "Server-Timing": "identity;dur=40, checks;dur=60, total;dur=120" } }));
+    expect(out.text).toBe("Hello");
+    const t = lastKretoTiming();
+    expect(t.serverTiming).toBe("identity;dur=40, checks;dur=60, total;dur=120");
+    expect(typeof t.headersMs).toBe("number");
+    expect(typeof t.firstTokenMs).toBe("number");
+    expect(t.firstTokenMs!).toBeGreaterThanOrEqual(t.headersMs!);
   });
 });
