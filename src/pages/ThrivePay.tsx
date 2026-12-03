@@ -112,6 +112,7 @@ export default function ThrivePay() {
     return params.get("tab") || "earnings";
   });
 
+  // What the address says (a Stripe return, a top-up return, a tab): handled when the address changes. It loads nothing by itself.
   useEffect(() => {
     if (searchParams.get("success") === "true") {
       toast({
@@ -133,6 +134,8 @@ export default function ThrivePay() {
               title: "Wallet Topped Up!",
               description: `$${data.amount?.toFixed(2)} has been added to your wallet.`,
             });
+            // The balance is read once on arrival, so it is read again here, now that the top-up is confirmed.
+            void fetchWallet();
           }
         });
       }
@@ -143,12 +146,16 @@ export default function ThrivePay() {
     if (tabParam) {
       setActiveTab(tabParam);
     }
+  }, [searchParams]);
 
+  // The account and the wallet are read once per person, together. They used to be read again on every change of the address (a tab, a
+  // return from Stripe), and the first one waited for Stripe's balance before the page could draw.
+  useEffect(() => {
     if (user) {
       fetchAccountStatus();
       fetchWallet();
     }
-  }, [user, searchParams]);
+  }, [user?.id]);
 
   useEffect(() => {
     setCommandTab(isBrand ? "activity" : "get-paid");
@@ -167,15 +174,17 @@ export default function ThrivePay() {
         setAccountId(profile.stripe_account_id);
         setConnectStatus(profile.stripe_account_status || "pending");
 
+        // Stripe's balance and requirements are slow (a second service): the page draws now, and they fill in as they arrive.
         if (profile.stripe_account_status === "active") {
           setBalance(null);
-          const { data: balanceData, error: balanceError } = await supabase.functions.invoke("get-connect-balance");
-          if (balanceError) throw balanceError;
-          if (balanceData && !balanceData.error) setBalance(balanceData);
+          void supabase.functions.invoke("get-connect-balance").then(({ data: balanceData, error: balanceError }) => {
+            if (balanceError) throw balanceError;
+            if (balanceData && !balanceData.error) setBalance(balanceData);
+          }).catch((error) => console.error("Error fetching connect balance:", error));
         }
 
         if (profile.stripe_account_status === "pending" || profile.stripe_account_status === "restricted") {
-          await checkConnectStatus();
+          void checkConnectStatus();
         }
       }
     } catch (error) {
@@ -239,22 +248,24 @@ export default function ThrivePay() {
   // --- Wallet logic ---
   const fetchWallet = async () => {
     if (!user) return;
-    const { data: wallet } = await supabase
-      .from("wallets")
-      .select("user_id, balance")
-      .eq("user_id", user.id)
-      .maybeSingle();
+    // The balance and the recent transactions do not depend on each other: one round trip, not two.
+    const [{ data: wallet }, { data: transactions }] = await Promise.all([
+      supabase
+        .from("wallets")
+        .select("user_id, balance")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("transactions")
+        .select("id, type, amount, description, created_at, status, related_project_id")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(15),
+    ]);
 
     if (wallet) {
       setWalletBalance(wallet.balance || 0);
     }
-
-    const { data: transactions } = await supabase
-      .from("transactions")
-      .select("id, type, amount, description, created_at, status, related_project_id")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(15);
 
     if (transactions) setRecentTransactions(transactions);
   };
