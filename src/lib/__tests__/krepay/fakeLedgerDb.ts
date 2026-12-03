@@ -59,7 +59,7 @@ export function fakeDb(opts: { failPost?: boolean; managers?: Record<string, str
         maybeSingle: async () => {
           if (table === "creator_wallets") { const u = opts.creators?.[f.stripe_account_id as string]; return { data: u ? { user_id: u } : null }; }
           if (table === "talent_managers") { const u = opts.managers?.[f.id as string]; return { data: u ? { manager_user_id: u } : null }; }
-          if (table === "krepay_journal_entries") { const e = entries.find((x) => x.kind === f.kind && x.provider_ref === f.provider_ref); return { data: e ? { id: e.id, currency: e.currency } : null }; }
+          if (table === "krepay_journal_entries") { const e = entries.find((x) => (f.kind === undefined || x.kind === f.kind) && (f.provider_ref === undefined || x.provider_ref === f.provider_ref) && (f.idempotency_key === undefined || x.key === f.idempotency_key)); return { data: e ? { id: e.id, currency: e.currency, provider_ref: e.provider_ref } : null }; }
           return { data: null };
         },
         then: (res: (v: unknown) => void) => {

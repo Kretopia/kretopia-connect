@@ -44,7 +44,8 @@ Scope: the repository `Kretopia/kretopia-connect` as of `main`. Not covered: the
 | Ledger wired to milestone payments (non-escrow checkout, escrow capture), manager-commission transfers and their refunds (shadow mode) | yes (not deployed, not enabled) | yes: unit, real-handler and real-Postgres end to end | no | unknown | no | **not verified** | **not verified** |
 | Ledger wired to internal-wallet top-ups and wallet-to-wallet transfers (shadow mode), plus read-only reconciliation and an operator opening-balance function (review-only migration) | yes (not deployed, not enabled, migration not applied) | yes: unit, real-handler (off / working / broken ledger) and scratch-Postgres SQL checks | no | unknown | no | **not verified** | n/a (no wallet withdrawal exists) |
 | Ledger wired to creator cash-outs (Stripe payout from the creator's own connected account, recorded at `payout.paid`, reversed if returned) (shadow mode), plus read-only payout reconciliation (review-only migration) | yes (not deployed, not enabled, migration not applied) | yes: unit, real-handler (off / working / broken ledger), scratch-Postgres SQL checks and end to end | no | unknown | no | n/a | **not verified** |
-| Ledger wired to guest wallets, ThriveFund (contributions and tranche releases), disputes, Paddle subscriptions, provider fees | **no** | no | no | no | no | no | no |
+| Ledger wired to card disputes (withdrawal held at platform level, reinstated if won, unallocated loss if lost) (shadow mode), plus read-only `krepay_open_disputes()` (review-only migration) | yes (not deployed, not enabled, migration not applied) | yes: unit, real-handler (off / working / broken ledger), scratch-Postgres SQL checks and end to end | no | unknown | no | **not verified** | n/a |
+| Ledger wired to guest wallets, ThriveFund (contributions and tranche releases), Paddle subscriptions, provider and dispute fees | **no** | no | no | no | no | no | no |
 | Unified KrePay IA / UI redesign, Kreto visual pass | **no** | no | n/a | n/a | n/a | n/a | n/a |
 | Analytics KPIs, admin ops console, recruiter earnings engine, membership billing UI | **no** | no | no | no | no | no | no |
 
@@ -120,3 +121,24 @@ Recorded (off unless `KREPAY_LEDGER_MODE=shadow`; never throws; the webhook answ
 **Limit that matters:** a connected balance is funded by more than the ledger sees (manager commissions, ThriveFund tranches, direct charges, anything before the ledger). A payout can therefore take `payee_settlement` **below zero**. It is deliberately not refused (the money really left); the negative figure is the measure of what the ledger cannot see, not a creator's balance. `krepay_payout_reconciliation()` (review-only migration `20261203160000`, read-only) compares `creator_payouts` with the ledger per payout: `matched`, `in_flight`, `missing_in_ledger` (a lost shadow write), `amount_differs`, `ledger_not_reversed`, `ledger_only` (for example an automatic Stripe payout the application never recorded).
 
 Also: a payout reported `paid` that the application's own webhook update could not store is retried by Stripe and the ledger key keeps it single; a lost shadow write is logged, not retried (reconciliation finds it). No real Stripe or sandbox event has been exercised; whether the Stripe endpoint delivers `payout.paid` / `payout.failed` for connected accounts cannot be seen from the repository.
+
+## 11. Dispute wiring (slice 5): what the application does, what Stripe does, what the ledger records
+Read from the code: `stripe-marketplace-webhook` receives `charge.dispute.created` and **only raises a high-priority notification** ("Payment disputed — needs review"). It changes no milestone, invoice or balance and reverses no transfer to a payee. The application keeps no dispute record at all. In Stripe a card dispute withdraws the disputed amount (and a fee) from the platform's balance; a win returns the amount, a loss keeps it withdrawn. This is Stripe's documented lifecycle and cannot be checked from the repository.
+
+Recorded (off unless `KREPAY_LEDGER_MODE=shadow`; never throws; the webhook answers and notifies as before). **Platform level only**: no payee balance is touched, because the application does not touch it either. Every entry carries the payment intent as `provider_ref`.
+| Event | Entry |
+| --- | --- |
+| `charge.dispute.created` carrying a withdrawal (a negative balance transaction), or `charge.dispute.funds_withdrawn` | `Dr dispute_holds / Cr provider_clearing`, key `stripe:dispute:<id>:withdrawn` |
+| `charge.dispute.closed` won, or `charge.dispute.funds_reinstated` | exact mirror of the withdrawal (`…:reinstated`) |
+| `charge.dispute.closed` lost | `Dr dispute_losses / Cr dispute_holds` (`…:lost`) |
+Rules: only a dispute on a payment the ledger recorded (`kind payment`: invoice, payment link, milestone) is posted; an inquiry (`warning_*`) moves no money and posts nothing; an outcome without a recorded withdrawal posts nothing; a lost dispute is never reinstated afterwards, nor a reinstated one lost. Replays and the duplicate event types collapse into one entry.
+
+**Not recorded, on purpose:**
+- **Who bears a lost dispute.** With destination charges the loss lands on the platform unless the transfer to the payee is reversed; the application has never done that, and it is a finance decision. `dispute_losses` is therefore an unallocated platform-level account, not a charge to anyone.
+- The dispute **fee** (provider fees are not recorded anywhere yet).
+- Disputes of **wallet top-ups**: their entry is a `wallet_topup`, not a `payment`, so the dispute is skipped and reported; the application does not reduce the wallet either.
+- Evidence submission and deadlines.
+
+**Delivery limit that matters:** `docs/reports/STRIPE_WEBHOOK_ENDPOINT_MATRIX.md` lists only `charge.dispute.created` for this endpoint. If the live endpoint is subscribed to that event alone, the withdrawal is recorded only when the created payload already carries the withdrawal, and **won / lost outcomes are never recorded** (they stay `open`). To be complete the endpoint also needs `charge.dispute.funds_withdrawn`, `charge.dispute.closed` (and optionally `funds_reinstated`). Whether it is subscribed cannot be seen from the repository.
+
+`krepay_open_disputes()` (review-only migration `20261203170000`, which also widens the account-kind check to the two new kinds) lists each recorded dispute as `open`, `reinstated` or `lost`, with its payment intent and amount. There is no application-side record to reconcile against.
