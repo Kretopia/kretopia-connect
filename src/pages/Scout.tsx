@@ -90,7 +90,7 @@ const Scout = () => {
         eyebrow="Scout"
         title="Find the gigs"
         accentTitle="that fit your work."
-        subtitle="Filter the noise and shortlist real fits, or just chat with Kreto. Fresh gigs from job boards, matched to your Passport."
+        subtitle="Looking for work? Filter the noise and shortlist real fits, or just chat with Kreto. Fresh gigs from job boards, matched to your Passport."
         tutorial={{ featureKey: "scout", label: "How Scout works", steps: SCOUT_TUTORIAL }}
       />
 

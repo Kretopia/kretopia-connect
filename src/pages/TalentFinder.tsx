@@ -151,7 +151,7 @@ export default function TalentFinder() {
             company={isBusiness}
             title="Find your people"
             accentTitle="Build your team"
-            subtitle="Describe what you need — Kreto searches Kretopia's live creator network and ranks real, verified people against your brief."
+            subtitle="Hiring a creative? Describe what you need — Kreto searches Kretopia's live creator network and ranks real, verified people against your brief."
             tutorial={{ featureKey: "talent-finder", label: "How Smart Talent Finder works", steps: TALENT_FINDER_TUTORIAL }}
           />
         </div>
