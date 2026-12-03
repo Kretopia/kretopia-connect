@@ -31,8 +31,8 @@ export const DEFAULT_SEARCH_SCOPE: SearchScope = "all";
 
 export const SEARCH_SCOPES: readonly SearchScopeMeta[] = [
   { id: "all", label: "All", description: "Everything on Kretopia", placeholder: "Search people, skills, opportunities and events", placeholderCompact: "Search Kretopia" },
-  { id: "people", label: "People", description: "Members and creative profiles", placeholder: "Search people, members and creative profiles", placeholderCompact: "Search people" },
-  { id: "scout", label: "Scout", description: "Scouting and discovery", placeholder: "Search opportunities to scout and discover", placeholderCompact: "Search opportunities" },
+  { id: "people", label: "People", description: "Creatives to meet or hire", placeholder: "Search creatives to meet or hire", placeholderCompact: "Search creatives" },
+  { id: "scout", label: "Scout", description: "Find work: gigs and jobs", placeholder: "Search gigs and jobs to apply for", placeholderCompact: "Search gigs and jobs" },
   { id: "match", label: "Match", description: "Relevant matches and connections", placeholder: "Search a craft, skill or discipline to match with", placeholderCompact: "Search a craft or skill" },
   { id: "events", label: "Events", description: "Events and related activities", placeholder: "Search events by title, venue or topic", placeholderCompact: "Search events" },
   { id: "soundstages", label: "SoundStages", description: "Live creative rooms", placeholder: "Search SoundStages and live sessions", placeholderCompact: "Search SoundStages" },

@@ -82,4 +82,10 @@ describe("which sources a scope asks while someone types", () => {
     expect(scopeSources("events")).toMatchObject({ events: true, people: false, opportunities: false });
     expect(scopeSources("soundstages")).toMatchObject({ stages: true, people: false, events: false });
   });
+
+  it("the topics say the two doors plainly: Scout is for finding work, People for meeting or hiring creatives", () => {
+    expect(searchScopeMeta("scout").description).toMatch(/Find work/);
+    expect(searchScopeMeta("scout").placeholder).toMatch(/apply for/);
+    expect(searchScopeMeta("people").description).toMatch(/meet or hire/);
+  });
 });
