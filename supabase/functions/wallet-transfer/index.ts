@@ -7,6 +7,7 @@ import {
   limitCurrency,
 } from "../_shared/walletTransfer.ts";
 import { corsFor } from '../_shared/guard.ts';
+import { shadowRecordWalletTransfer } from "../_shared/krepay/recordWallet.ts";
 
 
 const logStep = (step: string, details?: any) => {
@@ -213,6 +214,17 @@ serve(async (req) => {
         description: description || `Received from ${senderProfile?.full_name || "Someone"}`,
       },
     ]);
+
+    // KrePay ledger, shadow mode (off unless KREPAY_LEDGER_MODE=shadow): mirrors a transfer whose debit AND credit both succeeded.
+    // It never throws and never changes the response (see _shared/krepay/recordWallet.ts).
+    try {
+      const shadow = await shadowRecordWalletTransfer(supabaseAdmin, {
+        transferId: reservedTransferId ?? crypto.randomUUID(), senderId: user.id, recipientId, amount,
+      }, Deno.env.get("KREPAY_LEDGER_MODE"));
+      if (shadow.status !== "off") logStep("KrePay ledger (shadow)", shadow);
+    } catch (shadowErr) {
+      logStep("WARNING: KrePay ledger (shadow) threw", { error: String(shadowErr) });
+    }
 
     // Create notification for recipient
     await supabaseAdmin.rpc("create_notification", {

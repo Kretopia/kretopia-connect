@@ -9,6 +9,7 @@ import { resolveStripeSecretKey, assertEventMatchesMode } from "../_shared/strip
 import { claimWebhookEvent, releaseWebhookEvent } from "../_shared/webhookLedger.ts";
 import { resolveMilestonePayee, unattributedPaymentNotice } from "../_shared/resolveMilestonePayee.ts";
 import { deliverableProductFiles } from "../_shared/productFilePaths.ts";
+import { shadowRecordStripeEvent } from "../_shared/krepay/recordPayment.ts";
 
 
 const logStep = (step: string, details?: any) => {
@@ -87,6 +88,15 @@ serve(async (req) => {
     }
     if (ledgerClaim === "claimed") {
       releaseLedger = () => releaseWebhookEvent(supabaseAdmin, event.id);
+    }
+
+    // KrePay ledger, shadow mode (off unless KREPAY_LEDGER_MODE=shadow): observes a payment Stripe already confirmed and writes the
+    // matching journal entry. It never throws and never changes the response or any existing state (see _shared/krepay/recordPayment.ts).
+    try {
+      const shadow = await shadowRecordStripeEvent(supabaseAdmin, event as never, Deno.env.get("KREPAY_LEDGER_MODE"));
+      if (shadow.status !== "off" && shadow.status !== "ignored") logStep("KrePay ledger (shadow)", shadow as unknown as Record<string, unknown>);
+    } catch (shadowErr) {
+      logStep("WARNING: KrePay ledger (shadow) threw", { error: String(shadowErr) });
     }
 
     if (event.type === "checkout.session.completed") {
