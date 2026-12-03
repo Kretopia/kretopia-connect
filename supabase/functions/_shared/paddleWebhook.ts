@@ -10,6 +10,7 @@ import { claimPaddleEvent, releasePaddleEvent } from "./paddleLedger.ts";
 import { verifyCheckoutBinding, verifyPaddleSignature } from "./paddleSignature.ts";
 import { checkPaddleEnv, paddlePrices, type EnvSource } from "./paddleEnv.ts";
 import { decidePaddleEntitlement, type CurrentBilling, type PaddleEvent } from "./paddleEntitlements.ts";
+import { shadowRecordPaddleEvent } from "./krepay/recordSubscription.ts";
 
 // deno-lint-ignore no-explicit-any
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -49,6 +50,16 @@ export async function handlePaddleWebhook(req: Request, deps: PaddleWebhookDeps)
   const claim = await claimPaddleEvent(deps.db, event);
   if (claim === "duplicate") return reply(200, "ok");
   if (claim === "unavailable") return reply(500, "ledger unavailable");
+
+  // KrePay ledger, shadow mode (off unless KREPAY_LEDGER_MODE=shadow): mirrors a plan payment Paddle reports as completed, and an approved refund of one. It runs before the
+  // attribution below on purpose (the money is real even when no member can be matched), never throws and never changes the answer; a retry
+  // after a released claim posts the same entry key again, which the ledger collapses (see _shared/krepay/recordSubscription.ts).
+  try {
+    const shadow = await shadowRecordPaddleEvent(deps.db as never, event, deps.env.KREPAY_LEDGER_MODE);
+    if (shadow.status !== "off" && shadow.status !== "ignored") log("KrePay ledger (shadow)", shadow as unknown as Record<string, unknown>);
+  } catch (shadowErr) {
+    log("WARNING: KrePay ledger (shadow) threw", { error: String(shadowErr) });
+  }
 
   try {
     const subscriptionId: string | null = typeof event.data?.subscription_id === "string" ? event.data.subscription_id
