@@ -6,8 +6,10 @@ import { TOKENS_STRUCTURED_SMALL } from "../_shared/aiLimits.ts";
 
 import { corsFor, safeError, requireUser } from '../_shared/guard.ts';
 import { safeFetch } from '../_shared/ssrf.ts';
+import { isAllowedFetchUrl } from '../_shared/fetchAllowlist.ts';
 async function extractOgImage(url: string): Promise<string | null> {
   try {
+    if (!isAllowedFetchUrl(url)) return null;
     const { response: res } = await safeFetch(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (compatible; Kretopia/1.0; +https://www.kretopia.com)',
@@ -115,7 +117,7 @@ serve(async (req) => {
         let imageUrl = parsed.image_url || null;
 
         // Validate the URL actually returns an image
-        if (imageUrl) {
+        if (imageUrl && isAllowedFetchUrl(imageUrl)) {
           try {
             const { response: check } = await safeFetch(imageUrl, { method: 'HEAD' });
             const ct = check.headers.get('content-type') || '';
@@ -125,6 +127,8 @@ serve(async (req) => {
           } catch {
             imageUrl = null;
           }
+        } else if (imageUrl) {
+          imageUrl = null;
         }
 
         // If we got a valid image and have a credit_id, persist it

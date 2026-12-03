@@ -423,7 +423,7 @@ Deno.serve(async (req) => {
     console.error('Failed to enqueue email', {
       error: enqueueError,
       templateName,
-      effectiveRecipient,
+      messageId,
     })
 
     await supabase.from('email_send_log').insert({
@@ -440,7 +440,7 @@ Deno.serve(async (req) => {
     })
   }
 
-  console.log('Transactional email enqueued', { templateName, effectiveRecipient })
+  console.log('Transactional email enqueued', { templateName, messageId })
 
   // The queue only actually gets drained by a pg_cron job (process-email-queue,
   // every 5s) that lives outside version control -- it's created dynamically by

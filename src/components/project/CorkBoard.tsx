@@ -649,7 +649,7 @@ function PinCard({ pin, dragging = false, onPointerDown, onChange, onColorChange
       setDisplayUrl(pin.image_url);
       return;
     }
-    getProjectFileSignedUrl(pin.image_url, { expiresIn: 60 * 60 * 24 * 7 })
+    getProjectFileSignedUrl(pin.image_url, { expiresIn: 3600 })
       .then((url) => {
         if (active && url) setDisplayUrl(url);
       })

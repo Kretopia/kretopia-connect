@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
     const result = await checkAndProvisionUser(admin, email, profile, credits, cleanRedirect, !!skip_magic_link, faceVerified);
 
     console.log(
-      `[claim] done for ${email}: user=${result.user_id} new_user=${result.is_new_user} ` +
+      `[claim] done: user=${result.user_id} new_user=${result.is_new_user} ` +
       `profile_saved=${result.profile_saved} credits_saved=${result.credits_saved}/${credits?.length ?? 0} ` +
       `magic_link_sent=${!skip_magic_link}`,
     );

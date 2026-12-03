@@ -53,11 +53,6 @@ serve(async (req) => {
     const systemPrompt = `You are a senior creative producer. A creative founder just typed a quick, rough task. Your job is to enhance it into a clear, actionable task without changing its meaning.
 
 Today is ${today}.
-${project_title ? wrapUntrustedContent("project title", project_title) : ""}
-${project_description ? wrapUntrustedContent("project context", project_description) : ""}
-
-Available collaborators (only use these exact ids for assignee_user_id):
-${wrapUntrustedContent("collaborator records", collabList)}
 
 Rules:
 - title: concise, imperative, max 80 chars (e.g. "Send shot list to Maya"). Keep the user's intent. Don't include the assignee name in the title.
@@ -68,7 +63,12 @@ Rules:
 
 Always call the enhance_task tool. Never reply in plain text.${PROMPT_INJECTION_DEFENSE_CLAUSE}`;
 
-    const userMsg = wrapUntrustedContent("task input", `Raw task: "${raw_title.trim()}"${existing_description ? `\nExisting description: ${existing_description}` : ""}`);
+    const userMsg = [
+      project_title ? wrapUntrustedContent("project title", project_title) : "",
+      project_description ? wrapUntrustedContent("project context", project_description) : "",
+      `Available collaborators (only use these exact ids for assignee_user_id):\n${wrapUntrustedContent("collaborator records", collabList)}`,
+      wrapUntrustedContent("task input", `Raw task: "${raw_title.trim()}"${existing_description ? `\nExisting description: ${existing_description}` : ""}`),
+    ].filter(Boolean).join("\n\n");
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

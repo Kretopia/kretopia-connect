@@ -4,6 +4,7 @@ import { GEMINI_3_FLASH } from "../_shared/aiModels.ts";
 
 
 import { corsFor } from '../_shared/guard.ts';
+import { isAllowedFetchUrl } from '../_shared/fetchAllowlist.ts';
 interface DiscoveredProfile {
   name: string;
   role: string;
@@ -174,6 +175,10 @@ async function scrapeProfileUrl(
   lovableKey: string
 ): Promise<DiscoveredProfile | null> {
   try {
+    if (!isAllowedFetchUrl(url)) {
+      console.warn("Blocked disallowed scrape host");
+      return null;
+    }
     console.log("Scraping URL:", url);
 
     const response = await fetch("https://api.firecrawl.dev/v1/scrape", {

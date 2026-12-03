@@ -97,6 +97,32 @@ serve(async (req) => {
 
     // Action: Get OAuth URL
     if (action === 'getAuthUrl') {
+      if (!redirectUri || typeof redirectUri !== 'string') {
+        return new Response(JSON.stringify({ error: 'Invalid redirectUri' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      let parsedRedirect: URL;
+      try {
+        parsedRedirect = new URL(redirectUri);
+      } catch {
+        return new Response(JSON.stringify({ error: 'Invalid redirectUri' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const allowedHosts = ['www.kretopia.com', 'kretopia.com', 'kretopia-app.lovable.app'];
+      const isAllowedRedirect =
+        parsedRedirect.protocol === 'https:' &&
+        (allowedHosts.includes(parsedRedirect.hostname) || parsedRedirect.hostname.endsWith('.lovable.app'));
+      if (!isAllowedRedirect) {
+        return new Response(JSON.stringify({ error: 'Untrusted redirectUri' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const safeRedirectUri = parsedRedirect.toString();
       // Use client-provided state if available, otherwise generate one
       // The client state is used for CSRF protection and validated on callback
       const state = clientState || btoa(JSON.stringify({ userId: user.id, platform, timestamp: Date.now() }));
@@ -106,9 +132,9 @@ serve(async (req) => {
       
       if (platform === 'tiktok') {
         // TikTok uses different parameter format
-        authUrl = `${config.authUrl}?client_key=${clientId}&response_type=code&redirect_uri=${encodeURIComponent(redirectUri)}&state=${encodeURIComponent(state)}&scope=${encodeURIComponent(scopeString)}`;
+        authUrl = `${config.authUrl}?client_key=${clientId}&response_type=code&redirect_uri=${encodeURIComponent(safeRedirectUri)}&state=${encodeURIComponent(state)}&scope=${encodeURIComponent(scopeString)}`;
       } else {
-        authUrl = `${config.authUrl}?client_id=${clientId}&response_type=code&redirect_uri=${encodeURIComponent(redirectUri)}&state=${encodeURIComponent(state)}&scope=${encodeURIComponent(scopeString)}`;
+        authUrl = `${config.authUrl}?client_id=${clientId}&response_type=code&redirect_uri=${encodeURIComponent(safeRedirectUri)}&state=${encodeURIComponent(state)}&scope=${encodeURIComponent(scopeString)}`;
       }
       
       // Platform-specific params

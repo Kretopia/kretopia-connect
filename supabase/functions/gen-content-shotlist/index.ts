@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY missing");
 
-    const sys = `You are a creative producer. Convert briefs into concrete shot lists for ${wrapUntrustedContent("content format", format || "short-form video / photo content")}.
+    const sys = `You are a creative producer. Convert briefs into concrete shot lists for the requested content format.
 Return ONLY JSON: { "shots": [{ "scene_no": 1, "shot_no": 1, "description": "...", "shot_type": "wide|medium|close-up|over-shoulder|insert|establishing", "location": "...", "talent": ["..."], "props": ["..."], "duration_seconds": 5 }, ...] }
 Aim for 6-12 shots. Be specific and shootable. No extra prose.${PROMPT_INJECTION_DEFENSE_CLAUSE}`;
 
@@ -37,7 +37,7 @@ Aim for 6-12 shots. Be specific and shootable. No extra prose.${PROMPT_INJECTION
         model: GEMINI_FLASH,
         messages: [
           { role: "system", content: sys },
-          { role: "user", content: wrapUntrustedContent("shot list input", `Project: ${project_title || "Untitled"}\n\nBrief:\n${brief}`) },
+          { role: "user", content: wrapUntrustedContent("shot list input", `Format: ${format || "short-form video / photo content"}\nProject: ${project_title || "Untitled"}\n\nBrief:\n${brief}`) },
         ],
         response_format: { type: "json_object" },
       }),

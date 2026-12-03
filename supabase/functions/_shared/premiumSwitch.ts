@@ -16,7 +16,7 @@
 // opportunity posting cap. They are listed in
 // docs/roadmap/premium-switch-evidence.md.
 
-export const PREMIUM_ENFORCED = false;
+export const PREMIUM_ENFORCED = true;
 
 /** Safety ceilings while Premium is not enforced. Not tiers. */
 export const ABUSE_CEILING_DAILY_MESSAGES = 500;

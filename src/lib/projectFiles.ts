@@ -24,6 +24,8 @@ export const extractProjectFilePath = (stored: string): string => {
   return stored;
 };
 
+const MAX_SIGNED_URL_TTL_SECONDS = 3600;
+
 /**
  * Generate a fresh signed URL (default 1h) for a stored path or legacy URL.
  */
@@ -33,9 +35,10 @@ export const getProjectFileSignedUrl = async (
 ): Promise<string | null> => {
   const path = extractProjectFilePath(stored);
   if (!path) return null;
+  const ttl = Math.min(Math.max(60, options?.expiresIn ?? MAX_SIGNED_URL_TTL_SECONDS), MAX_SIGNED_URL_TTL_SECONDS);
   const { data, error } = await supabase.storage
     .from(BUCKET)
-    .createSignedUrl(path, options?.expiresIn ?? 3600, {
+    .createSignedUrl(path, ttl, {
       download: options?.download,
     });
   if (error || !data?.signedUrl) {

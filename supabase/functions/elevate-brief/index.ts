@@ -11,6 +11,7 @@ import { GEMINI_3_1_PRO } from "../_shared/aiModels.ts";
 
 
 import { corsFor } from '../_shared/guard.ts';
+import { wrapUntrustedContent, PROMPT_INJECTION_DEFENSE_CLAUSE } from '../_shared/promptIsolation.ts';
 interface Collaborator {
   user_id: string;
   display_name?: string | null;
@@ -68,7 +69,7 @@ interface ElevateOut {
   talent?: TalentItem[];
 }
 
-const buildSystemPrompt = (collaborators: Collaborator[]) => {
+const buildCollaboratorContext = (collaborators: Collaborator[]) => {
   const roster = collaborators.length
     ? collaborators
         .map(
@@ -77,17 +78,18 @@ const buildSystemPrompt = (collaborators: Collaborator[]) => {
         )
         .join("\n")
     : "(no collaborators yet — leave suggested_assignee_id null)";
+  return wrapUntrustedContent("collaborator roster", roster);
+};
 
+const buildSystemPrompt = () => {
   return `You are a senior creative producer + project copilot.
 
 You are given a ROUGH brief from a busy creative founder. Your job:
 1. RESEARCH & ELEVATE it into a polished, professional brief that any collaborator can pick up and execute.
 2. Break it into clear DELIVERABLES (the artifacts to produce).
 3. Break it into actionable TASKS (the steps to get there).
-4. Intelligently SUGGEST AN ASSIGNEE for each task and deliverable from the roster below, based on each person's role.
-
-Available collaborators:
-${roster}
+4. Intelligently SUGGEST AN ASSIGNEE for each task and deliverable from the collaborator roster supplied in the user message, based on each person's role.
+${PROMPT_INJECTION_DEFENSE_CLAUSE}
 
 Output STRICT JSON matching this TypeScript type:
 {
@@ -232,7 +234,8 @@ serve(async (req) => {
       throw new Error(`Unknown source: ${source}`);
     }
 
-    const result = await callGemini(parts, buildSystemPrompt(collaborators), LOVABLE_API_KEY);
+    const rosterPart = { type: "text", text: `Available collaborators:\n${buildCollaboratorContext(collaborators)}` };
+    const result = await callGemini([rosterPart, ...parts], buildSystemPrompt(), LOVABLE_API_KEY);
 
     return new Response(JSON.stringify(result), {
       status: 200,

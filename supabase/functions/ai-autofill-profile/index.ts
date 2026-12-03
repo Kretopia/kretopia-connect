@@ -4,6 +4,7 @@ import { wrapUntrustedContent, PROMPT_INJECTION_DEFENSE_CLAUSE } from "../_share
 
 
 import { corsFor } from '../_shared/guard.ts';
+import { isAllowedFetchUrl } from '../_shared/fetchAllowlist.ts';
 async function firecrawlSearch(query: string, apiKey: string, limit = 5) {
   const res = await fetch('https://api.firecrawl.dev/v1/search', {
     method: 'POST',
@@ -14,6 +15,9 @@ async function firecrawlSearch(query: string, apiKey: string, limit = 5) {
 }
 
 async function firecrawlScrape(url: string, apiKey: string) {
+  if (!isAllowedFetchUrl(url)) {
+    return { success: false, error: 'URL host is not in the allowed platforms list' };
+  }
   const res = await fetch('https://api.firecrawl.dev/v1/scrape', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },

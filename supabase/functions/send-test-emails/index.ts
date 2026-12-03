@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { requireAdminOrCron } from "../_shared/admin-guard.ts";
 
 
@@ -17,11 +18,20 @@ serve(async (req) => {
   if (!guard.ok) return guard.response;
 
   try {
-    const { email } = await req.json();
-
+    if (!guard.userId) {
+      return new Response(
+        JSON.stringify({ error: "Authenticated admin session required" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const admin = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: adminUser } = await admin.auth.admin.getUserById(guard.userId);
+    const email = adminUser?.user?.email;
     if (!email) {
       return new Response(
-        JSON.stringify({ error: "Email is required" }),
+        JSON.stringify({ error: "Admin account has no verified email" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }

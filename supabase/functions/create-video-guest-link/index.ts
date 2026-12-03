@@ -43,6 +43,12 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+    if (!project_id && !direct_call_id) {
+      return new Response(JSON.stringify({ error: "project_id or direct_call_id required" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // If project, verify caller is a member
     if (project_id) {
@@ -51,6 +57,18 @@ serve(async (req) => {
         user_id_param: userId,
       });
       if (!hasAccess) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    } else if (direct_call_id) {
+      const { data: callRow } = await admin
+        .from("direct_calls")
+        .select("id, caller_id, callee_id")
+        .eq("id", direct_call_id)
+        .maybeSingle();
+      if (!callRow || (callRow.caller_id !== userId && callRow.callee_id !== userId)) {
         return new Response(JSON.stringify({ error: "Forbidden" }), {
           status: 403,
           headers: { ...corsHeaders, "Content-Type": "application/json" },

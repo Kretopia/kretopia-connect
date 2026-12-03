@@ -6,6 +6,7 @@ import { GEMINI_FLASH } from "../_shared/aiModels.ts";
 import { corsFor, safeError } from '../_shared/guard.ts';
 import { requireAiCaller } from '../_shared/aiPerimeter.ts';
 import { safeFetch } from '../_shared/ssrf.ts';
+import { isAllowedFetchUrl } from '../_shared/fetchAllowlist.ts';
 function detectPlatform(url: string): { platform: string; instruction: string } {
   const u = url.toLowerCase();
   if (u.includes("behance.net")) return {
@@ -171,7 +172,7 @@ serve(async (req) => {
     }
 
     // Fallback to direct fetch
-    if (!pageMarkdown || pageMarkdown.length < 200) {
+    if ((!pageMarkdown || pageMarkdown.length < 200) && isAllowedFetchUrl(url)) {
       console.log("Fallback: direct fetch...");
       try {
         const { response } = await safeFetch(url, {

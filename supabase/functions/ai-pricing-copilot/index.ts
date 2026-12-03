@@ -5,7 +5,7 @@ import { GEMINI_3_1_PRO, GEMINI_3_FLASH } from "../_shared/aiModels.ts";
 
 import { corsFor, requireUser, GuardError } from '../_shared/guard.ts';
 import { checkAiFeatureRateLimit } from '../_shared/aiRateLimit.ts';
-import { sanitizeChatHistory } from '../_shared/promptIsolation.ts';
+import { sanitizeUserOnlyHistory } from '../_shared/promptIsolation.ts';
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 
@@ -27,7 +27,7 @@ serve(async (req) => {
 
     const { messages: rawMessages, currency, document_type, existing_items, current_details, project_context, scan_image } = await req.json();
 
-    const messages = sanitizeChatHistory(rawMessages, { maxMessages: 30, maxChars: 8000 });
+    const messages = sanitizeUserOnlyHistory(rawMessages, { maxMessages: 30, maxChars: 8000 });
     const docLabel = document_type === "quote" ? "quote" : "invoice";
 
     // Build a compact, structured snapshot of the live Studio so the AI can

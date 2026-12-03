@@ -1,4 +1,4 @@
-import { sanitizeChatHistory } from "../_shared/promptIsolation.ts";
+import { sanitizeUserOnlyHistory } from "../_shared/promptIsolation.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { checkAiFeatureRateLimit } from "../_shared/aiRateLimit.ts";
@@ -72,7 +72,7 @@ serve(async (req) => {
             ? { role: "user", content: `Task instructions:\n${m.content}` }
             : m)
       : rawMessages;
-    let messages: { role: string; content: string }[] | undefined = sanitizeChatHistory(demoted, { maxMessages: 20, maxChars: 12000 });
+    let messages: { role: string; content: string }[] | undefined = sanitizeUserOnlyHistory(demoted, { maxMessages: 20, maxChars: 12000 });
     if (messages.length === 0 && typeof prompt === 'string' && prompt.trim().length > 0) {
       messages = [{ role: 'user', content: prompt.slice(0, 12000) }];
     }

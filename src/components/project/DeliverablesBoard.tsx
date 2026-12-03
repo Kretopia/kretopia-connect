@@ -724,7 +724,7 @@ export const DeliverablesBoard = ({ projectId, projectTitle, currentUserId, onEm
           contentType: file.type || undefined,
         });
         if (upErr) throw upErr;
-        const signed = await getProjectFileSignedUrl(path, { expiresIn: 60 * 60 * 24 * 7 });
+        const signed = await getProjectFileSignedUrl(path, { expiresIn: 3600 });
         if (!signed) throw new Error(`Couldn't get URL for ${file.name}`);
         const kind = fileKindFromMime(file.type, file.name);
         newSubs.push({

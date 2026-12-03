@@ -219,26 +219,14 @@ Return ONLY valid JSON (no markdown):
       };
     }
 
-    // Map decision to status
+    // Self-submitted verification requests never auto-approve to "verified".
+    // The AI evaluation is recorded as advisory signals for admin review.
     let status = "pending";
     let profileStatus = "pending";
-    
-    if (evaluation.decision === "verify") {
-      status = "approved";
-      profileStatus = "verified";
-    } else if (evaluation.decision === "review") {
+    if (evaluation.decision === "review") {
       status = "flagged";
       profileStatus = "flagged";
-    } else {
-      status = "rejected";
-      profileStatus = "rejected";
-    }
-
-    // Auto-approve/reject based on score thresholds
-    if (evaluation.score >= 60) {
-      status = "approved";
-      profileStatus = "verified";
-    } else if (evaluation.score < 40) {
+    } else if (evaluation.score < 40 || evaluation.decision === "reject") {
       status = "rejected";
       profileStatus = "rejected";
     }
@@ -274,10 +262,6 @@ Return ONLY valid JSON (no markdown):
       verification_score: evaluation.score,
       verification_notes: evaluation.reasoning,
     };
-
-    if (profileStatus === "verified") {
-      updateData.verified_at = new Date().toISOString();
-    }
 
     const { error: profileError } = await supabaseClient
       .from("profiles")

@@ -13,4 +13,4 @@
  * This is not an abuse control. Rate limits, cooldowns, token ceilings and the
  * server-side safety ceilings are not tiers and are not controlled here.
  */
-export const PREMIUM_ENFORCED = false;
+export const PREMIUM_ENFORCED = true;
