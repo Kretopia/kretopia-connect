@@ -207,7 +207,14 @@ function HeroIntentPanelBody({ query, people, opportunities, loading, error, cat
         </div>
       ) : null}
 
-      {shownPeople.length > 0 ? (
+      {shownPeople.length > 0 && scope === "match" ? (
+        <PlainSection label="Match" caption="Creatives to match with">
+          {shownPeople.map((p) => <SearchResultRow key={`creator-${p.id}`} result={p} onSelect={onSelectResult} onKeyDown={onKeyDown} />)}
+          <SeeAll label={`Match with professionals for “${typed}”`} onClick={() => onSeeAll("skills")} onKeyDown={onKeyDown} />
+        </PlainSection>
+      ) : null}
+
+      {shownPeople.length > 0 && scope !== "match" ? (
         <Section intent="people">
           {shownPeople.map((p) => <SearchResultRow key={`creator-${p.id}`} result={p} onSelect={onSelectResult} onKeyDown={onKeyDown} />)}
           <SeeAll label={`See everyone for “${typed}”`} onClick={() => onSeeAll("people")} onKeyDown={onKeyDown} />

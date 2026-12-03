@@ -1,4 +1,4 @@
-import { Bot, Building2, CalendarDays, Database, DollarSign, Heart, Plus, Sparkles, Sun, Theater, UserPlus, Users, Video } from "lucide-react";
+import { Bot, Building2, CalendarDays, Database, DollarSign, Plus, Sparkles, Sun, Theater, UserPlus, Users, Video } from "lucide-react";
 
 export function getMenuSections(isCompany: boolean, isManager: boolean) {
   return [
@@ -10,7 +10,6 @@ export function getMenuSections(isCompany: boolean, isManager: boolean) {
     ...(isManager ? [{ title: "Management", items: [{ icon: Users, label: isCompany ? "Talent Manager" : "Manager Mode", path: "/talent-manager" }] }] : []),
     ...(isCompany ? [{ title: "Explore", items: [
       { icon: Sun, label: "Today", path: "/" },
-      { icon: Heart, label: "Match", path: "/match" },
       { icon: Theater, label: "Stages", path: "/circle" },
     ] }] : []),
     { title: isCompany ? "Activity" : "Explore", items: [

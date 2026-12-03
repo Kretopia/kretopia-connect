@@ -24,6 +24,7 @@ export const MODE_ENTRY: Record<AccountTone, ModeEntry> = {
     question: "Looking for work?",
     body: "Scout finds gigs that fit your Passport, from real job boards.",
     primary: { label: "Find work", to: SCOUT_PATH },
+    secondary: { label: "Match with creatives", to: "/match" },
     switchHint: "To hire a creative instead, switch to Company / Brand in your menu.",
   },
   business: {

@@ -86,7 +86,8 @@ export function scopeSearchTarget(scope: SearchScope, query: string): string {
 
 /** Which sources the dropdown asks while someone types, by scope. */
 export const scopeSources = (scope: SearchScope) => ({
-  people: scope === "all" || scope === "people",
+  /** Match shows the creatives to match with for a craft or skill, from the same public-safe read as People. */
+  people: scope === "all" || scope === "people" || scope === "match",
   skills: scope === "all" || scope === "match",
   opportunities: scope === "all" || scope === "scout",
   events: scope === "all" || scope === "events",

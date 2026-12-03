@@ -26,6 +26,7 @@ const COMPANY_ITEMS = [
   { path: "/desk", icon: LayoutGrid, label: "Studios", hint: "Your briefs & active projects" },
   { path: "/opportunities", icon: Briefcase, label: "Gigs", hint: "Roles you've posted & talent pool" },
   { path: "/talent-finder", icon: UserSearch, label: "Hire", name: "Hire talent", hint: "Find creatives to hire" },
+  { path: "/match", icon: Heart, label: "Match", hint: "Swipe to meet creatives, matched to your brief" },
   { path: "/thrivepay", icon: Wallet, label: "Pay", hint: "Pay creators & manage invoices" },
 ];
 

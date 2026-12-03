@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -214,6 +214,16 @@ describe("hero search topic labels", () => {
     fireEvent.keyDown(pill("scout"), { key: "ArrowLeft" });
     fireEvent.keyDown(pill("all"), { key: "ArrowLeft" });
     expect(pill("match")).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("Match shows the creatives to match with, grouped as Match, and not the opportunities", async () => {
+    mocks.people.mockResolvedValue({ users: [person("p1", "Ada Lovelace")], hasMore: false });
+    mocks.tables.mockResolvedValue({ data: [gig], error: null });
+    render(<TopicsHarness initial="match" />);
+    type("photograph");
+    await waitFor(() => expect(results()).toHaveTextContent("Ada Lovelace"));
+    expect(within(results()).getByRole("region", { name: "Match" })).toHaveTextContent("Creatives to match with");
+    expect(results()).not.toHaveTextContent("Film editor");
   });
 
   it("answers inside the one results panel, for every topic", async () => {

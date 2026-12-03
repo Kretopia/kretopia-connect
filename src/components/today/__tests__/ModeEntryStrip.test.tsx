@@ -15,6 +15,7 @@ describe("ModeEntryStrip", () => {
     mount();
     expect(screen.getByRole("region", { name: "Creator mode" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Find work/ })).toHaveAttribute("href", "/scout");
+    expect(screen.getByRole("link", { name: /Match with creatives/ })).toHaveAttribute("href", "/match");
     expect(screen.queryByRole("link", { name: /Hire talent/ })).toBeNull();
   });
   it("Company mode: says so and opens Hire talent, with Post a gig beside it", () => {

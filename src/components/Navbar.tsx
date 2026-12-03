@@ -159,6 +159,7 @@ const Navbar = memo(({ user }: NavbarProps) => {
         { path: "/desk", icon: LayoutDashboard, label: "Studios" },
         { path: "/opportunities", icon: Briefcase, label: "Gigs" },
         { path: "/talent-finder", icon: Search, label: "Hire talent", hint: "Find creatives to hire" },
+        { path: "/match", icon: Heart, label: "Match", hint: "Swipe to meet creatives" },
         { path: "/thrivepay", icon: Wallet, label: "KrePay" },
       ]
     : [
