@@ -139,6 +139,19 @@ export async function openKretoAttachment(id: string): Promise<void> {
   link.click();
 }
 
+/**
+ * Where the time went on the last Kreto message, in ms from the moment the request left: until the server answered (headers) and until the
+ * first word arrived. Read it in the console as `window.__kretoTiming`, next to the server's own phases in DevTools > Network > Timing
+ * (Server-Timing). Durations only: nothing of the message is kept.
+ */
+export interface KretoTiming { headersMs: number | null; firstTokenMs: number | null; serverTiming: string | null }
+let lastTiming: KretoTiming = { headersMs: null, firstTokenMs: null, serverTiming: null };
+export const lastKretoTiming = (): KretoTiming => lastTiming;
+const publishTiming = (t: KretoTiming) => {
+  lastTiming = t;
+  if (typeof window !== "undefined") (window as unknown as { __kretoTiming?: KretoTiming }).__kretoTiming = t;
+};
+
 interface StreamCopilotArgs {
   /** Latest turn(s) the client wants the model to see. Server hydrates prior history. */
   messages: CopilotMessage[];
@@ -202,14 +215,12 @@ export async function streamCopilot({
   // Global/desk callers may omit a conversation; resolve the existing legacy
   // primary thread without creating a second canonical history.
   if (!conversationId) {
-    const { data: existing } = await supabase.from("ai_conversations").select("id").eq("user_id", session.user.id).eq("title", PRIMARY_THREAD_TITLE).maybeSingle();
-    if (existing?.id) conversationId = existing.id;
-    else {
-      const { data: created } = await supabase.from("ai_conversations").insert({ user_id: session.user.id, title: PRIMARY_THREAD_TITLE }).select("id").single();
-      conversationId = created?.id;
-    }
+    conversationId = (await resolvePrimaryThread(session.user.id)) ?? undefined;
     if (!conversationId) { onError("Could not open your conversation. Your draft is kept."); return; }
   }
+  const sentAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+  const since = () => (typeof performance !== "undefined" ? performance.now() : Date.now()) - sentAt;
+  publishTiming({ headersMs: null, firstTokenMs: null, serverTiming: null });
 
   let resp: Response;
   try {
@@ -242,6 +253,8 @@ export async function streamCopilot({
     onError(describeKretoNetworkFailure(e));
     return;
   }
+
+  publishTiming({ headersMs: Math.round(since()), firstTokenMs: null, serverTiming: resp.headers.get("Server-Timing") });
 
   // Bump daily Copilot streak (fire-and-forget)
   supabase.rpc("bump_streak", { _streak_type: "copilot" }).then(() => {}, () => {});
@@ -312,6 +325,7 @@ export async function streamCopilot({
           const parsed = JSON.parse(json);
           const c = parsed.choices?.[0]?.delta?.content as string | undefined;
           if (c) {
+            if (!received) publishTiming({ ...lastTiming, firstTokenMs: Math.round(since()) });
             received = true;
             onDelta(c);
           }
@@ -359,6 +373,29 @@ export interface CopilotConversationSummary {
 }
 
 const PRIMARY_THREAD_TITLE = "__copilot__";
+
+// The shared thread's id is looked up (and created once) per person; the answer does not change, so it is asked for once per page load, and can be
+// asked ahead of the first message (warmPrimaryThread) so the first word never waits on it.
+const primaryThreads = new Map<string, Promise<string | null>>();
+export function resolvePrimaryThread(userId: string): Promise<string | null> {
+  const cached = primaryThreads.get(userId);
+  if (cached) return cached;
+  const pending = (async () => {
+    const { data: existing } = await supabase.from("ai_conversations").select("id").eq("user_id", userId).eq("title", PRIMARY_THREAD_TITLE).maybeSingle();
+    if (existing?.id) return existing.id as string;
+    const { data: created } = await supabase.from("ai_conversations").insert({ user_id: userId, title: PRIMARY_THREAD_TITLE }).select("id").single();
+    return (created?.id as string | undefined) ?? null;
+  })().then(
+    (id) => { if (!id) primaryThreads.delete(userId); return id; },
+    () => { primaryThreads.delete(userId); return null; },
+  );
+  primaryThreads.set(userId, pending);
+  return pending;
+}
+/** Ask for the shared thread ahead of the first message (when Kreto opens). Never throws. */
+export function warmPrimaryThread(userId: string | undefined): void {
+  if (userId) void resolvePrimaryThread(userId);
+}
 const PRIMARY_THREAD_LABEL = "Kreto (main)";
 
 export async function listConversations(): Promise<CopilotConversationSummary[]> {
@@ -390,7 +427,9 @@ export async function listConversations(): Promise<CopilotConversationSummary[]>
  *  actually sends a first message — so navigating to "New conversation"
  *  and changing your mind never leaves an abandoned empty row behind. */
 export async function createConversation(): Promise<string | null> {
-  const { data: { user } } = await supabase.auth.getUser();
+  // The signed-in person is already in the local session: asking the auth server again (getUser) was a network round trip before the first word.
+  const { data: { session } } = await supabase.auth.getSession();
+  const user = session?.user;
   if (!user) return null;
   const { data, error } = await supabase
     .from("ai_conversations")
