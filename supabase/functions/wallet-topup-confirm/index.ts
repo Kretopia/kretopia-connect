@@ -3,6 +3,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { resolveStripeSecretKey } from "../_shared/stripeEnv.ts";
 import { topupCurrencyMatches } from "../_shared/walletTopup.ts";
+import { shadowRecordWalletTopup } from "../_shared/krepay/recordWallet.ts";
 
 
 import { corsFor } from '../_shared/guard.ts';
@@ -150,6 +151,18 @@ serve(async (req) => {
         amount: topup.amount,
         description: `Wallet top-up via ${topup.payment_gateway}`,
       });
+
+    // KrePay ledger, shadow mode (off unless KREPAY_LEDGER_MODE=shadow): mirrors a top-up that is already verified and credited.
+    // It never throws and never changes the response (see _shared/krepay/recordWallet.ts).
+    try {
+      const shadow = await shadowRecordWalletTopup(supabaseAdmin, {
+        topupId, userId: user.id, amountMinor: session.amount_total as number,
+        providerRef: typeof session.payment_intent === "string" ? session.payment_intent : session.id,
+      }, Deno.env.get("KREPAY_LEDGER_MODE"));
+      if (shadow.status !== "off") logStep("KrePay ledger (shadow)", shadow);
+    } catch (shadowErr) {
+      logStep("WARNING: KrePay ledger (shadow) threw", { error: String(shadowErr) });
+    }
 
     logStep("Top-up confirmed", { topupId, amount: topup.amount, newBalance });
 

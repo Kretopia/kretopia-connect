@@ -42,7 +42,8 @@ Scope: the repository `Kretopia/kretopia-connect` as of `main`. Not covered: the
 | Paddle subscriptions | pre-existing slice | pre-existing tests | not verified here | unknown | unknown | not verified | n/a |
 | Ledger wired to Stripe invoice and payment-link payments + refunds (shadow mode, `KREPAY_LEDGER_MODE=shadow`, off by default) | yes (not deployed, not enabled) | yes: unit, real-handler and real-Postgres end to end | no | unknown | no | **not verified** | n/a |
 | Ledger wired to milestone payments (non-escrow checkout, escrow capture), manager-commission transfers and their refunds (shadow mode) | yes (not deployed, not enabled) | yes: unit, real-handler and real-Postgres end to end | no | unknown | no | **not verified** | **not verified** |
-| Ledger wired to wallet top-ups/transfers/payouts, ThriveFund, disputes, Paddle subscriptions, provider fees | **no** | no | no | no | no | no | no |
+| Ledger wired to internal-wallet top-ups and wallet-to-wallet transfers (shadow mode), plus read-only reconciliation and an operator opening-balance function (review-only migration) | yes (not deployed, not enabled, migration not applied) | yes: unit, real-handler (off / working / broken ledger) and scratch-Postgres SQL checks | no | unknown | no | **not verified** | n/a (no wallet withdrawal exists) |
+| Ledger wired to wallet payouts, guest wallets, ThriveFund, disputes, Paddle subscriptions, provider fees | **no** | no | no | no | no | no | no |
 | Unified KrePay IA / UI redesign, Kreto visual pass | **no** | no | n/a | n/a | n/a | n/a | n/a |
 | Analytics KPIs, admin ops console, recruiter earnings engine, membership billing UI | **no** | no | no | no | no | no | no |
 
@@ -82,3 +83,22 @@ Limits to know:
 - **A failed shadow write is logged, not retried.** The webhook answers 200 as before, so Stripe does not redeliver; a lost entry needs a reconciliation job (not built).
 - **Balances are per person, pooled across payments.** The database refuses an entry that would push a person's owed balance below zero (for example a refund of a commission already transferred when nothing else is owed). It cannot tell which payment a transferred commission belonged to.
 - Provider processing fees, ThriveFund, wallets, disputes and subscriptions are still not recorded; ledger balances are **not authoritative for anyone**.
+
+## 9. Wallet wiring (slice 3): what the code does, what the ledger records, what it cannot see
+Read from the code, not assumed:
+- The internal wallet is `wallets.balance` (USD, `numeric`), moved only by the `wallet_credit` / `wallet_debit` RPCs. It is **one USD bucket**; the currency label of a transfer only selects a limit bucket.
+- Top-up: `wallet-topup` creates a Stripe Checkout; `wallet-topup-confirm` (client-triggered) re-verifies it with Stripe (paid, same user, same amount, USD) and credits. `wallet-transfer` debits the sender, credits the recipient and, if the second step fails, re-credits the sender.
+- **There is no withdrawal from the internal wallet.** `wallet-payout` pays out of the creator's own Stripe Connect balance (`creator_wallets`), a separate system; it is not wired.
+
+Recorded (only after the application's own step succeeded; off unless `KREPAY_LEDGER_MODE=shadow`; never throws, never changes the response):
+- Top-up: `Dr provider_clearing / Cr user_available` (verified Stripe amount), key `wallet:topup:<topup id>`.
+- Transfer: `Dr user_available (sender) / Cr user_available (recipient)`, key `wallet:transfer:<transfer id>`.
+
+Not recorded: refunds of a top-up (the application does not reduce the wallet either, so recording would make ledger and wallet diverge; reconciliation will show it), the compensating credit of a failed transfer (the pair never completed), guest wallets (separate tables), provider fees, payouts.
+
+Cutover (migration `20261203150000_krepay_wallet_reconciliation.sql`, review-only, applied by paste):
+1. Apply both ledger migrations, deploy the three functions, set `KREPAY_LEDGER_MODE=shadow`.
+2. Balances that existed before the ledger are not in it. At a **quiet moment**, an operator runs `krepay_post_wallet_opening_balances()`: it posts `wallet − ledger` only where positive (`Dr adjustments / Cr user_available`, idempotent key), never writes `wallets`, and leaves negative differences as `needs_review`. Money moving between reading the wallet and posting can leave a small difference; reconcile afterwards with `krepay_wallet_reconciliation()` (read-only).
+3. Until a person's balance is opened, the database refuses their ledger transfers (non-negative rule); this is logged as `failed` and the real transfer is unaffected.
+
+Limits: ledger balances are still **not authoritative**; a lost shadow write is logged, not retried (no reconciliation job); no real Stripe or sandbox event has been exercised.
