@@ -41,7 +41,8 @@ Scope: the repository `Kretopia/kretopia-connect` as of `main`. Not covered: the
 | Stripe Connect payments / payouts / onboarding | pre-existing | not re-tested here | not verified here | unknown | unknown | **not verified** | **not verified** |
 | Paddle subscriptions | pre-existing slice | pre-existing tests | not verified here | unknown | unknown | not verified | n/a |
 | Ledger wired to Stripe invoice and payment-link payments + refunds (shadow mode, `KREPAY_LEDGER_MODE=shadow`, off by default) | yes (not deployed, not enabled) | yes: unit, real-handler and real-Postgres end to end | no | unknown | no | **not verified** | n/a |
-| Ledger wired to milestones, escrow, wallet top-ups/transfers/payouts, disputes, Paddle subscriptions | **no** | no | no | no | no | no | no |
+| Ledger wired to milestone payments (non-escrow checkout, escrow capture), manager-commission transfers and their refunds (shadow mode) | yes (not deployed, not enabled) | yes: unit, real-handler and real-Postgres end to end | no | unknown | no | **not verified** | **not verified** |
+| Ledger wired to wallet top-ups/transfers/payouts, ThriveFund, disputes, Paddle subscriptions, provider fees | **no** | no | no | no | no | no | no |
 | Unified KrePay IA / UI redesign, Kreto visual pass | **no** | no | n/a | n/a | n/a | n/a | n/a |
 | Analytics KPIs, admin ops console, recruiter earnings engine, membership billing UI | **no** | no | no | no | no | no | no |
 
@@ -64,3 +65,20 @@ Hook: one `try` block in `stripe-marketplace-webhook/index.ts`, after the duplic
 - **Idempotency**: key `stripe:<event id>:payment` / `stripe:refund:<charge>:<cumulative>`; a redelivered event returns the same entry (checked on real Postgres).
 - **To switch on (your decision, in this order)**: apply the migration (paste), deploy `stripe-marketplace-webhook`, set `KREPAY_LEDGER_MODE=shadow`, watch the `KrePay ledger (shadow)` log lines, compare ledger totals with Stripe for a period before building anything on top.
 - **Rollback**: unset the variable (instant); the tables can stay.
+
+## 8. Milestone wiring (slice 2): what the code does, what the ledger records, what it cannot see
+Read from the code, not assumed:
+- The brand pays **one** checkout (talent rate + platform fee + manager commission when the payee has an active manager) **on the platform's own Stripe balance**; there is no destination charge.
+- Non-escrow: money is final at `checkout.session.completed`. Escrow: the checkout only **authorises a hold** (nothing recorded); money is final at capture (`payment_intent.succeeded` on the escrow PaymentIntent, whose metadata carries the breakdown). One entry per PaymentIntent (`stripe:milestone:<pi>:payment`), so the two paths can never both post.
+- The manager commission is transferred out to the manager's connected account (`transfer.created`, metadata names milestone and manager).
+- **Finding: no code path transfers the TALENT share to the payee.** Only the manager commission is transferred. The milestone is marked paid and an invoice says "Talent received", but the talent share stays on the platform's Stripe balance. The ledger records it truthfully as *held and owed* (`user_pending`), never as settled. If payees are paid by another process (manual bank transfer, an unlisted function), that process is invisible to the ledger and the `user_pending` balances will only grow. **This needs a product/finance answer before any balance is shown to a creator.**
+
+Entry: `Dr provider_clearing (total) / Cr user_pending (talent) / Cr platform_revenue (fee) / Cr recruiter_payable (manager)`. Manager transfer: `Dr recruiter_payable / Cr provider_clearing`. Refunds: the provider's cumulative refunded figure becomes an exact delta, spread over the original credit lines **in proportion to what each still holds** (never beyond a line's original amount; a full refund ends at zero).
+
+What is skipped and reported (never guessed): no payee, split that does not add up to the provider's total, unreadable breakdown, a commission with no resolvable manager (`talent_managers.manager_user_id`), unsupported currency.
+
+Limits to know:
+- **Provider events must be delivered.** Whether the Stripe endpoint is subscribed to `payment_intent.succeeded` and `transfer.created` cannot be seen from the repository. If not, escrow captures and manager transfers are not recorded (the non-escrow checkout is). Check the endpoint's event list in Stripe before relying on totals.
+- **A failed shadow write is logged, not retried.** The webhook answers 200 as before, so Stripe does not redeliver; a lost entry needs a reconciliation job (not built).
+- **Balances are per person, pooled across payments.** The database refuses an entry that would push a person's owed balance below zero (for example a refund of a commission already transferred when nothing else is owed). It cannot tell which payment a transferred commission belonged to.
+- Provider processing fees, ThriveFund, wallets, disputes and subscriptions are still not recorded; ledger balances are **not authoritative for anyone**.

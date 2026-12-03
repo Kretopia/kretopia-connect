@@ -133,6 +133,25 @@ select pg_temp.expect_fail($q$select public.krepay_ensure_account(null,'provider
 select pg_temp.expect_fail($q$select public.krepay_refunded_minor('pi_x')$q$, 'permission denied');
 reset role;
 
+\echo '-- 11. refunds by account (milestone shape: one debit, several credits)'
+select public.krepay_ensure_account('00000000-0000-0000-0000-00000000000a', 'user_pending', 'EUR') as up \gset
+select public.krepay_ensure_account(null, 'platform_revenue', 'EUR') as pr \gset
+select public.krepay_post_entry('m-pay','payment','EUR', jsonb_build_array(
+  jsonb_build_object('account_id','a0000000-0000-0000-0000-000000000001','direction','debit','amount_minor',11000),
+  jsonb_build_object('account_id',:'up','direction','credit','amount_minor',10000),
+  jsonb_build_object('account_id',:'pr','direction','credit','amount_minor',1000)), null, 'pi_m') as mp \gset
+select public.krepay_post_entry('m-ref-1','refund','EUR', jsonb_build_array(
+  jsonb_build_object('account_id',:'up','direction','debit','amount_minor',2000),
+  jsonb_build_object('account_id',:'pr','direction','debit','amount_minor',200),
+  jsonb_build_object('account_id','a0000000-0000-0000-0000-000000000001','direction','credit','amount_minor',2200)), null, 'pi_m') as mr1 \gset
+select (select amount_minor from public.krepay_refunded_by_account('pi_m') where account_id = :'up'::uuid) = 2000
+   and (select amount_minor from public.krepay_refunded_by_account('pi_m') where account_id = :'pr'::uuid) = 200
+   and public.krepay_refunded_minor('pi_m') = 2200 as by_acct_ok \gset
+select pg_temp.assert(:'by_acct_ok'::boolean, 'refunded_by_account / refunded_minor must agree with the posted refund entries');
+set role authenticated;
+select pg_temp.expect_fail($q$select * from public.krepay_refunded_by_account('pi_m')$q$, 'permission denied');
+reset role;
+
 \echo 'ALL KREPAY LEDGER CHECKS PASSED'
 
 -- Concurrency (run from two shells against the same database; account a...02 must hold >= 1000 beforehand):

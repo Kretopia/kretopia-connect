@@ -1,0 +1,66 @@
+// In-memory stand-in for the ledger RPCs and reads the shadow recorders use; same idempotency and non-negative semantics as the SQL.
+export type Line = { account_id: string; direction: "debit" | "credit"; amount_minor: number };
+export type Entry = { id: string; key: string; kind: string; currency: string; provider_ref: string | null; lines: Line[] };
+
+// In-memory stand-in for the two RPCs and the two reads the recorder uses; same idempotency semantics as krepay_post_entry.
+export function fakeDb(opts: { failPost?: boolean; managers?: Record<string, string> } = {}) {
+  const accounts = new Map<string, string>();
+  const entries: Entry[] = [];
+  const db = {
+    rpc: async (fn: string, a: Record<string, unknown>) => {
+      if (fn === "krepay_ensure_account") {
+        const k = `${a.p_owner ?? "null"}|${a.p_kind}|${a.p_currency}`;
+        if (!accounts.has(k)) accounts.set(k, `acc-${accounts.size + 1}`);
+        return { data: accounts.get(k), error: null };
+      }
+      if (fn === "krepay_post_entry") {
+        if (opts.failPost) return { data: null, error: { message: 'relation "krepay_journal_entries" does not exist' } };
+        const lines = a.p_lines as Line[];
+        const d = lines.filter((l) => l.direction === "debit").reduce((s, l) => s + l.amount_minor, 0);
+        const c = lines.filter((l) => l.direction === "credit").reduce((s, l) => s + l.amount_minor, 0);
+        if (d !== c) return { data: null, error: { message: "unbalanced" } };
+        const existing = entries.find((e) => e.key === a.p_idempotency_key);
+        if (existing) return { data: existing.id, error: null };
+        const kindOf = (id: string) => [...accounts].find(([, v]) => v === id)![0].split("|")[1];
+        const bal = (id: string) => entries.reduce((s, e) => s + e.lines.filter((l) => l.account_id === id).reduce((x, l) => x + (l.direction === "credit" ? l.amount_minor : -l.amount_minor), 0), 0);
+        for (const l of lines) {
+          if (l.direction === "debit" && ["user_pending", "recruiter_payable", "user_available", "project_commitment"].includes(kindOf(l.account_id))) {
+            const d = lines.filter((x) => x.account_id === l.account_id).reduce((s, x) => s + (x.direction === "debit" ? x.amount_minor : -x.amount_minor), 0);
+            if (bal(l.account_id) - d < 0) return { data: null, error: { message: 'violates check constraint "krepay_account_non_negative"' } };
+          }
+        }
+        const e = { id: `e-${entries.length + 1}`, key: a.p_idempotency_key as string, kind: a.p_kind as string, currency: a.p_currency as string, provider_ref: (a.p_provider_ref as string) ?? null, lines };
+        entries.push(e);
+        return { data: e.id, error: null };
+      }
+      if (fn === "krepay_refunded_minor") {
+        const sum = entries.filter((e) => e.kind === "refund" && e.provider_ref === a.p_provider_ref).reduce((s, e) => s + e.lines.filter((l) => l.direction === "debit").reduce((x, l) => x + l.amount_minor, 0), 0);
+        return { data: sum, error: null };
+      }
+      if (fn === "krepay_refunded_by_account") {
+        const m = new Map<string, number>();
+        for (const e of entries.filter((x) => x.kind === "refund" && x.provider_ref === a.p_provider_ref)) for (const l of e.lines.filter((x) => x.direction === "debit")) m.set(l.account_id, (m.get(l.account_id) ?? 0) + l.amount_minor);
+        return { data: [...m].map(([account_id, amount_minor]) => ({ account_id, amount_minor })), error: null };
+      }
+      return { data: null, error: { message: "unknown rpc" } };
+    },
+    from: (table: string) => {
+      const f: Record<string, unknown> = {};
+      const q = {
+        select: () => q,
+        eq: (col: string, val: unknown) => { f[col] = val; return q; },
+        maybeSingle: async () => {
+          if (table === "talent_managers") { const u = opts.managers?.[f.id as string]; return { data: u ? { manager_user_id: u } : null }; }
+          if (table === "krepay_journal_entries") { const e = entries.find((x) => x.kind === f.kind && x.provider_ref === f.provider_ref); return { data: e ? { id: e.id, currency: e.currency } : null }; }
+          return { data: null };
+        },
+        then: (res: (v: unknown) => void) => {
+          if (table === "krepay_journal_lines") { const e = entries.find((x) => x.id === f.entry_id); res({ data: e?.lines ?? [] }); } else res({ data: [] });
+        },
+      };
+      return q;
+    },
+  };
+  return { db, entries, accounts };
+}
+

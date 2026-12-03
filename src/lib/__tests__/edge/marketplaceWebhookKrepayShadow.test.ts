@@ -80,4 +80,27 @@ describe("stripe-marketplace-webhook with the KrePay ledger in shadow mode", () 
     expect(res.status).toBe(200);
     expect(world.db.rows("invoices")[0].status).toBe("paid");
   });
+
+  it("a milestone payment gives the same result off, in shadow with a working ledger, and in shadow with a broken one; the ledger gets the split", async () => {
+    const milestoneSession = () => ({ id: `evt_m${++seq}`, type: "checkout.session.completed", livemode: false, data: { object: { id: "cs_ms", payment_status: "paid", payment_intent: "pi_ms", amount_total: 11000, currency: "usd", metadata: { kind: "milestone", milestoneId: "m1", projectId: "p1", userId: "brand", payeeUserId: "creator", useEscrow: "false", talentRate: "100", platformFee: "10", managerCommission: "0", managerTableId: "", managerStripeAccountId: "", brandTier: "free" } } } });
+    const run = async (mode: string | undefined, fails: boolean) => {
+      world.db = new MemoryDb();
+      world.db.seed("milestones", [{ id: "m1", title: "Logo", project_id: "p1", created_by: "brand", requested_by: null, amount: 100, status: "approved", escrow_status: "none", payment_intent_id: null, paid_to: null, projects: { id: "p1", title: "Film" } }]);
+      world.rpcCalls = []; world.rpcFails = fails; world.mode = mode;
+      const res = await deliver(milestoneSession());
+      const m = world.db.rows("milestones")[0];
+      return { status: res.status, milestone: { status: m.status, escrow_status: m.escrow_status, paid_to: m.paid_to, payment_intent_id: m.payment_intent_id }, notifications: world.db.rows("notifications").map((n) => n.title), calls: world.rpcCalls.length };
+    };
+    const off = await run(undefined, false);
+    const on = await run("shadow", false);
+    const broken = await run("shadow", true);
+    expect(off.status).toBe(200);
+    expect(off.milestone).toMatchObject({ status: "paid", paid_to: "creator", payment_intent_id: "pi_ms" });
+    expect(on.status).toBe(200);
+    expect({ ...on, calls: 0 }).toEqual({ ...off, calls: 0 });
+    expect({ ...broken, calls: 0 }).toEqual({ ...off, calls: 0 });
+    expect(off.calls).toBe(0);
+    expect(on.calls).toBeGreaterThan(0);
+    // (the posted entry is asserted in recordMilestone.test.ts; here only that the real handler hands it a milestone)
+  });
 });

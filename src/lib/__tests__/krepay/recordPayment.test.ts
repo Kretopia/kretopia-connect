@@ -1,57 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ledgerMode, paymentEntrySpec, paymentFactsFromEvent, shadowRecordStripeEvent } from "../../../../supabase/functions/_shared/krepay/recordPayment";
 import { readFileSync } from "node:fs";
-
-type Line = { account_id: string; direction: "debit" | "credit"; amount_minor: number };
-type Entry = { id: string; key: string; kind: string; currency: string; provider_ref: string | null; lines: Line[] };
-
-// In-memory stand-in for the two RPCs and the two reads the recorder uses; same idempotency semantics as krepay_post_entry.
-function fakeDb(opts: { failPost?: boolean } = {}) {
-  const accounts = new Map<string, string>();
-  const entries: Entry[] = [];
-  const db = {
-    rpc: async (fn: string, a: Record<string, unknown>) => {
-      if (fn === "krepay_ensure_account") {
-        const k = `${a.p_owner ?? "null"}|${a.p_kind}|${a.p_currency}`;
-        if (!accounts.has(k)) accounts.set(k, `acc-${accounts.size + 1}`);
-        return { data: accounts.get(k), error: null };
-      }
-      if (fn === "krepay_post_entry") {
-        if (opts.failPost) return { data: null, error: { message: 'relation "krepay_journal_entries" does not exist' } };
-        const lines = a.p_lines as Line[];
-        const d = lines.filter((l) => l.direction === "debit").reduce((s, l) => s + l.amount_minor, 0);
-        const c = lines.filter((l) => l.direction === "credit").reduce((s, l) => s + l.amount_minor, 0);
-        if (d !== c) return { data: null, error: { message: "unbalanced" } };
-        const existing = entries.find((e) => e.key === a.p_idempotency_key);
-        if (existing) return { data: existing.id, error: null };
-        const e = { id: `e-${entries.length + 1}`, key: a.p_idempotency_key as string, kind: a.p_kind as string, currency: a.p_currency as string, provider_ref: (a.p_provider_ref as string) ?? null, lines };
-        entries.push(e);
-        return { data: e.id, error: null };
-      }
-      if (fn === "krepay_refunded_minor") {
-        const sum = entries.filter((e) => e.kind === "refund" && e.provider_ref === a.p_provider_ref).reduce((s, e) => s + e.lines.filter((l) => l.direction === "debit").reduce((x, l) => x + l.amount_minor, 0), 0);
-        return { data: sum, error: null };
-      }
-      return { data: null, error: { message: "unknown rpc" } };
-    },
-    from: (table: string) => {
-      const f: Record<string, unknown> = {};
-      const q = {
-        select: () => q,
-        eq: (col: string, val: unknown) => { f[col] = val; return q; },
-        maybeSingle: async () => {
-          if (table === "krepay_journal_entries") { const e = entries.find((x) => x.kind === f.kind && x.provider_ref === f.provider_ref); return { data: e ? { id: e.id, currency: e.currency } : null }; }
-          return { data: null };
-        },
-        then: (res: (v: unknown) => void) => {
-          if (table === "krepay_journal_lines") { const e = entries.find((x) => x.id === f.entry_id); res({ data: e?.lines ?? [] }); } else res({ data: [] });
-        },
-      };
-      return q;
-    },
-  };
-  return { db, entries };
-}
+import { fakeDb } from "./fakeLedgerDb";
 
 const session = (over: Record<string, unknown> = {}, meta: Record<string, string> = {}) => ({
   id: "evt_1", type: "checkout.session.completed",
@@ -89,8 +39,8 @@ describe("KrePay shadow recording", () => {
   it("ignores or skips what it must not guess: unpaid, other kinds, no payee, bad amount, unknown currency", async () => {
     const { db, entries } = fakeDb();
     expect(await shadowRecordStripeEvent(db, session({ payment_status: "unpaid" }), "shadow")).toMatchObject({ status: "ignored", reason: "not_paid" });
-    expect(await shadowRecordStripeEvent(db, session({}, { kind: "milestone" }), "shadow")).toMatchObject({ status: "ignored", reason: "kind_not_wired" });
-    expect(await shadowRecordStripeEvent(db, { ...session(), type: "payment_intent.succeeded" }, "shadow")).toMatchObject({ status: "ignored", reason: "event_type" });
+    expect(await shadowRecordStripeEvent(db, session({}, { kind: "event_ticket" }), "shadow")).toMatchObject({ status: "ignored", reason: "kind_not_wired" });
+    expect(await shadowRecordStripeEvent(db, { ...session(), type: "invoice.paid" }, "shadow")).toMatchObject({ status: "ignored", reason: "event_type" });
     expect(await shadowRecordStripeEvent(db, session({}, { recipient_user_id: "" }), "shadow")).toMatchObject({ status: "skipped", reason: "no_payee" });
     expect(await shadowRecordStripeEvent(db, session({ amount_total: 0 }), "shadow")).toMatchObject({ status: "skipped", reason: "bad_amount" });
     expect(await shadowRecordStripeEvent(db, session({ amount_total: 10.5 }), "shadow")).toMatchObject({ status: "skipped", reason: "bad_amount" });

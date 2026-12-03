@@ -165,6 +165,15 @@ returns bigint language sql stable security definer set search_path = public as 
   join public.krepay_ledger_accounts a on a.id = l.account_id and a.kind = 'provider_clearing'
   where e.kind = 'refund' and e.provider_ref = p_provider_ref $$;
 
+-- Per-account refunded amounts for one provider payment (refund entries debit the lines they give back).
+create or replace function public.krepay_refunded_by_account(p_provider_ref text)
+returns table(account_id uuid, amount_minor bigint) language sql stable security definer set search_path = public as $$
+  select l.account_id, sum(l.amount_minor)::bigint
+  from public.krepay_journal_entries e
+  join public.krepay_journal_lines l on l.entry_id = e.id and l.direction = 'debit'
+  where e.kind = 'refund' and e.provider_ref = p_provider_ref
+  group by l.account_id $$;
+
 -- Access ---------------------------------------------------------------------------------------------------------------------------------
 alter table public.krepay_ledger_accounts enable row level security;
 alter table public.krepay_journal_entries enable row level security;
@@ -190,3 +199,5 @@ revoke all on function public.krepay_ensure_account(uuid,text,text) from public,
 revoke all on function public.krepay_refunded_minor(text) from public, anon, authenticated;
 grant execute on function public.krepay_ensure_account(uuid,text,text) to service_role;
 grant execute on function public.krepay_refunded_minor(text) to service_role;
+revoke all on function public.krepay_refunded_by_account(text) from public, anon, authenticated;
+grant execute on function public.krepay_refunded_by_account(text) to service_role;
