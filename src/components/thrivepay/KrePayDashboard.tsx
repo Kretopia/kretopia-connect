@@ -37,7 +37,7 @@ interface KrePayDashboardProps {
 }
 
 /**
- * KREPAY_DASHBOARD_DATA_CONTRACT.md documents the source/calculation/role-
+ * docs/reports/KREPAY_DASHBOARD_DATA_CONTRACT.md documents the source/calculation/role-
  * visibility for every metric here. This is the single unified dashboard
  * required by the overhaul spec — it replaces two previously-separate
  * cards (MoneyBrief's hero tiles, WeeklyMoneyInsights' text list), which

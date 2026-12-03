@@ -101,8 +101,8 @@ const DISMISS_KEY = "kreto-tip-dismissed-at";
 const DISMISS_HOURS = 6;
 
 /** Kreto controlled rollout, one route group at a time, each with explicit
- *  approval after the pilot review (KRETO_3D_REFERENCE_AND_RIGHTS_AUDIT.md
- *  §13, KRETO_3D_PILOT_IMPLEMENTATION_REPORT.md). Route groups in this set
+ *  approval after the pilot review (docs/reports/KRETO_3D_REFERENCE_AND_RIGHTS_AUDIT.md
+ *  §13, docs/reports/KRETO_3D_PILOT_IMPLEMENTATION_REPORT.md). Route groups in this set
  *  get the embodied presence instead of the flat KretoMark used by every
  *  other group here. Studio shipped in the pilot; Scout, Passport and
  *  Events are the rollout surfaces approved so far. Stages has no tip: it is

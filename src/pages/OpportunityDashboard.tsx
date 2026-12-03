@@ -340,7 +340,7 @@ Return ONLY valid JSON array:
       // Push only — the in-app row is written server-side by
       // accept_application_and_create_studio / notify_application_status
       // (a direct client insert here is silently rejected by
-      // notifications' RLS — see HIRE_LOOP_AUDIT.md).
+      // notifications' RLS — see docs/reports/HIRE_LOOP_AUDIT.md).
       const { sendPushNotification } = await import('@/lib/pushNotifications');
       const titleMap = {
         accepted: "You're hired! 🎉",

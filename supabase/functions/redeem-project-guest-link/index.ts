@@ -122,7 +122,7 @@ Deno.serve(async (req) => {
 
     // All three guest-link tiers (viewer/commenter/contributor) write
     // role: 'guest' unconditionally -- role is the only column any RLS
-    // policy can see, and per STUDIO_CURRENT_STATE_AUDIT.md finding 1's
+    // policy can see, and per docs/reports/STUDIO_CURRENT_STATE_AUDIT.md finding 1's
     // remediation (20260825100000_studio_role_based_money_rls.sql),
     // it now gates money visibility. Previously this mapped
     // contributor -> 'collaborator' and commenter -> 'commenter',

@@ -165,7 +165,7 @@ export const ApplyToOpportunityDialog = ({
       // would be silently rejected by notifications' RLS (INSERT requires
       // auth.uid() = user_id, and the caller is the applicant, not the
       // recruiter) — route it through the validated RPC instead. See
-      // HIRE_LOOP_AUDIT.md §3 (same root cause as the accept-side fix) and
+      // docs/reports/HIRE_LOOP_AUDIT.md §3 (same root cause as the accept-side fix) and
       // 20260823150000_hire_loop_notification_fix.sql.
       if (newApplication?.id) {
         supabase.rpc('notify_new_application', { _application_id: newApplication.id })

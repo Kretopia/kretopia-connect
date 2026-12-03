@@ -7,7 +7,7 @@
  * reveals — a landing-page convention, not one Studio Room's own body
  * content ever uses), is now Studio's plain flat-card grammar instead, per
  * product decision to prioritize Studio consistency over editorial framing
- * here. See STUDIO_REFERENCE_SURFACE_AUDIT.md.
+ * here. See docs/reports/STUDIO_REFERENCE_SURFACE_AUDIT.md.
  */
 import { useState } from "react";
 import { Helmet } from "react-helmet-async";

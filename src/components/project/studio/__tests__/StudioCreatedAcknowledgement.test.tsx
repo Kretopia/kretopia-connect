@@ -4,7 +4,7 @@ import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";
 import { StudioCreatedAcknowledgement } from "../StudioCreatedAcknowledgement";
 
 /**
- * KRETO_NEW_ROOM_STATE_MAPPING_AUDIT.md's approved success design: the
+ * docs/reports/KRETO_NEW_ROOM_STATE_MAPPING_AUDIT.md's approved success design: the
  * acknowledgement is real route `state` (not a query param -- never
  * bookmarkable, shareable or hand-typeable), server-confirmed by
  * construction (only VoiceFirstCreateModal's real createProject() success

@@ -5,7 +5,7 @@
  * (tutorial trigger, tabs, children) via `preTitle`/`footer` — but the
  * eyebrow, title, subtitle and reveal motion render from exactly one
  * place now, instead of being duplicated between the two files. See
- * TITLE_ANIMATION_AUDIT.md for why this split existed and was normalized:
+ * docs/reports/TITLE_ANIMATION_AUDIT.md for why this split existed and was normalized:
  * the two components previously had identical motion timing but diverging
  * container width (1024px vs 1100px) and vertical padding.
  */

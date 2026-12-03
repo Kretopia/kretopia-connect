@@ -80,7 +80,7 @@ serve(async (req) => {
     // client retry after a slow response reuses the same key — if the
     // reservation insert conflicts, this is a known retry of a transfer
     // already in flight or completed, so return that result instead of
-    // debiting twice. See KREPAY_PAYMENT_AUDIT.md finding #5.
+    // debiting twice. See docs/reports/KREPAY_PAYMENT_AUDIT.md finding #5.
     let reservedTransferId: string | null = null;
     if (typeof idempotencyKey === "string" && idempotencyKey) {
       const { data: reserved, error: reserveError } = await supabaseAdmin

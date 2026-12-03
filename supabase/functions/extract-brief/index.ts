@@ -296,7 +296,7 @@ serve(async (req) => {
   }
 
   try {
-    // Auth fix (STUDIO_OVERHAUL_V2_AUDIT.md security risk #1): this function
+    // Auth fix (docs/reports/STUDIO_OVERHAUL_V2_AUDIT.md security risk #1): this function
     // had no authentication at all -- anyone with the public anon key could
     // invoke Kreto's AI brief-drafting directly, off-platform, for free.
     // It persists nothing itself (the frontend does all DB writes after

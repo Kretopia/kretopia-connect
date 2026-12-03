@@ -189,7 +189,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    // Auth fix (STUDIO_OVERHAUL_V2_AUDIT.md security risk #1): see the
+    // Auth fix (docs/reports/STUDIO_OVERHAUL_V2_AUDIT.md security risk #1): see the
     // matching comment in extract-brief/index.ts -- same gap, same fix.
     const authHeader = req.headers.get("Authorization") || "";
     const token = authHeader.replace("Bearer ", "");

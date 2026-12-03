@@ -153,7 +153,7 @@ export const VoiceFirstCreateModal = ({
   // so two clicks fired close enough together can both read `creating` as
   // still false. A ref updates immediately, closing that race. This does
   // not cover a network retry after a genuinely lost response (that needs
-  // a server-side idempotency key -- see NEW_ROOM_APPROVAL_AND_SECURITY.md)
+  // a server-side idempotency key -- see docs/reports/NEW_ROOM_APPROVAL_AND_SECURITY.md)
   // but it closes the far more common double-click case without a migration.
   const creatingRef = useRef(false);
   const [brief, setBrief] = useState<ExtractedBrief | null>(null);
@@ -190,7 +190,7 @@ export const VoiceFirstCreateModal = ({
   const [linkUrl, setLinkUrl] = useState("");
   const [uploadingFile, setUploadingFile] = useState(false);
   const [thinkingStep, setThinkingStep] = useState(0);
-  // Kreto embodied-presence state (KRETO_NEW_ROOM_STATE_MAPPING_AUDIT.md) --
+  // Kreto embodied-presence state (docs/reports/KRETO_NEW_ROOM_STATE_MAPPING_AUDIT.md) --
   // every field below is a real, independently-observable signal, never a
   // fabricated one: composerFocused is real DOM focus, isOffline mirrors the
   // browser's own online/offline events, errorInfo/creationError are only
@@ -348,7 +348,7 @@ export const VoiceFirstCreateModal = ({
   }, [mode]);
 
   // Real browser connectivity, tracked only while New Room is actually open
-  // -- not a guess, and no new network request (KRETO_HERO_NEW_ROOM_PERFORMANCE_REPORT.md's
+  // -- not a guess, and no new network request (docs/reports/KRETO_HERO_NEW_ROOM_PERFORMANCE_REPORT.md's
   // "no new network request" rule). This reflects the browser's own network
   // interface state, which is the most honest signal available without
   // adding a request solely to probe reachability.
@@ -861,7 +861,7 @@ export const VoiceFirstCreateModal = ({
     onOpenChange(false);
     // Real route state, not a query param -- it never reaches the URL, so
     // it can't be bookmarked, shared or hand-typed to spoof the
-    // acknowledgement on an unrelated visit (KRETO_NEW_ROOM_INTEGRATION_REPORT.md's
+    // acknowledgement on an unrelated visit (docs/reports/KRETO_NEW_ROOM_INTEGRATION_REPORT.md's
     // approved design). Only ever set here, right after a real insert
     // succeeded.
     navigate(`/desk/${id}`, { state: { kretoJustCreated: true } });
@@ -940,7 +940,7 @@ export const VoiceFirstCreateModal = ({
 
   // Review-step Kreto state: a real creation failure always takes priority
   // (it's the most urgent thing to surface), otherwise caution only when a
-  // real unresolved detail exists (KRETO_NEW_ROOM_STATE_MAPPING_AUDIT.md's
+  // real unresolved detail exists (docs/reports/KRETO_NEW_ROOM_STATE_MAPPING_AUDIT.md's
   // approved decision) -- never for an ordinary clean draft.
   const otherCautionReasons = getNewRoomCautionReasons(workspaceType, draftDegraded);
   const noDeliverables = !brief?.deliverables || brief.deliverables.length === 0;

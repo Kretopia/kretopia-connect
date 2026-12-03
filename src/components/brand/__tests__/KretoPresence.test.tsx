@@ -4,8 +4,8 @@ import { KretoPresence } from "../KretoPresence";
 
 /**
  * Regression coverage for Kreto's global embodied-presence system
- * (KRETO_STATE_MACHINE_REPORT.md, building on the pilot's
- * KRETO_3D_REFERENCE_AND_RIGHTS_AUDIT.md): the component itself must
+ * (docs/reports/KRETO_STATE_MACHINE_REPORT.md, building on the pilot's
+ * docs/reports/KRETO_3D_REFERENCE_AND_RIGHTS_AUDIT.md): the component itself must
  * support the full real state set without inventing any of it, stay
  * decorative by default, become a real accessible control only when given
  * onClick, never let a cosmetic hover state paper over a real one, and

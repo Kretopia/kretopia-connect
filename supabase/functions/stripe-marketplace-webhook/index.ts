@@ -68,7 +68,7 @@ serve(async (req) => {
 
     // Idempotency by Stripe event ID — mirrors stripe-wallet-webhook and
     // guest-wallet-webhook. Without this, a redelivered checkout.session.completed
-    // re-increments payment_links.use_count (KREPAY_PAYMENT_AUDIT.md finding #3),
+    // re-increments payment_links.use_count (docs/reports/KREPAY_PAYMENT_AUDIT.md finding #3),
     // prematurely disabling single_use/max_uses links after one real payment.
     const ledgerClaim = await claimWebhookEvent(supabaseAdmin, event);
     if (ledgerClaim === "duplicate") {
@@ -196,7 +196,7 @@ serve(async (req) => {
       // observed that transition -- capture-milestone-payment only runs
       // later, when a human clicks "release" or "cancel", so a completed
       // escrow session left escrow_status stuck at 'none' indefinitely
-      // (ESCROW_FLOW_AUDIT.md headline finding). This branch is the ONLY
+      // (docs/reports/ESCROW_FLOW_AUDIT.md headline finding). This branch is the ONLY
       // place escrow_status moves from 'none' to 'authorized', and it
       // re-verifies the PaymentIntent's actual state with Stripe directly
       // rather than trusting the webhook payload, matching the verification
@@ -792,7 +792,7 @@ serve(async (req) => {
       // else in this codebase. Rather than overload it or extend the
       // constraint speculatively, this is logged (the raw event is already
       // persisted via the stripe_webhook_events insert above) and flagged
-      // for manual reconciliation. See ESCROW_WEBHOOK_IMPLEMENTATION_REPORT.md
+      // for manual reconciliation. See docs/reports/ESCROW_WEBHOOK_IMPLEMENTATION_REPORT.md
       // "Known gap: refunds and disputes".
       try {
         const charge = event.data.object as Stripe.Charge;
@@ -853,7 +853,7 @@ serve(async (req) => {
       }
     } else if (event.type === "transfer.reversed") {
       // Reconciliation hook for the manager-commission transfer ledger
-      // (see ESCROW_TRANSFER_IDEMPOTENCY_REPORT.md). A reversed transfer
+      // (see docs/reports/ESCROW_TRANSFER_IDEMPOTENCY_REPORT.md). A reversed transfer
       // means Stripe pulled the commission back -- mark the ledger row so it
       // surfaces in the reconciliation query instead of reading as
       // 'completed' forever. Wrapped in try/catch: the ledger table is a

@@ -410,7 +410,7 @@ export const analytics = {
   // New Room (voice-first project intake). Properties are deliberately safe
   // metadata only -- input mode, workspace type, outcome, error category --
   // never raw transcripts, file contents or brief text. See
-  // NEW_ROOM_UX_AUDIT.md for why these specific points were instrumented.
+  // docs/reports/NEW_ROOM_UX_AUDIT.md for why these specific points were instrumented.
   newRoomOpened: (source: string) =>
     trackEvent({
       eventName: 'new_room_opened',
