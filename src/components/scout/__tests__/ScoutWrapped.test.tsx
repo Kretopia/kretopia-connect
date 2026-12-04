@@ -81,6 +81,29 @@ beforeEach(() => {
 const scanButton = () => screen.getByRole("button", { name: /Scan now|Scanning job boards|Checking job boards|Try again/ });
 
 describe("ScoutWrapped", () => {
+  it("offers Post an opportunity only when the page can open the form, and asks it to open on click", async () => {
+    const { unmount } = renderWrapped();
+    await screen.findByText(/Checked/);
+    expect(screen.queryByRole("button", { name: /Post an opportunity/ })).toBeNull();
+    unmount();
+
+    const onPost = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter>
+          <ScoutScanProvider>
+            <ScoutWrapped onSelectTab={onSelectTab} onPostOpportunity={onPost} />
+          </ScoutScanProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByText(/Checked/);
+    fireEvent.click(screen.getByRole("button", { name: /Post an opportunity/ }));
+    expect(onPost).toHaveBeenCalledTimes(1);
+    // Scan now stays the dominant action.
+    expect(scanButton()).toHaveTextContent("Scan now");
+  });
+
   it("is Scout's Wrapped frame: eyebrow, title, a truthful sentence and when Scout last checked", async () => {
     renderWrapped();
     expect(screen.getByRole("region", { name: /Find your next opportunity/ })).toBeInTheDocument();

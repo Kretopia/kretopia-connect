@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { Bookmark, Briefcase, CalendarCheck, CalendarClock, ClipboardCheck, Clock, Hourglass, MapPin, UserSearch, type LucideIcon } from "lucide-react";
+import { Bookmark, Briefcase, CalendarCheck, CalendarClock, ClipboardCheck, Clock, Hourglass, MapPin, Plus, UserSearch, type LucideIcon } from "lucide-react";
 
 import { KretoScene } from "@/components/brand/KretoScene";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { WrappedShell } from "@/components/wrapped/WrappedShell";
 import { WrappedSignals, type WrappedSignal } from "@/components/wrapped/WrappedSignals";
@@ -34,6 +35,8 @@ const ago = (iso: string) => formatDistanceToNow(new Date(iso), { addSuffix: tru
 interface ScoutWrappedProps {
   /** Switch the page to a tab (the page owns the tab state and the URL). */
   onSelectTab: (tab: ScoutTab) => void;
+  /** Opens the post form. The page owns it, so this card stays free of the form's dependencies; no button without it. */
+  onPostOpportunity?: () => void;
 }
 
 /**
@@ -50,7 +53,7 @@ interface ScoutWrappedProps {
  * Passport, re-checked every ten minutes while the page is open. It never says
  * it applies for anyone.
  */
-export function ScoutWrapped({ onSelectTab }: ScoutWrappedProps) {
+export function ScoutWrapped({ onSelectTab, onPostOpportunity }: ScoutWrappedProps) {
   const scan = useScoutScan();
   const now = useNow(30_000);
   const { gigs, actions, actionsReady, profile, loading, listError, lastRunAt, busy, scanning, liveRefreshing, scanElapsed, scanUnavailable, scanNote, lastResult } = scan;
@@ -125,6 +128,13 @@ export function ScoutWrapped({ onSelectTab }: ScoutWrappedProps) {
         <p role="status" aria-live="polite" className="min-h-[1.25rem] text-center text-xs text-muted-foreground">
           {line}
         </p>
+
+        {onPostOpportunity && (
+          <Button type="button" variant="outline" className="w-full gap-2 sm:w-auto" onClick={onPostOpportunity}>
+            <Plus className="h-4 w-4" aria-hidden />
+            Post an opportunity
+          </Button>
+        )}
       </div>
 
       {signalsLoading ? (
