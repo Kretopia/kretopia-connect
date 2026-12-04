@@ -46,9 +46,15 @@ export function fakeDb(opts: { failPost?: boolean; managers?: Record<string, str
       }
       if (fn === "krepay_subscription_refunded_revenue") {
         const revenueIds = new Set([...accounts].filter(([k]) => k.split("|")[1] === "platform_revenue").map(([, v]) => v));
-        const sum = entries.filter((e) => e.kind === "subscription_refund" && e.provider_ref === a.p_transaction_id && !entries.some((r) => r.reverses === e.id))
+        const sum = entries.filter((e) => (e.kind === "subscription_refund" || e.kind === "subscription_chargeback") && e.provider_ref === a.p_transaction_id && !entries.some((r) => r.reverses === e.id))
           .reduce((n, e) => n + e.lines.filter((l) => l.direction === "debit" && revenueIds.has(l.account_id)).reduce((x, l) => x + l.amount_minor, 0), 0);
         return { data: sum, error: null };
+      }
+      if (fn === "krepay_open_subscription_chargebacks") {
+        const revenueIds = new Set([...accounts].filter(([k]) => k.split("|")[1] === "platform_revenue").map(([, v]) => v));
+        const rows = entries.filter((e) => e.kind === "subscription_chargeback" && e.provider_ref === a.p_transaction_id && !entries.some((r) => r.reverses === e.id))
+          .map((e) => ({ entry_id: e.id, idempotency_key: e.key, currency: e.currency, revenue_minor: e.lines.filter((l) => l.direction === "debit" && revenueIds.has(l.account_id)).reduce((x, l) => x + l.amount_minor, 0) }));
+        return { data: rows, error: null };
       }
       if (fn === "krepay_refunded_by_account") {
         const m = new Map<string, number>();
@@ -65,7 +71,7 @@ export function fakeDb(opts: { failPost?: boolean; managers?: Record<string, str
         maybeSingle: async () => {
           if (table === "creator_wallets") { const u = opts.creators?.[f.stripe_account_id as string]; return { data: u ? { user_id: u } : null }; }
           if (table === "talent_managers") { const u = opts.managers?.[f.id as string]; return { data: u ? { manager_user_id: u } : null }; }
-          if (table === "krepay_journal_entries") { const e = entries.find((x) => (f.kind === undefined || x.kind === f.kind) && (f.provider_ref === undefined || x.provider_ref === f.provider_ref) && (f.idempotency_key === undefined || x.key === f.idempotency_key)); return { data: e ? { id: e.id, currency: e.currency, provider_ref: e.provider_ref } : null }; }
+          if (table === "krepay_journal_entries") { const e = entries.find((x) => (f.kind === undefined || x.kind === f.kind) && (f.provider_ref === undefined || x.provider_ref === f.provider_ref) && (f.idempotency_key === undefined || x.key === f.idempotency_key)); return { data: e ? { id: e.id, currency: e.currency, provider_ref: e.provider_ref, kind: e.kind } : null }; }
           return { data: null };
         },
         then: (res: (v: unknown) => void) => {

@@ -91,11 +91,11 @@ describe("KrePay Paddle refund shadow recording", () => {
     expect(f.entries.filter((e) => e.kind === "subscription_refund")).toHaveLength(2);
   });
 
-  it("pending, rejected and chargeback adjustments post nothing", async () => {
+  it("pending and rejected refunds post nothing", async () => {
     const f = await paidFirst();
     expect(await shadowRecordPaddleEvent(f.db, adj({ status: "pending_approval" }, {}, "adjustment.created"), "shadow")).toMatchObject({ status: "ignored", reason: "not_paid" });
     expect(await shadowRecordPaddleEvent(f.db, adj({ status: "rejected" }), "shadow")).toMatchObject({ status: "ignored", reason: "not_paid" });
-    expect(await shadowRecordPaddleEvent(f.db, adj({ action: "chargeback" }), "shadow")).toMatchObject({ status: "ignored", reason: "kind_not_wired" });
+    expect(await shadowRecordPaddleEvent(f.db, adj({ action: "something_new" }), "shadow")).toMatchObject({ status: "ignored", reason: "kind_not_wired" });
     expect(f.entries).toHaveLength(1);
   });
 
@@ -148,5 +148,95 @@ describe("KrePay Paddle refund shadow recording", () => {
   it("never throws, whatever the database does", async () => {
     const boom = { from: () => { throw new Error("boom"); }, rpc: () => { throw new Error("boom"); } };
     expect(await shadowRecordPaddleEvent(boom, adj(), "shadow")).toMatchObject({ status: "failed", message: "boom" });
+  });
+});
+
+describe("KrePay Paddle chargeback shadow recording", () => {
+  const half = { subtotal: "1450", tax: "116", total: "1566", fee: "86", earnings: "1364" };
+  const adj = (over: Record<string, unknown> = {}, totals: Record<string, unknown> = {}) => ({
+    event_id: "evt_cb", event_type: "adjustment.created",
+    data: { id: "adj_cb", action: "chargeback", status: "approved", transaction_id: "txn_1", currency_code: "USD", totals: { currency_code: "USD", subtotal: "2900", tax: "232", total: "3132", fee: "172", earnings: "2728", ...totals }, payout_totals: { chargeback_fee: { amount: "1500", original: "1500" } }, ...over },
+  });
+  const paidFirst = async () => { const f = fakeDb(); await shadowRecordPaddleEvent(f.db, txn(), "shadow"); return f; };
+  const kinds = (f: ReturnType<typeof fakeDb>) => f.entries.map((e) => e.kind);
+
+  it("an approved chargeback gives the revenue back like a refund, under its own kind, once; the chargeback fee is not posted", async () => {
+    const f = await paidFirst();
+    expect(await shadowRecordPaddleEvent(f.db, adj(), undefined)).toEqual({ status: "off" });
+    expect(await shadowRecordPaddleEvent(f.db, adj(), "shadow")).toMatchObject({ status: "recorded", amountMinor: 2900 });
+    await shadowRecordPaddleEvent(f.db, adj(), "shadow"); // replay
+    expect(kinds(f)).toEqual(["subscription_payment", "subscription_chargeback"]);
+    expect(f.entries[1]).toMatchObject({ key: "paddle:adj:adj_cb:approved", provider_ref: "txn_1", currency: "USD" });
+    expect(names(f, 1)).toEqual([["platform_revenue", "debit", 2900], ["provider_clearing", "credit", 2728], ["provider_fees", "credit", 172]]);
+  });
+
+  it("a chargeback and a refund share one ceiling: revenue given back never exceeds the payment", async () => {
+    const f = await paidFirst();
+    const refund = { event_id: "evt_r", event_type: "adjustment.updated", data: { id: "adj_r", action: "refund", status: "approved", transaction_id: "txn_1", currency_code: "USD", totals: { currency_code: "USD", ...half } } };
+    expect(await shadowRecordPaddleEvent(f.db, refund, "shadow")).toMatchObject({ status: "recorded", amountMinor: 1450 });
+    expect(await shadowRecordPaddleEvent(f.db, adj({ id: "adj_cb1" }, half), "shadow")).toMatchObject({ status: "recorded", amountMinor: 1450 });
+    expect(await shadowRecordPaddleEvent(f.db, adj({ id: "adj_cb2" }, { subtotal: "100", tax: "8", total: "108", fee: "6", earnings: "94" }), "shadow")).toMatchObject({ status: "skipped", reason: "refund_exceeds_payment" });
+    expect(await shadowRecordPaddleEvent(f.db, adj(), "shadow")).toMatchObject({ status: "skipped", reason: "refund_exceeds_payment" });
+    expect(kinds(f)).toEqual(["subscription_payment", "subscription_refund", "subscription_chargeback"]);
+  });
+
+  it("only an approved chargeback posts; warnings are reported and post nothing; so do unknown statuses", async () => {
+    const f = await paidFirst();
+    for (const status of ["pending_approval", "rejected", "something_new", undefined]) expect(await shadowRecordPaddleEvent(f.db, adj({ status }), "shadow")).toMatchObject({ status: "ignored", reason: "not_paid" });
+    for (const action of ["chargeback_warning", "chargeback_warning_reverse"]) expect(await shadowRecordPaddleEvent(f.db, adj({ action }), "shadow")).toEqual({ status: "ignored", reason: "chargeback_warning_not_recorded" });
+    expect(kinds(f)).toEqual(["subscription_payment"]);
+  });
+
+  it("skips what it cannot attribute or trust, as for refunds", async () => {
+    const f = await paidFirst();
+    expect(await shadowRecordPaddleEvent(f.db, adj({ transaction_id: "txn_unknown" }), "shadow")).toMatchObject({ status: "skipped", reason: "no_original_payment" });
+    expect(await shadowRecordPaddleEvent(f.db, adj({}, { earnings: "2729" }), "shadow")).toMatchObject({ status: "skipped", reason: "amount_mismatch" });
+    expect(await shadowRecordPaddleEvent(f.db, adj({}, { retained_fee: "50" }), "shadow")).toMatchObject({ status: "skipped", reason: "no_breakdown" });
+    expect(await shadowRecordPaddleEvent(f.db, adj({ currency_code: "EUR", totals: { currency_code: "EUR", subtotal: "2900", tax: "232", total: "3132", fee: "172", earnings: "2728" } }), "shadow")).toMatchObject({ status: "skipped", reason: "currency_mismatch" });
+    expect(kinds(f)).toEqual(["subscription_payment"]);
+  });
+
+  it("a chargeback Paddle reports reversed is mirrored exactly once, whatever signal arrives first", async () => {
+    const f = await paidFirst();
+    await shadowRecordPaddleEvent(f.db, adj(), "shadow");
+    expect(await shadowRecordPaddleEvent(f.db, adj({ status: "reversed" }), "shadow")).toMatchObject({ status: "recorded", amountMinor: 2900 });
+    expect(await shadowRecordPaddleEvent(f.db, adj({ status: "reversed" }), "shadow")).toMatchObject({ status: "recorded" }); // replay: same entry
+    // the chargeback_reverse that Paddle creates for it finds nothing left open
+    expect(await shadowRecordPaddleEvent(f.db, adj({ id: "adj_rev", action: "chargeback_reverse" }), "shadow")).toEqual({ status: "skipped", reason: "no_open_chargeback" });
+    expect(kinds(f)).toEqual(["subscription_payment", "subscription_chargeback", "reversal:subscription_chargeback"]);
+    expect(names(f, 2)).toEqual([["platform_revenue", "credit", 2900], ["provider_clearing", "debit", 2728], ["provider_fees", "debit", 172]]);
+  });
+
+  it("a chargeback_reverse mirrors the one open chargeback with the same transaction, currency and revenue, and a later reversed status adds nothing", async () => {
+    const f = await paidFirst();
+    await shadowRecordPaddleEvent(f.db, adj({ id: "adj_a" }, half), "shadow");
+    await shadowRecordPaddleEvent(f.db, adj({ id: "adj_b" }, { subtotal: "500", tax: "40", total: "540", fee: "30", earnings: "470" }), "shadow");
+    expect(await shadowRecordPaddleEvent(f.db, adj({ id: "adj_rev", action: "chargeback_reverse" }, half), "shadow")).toMatchObject({ status: "recorded", amountMinor: 1450 });
+    expect(f.entries[3]).toMatchObject({ kind: "reversal:subscription_chargeback", key: "paddle:adj:adj_a:reversed", reverses: f.entries[1].id });
+    await shadowRecordPaddleEvent(f.db, adj({ id: "adj_a", status: "reversed" }, half), "shadow"); // second signal for the same fact
+    expect(f.entries).toHaveLength(4);
+    expect(await shadowRecordPaddleEvent(f.db, adj({ id: "adj_rev2", action: "chargeback_reverse" }, half), "shadow")).toEqual({ status: "skipped", reason: "no_open_chargeback" });
+  });
+
+  it("a chargeback_reverse that matches nothing or several chargebacks posts nothing", async () => {
+    const f = await paidFirst();
+    await shadowRecordPaddleEvent(f.db, adj({ id: "adj_a" }, half), "shadow");
+    await shadowRecordPaddleEvent(f.db, adj({ id: "adj_b" }, half), "shadow");
+    expect(await shadowRecordPaddleEvent(f.db, adj({ id: "adj_rev", action: "chargeback_reverse" }, half), "shadow")).toEqual({ status: "skipped", reason: "ambiguous_chargeback" });
+    expect(await shadowRecordPaddleEvent(f.db, adj({ id: "adj_rev", action: "chargeback_reverse" }, { subtotal: "100", tax: "8", total: "108", fee: "6", earnings: "94" }), "shadow")).toEqual({ status: "skipped", reason: "no_open_chargeback" });
+    expect(await shadowRecordPaddleEvent(f.db, adj({ id: "adj_rev", action: "chargeback_reverse", status: "pending_approval" }, half), "shadow")).toEqual({ status: "ignored", reason: "not_paid" });
+    expect(kinds(f)).toEqual(["subscription_payment", "subscription_chargeback", "subscription_chargeback"]);
+    // a refund is never taken for a chargeback
+    const g = await paidFirst();
+    await shadowRecordPaddleEvent(g.db, adj({ id: "adj_r", action: "refund" }, half), "shadow");
+    expect(await shadowRecordPaddleEvent(g.db, adj({ id: "adj_rev", action: "chargeback_reverse" }, half), "shadow")).toEqual({ status: "skipped", reason: "no_open_chargeback" });
+  });
+
+  it("never throws, whatever the database does", async () => {
+    const f = await paidFirst();
+    const db = { ...f.db, rpc: async () => { throw new Error("boom"); } };
+    expect(await shadowRecordPaddleEvent(db as never, adj(), "shadow")).toMatchObject({ status: "failed" });
+    expect(await shadowRecordPaddleEvent(db as never, adj({ action: "chargeback_reverse" }), "shadow")).toMatchObject({ status: "failed" });
+    expect(await shadowRecordPaddleEvent(db as never, adj({ status: "reversed" }), "shadow")).toMatchObject({ status: "skipped" }); // nothing recorded: nothing to undo, no database call needed
   });
 });

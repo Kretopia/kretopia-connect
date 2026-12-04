@@ -24,6 +24,19 @@
 // Tax is neither an asset nor revenue of Kretopia (Paddle remits it), so it never appears. The entry is posted only if the provider's own
 // figures add up (earnings + fee + tax = total); otherwise it is skipped and reported, never guessed. Currency is the transaction's.
 //
+// CHARGEBACKS (adjustment action chargeback / chargeback_reverse). Paddle, as merchant of record, creates a chargeback adjustment by itself
+// "when a customer successfully disputes a charge" and describes it as the disputed amount being refunded; its totals carry the same fields as a
+// refund's (earnings, fee, tax, total), so it is recorded with the SAME arithmetic, under its own kind subscription_chargeback:
+//   Dr platform_revenue earnings + fee   /   Cr provider_clearing earnings   +   Cr provider_fees fee      (key paddle:adj:<id>:approved)
+// and it counts toward the same ceiling as refunds (revenue given back never exceeds the payment). Same fail-closed checks as refunds, and only for
+// status approved: the documentation does not name the initial status of a chargeback, so any other status posts nothing.
+// Reversal: Paddle documents status reversed on the chargeback when a chargeback_reverse is created, and chargeback_reverse as the return of "the
+// amount held" when Paddle contests successfully. Either signal mirrors the recorded chargeback exactly once (same key paddle:adj:<id>:reversed). A
+// chargeback_reverse names no chargeback, so it is matched by transaction, currency and revenue against the recorded chargebacks still open: exactly
+// one match mirrors it, none or several post nothing (no_open_chargeback / ambiguous_chargeback).
+// NOT posted: chargeback_warning and chargeback_warning_reverse (the documentation calls them early warnings and does not say whether money moves),
+// and the chargeback fee (payout_totals.chargeback_fee, payout currency, not part of totals): shown by the reconciliation, never guessed.
+//
 // NOT recorded, and why it matters:
 //   * Paddle CREDITS (adjustment action credit / credit_reverse): deliberately posted as nothing. Paddle's documentation says a credit reduces the
 //     amount due "without returning funds" and exists only for manually-collected transactions (invoices), needs no approval, and never says
@@ -31,7 +44,6 @@
 //     createTransaction (paddleApi.ts) only creates collection_mode "automatic" transactions, so the documented flow cannot produce one on a
 //     plan payment. Any posting rule would be a guess about money: it waits for a real captured event and a decision (audit section 14).
 //     Reported as ignored / credit_not_recorded; krepay_subscription_credit_watch() lists what the event ledger holds.
-//   * Paddle chargebacks (other adjustment actions): a dispute Paddle handles as merchant of record; not consumed.
 //   * payout of Paddle's balance to Kretopia's bank (no event is consumed), conversion to the payout currency (details.payout_totals), invoicing.
 //   * Stripe plan subscriptions and paid-circle subscriptions: see docs/KREPAY_2_0_TECHNICAL_AUDIT.md section 12.
 //   provider_clearing is shared by every provider in a currency: the entries of this slice are told apart by kind and key prefix (paddle:).
@@ -84,37 +96,56 @@ export async function shadowRecordPaddleTransaction(db: Db, event: PaddleEventLi
   }
 }
 
-// ---- refunds ---------------------------------------------------------------------------------------------------------------------------
+// ---- refunds and chargebacks -----------------------------------------------------------------------------------------------------------
 const approvedKey = (adjustmentId: string) => `paddle:adj:${adjustmentId}:approved`;
 const reversedKey = (adjustmentId: string) => `paddle:adj:${adjustmentId}:reversed`;
+/** One ledger kind per adjustment action that gives revenue back. */
+const ADJUSTMENT_KIND: Record<string, string> = { refund: "subscription_refund", chargeback: "subscription_chargeback" };
+
+type AdjustmentLike = { id?: unknown; action?: unknown; status?: unknown; transaction_id?: unknown; currency_code?: unknown; totals?: Record<string, unknown> };
+type Figures = { txnId: string; currency: string; earnings: number; fee: number; revenue: number };
+
+/** The adjustment's own figures, or the reason they are not trusted. Shared by refunds and chargebacks. */
+function adjustmentFigures(a: AdjustmentLike): Figures | ShadowResult {
+  const txnId = typeof a.transaction_id === "string" && a.transaction_id ? a.transaction_id : "";
+  if (!txnId) return { status: "skipped", reason: "no_original_payment" };
+  const t = a.totals;
+  if (!t) return { status: "skipped", reason: "no_breakdown" };
+  const currency = typeof t.currency_code === "string" ? t.currency_code.toUpperCase() : typeof a.currency_code === "string" ? a.currency_code.toUpperCase() : "";
+  if (typeof a.currency_code === "string" && typeof t.currency_code === "string" && a.currency_code.toUpperCase() !== t.currency_code.toUpperCase()) return { status: "skipped", reason: "currency_mismatch" };
+  if (!isSupportedCurrency(currency)) return { status: "skipped", reason: "unsupported_currency" };
+  const earnings = minor(t.earnings), fee = minor(t.fee), tax = minor(t.tax), total = minor(t.total);
+  if (earnings === null || fee === null || tax === null || total === null) return { status: "skipped", reason: "no_breakdown" };
+  if (earnings + fee + tax !== total) return { status: "skipped", reason: "amount_mismatch" };
+  if (t.retained_fee !== undefined && t.retained_fee !== null && minor(t.retained_fee) !== 0) return { status: "skipped", reason: "no_breakdown" }; // fee kept by Paddle: not guessed
+  if (earnings + fee === 0) return { status: "skipped", reason: "bad_amount" };
+  return { txnId, currency, earnings, fee, revenue: earnings + fee };
+}
 
 export async function shadowRecordPaddleAdjustment(db: Db, event: PaddleEventLike, rawMode: string | undefined | null): Promise<ShadowResult> {
   if (ledgerMode(rawMode) !== "shadow") return { status: "off" };
   try {
     if (event.event_type !== "adjustment.created" && event.event_type !== "adjustment.updated") return { status: "ignored", reason: "event_type" };
-    const a = event.data as { id?: unknown; action?: unknown; status?: unknown; transaction_id?: unknown; currency_code?: unknown; totals?: Record<string, unknown> };
+    const a = event.data as AdjustmentLike;
     const adjustmentId = typeof a.id === "string" && a.id ? a.id : "";
     if (!adjustmentId) return { status: "skipped", reason: "bad_amount" };
+    const action = typeof a.action === "string" ? a.action : "";
     // A credit posts nothing, on purpose (see the header): Paddle's documentation does not say whether it lowers what Paddle owes Kretopia,
     // and it only exists on manually-collected invoices while Kretopia creates automatic transactions. Reported distinctly so it is never silent.
-    if (a.action === "credit" || a.action === "credit_reverse") return { status: "ignored", reason: "credit_not_recorded" };
-    if (a.action !== "refund") return { status: "ignored", reason: "kind_not_wired" };
+    if (action === "credit" || action === "credit_reverse") return { status: "ignored", reason: "credit_not_recorded" };
+    if (action === "chargeback_warning" || action === "chargeback_warning_reverse") return { status: "ignored", reason: "chargeback_warning_not_recorded" };
+    if (action === "chargeback_reverse") {
+      if (a.status !== "approved") return { status: "ignored", reason: "not_paid" };
+      const f = adjustmentFigures(a);
+      return "status" in f ? f : await reverseOpenChargeback(db, f);
+    }
+    const kind = ADJUSTMENT_KIND[action];
+    if (!kind) return { status: "ignored", reason: "kind_not_wired" };
     if (a.status === "reversed") return await reverseRefund(db, adjustmentId);
     if (a.status !== "approved") return { status: "ignored", reason: "not_paid" };
-
-    const txnId = typeof a.transaction_id === "string" && a.transaction_id ? a.transaction_id : "";
-    if (!txnId) return { status: "skipped", reason: "no_original_payment" };
-    const t = a.totals;
-    if (!t) return { status: "skipped", reason: "no_breakdown" };
-    const currency = typeof t.currency_code === "string" ? t.currency_code.toUpperCase() : typeof a.currency_code === "string" ? a.currency_code.toUpperCase() : "";
-    if (typeof a.currency_code === "string" && typeof t.currency_code === "string" && a.currency_code.toUpperCase() !== t.currency_code.toUpperCase()) return { status: "skipped", reason: "currency_mismatch" };
-    if (!isSupportedCurrency(currency)) return { status: "skipped", reason: "unsupported_currency" };
-    const earnings = minor(t.earnings), fee = minor(t.fee), tax = minor(t.tax), total = minor(t.total);
-    if (earnings === null || fee === null || tax === null || total === null) return { status: "skipped", reason: "no_breakdown" };
-    if (earnings + fee + tax !== total) return { status: "skipped", reason: "amount_mismatch" };
-    if (t.retained_fee !== undefined && t.retained_fee !== null && minor(t.retained_fee) !== 0) return { status: "skipped", reason: "no_breakdown" }; // fee kept by Paddle: not guessed
-    const revenue = earnings + fee;
-    if (revenue === 0) return { status: "skipped", reason: "bad_amount" };
+    const f = adjustmentFigures(a);
+    if ("status" in f) return f;
+    const { txnId, currency, earnings, fee, revenue } = f;
 
     const { data: original, error } = await db.from("krepay_journal_entries").select("id, currency").eq("kind", "subscription_payment").eq("provider_ref", txnId).maybeSingle();
     if (error) throw new Error(`original payment lookup: ${error.message}`);
@@ -132,7 +163,7 @@ export async function shadowRecordPaddleAdjustment(db: Db, event: PaddleEventLik
       ...(earnings > 0 ? [{ account_id: await ensureAccount(db, null, "provider_clearing", currency), direction: "credit" as const, amount_minor: earnings }] : []),
       ...(fee > 0 ? [{ account_id: await ensureAccount(db, null, "provider_fees", currency), direction: "credit" as const, amount_minor: fee }] : []),
     ];
-    const entry = toEntry({ idempotencyKey: approvedKey(adjustmentId), kind: "subscription_refund", currency, providerRef: txnId }, specs);
+    const entry = toEntry({ idempotencyKey: approvedKey(adjustmentId), kind, currency, providerRef: txnId }, specs);
     const check = checkEntry(entry);
     if (!check.ok) return { status: "failed", message: `entry refused before posting: ${check.violations.join(",")}` };
     return { status: "recorded", entryId: await postEntry(db, entry, specs), amountMinor: revenue };
@@ -141,23 +172,35 @@ export async function shadowRecordPaddleAdjustment(db: Db, event: PaddleEventLik
   }
 }
 
-/** A refund Paddle later reports as reversed: post the exact mirror of what was recorded as approved. Nothing recorded, nothing to undo. */
+/** An adjustment Paddle later reports as reversed: post the exact mirror of what was recorded as approved. Nothing recorded, nothing to undo. */
 async function reverseRefund(db: Db, adjustmentId: string): Promise<ShadowResult> {
-  const { data: original, error } = await db.from("krepay_journal_entries").select("id, currency, provider_ref").eq("idempotency_key", approvedKey(adjustmentId)).maybeSingle();
-  if (error) throw new Error(`approved refund lookup: ${error.message}`);
+  const { data: original, error } = await db.from("krepay_journal_entries").select("id, currency, provider_ref, kind").eq("idempotency_key", approvedKey(adjustmentId)).maybeSingle();
+  if (error) throw new Error(`approved adjustment lookup: ${error.message}`);
   if (!original) return { status: "skipped", reason: "no_original_payment" };
   const { data: rows } = await db.from("krepay_journal_lines").select("account_id, direction, amount_minor").eq("entry_id", original.id);
   const lines = (rows ?? []) as PostLine[];
-  if (lines.length < 2) return { status: "failed", message: "approved refund entry has an unexpected shape" };
-  const mirrored = reversalOf({ ...toEntry({ idempotencyKey: approvedKey(adjustmentId), kind: "subscription_refund", currency: original.currency as string, providerRef: (original.provider_ref as string | null) ?? null }, lines), id: original.id as string }, reversedKey(adjustmentId));
+  if (lines.length < 2) return { status: "failed", message: "approved adjustment entry has an unexpected shape" };
+  const mirrored = reversalOf({ ...toEntry({ idempotencyKey: approvedKey(adjustmentId), kind: original.kind as string, currency: original.currency as string, providerRef: (original.provider_ref as string | null) ?? null }, lines), id: original.id as string }, reversedKey(adjustmentId));
   const specs: PostLine[] = mirrored.lines.map((l) => ({ account_id: l.accountId, direction: l.direction, amount_minor: l.amountMinor }));
   const check = checkEntry(mirrored);
   if (!check.ok) return { status: "failed", message: `entry refused before posting: ${check.violations.join(",")}` };
   const { data, error: postErr } = await db.rpc("krepay_post_entry", {
     p_idempotency_key: mirrored.idempotencyKey, p_kind: mirrored.kind, p_currency: mirrored.currency, p_lines: specs, p_reverses: original.id, p_provider_ref: mirrored.providerRef ?? null,
   });
-  if (postErr || !data) throw new Error(`post refund reversal: ${postErr?.message ?? "no id"}`);
+  if (postErr || !data) throw new Error(`post adjustment reversal: ${postErr?.message ?? "no id"}`);
   return { status: "recorded", entryId: data as string, amountMinor: specs.filter((l) => l.direction === "debit").reduce((n, l) => n + l.amount_minor, 0) };
+}
+
+/** A chargeback_reverse names no chargeback: it mirrors the ONE open recorded chargeback of that transaction, currency and revenue. Otherwise nothing. */
+async function reverseOpenChargeback(db: Db, f: Figures): Promise<ShadowResult> {
+  const { data, error } = await db.rpc("krepay_open_subscription_chargebacks", { p_transaction_id: f.txnId });
+  if (error) throw new Error(`open chargebacks: ${error.message}`);
+  const open = ((data ?? []) as { idempotency_key: string; currency: string; revenue_minor: number | string }[]).filter((r) => r.currency === f.currency && Number(r.revenue_minor) === f.revenue);
+  if (open.length === 0) return { status: "skipped", reason: "no_open_chargeback" };
+  if (open.length > 1) return { status: "skipped", reason: "ambiguous_chargeback" };
+  const m = /^paddle:adj:(.+):approved$/.exec(open[0].idempotency_key);
+  if (!m) return { status: "failed", message: "open chargeback entry has an unexpected key" };
+  return reverseRefund(db, m[1]);
 }
 
 /** The one call the Paddle webhook makes. Never throws. */

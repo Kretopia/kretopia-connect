@@ -144,6 +144,23 @@ describe("paddle-webhook refunds with the KrePay ledger in shadow mode", () => {
     expect(await send(credit, broken, "shadow")).toEqual(resOff);
   });
 
+  it("a chargeback and its reversal are answered like any adjustment, ledger off, working or broken", async () => {
+    const chargeback = (status = "approved", id = "evt_cb1") => ({ ...approved(id), data: { ...approved().data, id: "adj_cb", action: "chargeback", status } });
+    const off = rig(); await send(completed(), off, undefined);
+    const resOff = await send(chargeback(), off, undefined);
+    expect(resOff).toEqual({ status: 200, text: "ok" });
+    expect(off.ledger.entries).toHaveLength(0);
+
+    const on = rig(); await send(completed(), on, "shadow");
+    expect(await send(chargeback(), on, "shadow")).toEqual(resOff);
+    expect(await send(chargeback("reversed", "evt_cb2"), on, "shadow")).toEqual(resOff);
+    expect(on.ledger.entries.map((e) => e.kind)).toEqual(["subscription_payment", "subscription_chargeback", "reversal:subscription_chargeback"]);
+    expect([...on.events.keys()].length).toBe(3);
+
+    const broken = rig({ ledgerFails: true }); await send(completed(), broken, "shadow");
+    expect(await send(chargeback(), broken, "shadow")).toEqual(resOff);
+  });
+
   it("a redelivery posts nothing again, and a refund of an unrecorded payment posts nothing", async () => {
     const r = rig(); await send(completed(), r, "shadow");
     await send(approved(), r, "shadow");
