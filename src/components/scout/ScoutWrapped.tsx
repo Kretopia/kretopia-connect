@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { formatDistanceToNow } from "date-fns";
+import { Link } from "react-router-dom";
 import { Bookmark, Briefcase, CalendarCheck, CalendarClock, ClipboardCheck, Clock, Hourglass, MapPin, Plus, UserSearch, type LucideIcon } from "lucide-react";
 
 import { KretoScene } from "@/components/brand/KretoScene";
@@ -130,10 +131,15 @@ export function ScoutWrapped({ onSelectTab, onPostOpportunity }: ScoutWrappedPro
         </p>
 
         {onPostOpportunity && (
-          <Button type="button" variant="outline" className="w-full gap-2 sm:w-auto" onClick={onPostOpportunity}>
-            <Plus className="h-4 w-4" aria-hidden />
-            Post an opportunity
-          </Button>
+          <>
+            <Button type="button" variant="outline" className="w-full gap-2 sm:w-auto" onClick={onPostOpportunity}>
+              <Plus className="h-4 w-4" aria-hidden />
+              Post an opportunity
+            </Button>
+            <p className="text-center text-xs text-muted-foreground">
+              Offer a collaboration or paid gig for one project. For lasting connections, use <Link to="/match" className="font-semibold text-foreground underline underline-offset-2">Match</Link>.
+            </p>
+          </>
         )}
       </div>
 

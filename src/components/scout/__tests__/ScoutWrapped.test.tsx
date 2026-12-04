@@ -100,6 +100,9 @@ describe("ScoutWrapped", () => {
     await screen.findByText(/Checked/);
     fireEvent.click(screen.getByRole("button", { name: /Post an opportunity/ }));
     expect(onPost).toHaveBeenCalledTimes(1);
+    // One project goes here; a lasting connection goes to Match.
+    expect(screen.getByText(/for one project/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Match" })).toHaveAttribute("href", "/match");
     // Scan now stays the dominant action.
     expect(scanButton()).toHaveTextContent("Scan now");
   });

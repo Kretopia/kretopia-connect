@@ -114,7 +114,7 @@ export default function Match() {
         eyebrow="Collaborators"
         title="Match."
         accentTitle="Find your people."
-        subtitle="Creative connections without borders. Find familiar ground — or a whole new perspective."
+        subtitle="Creative connections without borders. Find familiar ground — or a whole new perspective. Match is for lasting connections; for one project, post an opportunity in Scout."
         tutorial={{ featureKey: "match", label: "How Match works", steps: MATCH_TUTORIAL }}
       />
 

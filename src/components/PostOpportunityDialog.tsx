@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { hasProAccess } from "@/lib/subscriptionConfig";
 import { useFeatureGate } from "@/hooks/useFeatureGate";
 import { useDefaultOpportunityType } from "@/hooks/useDefaultOpportunityType";
+import { postFailureMessage } from "@/lib/opportunityPostError";
 
 interface PostOpportunityDialogProps {
   variant?: "default" | "outline" | "hero";
@@ -312,7 +313,7 @@ export const PostOpportunityDialog = ({
         analytics.opportunityCreate(newOpportunity.id);
       }
 
-      toast({ title: "Gig Posted!", description: "Your gig is now live on Kretopia." });
+      toast({ title: "Opportunity posted", description: "It is live on Kretopia and shows up in Scout." });
 
       // Reset
       setFormData({
@@ -330,7 +331,7 @@ export const PostOpportunityDialog = ({
       if (onSuccess) onSuccess();
     } catch (error) {
       console.error('Error posting gig:', error);
-      toast({ title: "Failed to Post", description: "Something went wrong. Please try again.", variant: "destructive" });
+      toast({ title: "Failed to Post", description: postFailureMessage(error), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -346,8 +347,8 @@ export const PostOpportunityDialog = ({
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle>Post a Gig</DialogTitle>
-          <DialogDescription>What kind of opportunity are you posting?</DialogDescription>
+          <DialogTitle>Post an opportunity</DialogTitle>
+          <DialogDescription>A collaboration or paid gig for one project, with a clear brief. For lasting connections, use Match.</DialogDescription>
         </DialogHeader>
 
         {/* Smart nudge — account-aware shortcuts */}

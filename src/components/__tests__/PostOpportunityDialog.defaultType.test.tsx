@@ -40,6 +40,12 @@ describe("default opportunity type by account mode", () => {
     expect(defaultOpportunityType("business")).toBe("job");
   });
 
+  it("says what an opportunity is, and sends lasting connections to Match", async () => {
+    open();
+    expect(await screen.findByRole("heading", { name: "Post an opportunity" })).toBeInTheDocument();
+    expect(screen.getByText(/for one project.*For lasting connections, use Match/)).toBeInTheDocument();
+  });
+
   it("a creator opens straight on Collaboration, without the type step", async () => {
     open();
     expect(await screen.findByText("Collaboration")).toBeInTheDocument();
