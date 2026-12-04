@@ -34,8 +34,17 @@
 // amount held" when Paddle contests successfully. Either signal mirrors the recorded chargeback exactly once (same key paddle:adj:<id>:reversed). A
 // chargeback_reverse names no chargeback, so it is matched by transaction, currency and revenue against the recorded chargebacks still open: exactly
 // one match mirrors it, none or several post nothing (no_open_chargeback / ambiguous_chargeback).
-// NOT posted: chargeback_warning and chargeback_warning_reverse (the documentation calls them early warnings and does not say whether money moves),
-// and the chargeback fee (payout_totals.chargeback_fee, payout currency, not part of totals): shown by the reconciliation, never guessed.
+// CHARGEBACK FEE (payout_totals.chargeback_fee, read ONLY for action chargeback with status approved). The documentation describes payout_totals as
+// "how this adjustment affects your payout balance" and the field as "chargeback fees incurred for this adjustment": `amount` is the fee in the PAYOUT
+// currency (payout_totals.currency_code), `original` the fee before conversion (null when it is already in the payout currency). Recorded as its own
+// entry, independent of the revenue entry above (kind subscription_chargeback_fee, key paddle:adj:<id>:chargeback_fee, provider_ref the transaction):
+//   Dr provider_fees  amount   /   Cr provider_clearing  amount        (in the payout currency: what Paddle deducts)
+// Assumed, not documented: that it is separate from totals.fee / retained_fee (the adjustment reports list it as its own column, and
+// payout_totals.fee and chargeback_fee are sibling fields), and that Paddle deducts it from what it owes Kretopia. NOT reversed when the chargeback is
+// reversed: the documentation does not say the fee is returned, and the cost was incurred; the reconciliation reports kept_after_reversal.
+// The documentation also shows a non-zero chargeback_fee on a REFUND example, against its own description: the field is therefore never read for
+// any action but chargeback.
+// NOT posted: chargeback_warning and chargeback_warning_reverse (the documentation calls them early warnings and does not say whether money moves).
 //
 // NOT recorded, and why it matters:
 //   * Paddle CREDITS (adjustment action credit / credit_reverse): deliberately posted as nothing. Paddle's documentation says a credit reduces the
@@ -203,9 +212,56 @@ async function reverseOpenChargeback(db: Db, f: Figures): Promise<ShadowResult> 
   return reverseRefund(db, m[1]);
 }
 
-/** The one call the Paddle webhook makes. Never throws. */
-export async function shadowRecordPaddleEvent(db: Db, event: PaddleEventLike, rawMode: string | undefined | null): Promise<ShadowResult> {
+/**
+ * The chargeback fee Paddle reports for an approved chargeback, as its own entry in the payout currency. Independent of the revenue entry: the fee
+ * is a cost whether or not the revenue could be recorded. Never throws; one entry per adjustment (a replay returns the same entry).
+ */
+export async function shadowRecordPaddleChargebackFee(db: Db, event: PaddleEventLike, rawMode: string | undefined | null): Promise<ShadowResult> {
   if (ledgerMode(rawMode) !== "shadow") return { status: "off" };
-  if (event.event_type.startsWith("adjustment.")) return shadowRecordPaddleAdjustment(db, event, rawMode);
-  return shadowRecordPaddleTransaction(db, event, rawMode);
+  try {
+    if (event.event_type !== "adjustment.created" && event.event_type !== "adjustment.updated") return { status: "ignored", reason: "event_type" };
+    const a = event.data as AdjustmentLike & { payout_totals?: { currency_code?: unknown; chargeback_fee?: { amount?: unknown; original?: unknown } | null } | null };
+    if (a.action !== "chargeback") return { status: "ignored", reason: "kind_not_wired" };
+    if (a.status !== "approved") return { status: "ignored", reason: "not_paid" };
+    const adjustmentId = typeof a.id === "string" && a.id ? a.id : "";
+    const txnId = typeof a.transaction_id === "string" && a.transaction_id ? a.transaction_id : "";
+    if (!adjustmentId || !txnId) return { status: "skipped", reason: "no_original_payment" };
+    const cf = a.payout_totals?.chargeback_fee;
+    if (!cf || typeof cf !== "object" || cf.amount === undefined || cf.amount === null) return { status: "ignored", reason: "no_chargeback_fee" };
+    const amount = minor(cf.amount);
+    if (amount === null) return { status: "skipped", reason: "bad_amount" };
+    if (amount === 0) return { status: "ignored", reason: "no_chargeback_fee" };
+    const currency = typeof a.payout_totals?.currency_code === "string" ? a.payout_totals.currency_code.toUpperCase() : "";
+    if (!currency) return { status: "skipped", reason: "no_breakdown" };
+    if (!isSupportedCurrency(currency)) return { status: "skipped", reason: "unsupported_currency" };
+    // `original` is null or the fee before conversion; when present it must be well formed, otherwise the payload is not the documented shape
+    if (cf.original !== null && cf.original !== undefined) {
+      const o = cf.original as { amount?: unknown; currency_code?: unknown };
+      if (typeof o !== "object" || minor(o.amount) === null || typeof o.currency_code !== "string") return { status: "skipped", reason: "no_breakdown" };
+    }
+    const specs: PostLine[] = [
+      { account_id: await ensureAccount(db, null, "provider_fees", currency), direction: "debit", amount_minor: amount },
+      { account_id: await ensureAccount(db, null, "provider_clearing", currency), direction: "credit", amount_minor: amount },
+    ];
+    const entry = toEntry({ idempotencyKey: `paddle:adj:${adjustmentId}:chargeback_fee`, kind: "subscription_chargeback_fee", currency, providerRef: txnId }, specs);
+    const check = checkEntry(entry);
+    if (!check.ok) return { status: "failed", message: `entry refused before posting: ${check.violations.join(",")}` };
+    return { status: "recorded", entryId: await postEntry(db, entry, specs), amountMinor: amount };
+  } catch (e) {
+    return { status: "failed", message: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** Everything the Paddle webhook records for one event, in order. Never throws. Only an approved chargeback has a second result (its fee). */
+export async function shadowRecordPaddleEvents(db: Db, event: PaddleEventLike, rawMode: string | undefined | null): Promise<ShadowResult[]> {
+  if (ledgerMode(rawMode) !== "shadow") return [{ status: "off" }];
+  if (!event.event_type.startsWith("adjustment.")) return [await shadowRecordPaddleTransaction(db, event, rawMode)];
+  const main = await shadowRecordPaddleAdjustment(db, event, rawMode);
+  const a = event.data as { action?: unknown; status?: unknown };
+  return a.action === "chargeback" && a.status === "approved" ? [main, await shadowRecordPaddleChargebackFee(db, event, rawMode)] : [main];
+}
+
+/** The main result of an event (the transaction or the revenue entry); the webhook uses shadowRecordPaddleEvents to see the fee as well. */
+export async function shadowRecordPaddleEvent(db: Db, event: PaddleEventLike, rawMode: string | undefined | null): Promise<ShadowResult> {
+  return (await shadowRecordPaddleEvents(db, event, rawMode))[0];
 }

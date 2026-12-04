@@ -10,7 +10,7 @@ import { claimPaddleEvent, releasePaddleEvent } from "./paddleLedger.ts";
 import { verifyCheckoutBinding, verifyPaddleSignature } from "./paddleSignature.ts";
 import { checkPaddleEnv, paddlePrices, type EnvSource } from "./paddleEnv.ts";
 import { decidePaddleEntitlement, type CurrentBilling, type PaddleEvent } from "./paddleEntitlements.ts";
-import { shadowRecordPaddleEvent } from "./krepay/recordSubscription.ts";
+import { shadowRecordPaddleEvents } from "./krepay/recordSubscription.ts";
 
 // deno-lint-ignore no-explicit-any
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -55,8 +55,9 @@ export async function handlePaddleWebhook(req: Request, deps: PaddleWebhookDeps)
   // attribution below on purpose (the money is real even when no member can be matched), never throws and never changes the answer; a retry
   // after a released claim posts the same entry key again, which the ledger collapses (see _shared/krepay/recordSubscription.ts).
   try {
-    const shadow = await shadowRecordPaddleEvent(deps.db as never, event, deps.env.KREPAY_LEDGER_MODE);
-    if (shadow.status !== "off" && shadow.status !== "ignored") log("KrePay ledger (shadow)", shadow as unknown as Record<string, unknown>);
+    for (const shadow of await shadowRecordPaddleEvents(deps.db as never, event, deps.env.KREPAY_LEDGER_MODE)) {
+      if (shadow.status !== "off" && shadow.status !== "ignored") log("KrePay ledger (shadow)", shadow as unknown as Record<string, unknown>);
+    }
   } catch (shadowErr) {
     log("WARNING: KrePay ledger (shadow) threw", { error: String(shadowErr) });
   }

@@ -22,7 +22,7 @@ import { shadowRecordDispute } from "./recordDispute.ts";
 
 export type ShadowResult =
   | { status: "off" }
-  | { status: "ignored"; reason: "event_type" | "not_paid" | "kind_not_wired" | "escrow_authorization" | "no_milestone" | "dispute_status" | "credit_not_recorded" | "chargeback_warning_not_recorded" }
+  | { status: "ignored"; reason: "event_type" | "not_paid" | "kind_not_wired" | "escrow_authorization" | "no_milestone" | "dispute_status" | "credit_not_recorded" | "chargeback_warning_not_recorded" | "no_chargeback_fee" }
   | { status: "skipped"; reason: "no_payee" | "bad_amount" | "unsupported_currency" | "no_original_payment" | "nothing_new" | "refund_exceeds_payment" | "currency_mismatch" | "no_breakdown" | "amount_mismatch" | "manager_unresolved" | "no_manager" | "no_open_chargeback" | "ambiguous_chargeback" }
   | { status: "recorded"; entryId: string; amountMinor: number }
   | { status: "failed"; message: string };
