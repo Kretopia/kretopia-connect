@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -21,6 +21,13 @@ import type { ScoutTab } from "@/components/scout/scout.types";
 import { SCOUT_TUTORIAL } from "@/components/landing/kretopia/tutorialContent";
 import { Button } from "@/components/ui/button";
 import { ScoutPeopleResults } from "@/components/scout/ScoutPeopleResults";
+import { lazyWithRetry } from "@/lib/lazyWithRetry";
+import { refreshAfterOpportunityPost } from "@/lib/opportunityPosted";
+
+// The post form is large and only needed on click: load it then, and keep it mounted once opened so a draft survives closing.
+const PostOpportunityDialog = lazyWithRetry(() =>
+  import("@/components/PostOpportunityDialog").then((m) => ({ default: m.PostOpportunityDialog })),
+);
 
 type Tab = ScoutTab;
 
@@ -42,6 +49,8 @@ const Scout = () => {
   const [shortlistView, setShortlistView] = useState(requestedTab === "marketplace" ? "open" : "saved");
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [postOpen, setPostOpen] = useState(false);
+  const [postMounted, setPostMounted] = useState(false);
 
   const switchTab = (next: Tab) => {
     if (next === "marketplace") { next = "shortlist"; setShortlistView("open"); }
@@ -100,7 +109,7 @@ const Scout = () => {
           One scan state is shared by both. */}
       <ScoutScanProvider>
       <StudioFeatureShell>
-        <ScoutWrapped onSelectTab={switchTab} />
+        <ScoutWrapped onSelectTab={switchTab} onPostOpportunity={() => { setPostMounted(true); setPostOpen(true); }} />
 
         <ScoutResultsWrapped
           status={tab === "all" ? { label: catalogCount === 0 ? "Every source, sorted" : `${catalogCount} opportunit${catalogCount === 1 ? "y" : "ies"} from every source`, active: catalogCount > 0 } : undefined}
@@ -129,6 +138,16 @@ const Scout = () => {
         </ScoutResultsWrapped>
       </StudioFeatureShell>
       </ScoutScanProvider>
+
+      {postMounted && (
+        <Suspense fallback={null}>
+          <PostOpportunityDialog
+            open={postOpen}
+            onOpenChange={setPostOpen}
+            onSuccess={() => { setPostOpen(false); refreshAfterOpportunityPost(queryClient); }}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

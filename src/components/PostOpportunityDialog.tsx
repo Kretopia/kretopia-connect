@@ -16,6 +16,8 @@ import { AIJobDescriptionGenerator } from "@/components/opportunity/AIJobDescrip
 import { useAuth } from "@/hooks/useAuth";
 import { hasProAccess } from "@/lib/subscriptionConfig";
 import { useFeatureGate } from "@/hooks/useFeatureGate";
+import { useDefaultOpportunityType } from "@/hooks/useDefaultOpportunityType";
+import { postFailureMessage } from "@/lib/opportunityPostError";
 
 interface PostOpportunityDialogProps {
   variant?: "default" | "outline" | "hero";
@@ -112,12 +114,15 @@ export const PostOpportunityDialog = ({
   }, [open, user]);
 
   const isCompany = accountType === "company";
+  // Signed-in members start on the type their account mode usually posts; guests keep choosing. Their own pick always wins.
+  const defaultType = useDefaultOpportunityType();
+  const [typeTouched, setTypeTouched] = useState(false);
 
   const [formData, setFormData] = useState({
     email: "",
     company: "",
     title: "",
-    type: "",
+    type: defaultType ?? "",
     description: "",
     compensation: "",
     location: "",
@@ -145,6 +150,12 @@ export const PostOpportunityDialog = ({
 
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>("");
+
+  // The account mode can resolve after the form mounted (first visit, no cached mode): follow it until the member chooses.
+  useEffect(() => {
+    if (!defaultType || typeTouched) return;
+    setFormData((prev) => (prev.type === defaultType ? prev : { ...prev, type: defaultType }));
+  }, [defaultType, typeTouched, open]);
 
   useEffect(() => {
     const checkPendingOpportunity = async () => {
@@ -302,11 +313,11 @@ export const PostOpportunityDialog = ({
         analytics.opportunityCreate(newOpportunity.id);
       }
 
-      toast({ title: "Gig Posted!", description: "Your gig is now live on Kretopia." });
+      toast({ title: "Opportunity posted", description: "It is live on Kretopia and shows up in Scout." });
 
       // Reset
       setFormData({
-        email: "", company: "", title: "", type: "", description: "", compensation: "",
+        email: "", company: "", title: "", type: defaultType ?? "", description: "", compensation: "",
         location: "", requirements: "", skills: "", deliverables: "", duration: "",
         barter_offering: "", barter_requesting: "", platform_requirements: [],
         min_followers: "", content_deliverables: [],
@@ -315,11 +326,12 @@ export const PostOpportunityDialog = ({
       });
       setImageFile(null);
       setImagePreview("");
+      setTypeTouched(false);
       setOpen(false);
       if (onSuccess) onSuccess();
     } catch (error) {
       console.error('Error posting gig:', error);
-      toast({ title: "Failed to Post", description: "Something went wrong. Please try again.", variant: "destructive" });
+      toast({ title: "Failed to Post", description: postFailureMessage(error), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -335,8 +347,8 @@ export const PostOpportunityDialog = ({
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle>Post a Gig</DialogTitle>
-          <DialogDescription>What kind of opportunity are you posting?</DialogDescription>
+          <DialogTitle>Post an opportunity</DialogTitle>
+          <DialogDescription>A collaboration or paid gig for one project, with a clear brief. For lasting connections, use Match.</DialogDescription>
         </DialogHeader>
 
         {/* Smart nudge — account-aware shortcuts */}
@@ -399,7 +411,7 @@ export const PostOpportunityDialog = ({
                   <button
                     key={type.value}
                     type="button"
-                    onClick={() => setFormData(prev => ({ ...prev, type: type.value }))}
+                    onClick={() => { setTypeTouched(true); setFormData(prev => ({ ...prev, type: type.value })); }}
                     className="flex items-center gap-3 p-3 rounded-xl border border-border hover:border-primary hover:bg-primary/5 transition-all text-left"
                   >
                     <div className="shrink-0 w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
@@ -422,7 +434,7 @@ export const PostOpportunityDialog = ({
                     {GIG_TYPES.find(t => t.value === formData.type)?.label}
                   </Badge>
                 </div>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setFormData(prev => ({ ...prev, type: "" }))}>
+                <Button type="button" variant="ghost" size="sm" onClick={() => { setTypeTouched(true); setFormData(prev => ({ ...prev, type: "" })); }}>
                   Change
                 </Button>
               </div>

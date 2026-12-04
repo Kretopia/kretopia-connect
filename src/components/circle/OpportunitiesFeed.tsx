@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { OPPORTUNITY_PUBLIC_COLUMNS } from "@/lib/opportunityColumns";
 import { useAuth } from "@/hooks/useAuth";
@@ -15,6 +15,7 @@ import { ScoutGigDialog } from "@/components/opportunity/ScoutGigDialog";
 import { ScoutGigCard, ScoutPill, compactDetails } from "@/components/scout/ScoutGigCard";
 import { hasRealCompensation } from "@/lib/scoutPay";
 import GigCard, { type GigCreatorProfile } from "@/components/opportunity/GigCard";
+import { refreshAfterOpportunityPost } from "@/lib/opportunityPosted";
 import { computeOpportunityMatch, type ViewerProfileForMatch } from "@/lib/opportunityMatch";
 import { 
   Briefcase, Handshake, ArrowRightLeft,
@@ -107,7 +108,8 @@ export const OpportunitiesFeed = ({ onOpenForYou, scoutCards = false }: { onOpen
 
   const activeFilterCount = [activeFilter !== "all", selectedSkill !== "all", locationFilter !== "all", compensationFilter !== "all", datePostedFilter !== "all"].filter(Boolean).length;
 
-  const { data, isLoading: loading, refetch: fetchOpportunities } = useQuery({
+  const queryClient = useQueryClient();
+  const { data, isLoading: loading } = useQuery({
     queryKey: ["opportunities-feed", activeFilter, searchQuery, selectedSkill, locationFilter, compensationFilter, datePostedFilter],
     queryFn: async () => {
       let query = supabase
@@ -228,7 +230,7 @@ export const OpportunitiesFeed = ({ onOpenForYou, scoutCards = false }: { onOpen
         <PostOpportunityDialog
           open={postDialogOpen}
           onOpenChange={setPostDialogOpen}
-          onSuccess={() => { setPostDialogOpen(false); fetchOpportunities(); }}
+          onSuccess={() => { setPostDialogOpen(false); refreshAfterOpportunityPost(queryClient); }}
           trigger={
             <Button size="sm" className="gap-1.5 shrink-0 ml-auto">
               <Plus className="h-4 w-4" />

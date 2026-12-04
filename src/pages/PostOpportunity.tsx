@@ -28,6 +28,7 @@ import { KretoScene } from "@/components/brand/KretoScene";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { SectionHeading } from "@/components/typography/Heading";
 import { extractInvokeError } from "@/lib/extractInvokeError";
+import { useDefaultOpportunityType } from "@/hooks/useDefaultOpportunityType";
 
 const ACCENT = "hsl(var(--energy))";
 
@@ -55,6 +56,9 @@ function clearDraft() {
 
 const PostOpportunity = () => {
   const draft = loadDraft();
+  // Signed-in members start on their mode's usual type (creator: collaboration, company: paid job); guests and saved drafts keep theirs.
+  const defaultType = useDefaultOpportunityType();
+  const [typeChosen, setTypeChosen] = useState(draft?.typeChosen === true || !!(draft?.title || draft?.description));
   const [step, setStep] = useState<"form" | "sent" | "error">("form");
   const [posting, setPosting] = useState(false);
   const [skillInput, setSkillInput] = useState("");
@@ -74,7 +78,7 @@ const PostOpportunity = () => {
     logo_url: draft?.logo_url || "",
     title: draft?.title || "",
     description: draft?.description || "",
-    type: draft?.type || "collab",
+    type: draft?.type || defaultType || "collab",
     compensation: draft?.compensation || "",
     skills: (draft?.skills as string[]) || ([] as string[]),
     requirements: draft?.requirements || "",
@@ -92,8 +96,14 @@ const PostOpportunity = () => {
 
   // Auto-save draft on every form change
   useEffect(() => {
-    saveDraft({ ...formData, casting });
-  }, [formData, casting]);
+    saveDraft({ ...formData, casting, typeChosen });
+  }, [formData, casting, typeChosen]);
+
+  // The account mode can resolve after the first render: follow it until the member picks a type.
+  useEffect(() => {
+    if (!defaultType || typeChosen) return;
+    setFormData((prev) => (prev.type === defaultType ? prev : { ...prev, type: defaultType }));
+  }, [defaultType, typeChosen]);
 
   // This page was built for anonymous, no-account visitors (email
   // verification, re-typed company name) — but the app's own "Post a Gig"
@@ -507,7 +517,7 @@ const PostOpportunity = () => {
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div className="space-y-2">
                       <Label>Type</Label>
-                      <Select value={formData.type} onValueChange={(val) => setFormData({ ...formData, type: val })}>
+                      <Select value={formData.type} onValueChange={(val) => { setTypeChosen(true); setFormData({ ...formData, type: val }); }}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="job">Paid Job</SelectItem>
