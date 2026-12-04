@@ -72,6 +72,9 @@ export function resultHref(result: Pick<PublicSearchResult, "type" | "id" | "tit
   }
 }
 
+/** How many typed words narrow the opportunity title match: enough for a role and a place, bounded so one question stays one cheap read. */
+const MAX_OPPORTUNITY_WORDS = 4;
+
 /**
  * Asks the public sources the caller wants and returns their rows. It fails only when every source that was asked failed (a
  * partial answer is still an answer); work is a bonus source and its absence is never an error.
@@ -82,9 +85,17 @@ async function fetchPublicSearchFresh(q: string, want: PublicSearchSources, limi
   // The first opportunities read adds the miniature and the timing; if a deployment lacks one of those columns it repeats with the
   // basics, so a missing thumbnail never costs the answer.
   const readOpportunities = async () => {
-    const rich = await supabase.from("opportunities").select("id, title, type, compensation, location, image_url, application_deadline, created_at, skills").eq("status", "active").ilike("title", `%${q}%`).limit(limits.opportunities);
+    // Every word must be in the title, in any order ("model bali" finds "MODEL CALL — SANUR, BALI"), and the newest listings come first, so a
+    // fresh post is among the few rows a short answer keeps rather than lost behind older matches.
+    const words = q.split(/\s+/).filter(Boolean).slice(0, MAX_OPPORTUNITY_WORDS);
+    const read = (columns: string) => {
+      let query = supabase.from("opportunities").select(columns).eq("status", "active");
+      for (const word of words) query = query.ilike("title", `%${word.replace(/[\\%_]/g, "\\$&")}%`);
+      return query.order("created_at", { ascending: false }).limit(limits.opportunities);
+    };
+    const rich = await read("id, title, type, compensation, location, image_url, application_deadline, created_at, skills");
     if (!rich.error) return rich;
-    return supabase.from("opportunities").select("id, title, type, compensation, location").eq("status", "active").ilike("title", `%${q}%`).limit(limits.opportunities);
+    return read("id, title, type, compensation, location");
   };
   const sources: Array<PromiseLike<unknown>> = [
     want.people ? searchScoutPeople(q, 0) : nothing,

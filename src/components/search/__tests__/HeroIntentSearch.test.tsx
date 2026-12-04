@@ -16,7 +16,13 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: () => ({
       select: () => ({
-        eq: () => ({ ilike: () => ({ limit: () => mocks.gigs() }) }),
+        // The opportunities read matches each typed word, orders newest first, then limits.
+        eq: () => {
+          const q: Record<string, () => unknown> = { limit: () => mocks.gigs() };
+          q.ilike = () => q;
+          q.order = () => q;
+          return q;
+        },
       }),
     }),
   },
