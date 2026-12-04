@@ -47,7 +47,8 @@ Scope: the repository `Kretopia/kretopia-connect` as of `main`. Not covered: the
 | Ledger wired to card disputes (withdrawal held at platform level, reinstated if won, unallocated loss if lost) (shadow mode), plus read-only `krepay_open_disputes()` (review-only migration) | yes (not deployed, not enabled, migration not applied) | yes: unit, real-handler (off / working / broken ledger), scratch-Postgres SQL checks and end to end | no | unknown | no | **not verified** | n/a |
 | Ledger wired to Kretopia plan payments collected by **Paddle** (`transaction.completed`: revenue net of tax, Paddle fee, amount due from Paddle) (shadow mode), plus read-only reconciliation against the Paddle event ledger (review-only migration) | yes (not deployed, not enabled, migration not applied) | yes: unit, real-handler (off / working / broken ledger), scratch-Postgres SQL checks and end to end | **no** (payload shape from Paddle's documentation, no sandbox event exercised) | unknown | no | **not verified** | n/a |
 | Ledger wired to approved **Paddle refunds** of plan payments (`adjustment.*`, action refund: revenue, fee and amount due from Paddle reversed; a reversed refund is mirrored) (shadow mode), plus read-only refund reconciliation (review-only migration) | yes (not deployed, not enabled, migration not applied) | yes: unit, real-handler (off / working / broken ledger), scratch-Postgres SQL checks and end to end | **no** (payload shape from Paddle's documentation) | unknown | no | **not verified** | n/a |
-| Ledger wired to Stripe plan subscriptions, paid-circle subscriptions, Paddle credits and chargebacks, guest wallets, ThriveFund (contributions and tranche releases), Stripe processing fees, dispute fees | **no** | no | no | no | no | no | no |
+| Paddle **credits** (`adjustment.*`, action credit / credit_reverse): **deliberately not posted**; reported as `credit_not_recorded`, plus a read-only watch of the credit events held (review-only migration) | n/a: no posting rule (see section 14) | yes: unit, real-handler (off / working / broken ledger) and scratch-Postgres SQL checks that nothing is posted | no | unknown | no | n/a | n/a |
+| Ledger wired to Stripe plan subscriptions, paid-circle subscriptions, Paddle chargebacks, guest wallets, ThriveFund (contributions and tranche releases), Stripe processing fees, dispute fees | **no** | no | no | no | no | no | no |
 | Unified KrePay IA / UI redesign, Kreto visual pass | **no** | no | n/a | n/a | n/a | n/a | n/a |
 | Analytics KPIs, admin ops console, recruiter earnings engine, membership billing UI | **no** | no | no | no | no | no | no |
 
@@ -178,8 +179,31 @@ Fail-closed rules (each skips and reports, never guesses):
 
 Checked: unit and real-handler tests, SQL checks on scratch Postgres, and an end-to-end run on real Postgres (half refund, replay without duplicate, second half, over-refund refused, reversal freeing room, a new refund after it, unknown payment skipped; platform revenue, clearing and fees all back to zero, no unbalanced entry).
 
-Not recorded: Paddle credits, chargebacks and partial-fee-retention refunds; conversion to the payout currency.
+Not recorded: Paddle chargebacks and partial-fee-retention refunds; conversion to the payout currency. Credits: see section 14 (deliberately not posted).
 
 **Not verified against a real Paddle event.** The adjustment field semantics (`totals.fee`, `totals.earnings`, `totals.retained_fee`, `transaction_id`, `status`) follow Paddle's documentation; the repository has no captured payload. A different shape posts nothing rather than something wrong.
 
 `krepay_subscription_refund_reconciliation()` and `krepay_subscription_refunded_revenue()` (review-only migration `20261203190000`, service role only, read-only) compare the stored `adjustment.*` events with the ledger: `matched`, `in_flight`, `missing_in_ledger`, `amount_differs`, `not_recordable`, `ledger_not_reversed`, `ledger_only`. It can only show what Paddle events were stored, so it cannot detect a destination that is not subscribed.
+
+## 14. Paddle credits (slice 8): deliberately NOT posted, and why
+Requested: wire Paddle credits into the ledger. Not done as a posting rule, because the money effect cannot be stated from what is documented or observed. This is a decision, not an omission.
+
+What Paddle's own documentation says (read from the public pages "Create transaction adjustments" and the adjustments overview):
+- A credit gives the customer part or all of a transaction amount "as a credit"; it reduces the amount due on an issued invoice "without returning funds", and needs no approval from Paddle.
+- Credits can only be created for **manually-collected transactions (invoices)**.
+- The create response carries `credit_applied_to_balance`; the transaction `details.totals` carry `credit`, `credit_to_balance` and `balance`. None of these is defined on those pages.
+
+What the documentation does **not** say, and the ledger needs:
+- whether Paddle's balance owed to Kretopia falls when the credit is created, or only when it is applied to a later transaction;
+- what `credit_reverse` is, when it is created, or how its totals are signed (the pages do not mention it at all);
+- what `totals.fee` / `earnings` / `retained_fee` mean for a credit (in the one example, `fee` is 0 and `earnings` equals the subtotal).
+
+What the repository shows: `createTransaction` (`_shared/paddleApi.ts`) creates only `collection_mode: "automatic"` transactions, and the plan checkout, renewals and `subscription.*` handling all use that path. By the documented rules a credit cannot exist on a Kretopia plan payment. A credit could still reach the webhook if someone credits a manually-collected invoice raised in the Paddle dashboard, outside the application.
+
+Any entry would therefore assert a cash effect nobody has confirmed, on an event the documented flow does not produce. Posting it would make the ledger look more complete than it is.
+
+What was delivered instead:
+- The recorder answers `ignored / credit_not_recorded` for `credit` and `credit_reverse` in every status, with any figures and for any transaction, and posts nothing. The refund recorder, its room check and its reversals are unaffected (tested). Chargebacks keep `kind_not_wired`.
+- `krepay_subscription_credit_watch()` (review-only migration `20261203200000`, read-only, service role only) lists every credit event held in `paddle_webhook_events` (latest per adjustment) with its action, status, transaction, figures and whether the credited payment is in the ledger, so a credit that does arrive is seen. It cannot see events the Paddle destination does not send, and the destination is currently not subscribed to `adjustment.*` (section 13).
+
+To turn this into a posting rule, the ledger needs (a) a captured sandbox credit event and a credit_reverse event, and (b) a decision on the accounting: for example contra-revenue against `refunds_payable` until the credit is applied, or against `provider_clearing` if Paddle confirms it lowers the payout. Paddle support (sellers@paddle.com) can answer (a) in writing.

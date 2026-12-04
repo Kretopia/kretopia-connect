@@ -91,13 +91,33 @@ describe("KrePay Paddle refund shadow recording", () => {
     expect(f.entries.filter((e) => e.kind === "subscription_refund")).toHaveLength(2);
   });
 
-  it("pending, rejected, credit and chargeback adjustments post nothing", async () => {
+  it("pending, rejected and chargeback adjustments post nothing", async () => {
     const f = await paidFirst();
     expect(await shadowRecordPaddleEvent(f.db, adj({ status: "pending_approval" }, {}, "adjustment.created"), "shadow")).toMatchObject({ status: "ignored", reason: "not_paid" });
     expect(await shadowRecordPaddleEvent(f.db, adj({ status: "rejected" }), "shadow")).toMatchObject({ status: "ignored", reason: "not_paid" });
-    expect(await shadowRecordPaddleEvent(f.db, adj({ action: "credit" }), "shadow")).toMatchObject({ status: "ignored", reason: "kind_not_wired" });
     expect(await shadowRecordPaddleEvent(f.db, adj({ action: "chargeback" }), "shadow")).toMatchObject({ status: "ignored", reason: "kind_not_wired" });
     expect(f.entries).toHaveLength(1);
+  });
+
+  it("credits post nothing, in any status and whatever the figures, and say so distinctly", async () => {
+    const f = await paidFirst();
+    for (const action of ["credit", "credit_reverse"]) {
+      for (const status of ["approved", "pending_approval", "reversed"]) {
+        expect(await shadowRecordPaddleEvent(f.db, adj({ action, status }), "shadow")).toEqual({ status: "ignored", reason: "credit_not_recorded" });
+      }
+    }
+    expect(await shadowRecordPaddleEvent(f.db, adj({ action: "credit" }, { fee: "0", earnings: "2900", tax: "232", total: "3132" }), "shadow")).toEqual({ status: "ignored", reason: "credit_not_recorded" });
+    expect(await shadowRecordPaddleEvent(f.db, adj({ action: "credit", transaction_id: "txn_unknown" }), "shadow")).toEqual({ status: "ignored", reason: "credit_not_recorded" });
+    expect(f.entries).toHaveLength(1); // only the payment
+    expect(await shadowRecordPaddleEvent(f.db, adj({ action: "credit" }), undefined)).toEqual({ status: "off" });
+  });
+
+  it("a credit changes neither the refundable room nor an existing refund", async () => {
+    const f = await paidFirst();
+    await shadowRecordPaddleEvent(f.db, adj({ id: "adj_r", type: "partial" }, { subtotal: "1450", tax: "116", total: "1566", fee: "86", earnings: "1364" }), "shadow");
+    await shadowRecordPaddleEvent(f.db, adj({ id: "adj_c1", action: "credit" }, { subtotal: "1450", tax: "116", total: "1566", fee: "86", earnings: "1364" }), "shadow");
+    expect(f.entries.map((e) => e.kind)).toEqual(["subscription_payment", "subscription_refund"]);
+    expect(await shadowRecordPaddleEvent(f.db, adj({ id: "adj_r2", type: "partial" }, { subtotal: "1450", tax: "116", total: "1566", fee: "86", earnings: "1364" }), "shadow")).toMatchObject({ status: "recorded", amountMinor: 1450 });
   });
 
   it("skips what it cannot attribute or trust, including a fee Paddle keeps", async () => {
