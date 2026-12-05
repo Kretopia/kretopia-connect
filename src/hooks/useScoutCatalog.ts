@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { buildCatalog, type CatalogItem, type ExternalRow, type KretopiaRow } from "@/lib/scoutCatalog";
 
@@ -18,9 +18,11 @@ export interface ScoutCatalog {
 /**
  * Every opportunity Scout can show, from every source: the reviewed gigs found outside Kretopia and the open gigs posted on Kretopia.
  * The two reads are independent, so one failing never blanks the other.
+ *
+ * The options are shared, not copied: every observer of this key (the list, the page's count) must carry the same read, because a refetch
+ * runs the function of the observer that set its options last, and a watcher without one would turn a refresh into an error.
  */
-export function useScoutCatalog() {
-  return useQuery<ScoutCatalog>({
+export const scoutCatalogQuery = queryOptions<ScoutCatalog>({
     queryKey: SCOUT_CATALOG_KEY,
     queryFn: async () => {
       const [ext, kre] = await Promise.all([
@@ -39,5 +41,8 @@ export function useScoutCatalog() {
       };
     },
     staleTime: 5 * 60_000,
-  });
+});
+
+export function useScoutCatalog() {
+  return useQuery(scoutCatalogQuery);
 }

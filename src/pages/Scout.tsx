@@ -15,7 +15,7 @@ import { ScoutKretoAssist } from "@/components/scout/ScoutKretoAssist";
 import { ScoutScanProvider } from "@/components/scout/ScoutScanProvider";
 import { ScoutWrapped } from "@/components/scout/ScoutWrapped";
 import { ScoutAllSources } from "@/components/scout/ScoutAllSources";
-import { SCOUT_CATALOG_KEY, type ScoutCatalog } from "@/hooks/useScoutCatalog";
+import { scoutCatalogQuery } from "@/hooks/useScoutCatalog";
 import { ScoutResultsWrapped } from "@/components/scout/ScoutResultsWrapped";
 import type { ScoutTab } from "@/components/scout/scout.types";
 import { SCOUT_TUTORIAL } from "@/components/landing/kretopia/tutorialContent";
@@ -23,6 +23,9 @@ import { Button } from "@/components/ui/button";
 import { ScoutPeopleResults } from "@/components/scout/ScoutPeopleResults";
 import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { refreshAfterOpportunityPost } from "@/lib/opportunityPosted";
+import { useUserRole } from "@/hooks/useUserRole";
+import { ScoutGigDialog } from "@/components/opportunity/ScoutGigDialog";
+import { ScanText } from "lucide-react";
 
 // The post form is large and only needed on click: load it then, and keep it mounted once opened so a draft survives closing.
 const PostOpportunityDialog = lazyWithRetry(() =>
@@ -49,6 +52,7 @@ const Scout = () => {
   const [shortlistView, setShortlistView] = useState(requestedTab === "marketplace" ? "open" : "saved");
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const { isAdmin } = useUserRole();
   const [postOpen, setPostOpen] = useState(false);
   const [postMounted, setPostMounted] = useState(false);
 
@@ -77,11 +81,11 @@ const Scout = () => {
   });
   const showKreto = tab !== "scouted" || scoutedCount > 0;
 
-  // The catalog's own count for the status line of the All Sources tab; read from the cache that tab fills, never fetched from here.
+  // The catalog's own count for the status line of the All Sources tab. Same read as the list (one request, shared), so a refresh after a
+  // post refetches it correctly; only on the tab that shows it.
   const { data: catalogCount = 0 } = useQuery({
-    queryKey: SCOUT_CATALOG_KEY,
-    queryFn: skipToken,
-    select: (c: ScoutCatalog) => c.items.length,
+    ...scoutCatalogQuery,
+    select: (c) => c.items.length,
     enabled: tab === "all",
   });
 
@@ -109,7 +113,15 @@ const Scout = () => {
           One scan state is shared by both. */}
       <ScoutScanProvider>
       <StudioFeatureShell>
-        <ScoutWrapped onSelectTab={switchTab} onPostOpportunity={() => { setPostMounted(true); setPostOpen(true); }} />
+        <ScoutWrapped onSelectTab={switchTab} onPostOpportunity={() => { setPostMounted(true); setPostOpen(true); }}
+          // Admins only: the server checks the role too; this just keeps the button away from everyone else.
+          extraActions={isAdmin ? (
+            <ScoutGigDialog
+              onCreated={() => refreshAfterOpportunityPost(queryClient)}
+              trigger={<Button type="button" variant="ghost" className="w-full gap-2 sm:w-auto"><ScanText className="h-4 w-4" aria-hidden />Add from text or screenshot <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Admin</span></Button>}
+            />
+          ) : undefined}
+        />
 
         <ScoutResultsWrapped
           status={tab === "all" ? { label: catalogCount === 0 ? "Every source, sorted" : `${catalogCount} opportunit${catalogCount === 1 ? "y" : "ies"} from every source`, active: catalogCount > 0 } : undefined}

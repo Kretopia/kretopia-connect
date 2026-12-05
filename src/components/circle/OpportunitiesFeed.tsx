@@ -11,7 +11,6 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PostOpportunityDialog } from "@/components/PostOpportunityDialog";
 import { SavedOpportunitiesDialog } from "@/components/opportunity/SavedOpportunitiesDialog";
-import { ScoutGigDialog } from "@/components/opportunity/ScoutGigDialog";
 import { ScoutGigCard, ScoutPill, compactDetails } from "@/components/scout/ScoutGigCard";
 import { hasRealCompensation } from "@/lib/scoutPay";
 import GigCard, { type GigCreatorProfile } from "@/components/opportunity/GigCard";
@@ -222,7 +221,6 @@ export const OpportunitiesFeed = ({ onOpenForYou, scoutCards = false }: { onOpen
       {/* Header — actions on a single row */}
       <div className="flex items-center gap-2 flex-wrap">
         <SavedOpportunitiesDialog />
-        <ScoutGigDialog />
         <Button size="sm" variant="outline" className="gap-1.5" onClick={() => navigate('/manage-opportunities')}>
           <Briefcase className="h-4 w-4" />
           <span className="hidden sm:inline">My Listings</span>

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { Link } from "react-router-dom";
 import { Bookmark, Briefcase, CalendarCheck, CalendarClock, ClipboardCheck, Clock, Hourglass, MapPin, Plus, UserSearch, type LucideIcon } from "lucide-react";
@@ -38,6 +38,8 @@ interface ScoutWrappedProps {
   onSelectTab: (tab: ScoutTab) => void;
   /** Opens the post form. The page owns it, so this card stays free of the form's dependencies; no button without it. */
   onPostOpportunity?: () => void;
+  /** Actions only some members get (the page decides who); rendered after the post button. */
+  extraActions?: ReactNode;
 }
 
 /**
@@ -54,7 +56,7 @@ interface ScoutWrappedProps {
  * Passport, re-checked every ten minutes while the page is open. It never says
  * it applies for anyone.
  */
-export function ScoutWrapped({ onSelectTab, onPostOpportunity }: ScoutWrappedProps) {
+export function ScoutWrapped({ onSelectTab, onPostOpportunity, extraActions }: ScoutWrappedProps) {
   const scan = useScoutScan();
   const now = useNow(30_000);
   const { gigs, actions, actionsReady, profile, loading, listError, lastRunAt, busy, scanning, liveRefreshing, scanElapsed, scanUnavailable, scanNote, lastResult } = scan;
@@ -141,6 +143,8 @@ export function ScoutWrapped({ onSelectTab, onPostOpportunity }: ScoutWrappedPro
             </p>
           </>
         )}
+
+        {extraActions}
       </div>
 
       {signalsLoading ? (

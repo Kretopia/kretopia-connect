@@ -81,6 +81,23 @@ beforeEach(() => {
 const scanButton = () => screen.getByRole("button", { name: /Scan now|Scanning job boards|Checking job boards|Try again/ });
 
 describe("ScoutWrapped", () => {
+  it("renders the actions the page hands it, and nothing when it hands none", async () => {
+    const { unmount } = renderWrapped();
+    await screen.findByText(/Checked/);
+    expect(screen.queryByRole("button", { name: "Admin only action" })).toBeNull();
+    unmount();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter>
+          <ScoutScanProvider>
+            <ScoutWrapped onSelectTab={onSelectTab} extraActions={<button type="button">Admin only action</button>} />
+          </ScoutScanProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("button", { name: "Admin only action" })).toBeInTheDocument();
+  });
+
   it("offers Post an opportunity only when the page can open the form, and asks it to open on click", async () => {
     const { unmount } = renderWrapped();
     await screen.findByText(/Checked/);
