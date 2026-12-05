@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildCatalog, type ExternalRow, type KretopiaRow, type CatalogItem } from "@/lib/scoutCatalog";
 
-type State = { data?: { items: CatalogItem[]; partial: boolean }; isLoading: boolean; isError: boolean };
+type State = { data?: { items: CatalogItem[]; partial: boolean }; isLoading: boolean; isError: boolean; refetch?: () => void };
 let state: State = { isLoading: false, isError: false };
 vi.mock("@/hooks/useScoutCatalog", () => ({ useScoutCatalog: () => state, SCOUT_CATALOG_KEY: ["scout-catalog"] }));
 
@@ -63,9 +63,13 @@ describe("ScoutAllSources: the states", () => {
     expect(screen.getByRole("status", { name: "Loading every opportunity" })).toBeInTheDocument();
     unmount();
 
-    state = { isLoading: false, isError: true };
+    const refetch = vi.fn();
+    state = { isLoading: false, isError: true, refetch };
     const second = render(<MemoryRouter><ScoutAllSources /></MemoryRouter>);
-    expect(screen.getByText(/could not be loaded/i)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/could not be loaded/i);
+    // The way forward is one press, not a page reload.
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
     second.unmount();
 
     state = { isLoading: false, isError: false, data: { items: [], partial: false } };
@@ -249,5 +253,13 @@ describe("ScoutAllSources: a card", () => {
     expect(within(card).getByRole("link", { name: "View gig" })).toHaveAttribute("href", "/opportunity/k1");
     expect(within(card).queryByText(/Apply at source/)).not.toBeInTheDocument();
     expect(within(card).queryByTestId("listing-labels")).not.toBeInTheDocument();
+  });
+
+  it("says plainly that a scouted gig is not claimed yet, and says nothing of the kind for a member's own post", () => {
+    show([], [kre({ id: "k2", title: "Model call Sanur", claim_status: "unclaimed", scouted_by: "admin-1" }), kre({ id: "k3", title: "Wedding photographer wanted", claim_status: "unclaimed", scouted_by: null })]);
+    const [scouted, own] = [cards().find((c) => c.textContent?.includes("Sanur"))!, cards().find((c) => c.textContent?.includes("Wedding"))!];
+    expect(scouted).toHaveTextContent("Scouted · not claimed yet");
+    expect(within(scouted).getByRole("link", { name: "View gig" })).toHaveAttribute("href", "/opportunity/k2");
+    expect(own).not.toHaveTextContent("not claimed");
   });
 });

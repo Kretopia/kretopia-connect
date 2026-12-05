@@ -12,9 +12,11 @@ import { APP_URL } from "@/lib/constants";
 
 interface ScoutGigDialogProps {
   trigger?: React.ReactNode;
+  /** Called once the listing exists, so the page can show it without waiting for its caches to expire. */
+  onCreated?: () => void;
 }
 
-export const ScoutGigDialog = ({ trigger }: ScoutGigDialogProps) => {
+export const ScoutGigDialog = ({ trigger, onCreated }: ScoutGigDialogProps) => {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -54,6 +56,7 @@ export const ScoutGigDialog = ({ trigger }: ScoutGigDialogProps) => {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setResult(data.opportunity);
+      onCreated?.();
       toast({ title: "Gig scouted!", description: "Extracted and created the listing" });
     } catch (err: any) {
       toast({ title: "Extraction failed", description: err.message, variant: "destructive" });

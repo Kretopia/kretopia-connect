@@ -13,10 +13,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 interface Row { id: string; created_at: string; status: string; [k: string]: unknown }
 const db = vi.hoisted(() => ({ rows: [] as Row[], inserted: [] as Array<Record<string, unknown>>, otherWrites: [] as string[] }));
+const role = { admin: false };
 const spies = vi.hoisted(() => ({ toast: vi.fn(), updateAccountType: vi.fn(), invoke: vi.fn() }));
 
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1", email: "creator@example.test" }, loading: false, subscriptionInfo: { tier: "free" } }) }));
 vi.mock("@/hooks/useAccountTone", () => ({ useAccountTone: () => ({ tone: "creative", updateAccountType: spies.updateAccountType }) }));
+vi.mock("@/hooks/useUserRole", () => ({ useUserRole: () => ({ isAdmin: role.admin, roles: role.admin ? ["admin"] : [], loading: false }) }));
 vi.mock("@/hooks/useFeatureGate", () => ({ useFeatureGate: () => ({ guard: () => true }) }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: spies.toast }) }));
 vi.mock("@/hooks/useVoiceSearch", () => ({ useVoiceSearch: () => ({ supported: false, status: "idle" }) }));
@@ -73,7 +75,18 @@ vi.mock("@/integrations/supabase/client", () => {
     supabase: {
       from: (t: string) => (t === "opportunities" ? opportunitiesTable() : otherTable(t)),
       auth: { getUser: () => Promise.resolve({ data: { user: { id: "u1" } } }), getSession: () => Promise.resolve({ data: { session: null } }) },
-      functions: { invoke: (name: string, ...rest: unknown[]) => { spies.invoke(name, ...rest); return Promise.resolve(name === "moderate-opportunity" ? { data: { flagged: false }, error: null } : { data: null, error: { message: "skipped in test" } }); } },
+      functions: {
+        invoke: (name: string, ...rest: unknown[]) => {
+          spies.invoke(name, ...rest);
+          if (name === "moderate-opportunity") return Promise.resolve({ data: { flagged: false }, error: null });
+          // The scouting function answers with the listing it created and its claim token; the listing is stored like any other.
+          if (name === "extract-gig-details") {
+            db.rows.push({ id: "opp-scouted", title: "Model call — Sanur, Bali", type: "barter", status: "active", location: "Sanur, Bali", description: "Barter photoshoot, two models.", compensation: "Edited photos", image_url: null, created_at: new Date().toISOString() });
+            return Promise.resolve({ data: { success: true, opportunity: { id: "opp-scouted", claim_token: "0123456789abcdef" } }, error: null });
+          }
+          return Promise.resolve({ data: null, error: { message: "skipped in test" } });
+        },
+      },
       storage: { from: () => ({ upload: () => Promise.resolve({ error: null }), getPublicUrl: () => ({ data: { publicUrl: "" } }) }) },
     },
   };
@@ -102,6 +115,7 @@ function Page() {
 }
 
 beforeEach(() => {
+  role.admin = false;
   db.rows = [];
   db.inserted = [];
   db.otherWrites = [];
@@ -159,5 +173,24 @@ describe("Ethan's case: a creator posts a barter collaboration for a photoshoot"
     const results = await screen.findByRole("region", { name: "Search results" });
     await waitFor(() => expect(results).toHaveTextContent(/couldn.t find an exact match for .model bali./));
     expect(results).not.toHaveTextContent(TITLE_ANY_CASE);
+  });
+
+  it("keeps the scouting button away from members who are not admins", async () => {
+    render(<Page />);
+    await screen.findByRole("button", { name: /Post an opportunity/ });
+    expect(screen.queryByRole("button", { name: /Add from text or screenshot/ })).toBeNull();
+  });
+
+  it("an admin pastes the text, gets the listing and a claim link, and the listing shows in Scout", async () => {
+    role.admin = true;
+    render(<Page />);
+    fireEvent.click(await screen.findByRole("button", { name: /Add from text or screenshot/ }));
+    fireEvent.change(await screen.findByPlaceholderText(/Copy & paste the casting call/), { target: { value: "MODEL CALL — SANUR, BALI. Barter photoshoot, two models." } });
+    fireEvent.click(screen.getByRole("button", { name: /Extract & Create Gig/ }));
+
+    expect(await screen.findByDisplayValue("https://www.kretopia.com/claim-gig/0123456789abcdef")).toBeInTheDocument();
+    expect(spies.invoke).toHaveBeenCalledWith("extract-gig-details", { body: expect.objectContaining({ text: expect.stringContaining("MODEL CALL"), source_platform: "facebook" }) });
+    // Scout's list was refreshed by the creation.
+    await waitFor(() => expect(screen.getAllByText(TITLE_ANY_CASE).length).toBeGreaterThan(0));
   });
 });

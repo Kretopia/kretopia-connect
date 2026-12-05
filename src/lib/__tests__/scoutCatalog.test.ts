@@ -133,6 +133,13 @@ describe("rows to items", () => {
     expect(kretopiaToItem(kre({ compensation: "Not specified" })).pay).toBeNull();
     expect(kretopiaToItem(kre({ compensation: null })).pay).toBeNull();
   });
+
+  it("marks only a listing an admin scouted and nobody has claimed; a member's own post never gets the mark", () => {
+    expect(kretopiaToItem(kre()).scoutedUnclaimed).toBe(false);
+    expect(kretopiaToItem(kre({ claim_status: "unclaimed", scouted_by: null })).scoutedUnclaimed).toBe(false);
+    expect(kretopiaToItem(kre({ claim_status: "unclaimed", scouted_by: "admin-1" })).scoutedUnclaimed).toBe(true);
+    expect(kretopiaToItem(kre({ claim_status: "claimed", scouted_by: "admin-1" })).scoutedUnclaimed).toBe(false);
+  });
 });
 
 describe("buildCatalog", () => {

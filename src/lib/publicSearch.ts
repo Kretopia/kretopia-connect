@@ -51,7 +51,7 @@ export interface PublicSearchResults {
   events: PublicSearchResult[];
 }
 
-interface OpportunityRow { id: string; title: string; type?: string | null; compensation?: string | null; location?: string | null; image_url?: string | null; application_deadline?: string | null; created_at?: string | null; skills?: string[] | null }
+interface OpportunityRow { id: string; title: string; type?: string | null; compensation?: string | null; location?: string | null; image_url?: string | null; application_deadline?: string | null; created_at?: string | null; skills?: string[] | null; claim_status?: string | null; scouted_by?: string | null }
 interface JamRow { id: string; title: string; start_time?: string | null; venue_name?: string | null; cover_image_url?: string | null }
 interface CreditRow { id: string; project_name?: string | null; role?: string | null; year?: number | string | null; project_type?: string | null; thumbnail_url?: string | null }
 
@@ -93,7 +93,11 @@ async function fetchPublicSearchFresh(q: string, want: PublicSearchSources, limi
       for (const word of words) query = query.ilike("title", `%${word.replace(/[\\%_]/g, "\\$&")}%`);
       return query.order("created_at", { ascending: false }).limit(limits.opportunities);
     };
-    const rich = await read("id, title, type, compensation, location, image_url, application_deadline, created_at, skills");
+    const RICH = "id, title, type, compensation, location, image_url, application_deadline, created_at, skills";
+    // Scouted listings also say so (claim_status, scouted_by); a deployment without those two columns repeats without them.
+    const scouted = await read(`${RICH}, claim_status, scouted_by`);
+    if (!scouted.error) return scouted;
+    const rich = await read(RICH);
     if (!rich.error) return rich;
     return read("id, title, type, compensation, location");
   };
@@ -147,6 +151,8 @@ async function fetchPublicSearchFresh(q: string, want: PublicSearchSources, limi
         title: o.title,
         subtitle: [o.type, o.compensation, o.location].filter(Boolean).join(" · "),
         thumbnail: o.image_url ?? null,
+        // Only a listing an admin scouted and nobody has claimed yet; a member's own post also defaults to "unclaimed" and says nothing.
+        detail: o.scouted_by && (o.claim_status ?? "unclaimed") === "unclaimed" ? "Scouted by Kretopia · not claimed yet" : null,
         why: whyOpportunity(q, { title: o.title, type: o.type, skills: o.skills, location: o.location }),
         timing: timing?.label ?? null,
         closed: timing?.closed ?? false,

@@ -81,6 +81,32 @@ beforeEach(() => {
 const scanButton = () => screen.getByRole("button", { name: /Scan now|Scanning job boards|Checking job boards|Try again/ });
 
 describe("ScoutWrapped", () => {
+  it("renders the actions the page hands it, and nothing when it hands none", async () => {
+    const { unmount } = renderWrapped();
+    await screen.findByText(/Checked/);
+    expect(screen.queryByRole("button", { name: "Admin only action" })).toBeNull();
+    unmount();
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter>
+          <ScoutScanProvider>
+            <ScoutWrapped onSelectTab={onSelectTab} extraActions={<button type="button">Admin only action</button>} />
+          </ScoutScanProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("button", { name: "Admin only action" })).toBeInTheDocument();
+  });
+
+  it("always points a lasting connection to Match, and offers the one-project action only when the page can open the form", async () => {
+    renderWrapped();
+    await screen.findByText(/Checked/);
+    const ways = screen.getByTestId("scout-two-ways");
+    expect(within(ways).getByRole("link", { name: /Go to Match/ })).toHaveAttribute("href", "/match");
+    expect(within(ways).getByText(/lasting connection/i)).toBeInTheDocument();
+    expect(within(ways).queryByRole("button")).toBeNull();
+  });
+
   it("offers Post an opportunity only when the page can open the form, and asks it to open on click", async () => {
     const { unmount } = renderWrapped();
     await screen.findByText(/Checked/);
@@ -102,7 +128,7 @@ describe("ScoutWrapped", () => {
     expect(onPost).toHaveBeenCalledTimes(1);
     // One project goes here; a lasting connection goes to Match.
     expect(screen.getByText(/for one project/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Match" })).toHaveAttribute("href", "/match");
+    expect(screen.getByRole("link", { name: /Go to Match/ })).toHaveAttribute("href", "/match");
     // Scan now stays the dominant action.
     expect(scanButton()).toHaveTextContent("Scan now");
   });

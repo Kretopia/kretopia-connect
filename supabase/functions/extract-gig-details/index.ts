@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { GEMINI_FLASH, GEMINI_FLASH_IMAGE } from "../_shared/aiModels.ts";
 import { checkAiFeatureRateLimit } from "../_shared/aiRateLimit.ts";
+import { requireAdminOrCron } from "../_shared/admin-guard.ts";
 
 
 import { corsFor } from '../_shared/guard.ts';
@@ -10,21 +11,24 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
+    // Scouting a listing from pasted text or a screenshot creates an opportunity on someone else's behalf and a link to claim it, so it
+    // is for Kretopia admins only, checked here on the server (the button is hidden for everyone else, but that is not the lock).
+    // The cron secret is not enough: the listing needs a person to own the scouting, so only a signed-in admin passes.
+    const guard = await requireAdminOrCron(req);
+    if (!guard.ok) return guard.response;
+    if (!guard.userId) {
+      return new Response(JSON.stringify({ error: "Admin role required" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const user = { id: guard.userId };
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const authHeader = req.headers.get("authorization");
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
-
-    const token = authHeader?.replace("Bearer ", "");
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
 
     const rateLimit = await checkAiFeatureRateLimit(supabase, user.id, "extract-gig-details");
     if (!rateLimit.allowed) return rateLimit.response;

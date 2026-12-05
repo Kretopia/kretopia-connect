@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * matched in any order, and no stale remembered answer after the post.
  */
 
-interface Row { id: string; title: string; type: string; compensation: string | null; location: string | null; created_at: string; status: string }
-const db = { rows: [] as Row[], calls: [] as string[] };
+interface Row { id: string; title: string; type: string; compensation: string | null; location: string | null; created_at: string; status: string; claim_status?: string | null; scouted_by?: string | null }
+const db = { rows: [] as Row[], calls: [] as string[], lacksScoutedColumns: false };
 
 vi.mock("@/lib/scoutPeopleSearch", () => ({ searchScoutPeople: () => Promise.resolve({ users: [], hasMore: false }) }));
 vi.mock("@/integrations/supabase/client", () => {
@@ -14,8 +14,9 @@ vi.mock("@/integrations/supabase/client", () => {
     const filters: Array<(r: Row) => boolean> = [];
     let order: "desc" | null = null;
     let max = 1000;
+    let columns = "";
     const q: Record<string, unknown> = {};
-    q.select = () => q;
+    q.select = (cols: string) => { columns = cols; db.calls.push(`select:${cols.includes("scouted_by") ? "scouted" : "plain"}`); return q; };
     q.eq = (col: string, v: string) => { db.calls.push(`eq:${col}=${v}`); filters.push((r) => (r as unknown as Record<string, string>)[col] === v); return q; };
     q.ilike = (col: string, pattern: string) => {
       db.calls.push(`ilike:${col}:${pattern}`);
@@ -26,6 +27,7 @@ vi.mock("@/integrations/supabase/client", () => {
     q.order = (col: string, o: { ascending: boolean }) => { db.calls.push(`order:${col}:${o.ascending ? "asc" : "desc"}`); order = o.ascending ? null : "desc"; return q; };
     q.limit = (n: number) => { max = n; return q; };
     q.then = (ok: (v: unknown) => unknown, bad: (e: unknown) => unknown) => {
+      if (db.lacksScoutedColumns && columns.includes("scouted_by")) return Promise.resolve({ data: null, error: { message: "column opportunities.scouted_by does not exist" } }).then(ok, bad);
       let data = db.rows.filter((r) => filters.every((f) => f(r)));
       if (order === "desc") data = [...data].sort((a, b) => b.created_at.localeCompare(a.created_at));
       return Promise.resolve({ data: data.slice(0, max), error: null }).then(ok, bad);
@@ -46,6 +48,7 @@ const titles = async (q: string) => (await fetchPublicSearch(q, SCOUT, LIMITS)).
 
 beforeEach(() => {
   db.calls = [];
+  db.lacksScoutedColumns = false;
   db.rows = [
     row("a", "Photographer wanted, Ubud", "2026-11-01T10:00:00Z"),
     row("b", "Photographer for villa shoot", "2026-11-02T10:00:00Z"),
@@ -88,5 +91,23 @@ describe("search finds a listing posted from Scout", () => {
     expect(await titles("model")).toEqual([]);
     refreshAfterOpportunityPost(new QueryClient());
     expect(await titles("model")).toEqual(["MODEL CALL — SANUR, BALI"]);
+  });
+
+  it("says a scouted listing is not claimed yet, and says nothing of the kind for a member's own post", async () => {
+    db.rows.push(row("s", "MODEL CALL — SANUR, BALI", "2026-12-01T10:00:00Z", { claim_status: "unclaimed", scouted_by: "admin-1" }));
+    db.rows.push(row("m", "Model wanted, own post", "2026-12-02T10:00:00Z", { claim_status: "unclaimed", scouted_by: null }));
+    db.rows.push(row("c", "Model claimed listing", "2026-12-03T10:00:00Z", { claim_status: "claimed", scouted_by: "admin-1" }));
+    const found = (await fetchPublicSearch("model", SCOUT, LIMITS)).opportunities;
+    const detail = (id: string) => found.find((o) => o.id === id)?.detail ?? null;
+    expect(detail("s")).toBe("Scouted by Kretopia · not claimed yet");
+    expect(detail("m")).toBeNull();
+    expect(detail("c")).toBeNull();
+  });
+
+  it("still answers when the deployment lacks the scouted columns", async () => {
+    db.lacksScoutedColumns = true;
+    db.rows.push(row("new", "MODEL CALL — SANUR, BALI", "2026-12-01T10:00:00Z"));
+    expect(await titles("model")).toEqual(["MODEL CALL — SANUR, BALI"]);
+    expect(db.calls.filter((c) => c.startsWith("select:"))).toEqual(["select:scouted", "select:plain"]);
   });
 });
