@@ -250,4 +250,12 @@ describe("ScoutAllSources: a card", () => {
     expect(within(card).queryByText(/Apply at source/)).not.toBeInTheDocument();
     expect(within(card).queryByTestId("listing-labels")).not.toBeInTheDocument();
   });
+
+  it("says plainly that a scouted gig is not claimed yet, and says nothing of the kind for a member's own post", () => {
+    show([], [kre({ id: "k2", title: "Model call Sanur", claim_status: "unclaimed", scouted_by: "admin-1" }), kre({ id: "k3", title: "Wedding photographer wanted", claim_status: "unclaimed", scouted_by: null })]);
+    const [scouted, own] = [cards().find((c) => c.textContent?.includes("Sanur"))!, cards().find((c) => c.textContent?.includes("Wedding"))!];
+    expect(scouted).toHaveTextContent("Scouted · not claimed yet");
+    expect(within(scouted).getByRole("link", { name: "View gig" })).toHaveAttribute("href", "/opportunity/k2");
+    expect(own).not.toHaveTextContent("not claimed");
+  });
 });

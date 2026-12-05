@@ -45,6 +45,9 @@ export interface KretopiaRow {
   location: string | null;
   created_at: string | null;
   image_url?: string | null;
+  /** Both are set by an admin who listed it from a post found elsewhere; a member's own post has no `scouted_by`. */
+  claim_status?: string | null;
+  scouted_by?: string | null;
 }
 
 /** The same job as another posting of the same company and title, for another place. */
@@ -86,6 +89,8 @@ export interface CatalogItem {
   sortAt: number;
   excerpt: string | null;
   claimed: boolean;
+  /** Listed by Kretopia from a post found elsewhere, and its poster has not claimed it yet. Never set for a member's own post. */
+  scoutedUnclaimed?: boolean;
   /** Kretopia's own page for it. */
   detailTo: string;
   /** The publisher's own page (external rows). */
@@ -210,6 +215,7 @@ export function kretopiaToItem(r: KretopiaRow): CatalogItem {
     sortAt: time(posted) ?? 0,
     excerpt,
     claimed: false,
+    scoutedUnclaimed: !!r.scouted_by && (r.claim_status ?? "unclaimed") === "unclaimed",
     detailTo: `/opportunity/${r.id}`,
     openUrl: null,
     openRel: "noopener noreferrer",

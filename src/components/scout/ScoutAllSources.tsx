@@ -144,7 +144,14 @@ function OpportunityCard({ item }: { item: CatalogItem }) {
           external ? (
             <ListingLabels claimed={item.claimed} lastCheckedAt={item.seenAt} sourceName={item.sourceName} />
           ) : (
-            <span className={SMALL_PILL}>Kretopia</span>
+            <>
+              <span className={SMALL_PILL}>Kretopia</span>
+              {item.scoutedUnclaimed && (
+                <span className={SMALL_PILL} title="Kretopia listed this from a post found elsewhere. Its poster has not claimed it yet.">
+                  Scouted · not claimed yet
+                </span>
+              )}
+            </>
           )
         }
         apply={
