@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { Link } from "react-router-dom";
-import { Bookmark, Briefcase, CalendarCheck, CalendarClock, ClipboardCheck, Clock, Hourglass, MapPin, Plus, UserSearch, type LucideIcon } from "lucide-react";
+import { Bookmark, Briefcase, CalendarCheck, CalendarClock, ClipboardCheck, Clock, Hourglass, MapPin, Plus, UserSearch, Users, type LucideIcon } from "lucide-react";
 
 import { KretoScene } from "@/components/brand/KretoScene";
 import { Button } from "@/components/ui/button";
@@ -132,17 +132,26 @@ export function ScoutWrapped({ onSelectTab, onPostOpportunity, extraActions }: S
           {line}
         </p>
 
-        {onPostOpportunity && (
-          <>
-            <Button type="button" variant="outline" className="w-full gap-2 sm:w-auto" onClick={onPostOpportunity}>
-              <Plus className="h-4 w-4" aria-hidden />
-              Post an opportunity
+        {/* Two different needs, said plainly: a lasting connection is Match, one project is an opportunity. One action each. */}
+        <div className="grid w-full gap-3 sm:grid-cols-2" data-testid="scout-two-ways">
+          <section aria-labelledby="scout-way-match" className="flex flex-col gap-2 rounded-2xl border border-border bg-card/60 p-4">
+            <h3 id="scout-way-match" className="text-sm font-bold text-foreground">Looking for a lasting connection?</h3>
+            <p className="flex-1 text-xs text-muted-foreground">Meet people whose work fits yours and build a long-term creative network.</p>
+            <Button asChild variant="outline" className="w-full gap-2">
+              <Link to="/match"><Users className="h-4 w-4" aria-hidden />Go to Match</Link>
             </Button>
-            <p className="text-center text-xs text-muted-foreground">
-              Offer a collaboration or paid gig for one project. For lasting connections, use <Link to="/match" className="font-semibold text-foreground underline underline-offset-2">Match</Link>.
-            </p>
-          </>
-        )}
+          </section>
+          {onPostOpportunity && (
+            <section aria-labelledby="scout-way-project" className="flex flex-col gap-2 rounded-2xl border border-border bg-card/60 p-4">
+              <h3 id="scout-way-project" className="text-sm font-bold text-foreground">Starting a project?</h3>
+              <p className="flex-1 text-xs text-muted-foreground">Offer a collaboration or paid gig for one project, then review who replies.</p>
+              <Button type="button" variant="outline" className="w-full gap-2" onClick={onPostOpportunity}>
+                <Plus className="h-4 w-4" aria-hidden />
+                Post an opportunity
+              </Button>
+            </section>
+          )}
+        </div>
 
         {extraActions}
       </div>

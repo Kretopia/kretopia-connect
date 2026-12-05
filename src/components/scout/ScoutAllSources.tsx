@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 
-import { KretopiaLoader } from "@/components/brand/KretopiaLoader";
+import { ScoutCardSkeletons, ScoutState } from "./ScoutState";
 import { PILL_ITEM, PILL_ITEM_ACTIVE } from "@/components/discover/DiscoverSwitch";
 import { ScoutGigCard, compactDetails } from "./ScoutGigCard";
 import { ScoutFieldCarousel } from "./ScoutFieldCarousel";
@@ -203,7 +203,7 @@ function OpportunityCard({ item }: { item: CatalogItem }) {
  * shows its first few until it is opened, and any search or filter shows every match.
  */
 export function ScoutAllSources({ initialQuery = "" }: { initialQuery?: string }) {
-  const { data, isLoading, isError } = useScoutCatalog();
+  const { data, isLoading, isError, refetch } = useScoutCatalog();
   const scan = useOptionalScoutScan();
   const items = useMemo(() => includeScoutedGigs(data?.items ?? [], scan?.gigs ?? []), [data, scan?.gigs]);
   const [f, setF] = useState<CatalogFilters>(() => ({ ...NO_FILTERS, q: initialQuery }));
@@ -237,14 +237,19 @@ export function ScoutAllSources({ initialQuery = "" }: { initialQuery?: string }
     return [...ids.entries()].sort((a, b) => (a[0] === KRETOPIA_SOURCE ? -1 : b[0] === KRETOPIA_SOURCE ? 1 : a[1].localeCompare(b[1])));
   }, [items]);
 
-  if (isLoading && items.length === 0) return <KretopiaLoader label="Loading every opportunity" size="sm" />;
-  if (isError && items.length === 0) return <p className="text-sm text-muted-foreground">The opportunities could not be loaded right now. Try again in a moment.</p>;
+  if (isLoading && items.length === 0) return <ScoutCardSkeletons label="Loading every opportunity" />;
+  if (isError && items.length === 0) {
+    return (
+      <ScoutState scene="assistant" role="alert" title="The opportunities could not be loaded right now." action={<Button type="button" size="sm" variant="outline" onClick={() => void refetch()}>Try again</Button>}>
+        Your connection may have dropped. Nothing was lost.
+      </ScoutState>
+    );
+  }
   if (items.length === 0) {
     return (
-      <div className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
-        <Search className="mb-2 h-4 w-4" aria-hidden />
-        Nothing to list yet. Opportunities appear here after a curator has reviewed them against their original source.
-      </div>
+      <ScoutState scene="talent-search" role="status" title="Nothing to list yet.">
+        Opportunities appear here after a curator has reviewed them against their original source. Have a project of your own? Use Post an opportunity above.
+      </ScoutState>
     );
   }
 
@@ -394,11 +399,11 @@ export function ScoutAllSources({ initialQuery = "" }: { initialQuery?: string }
       )}
 
       {shown.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground" data-testid="catalog-empty">
+        <ScoutState scene="scout" role="status" testId="catalog-empty" title="No match yet." action={<Button type="button" size="sm" variant="outline" onClick={clearAll}>{requested && !focus ? "Browse every opportunity" : "Reset and show everything"}</Button>}>
           {requested && !focus
             ? `No existing opportunity matches “${initialQuery}” yet. Clear the search to browse every opportunity.`
             : "No opportunity matches these filters. Clear a filter or two to see more."}
-        </div>
+        </ScoutState>
       ) : (
         <div className="space-y-6">
           {grouped.map((g, gi) => {

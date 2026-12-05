@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildCatalog, type ExternalRow, type KretopiaRow, type CatalogItem } from "@/lib/scoutCatalog";
 
-type State = { data?: { items: CatalogItem[]; partial: boolean }; isLoading: boolean; isError: boolean };
+type State = { data?: { items: CatalogItem[]; partial: boolean }; isLoading: boolean; isError: boolean; refetch?: () => void };
 let state: State = { isLoading: false, isError: false };
 vi.mock("@/hooks/useScoutCatalog", () => ({ useScoutCatalog: () => state, SCOUT_CATALOG_KEY: ["scout-catalog"] }));
 
@@ -63,9 +63,13 @@ describe("ScoutAllSources: the states", () => {
     expect(screen.getByRole("status", { name: "Loading every opportunity" })).toBeInTheDocument();
     unmount();
 
-    state = { isLoading: false, isError: true };
+    const refetch = vi.fn();
+    state = { isLoading: false, isError: true, refetch };
     const second = render(<MemoryRouter><ScoutAllSources /></MemoryRouter>);
-    expect(screen.getByText(/could not be loaded/i)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/could not be loaded/i);
+    // The way forward is one press, not a page reload.
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalledTimes(1);
     second.unmount();
 
     state = { isLoading: false, isError: false, data: { items: [], partial: false } };
