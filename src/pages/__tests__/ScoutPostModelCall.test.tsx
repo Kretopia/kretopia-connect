@@ -81,7 +81,7 @@ vi.mock("@/integrations/supabase/client", () => {
           if (name === "moderate-opportunity") return Promise.resolve({ data: { flagged: false }, error: null });
           // The scouting function answers with the listing it created and its claim token; the listing is stored like any other.
           if (name === "extract-gig-details") {
-            db.rows.push({ id: "opp-scouted", title: "Model call — Sanur, Bali", type: "barter", status: "active", location: "Sanur, Bali", description: "Barter photoshoot, two models.", compensation: "Edited photos", image_url: null, created_at: new Date().toISOString() });
+            db.rows.push({ id: "opp-scouted", title: "Model call — Sanur, Bali", type: "barter", status: "active", location: "Sanur, Bali", description: "Barter photoshoot, two models.", compensation: "Edited photos", image_url: null, claim_status: "unclaimed", scouted_by: "admin-1", created_at: new Date().toISOString() });
             return Promise.resolve({ data: { success: true, opportunity: { id: "opp-scouted", claim_token: "0123456789abcdef" } }, error: null });
           }
           return Promise.resolve({ data: null, error: { message: "skipped in test" } });
@@ -190,7 +190,19 @@ describe("Ethan's case: a creator posts a barter collaboration for a photoshoot"
 
     expect(await screen.findByDisplayValue("https://www.kretopia.com/claim-gig/0123456789abcdef")).toBeInTheDocument();
     expect(spies.invoke).toHaveBeenCalledWith("extract-gig-details", { body: expect.objectContaining({ text: expect.stringContaining("MODEL CALL"), source_platform: "facebook" }) });
-    // Scout's list was refreshed by the creation.
+    // Scout's list was refreshed by the creation, and says honestly that nobody has claimed it yet.
     await waitFor(() => expect(screen.getAllByText(TITLE_ANY_CASE).length).toBeGreaterThan(0));
+    const card = (await screen.findAllByTestId("catalog-card")).find((c) => TITLE_ANY_CASE.test(c.textContent ?? ""))!;
+    expect(card).toHaveTextContent("Scouted · not claimed yet");
+    expect(card.querySelector('a[href="/opportunity/opp-scouted"]')).not.toBeNull();
+
+    // Back from the dialog, the search under Scout finds the same listing and says the same thing.
+    fireEvent.click(screen.getByRole("button", { name: "Scout Another" }));
+    await waitFor(() => expect(screen.queryByDisplayValue(/claim-gig/)).toBeNull());
+    const box = screen.getAllByRole("combobox").find((el) => el.tagName === "INPUT") as HTMLElement;
+    fireEvent.change(box, { target: { value: "model bali" } });
+    const results = await screen.findByRole("region", { name: "Search results" });
+    await waitFor(() => expect(within(results).getByText(TITLE_ANY_CASE)).toBeInTheDocument());
+    expect(results).toHaveTextContent("Scouted by Kretopia · not claimed yet");
   });
 });
