@@ -7,7 +7,11 @@ export const SCOUT_CATALOG_KEY = ["scout-catalog"] as const;
 // The public view only: a curator has reviewed every row against its original source, and nothing private is in it.
 const EXTERNAL_COLUMNS =
   "id, title, original_publisher, location, remote_scope, source_published_at, deadline_at, apply_url, excerpt, last_checked_at, source_provider, claimed, budget";
-const KRETOPIA_COLUMNS = "id, title, type, description, compensation, location, created_at, image_url, claim_status, scouted_by";
+const KRETOPIA_BASE_COLUMNS = "id, title, type, description, compensation, location, created_at, image_url";
+// claim_status and scouted_by tell a scouted listing from a member's own; a deployment without them reads the base columns instead.
+const KRETOPIA_COLUMNS = `${KRETOPIA_BASE_COLUMNS}, claim_status, scouted_by`;
+const readKretopia = async (columns: string) =>
+  supabase.from("opportunities").select(columns).in("status", ["active", "open"]).order("created_at", { ascending: false }).limit(200);
 
 export interface ScoutCatalog {
   items: CatalogItem[];
@@ -32,11 +36,11 @@ export const scoutCatalogQuery = queryOptions<ScoutCatalog>({
           .eq("kind", "gig")
           .order("source_published_at", { ascending: false, nullsFirst: false })
           .limit(1000),
-        supabase.from("opportunities").select(KRETOPIA_COLUMNS).in("status", ["active", "open"]).order("created_at", { ascending: false }).limit(200),
+        readKretopia(KRETOPIA_COLUMNS).then((r) => (r.error ? readKretopia(KRETOPIA_BASE_COLUMNS) : r)),
       ]);
       if (ext.error && kre.error) throw ext.error;
       return {
-        items: buildCatalog(ext.error ? [] : ((ext.data ?? []) as ExternalRow[]), kre.error ? [] : ((kre.data ?? []) as KretopiaRow[])),
+        items: buildCatalog(ext.error ? [] : ((ext.data ?? []) as ExternalRow[]), kre.error ? [] : ((kre.data ?? []) as unknown as KretopiaRow[])),
         partial: !!(ext.error || kre.error),
       };
     },
