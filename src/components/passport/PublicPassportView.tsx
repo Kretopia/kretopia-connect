@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from "react";
+import { PassportServices } from "@/components/booking/PassportServices";
 import { Link, useNavigate } from "react-router-dom";
 import { useNavigateWithReturn, useRestoreReturnScroll } from "@/hooks/usePassportReturn";
 import { Button } from "@/components/ui/button";
@@ -715,6 +716,8 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
           />
           {/* Expertise, CV-style, from what the record already holds: roles, skills, credentials, awards and where the work was featured. */}
           <PassportExpertise expertise={expertise} onEditRoles={heroOwner ? owner?.onEdit : undefined} />
+          {/* Published services, when there are any: nothing at all is drawn otherwise. */}
+          {!embedded && <PassportServices handle={profile.username} />}
           {/* The credits, once: the cards below are the record, and each opens its project. */}
           {/* Intro video sits with the work videos, where visitors look for a demo. */}
           {(profile.video_intro_url || isOwner) && (

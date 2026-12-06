@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
 // Each page module records that it was requested, so the test can tell which chunk a link warms.
-const loaded = vi.hoisted(() => ({ names: [] as string[] }));
+const loaded = vi.hoisted(() => ({ names: [] as string[], warmed: [] as string[] }));
 vi.mock("@/pages/Scout", () => { loaded.names.push("Scout"); return { default: () => null }; });
 vi.mock("@/pages/Opportunities", () => { loaded.names.push("Opportunities"); return { default: () => null }; });
 vi.mock("@/pages/PerksTab", () => { loaded.names.push("PerksTab"); return { default: () => null }; });
 vi.mock("@/pages/CreativeCircle", () => { loaded.names.push("CreativeCircle"); return { default: () => null }; });
+vi.mock("@/pages/ServiceBookingPage", () => { loaded.names.push("ServiceBookingPage"); return { default: () => null }; });
+vi.mock("@/pages/BookingPortalPage", () => { loaded.names.push("BookingPortalPage"); return { default: () => null }; });
+vi.mock("@/lib/booking/bookingPublicEndpoint", () => ({ prefetchServices: (handle: string) => { loaded.warmed.push(handle); } }));
 
 import { prefetchRoute } from "../routePrefetch";
 
@@ -31,5 +34,22 @@ describe("route prefetch for the consolidated entry points", () => {
     prefetchRoute("/founding-member");
     await settle();
     expect(loaded.names).toContain("CreativeCircle");
+  });
+});
+
+describe("route prefetch for booking pages under a handle", () => {
+  it("warms the service page's code and its service list for /@handle/services/slug", async () => {
+    prefetchRoute("/@noe/services/small-tattoo?utm_source=x");
+    await settle();
+    expect(loaded.names).toContain("ServiceBookingPage");
+    expect(loaded.warmed).toEqual(["noe"]);
+  });
+
+  it("warms the guest portal for /@handle/bookings without fetching services", async () => {
+    loaded.warmed.length = 0;
+    prefetchRoute("/@noe/bookings");
+    await settle();
+    expect(loaded.names).toContain("BookingPortalPage");
+    expect(loaded.warmed).toEqual([]);
   });
 });

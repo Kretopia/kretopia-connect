@@ -58,6 +58,19 @@ const ROUTE_IMPORTS: Array<[string, () => Promise<unknown>]> = [
 
 const HOME_IMPORT = () => import("../components/home/HomeEntry");
 
+/**
+ * Booking pages live under a handle segment (`/@noe/services/slug`), which the prefix table above cannot match. A service page warms its code
+ * and the service list it renders first; the guest portal warms only its code (it reads nothing until the guest has a session).
+ */
+const HANDLE_ROUTE_IMPORTS: Array<[RegExp, (handle: string) => Promise<unknown>]> = [
+  [/^\/@([^/]+)\/services\/[^/]+\/?$/, async (handle) => {
+    const [page, endpoint] = await Promise.all([import("../pages/ServiceBookingPage"), import("./booking/bookingPublicEndpoint")]);
+    endpoint.prefetchServices(handle.toLowerCase());
+    return page;
+  }],
+  [/^\/@([^/]+)\/bookings\/?$/, () => import("../pages/BookingPortalPage")],
+];
+
 /** Module paths already requested this session — never fetch twice. */
 const prefetched = new Set<string>();
 
@@ -68,6 +81,11 @@ export function prefetchRoute(pathname: string): void {
   let importer: (() => Promise<unknown>) | undefined;
   if (path === "/" || path === "") {
     importer = HOME_IMPORT;
+  } else if (path.startsWith("/@")) {
+    for (const [pattern, fn] of HANDLE_ROUTE_IMPORTS) {
+      const m = pattern.exec(path);
+      if (m) { importer = () => fn(decodeURIComponent(m[1])); break; }
+    }
   } else {
     // Longest-prefix match so "/circle/speed" prefers "/circle" over nothing
     // and "/soundstages" doesn't get swallowed by a shorter sibling.
