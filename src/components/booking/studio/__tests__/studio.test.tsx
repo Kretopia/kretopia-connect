@@ -1,0 +1,113 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const api = vi.hoisted(() => ({ ownerRpc: vi.fn(), callStudioEndpoint: vi.fn(), fetchHours: vi.fn(), fetchServices: vi.fn(), fetchInbox: vi.fn() }));
+vi.mock("@/lib/booking/bookingStudioApi", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/booking/bookingStudioApi")>()), ...api }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+import { ClaimReview } from "../ClaimReview";
+import { StudioHours } from "../StudioHours";
+import { StudioInbox } from "../StudioInbox";
+import type { StudioClaim, StudioRequest } from "@/lib/booking/bookingStudioApi";
+
+const wrap = (ui: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
+const OWNER = "owner-1";
+const request: StudioRequest = { id: "r1", kind: "deposit", amount_idr: 300_000, status: "PENDING_REVIEW", due_at: null, net_received_idr: 0, claims: [], receipts: [] };
+const claim = (over: Partial<StudioClaim> = {}): StudioClaim => ({ id: "c1", status: "PENDING_REVIEW", claimed_idr: 300_000, confirmed_idr: null, method: "qris", reference: "RRN-998877", paid_at: "2026-12-10T03:00:00Z", submitted_at: "2026-12-10T03:05:00Z", has_proof: false, rejection_reason: null, exception: null, exception_resolved_at: null, exception_note: null, ...over });
+
+beforeEach(() => { Object.values(api).forEach((f) => f.mockReset()); });
+
+describe("reviewing a client's payment", () => {
+  it("cannot be confirmed until the professional says they checked their own account", async () => {
+    api.ownerRpc.mockResolvedValue(undefined);
+    const onChanged = vi.fn();
+    wrap(<ClaimReview ownerId={OWNER} request={request} claim={claim()} onChanged={onChanged} />);
+    const confirm = screen.getByRole("button", { name: /confirm payment/i }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText(/i checked my own account/i));
+    expect(confirm.disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText(/amount you received/i), { target: { value: "290.000" } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(api.ownerRpc).toHaveBeenCalledWith("booking_review_claim", { p_owner: OWNER, p_claim: "c1", p_accept: true, p_checked_account: true, p_confirmed_amount: 290_000, p_reason: null });
+  });
+
+  it("sending a payment back needs a reason, and records no money", async () => {
+    api.ownerRpc.mockResolvedValue(undefined);
+    wrap(<ClaimReview ownerId={OWNER} request={request} claim={claim()} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /i didn't receive it/i }));
+    fireEvent.click(screen.getByRole("button", { name: /send back/i }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/short reason/i);
+    expect(api.ownerRpc).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/what should your client know/i), { target: { value: "nothing arrived" } });
+    fireEvent.click(screen.getByRole("button", { name: /send back/i }));
+    await waitFor(() => expect(api.ownerRpc).toHaveBeenCalledWith("booking_review_claim", expect.objectContaining({ p_accept: false, p_checked_account: false, p_confirmed_amount: null, p_reason: "nothing arrived" })));
+  });
+
+  it("opens the screenshot only through a short signed link, in a new tab with no opener", async () => {
+    api.callStudioEndpoint.mockResolvedValue({ url: "https://files.example/signed?x=1" });
+    const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
+    wrap(<ClaimReview ownerId={OWNER} request={request} claim={claim({ has_proof: true })} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /open screenshot/i }));
+    await waitFor(() => expect(openSpy).toHaveBeenCalledWith("https://files.example/signed?x=1", "_blank", "noopener,noreferrer"));
+    expect(api.callStudioEndpoint).toHaveBeenCalledWith({ action: "proof_link", claim_id: "c1" });
+    openSpy.mockRestore();
+  });
+
+  it("flags an exception and lets the professional mark it handled", async () => {
+    api.ownerRpc.mockResolvedValue(undefined);
+    wrap(<ClaimReview ownerId={OWNER} request={request} claim={claim({ status: "MERCHANT_CONFIRMED", confirmed_idr: 200_000, exception: "partial" })} onChanged={vi.fn()} />);
+    expect(screen.getByText(/less than requested/i)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/note on how you handled it/i), { target: { value: "balance at the session" } });
+    fireEvent.click(screen.getByRole("button", { name: /mark handled/i }));
+    await waitFor(() => expect(api.ownerRpc).toHaveBeenCalledWith("booking_resolve_exception", { p_owner: OWNER, p_claim: "c1", p_note: "balance at the session" }));
+  });
+});
+
+describe("weekly hours", () => {
+  it("saves only the days that are open, as minutes after midnight, Sunday as 0", async () => {
+    api.fetchHours.mockResolvedValue({ resource_id: "res", name: "Main", timezone: "Asia/Makassar", rules: [{ weekday: 1, start_minute: 600, end_minute: 1080 }, { weekday: 0, start_minute: 720, end_minute: 900 }] });
+    api.ownerRpc.mockResolvedValue("res");
+    wrap(<StudioHours ownerId={OWNER} />);
+    fireEvent.click(await screen.findByRole("button", { name: /save hours/i }));
+    await waitFor(() => expect(api.ownerRpc).toHaveBeenCalled());
+    const [fn, args] = api.ownerRpc.mock.calls[0];
+    expect(fn).toBe("booking_owner_save_hours");
+    expect([...args.p_rules].sort((a: { weekday: number }, b: { weekday: number }) => a.weekday - b.weekday)).toEqual([{ weekday: 0, start_minute: 720, end_minute: 900 }, { weekday: 1, start_minute: 600, end_minute: 1080 }]);
+    expect(args.p_timezone).toBe("Asia/Makassar");
+  });
+
+  it("refuses a day that ends before it starts, without calling the server", async () => {
+    api.fetchHours.mockResolvedValue({ resource_id: "res", name: "Main", timezone: "Asia/Makassar", rules: [{ weekday: 1, start_minute: 600, end_minute: 1080 }] });
+    wrap(<StudioHours ownerId={OWNER} />);
+    const closes = await screen.findByLabelText("Monday closes");
+    fireEvent.change(closes, { target: { value: "09:00" } });
+    fireEvent.click(screen.getByRole("button", { name: /save hours/i }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/end must be after the start/i);
+    expect(api.ownerRpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("the inbox", () => {
+  const empty = { enquiries: [], awaiting_client: [], claims: [], exceptions: [], upcoming: [], to_close: [] };
+  it("says plainly when nothing needs the professional", async () => {
+    api.fetchInbox.mockResolvedValue(empty);
+    wrap(<StudioInbox ownerId={OWNER} onOpen={vi.fn()} refreshKey={0} />);
+    expect(await screen.findByText(/nothing needs you right now/i)).toBeTruthy();
+  });
+  it("puts payments to check first and opens the booking when a row is chosen", async () => {
+    api.fetchInbox.mockResolvedValue({ ...empty,
+      enquiries: [{ project_id: "p2", title: "Custom tattoo", client_name: "Ana", created_at: "2026-12-09T03:00:00Z", source: "own_link" }],
+      claims: [{ claim_id: "c1", project_id: "p1", title: "Small tattoo", client_name: "Komang", request_kind: "deposit", requested_idr: 300_000, claimed_idr: 300_000, method: "qris", reference: "RRN-1", paid_at: "2026-12-10T03:00:00Z", has_proof: false, submitted_at: "2026-12-10T03:05:00Z", exception: null }] });
+    const onOpen = vi.fn();
+    wrap(<StudioInbox ownerId={OWNER} onOpen={onOpen} refreshKey={0} />);
+    const headings = (await screen.findAllByRole("heading", { level: 2 })).map((h) => h.textContent ?? "");
+    expect(headings[0]).toMatch(/payments to check/i);
+    expect(headings[1]).toMatch(/new enquiries/i);
+    fireEvent.click(screen.getByRole("button", { name: /small tattoo/i }));
+    expect(onOpen).toHaveBeenCalledWith("p1");
+  });
+});

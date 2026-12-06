@@ -116,6 +116,14 @@ export async function acceptQuote(handle: string, input: { token: string; quoteI
   return r.booking;
 }
 
+export interface ClaimInput { token: string; requestId: string; amountIdr: number; method: "qris" | "bank_transfer"; reference?: string; paidAtIso: string; proof?: { mime: string; data: string }; idempotencyKey: string }
+
+/** "I have paid": evidence for the professional to check. It records no money; only their own review does. */
+export async function submitClaim(handle: string, input: ClaimInput): Promise<GuestBooking> {
+  const r = await call<{ booking: GuestBooking }>({ action: "submit_claim", handle: cleanHandle(handle), token: input.token, request_id: input.requestId, amount_idr: input.amountIdr, method: input.method, reference: input.reference || undefined, paid_at: input.paidAtIso, proof: input.proof, idempotency_key: input.idempotencyKey });
+  return r.booking;
+}
+
 export async function fetchPortal(handle: string, token: string): Promise<{ owner: PublicOwner; portal: GuestPortal }> {
   return call<{ owner: PublicOwner; portal: GuestPortal }>({ action: "portal", handle: cleanHandle(handle), token });
 }

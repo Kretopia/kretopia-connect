@@ -44,7 +44,7 @@ describe("detecting what a file really is", () => {
 });
 
 describe("checkImage refuses what is not a clean still image", () => {
-  const ok = (r: ReturnType<typeof checkImage>) => (r.ok ? r.file : (() => { throw new Error(r.code); })());
+  const ok = (r: ReturnType<typeof checkImage>) => (r.ok === true ? r.file : (() => { throw new Error("code" in r ? r.code : "refused"); })());
   it("refuses empty, oversize and unsupported files with a stable code", () => {
     expect(checkImage(new Uint8Array(0), "image/png", 1000)).toMatchObject({ ok: false, code: "empty" });
     expect(checkImage(png(), "image/png", 10)).toMatchObject({ ok: false, code: "too_large" });

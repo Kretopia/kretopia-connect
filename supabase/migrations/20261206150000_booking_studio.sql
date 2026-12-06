@@ -309,7 +309,7 @@ begin
   select id into v_latest from public.booking_service_versions where service_id = s.id order by version desc limit 1;
   if p_status = 'published' then
     if v_latest is null then raise exception 'booking: publish needs a version' using errcode = '23514'; end if;
-    update public.booking_services set status = 'published', published_version_id = coalesce(s.published_version_id, v_latest) where id = s.id;
+    update public.booking_services set status = 'published', published_version_id = v_latest where id = s.id;   -- publishing always means the newest version
   else
     update public.booking_services set status = p_status where id = s.id;
   end if;

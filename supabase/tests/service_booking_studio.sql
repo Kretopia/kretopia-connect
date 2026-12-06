@@ -280,6 +280,8 @@ set role authenticated; set app.uid = '00000000-0000-0000-0000-00000000000c';
 select public.booking_owner_save_service('00000000-0000-0000-0000-00000000000c', 'first-piece', 'tattoo', 'fixed', '{"title":"First piece","duration_minutes":90,"price_idr":1200000,"deposit_idr":200000}'::jsonb, false);
 select pg_temp.assert((public.booking_owner_services('00000000-0000-0000-0000-00000000000c')->0->>'has_unpublished_changes')::boolean and (public.booking_owner_services('00000000-0000-0000-0000-00000000000c')->0#>>'{published,price_idr}')::bigint = 950000 and (public.booking_owner_services('00000000-0000-0000-0000-00000000000c')->0#>>'{latest,price_idr}')::bigint = 1200000, 'the live price is unchanged until the edit is published');
 select pg_temp.assert(not (public.booking_owner_services('00000000-0000-0000-0000-00000000000c')::text ~* 'owner_id'), 'the owner list carries no owner id');
+select public.booking_owner_set_service_status('00000000-0000-0000-0000-00000000000c', (:'sv2'::jsonb->>'service_id')::uuid, 'published');
+select pg_temp.assert(not (public.booking_owner_services('00000000-0000-0000-0000-00000000000c')->0->>'has_unpublished_changes')::boolean and (public.booking_owner_services('00000000-0000-0000-0000-00000000000c')->0#>>'{published,price_idr}')::bigint = 1200000, 'publishing points the live service at the newest version');
 select public.booking_owner_set_service_status('00000000-0000-0000-0000-00000000000c', (:'sv2'::jsonb->>'service_id')::uuid, 'draft');
 reset role; -- the public list is read by the service role, never by the owner's own session
 select pg_temp.assert(jsonb_array_length(public.booking_public_services('00000000-0000-0000-0000-00000000000c')) = 0, 'unpublishing hides it at once');
