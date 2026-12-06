@@ -12,6 +12,7 @@ import type { GuestBooking, GuestPaymentRequest, GuestQuote } from "@/lib/bookin
 import { checkProofFile, paidAtToIso } from "@/lib/booking/claimFile";
 import { differsFromVisitor, formatClock, formatCountdown, formatDayLong, visitorZone, zoneLabel } from "@/lib/booking/bookingTime";
 import { formatIdr } from "@/components/booking/ServiceCard";
+import { CreditPrompt, ReviewPrompt, type ReviewDraft } from "@/components/booking/ReviewPrompt";
 
 export const STATUS_LABEL: Record<string, string> = {
   REQUESTED: "Request sent", QUOTED: "Quote ready", ACCEPTED: "Accepted", DEPOSIT_DUE: "Waiting for your deposit", CONFIRMED: "Confirmed",
@@ -157,9 +158,13 @@ interface Props {
   onChooseNewTime?: (booking: GuestBooking) => void;
   /** "I have paid" for one payment request. Rejects with a sentence the guest can act on. */
   onClaim?: (requestId: string, draft: ClaimDraft) => Promise<void>;
+  /** A review of finished work, once the professional has invited one. */
+  onReview?: (projectId: string, draft: ReviewDraft) => Promise<void>;
+  /** A yes or no to being credited on the professional's Passport. */
+  onCreditChoice?: (draftId: string, allow: boolean) => Promise<void>;
 }
 
-export function BookingSummaryCard({ booking, ownerName, onAcceptQuote, accepting, onChooseNewTime, onClaim }: Props) {
+export function BookingSummaryCard({ booking, ownerName, onAcceptQuote, accepting, onChooseNewTime, onClaim, onReview, onCreditChoice }: Props) {
   const holding = Boolean(booking.hold_expires_at);
   const now = useNow(holding);
   const holdLeft = booking.hold_expires_at ? Date.parse(booking.hold_expires_at) - now.getTime() : 0;
@@ -183,6 +188,8 @@ export function BookingSummaryCard({ booking, ownerName, onAcceptQuote, acceptin
       )}
       {booking.open_quote && <QuoteBlock quote={booking.open_quote} onAccept={onAcceptQuote} busy={accepting} />}
       {!holdEnded && openRequests.map((r) => <PaymentBlock key={r.id} request={r} ownerName={ownerName} onClaim={onClaim} />)}
+      {booking.review && <ReviewPrompt review={booking.review} projectId={booking.project_id} ownerName={ownerName} onReview={onReview} />}
+      {(booking.credit_requests ?? []).map((c) => <CreditPrompt key={c.id} request={c} ownerName={ownerName} onChoose={onCreditChoice} />)}
       {booking.kind === "quote" && booking.status === "REQUESTED" && <p className="text-sm text-muted-foreground">{ownerName} will reply with a quote. Nothing is charged until you accept it.</p>}
     </Card>
   );

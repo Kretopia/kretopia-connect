@@ -152,6 +152,22 @@ serve(async (req) => {
         } catch { /* optional */ }
         return json({ booking: await withQrisLinks(admin, data) });
       }
+      case "reviews": {
+        const { data, error } = await db("booking_public_reviews", { p_owner: ownerId });
+        if (error) return fail(error);
+        return json({ reviews: data ?? { count: 0, average: null, reviews: [] } }, 200, { "Cache-Control": "public, max-age=60, stale-while-revalidate=120" });
+      }
+      case "submit_review": {
+        const { data, error } = await db("booking_guest_submit_review", { p_token: r.token, p_owner: ownerId, p_project: r.projectId, p_rating: r.rating, p_body: r.body, p_consent: r.consent });
+        if (error) return fail(error);
+        if (data?.ok === false) return refuse(mapVerificationRefusal(data?.reason));
+        return json({ booking: await withQrisLinks(admin, data) });
+      }
+      case "credit_choice": {
+        const { data, error } = await db("booking_guest_credit_choice", { p_token: r.token, p_owner: ownerId, p_draft: r.draftId, p_allow: r.allow });
+        if (error) return fail(error);
+        return json({ booking: await withQrisLinks(admin, data) });
+      }
       case "portal": {
         const { data, error } = await db("booking_guest_portal", { p_token: r.token, p_owner: ownerId });
         if (error) return fail(error);

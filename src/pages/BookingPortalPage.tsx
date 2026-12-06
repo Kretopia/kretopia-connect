@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { KretopiaLoader, KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { BookingSummaryCard } from "@/components/booking/BookingSummaryCard";
 import { useClaimSubmit } from "@/components/booking/useClaimSubmit";
+import { useReviewActions } from "@/components/booking/useReviewActions";
 import { GuestCodeStep } from "@/components/booking/GuestCodeStep";
 import { SlotPicker } from "@/components/booking/SlotPicker";
 import { useGuestVerification } from "@/components/booking/useGuestVerification";
@@ -44,6 +45,7 @@ export default function BookingPortalPage() {
 
   const refresh = useCallback(() => queryClient.invalidateQueries({ queryKey: ["booking-portal", handle] }), [queryClient, handle]);
   const claim = useClaimSubmit(handle, () => { toast.success("Sent. We'll let you know once it's checked."); void refresh(); });
+  const trust = useReviewActions(handle, () => { void refresh(); });
   const accept = useMutation({
     mutationFn: (quoteId: string) => acceptQuote(handle, { token: token as string, quoteId }),
     onSuccess: () => { toast.success("Quote accepted."); void refresh(); },
@@ -118,7 +120,7 @@ export default function BookingPortalPage() {
         <ul className="space-y-3">
           {projects.map((b) => (
             <li key={b.project_id}>
-              <BookingSummaryCard booking={b} ownerName={ownerName} onAcceptQuote={(id) => accept.mutate(id)} accepting={accept.isPending} onChooseNewTime={b.service_slug ? setRescheduling : undefined} onClaim={claim} />
+              <BookingSummaryCard booking={b} ownerName={ownerName} onAcceptQuote={(id) => accept.mutate(id)} accepting={accept.isPending} onChooseNewTime={b.service_slug ? setRescheduling : undefined} onClaim={claim} onReview={trust.review} onCreditChoice={trust.credit} />
             </li>
           ))}
         </ul>

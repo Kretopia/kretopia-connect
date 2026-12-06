@@ -26,6 +26,9 @@ export type BookingRequest =
   | { action: "new_slot"; handle: string; token: string; projectId: string; resourceId: string; startIso: string }
   | { action: "accept_quote"; handle: string; token: string; quoteId: string; policyAck: boolean }
   | { action: "submit_claim"; handle: string; token: string; requestId: string; amountIdr: number; method: "qris" | "bank_transfer"; reference: string | null; paidAtIso: string; idempotencyKey: string; proof: { mime: string; data: string } | null }
+  | { action: "submit_review"; handle: string; token: string; projectId: string; rating: number; body: string | null; consent: boolean }
+  | { action: "credit_choice"; handle: string; token: string; draftId: string; allow: boolean }
+  | { action: "reviews"; handle: string }
   | { action: "portal"; handle: string; token: string }
   | { action: "sign_out"; handle: string; token: string };
 
@@ -34,7 +37,7 @@ export interface Attribution { consent: true; utm: Record<string, string>; refer
 export type Parsed = { ok: true; request: BookingRequest } | { ok: false; error: string };
 
 /** Actions that only read public data. Everything else changes something and is limited harder. */
-export const READ_ACTIONS: ReadonlySet<string> = new Set(["services", "slots"]);
+export const READ_ACTIONS: ReadonlySet<string> = new Set(["services", "slots", "reviews"]);
 
 const fail = (error: string): Parsed => ({ ok: false, error });
 
@@ -206,6 +209,22 @@ export function parseBookingRequest(body: unknown): Parsed {
       if (!reference && !proof) return fail("Add the payment reference or a screenshot of your payment");
       return { ok: true, request: { action: "submit_claim", handle, token, requestId, amountIdr: b.amount_idr, method: b.method, reference, paidAtIso, idempotencyKey: idem, proof } };
     }
+    case "submit_review": {
+      const projectId = typeof b.project_id === "string" && UUID_RE.test(b.project_id) ? b.project_id.toLowerCase() : null;
+      if (!token || !projectId) return fail("Invalid request");
+      if (typeof b.rating !== "number" || !Number.isInteger(b.rating) || b.rating < 1 || b.rating > 5) return fail("Choose a rating from 1 to 5");
+      if (b.body !== undefined && b.body !== null && typeof b.body !== "string") return fail("Check your review");
+      if (typeof b.body === "string" && b.body.length > 4000) return fail("Your review is too long");
+      const reviewBody = typeof b.body === "string" ? cleanFreeText(b.body, 2000) : null;
+      return { ok: true, request: { action: "submit_review", handle, token, projectId, rating: b.rating, body: reviewBody, consent: b.consent === true } };
+    }
+    case "credit_choice": {
+      const draftId = typeof b.draft_id === "string" && UUID_RE.test(b.draft_id) ? b.draft_id.toLowerCase() : null;
+      if (!token || !draftId || typeof b.allow !== "boolean") return fail("Invalid request");
+      return { ok: true, request: { action: "credit_choice", handle, token, draftId, allow: b.allow } };
+    }
+    case "reviews":
+      return { ok: true, request: { action: "reviews", handle } };
     case "portal":
       return token ? { ok: true, request: { action: "portal", handle, token } } : fail("Invalid request");
     case "sign_out":
@@ -271,6 +290,15 @@ const DB_REASONS: Record<string, Mapped> = {
   "project not found": { status: 404, code: "not_found", error: "We couldn't find that booking." },
   "quote not found": { status: 404, code: "not_found", error: "We couldn't find that quote." },
   "request not found": { status: 404, code: "not_found", error: "We couldn't find that payment." },
+  "a review needs an invitation": { status: 409, code: "review_not_open", error: "Reviews open once your professional invites you to write one." },
+  review_not_allowed_yet: { status: 409, code: "review_not_open", error: "You can review once the work is finished." },
+  "only work that really happened can be reviewed": { status: 409, code: "review_not_open", error: "You can review once the work is finished." },
+  review_exists: { status: 409, code: "review_exists", error: "You already sent a review for this booking." },
+  "bad review": { status: 400, code: "invalid_request", error: "Check your rating and review." },
+  "credit draft not found": { status: 404, code: "not_found", error: "We couldn't find that credit request." },
+  credit_not_open: { status: 409, code: "credit_closed", error: "This credit request has already been answered." },
+  plan_limit_projects: { status: 409, code: "service_not_bookable", error: "This service can't be booked online right now." },
+  plan_limit_services: { status: 409, code: "service_not_bookable", error: "This service can't be booked online right now." },
   claim_already_pending: { status: 409, code: "claim_pending", error: "You already told us you paid. It is waiting to be checked." },
   request_not_open: { status: 409, code: "request_closed", error: "This payment is no longer open." },
   duplicate_reference: { status: 409, code: "duplicate_reference", error: "That payment reference has already been used." },

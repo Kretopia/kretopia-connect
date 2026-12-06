@@ -14,7 +14,9 @@ import { ProjectPanel } from "@/components/booking/studio/ProjectPanel";
 import { StudioHours } from "@/components/booking/studio/StudioHours";
 import { StudioInbox } from "@/components/booking/studio/StudioInbox";
 import { StudioPayments } from "@/components/booking/studio/StudioPayments";
+import { StudioPlan } from "@/components/booking/studio/StudioPlan";
 import { StudioServices } from "@/components/booking/studio/StudioServices";
+import { StudioTrust } from "@/components/booking/studio/StudioTrust";
 import { useAuth } from "@/hooks/useAuth";
 
 export default function ManageBookings() {
@@ -37,6 +39,8 @@ export default function ManageBookings() {
                 <TabsTrigger value="services" className="min-h-11">Services</TabsTrigger>
                 <TabsTrigger value="hours" className="min-h-11">Hours</TabsTrigger>
                 <TabsTrigger value="payments" className="min-h-11">Payments</TabsTrigger>
+                <TabsTrigger value="trust" className="min-h-11">Reviews</TabsTrigger>
+                <TabsTrigger value="plan" className="min-h-11">Plan</TabsTrigger>
               </TabsList>
               <Button type="button" variant="hero" className="min-h-11" onClick={() => setAdding(true)}><Plus className="mr-1 h-4 w-4" aria-hidden="true" />Add a booking</Button>
             </div>
@@ -44,6 +48,8 @@ export default function ManageBookings() {
             <TabsContent value="services" className="mt-4"><StudioServices ownerId={ownerId} /></TabsContent>
             <TabsContent value="hours" className="mt-4"><StudioHours ownerId={ownerId} /></TabsContent>
             <TabsContent value="payments" className="mt-4"><StudioPayments ownerId={ownerId} /></TabsContent>
+            <TabsContent value="trust" className="mt-4"><StudioTrust ownerId={ownerId} /></TabsContent>
+            <TabsContent value="plan" className="mt-4"><StudioPlan ownerId={ownerId} /></TabsContent>
           </Tabs>
         </div>
       </StudioFeatureShell>

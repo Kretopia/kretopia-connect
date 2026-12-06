@@ -31,6 +31,15 @@ const REASONS: Array<[RegExp, string]> = [
   [/not_owner|not allowed|permission denied/, "You don't have access to this workspace."],
   [/bad hours|weekday|time zone|timezone/, "Check your weekly hours and time zone."],
   [/idempotency/, "Please try again."],
+  [/plan_limit_services/, "Your free plan has reached its limit of published services. Start your 30-day trial or archive one first."],
+  [/plan_limit_projects/, "Your free plan has reached this month's limit of new bookings. Start your 30-day trial to keep taking bookings."],
+  [/trial_already_used/, "Your 30-day trial has already been used on this workspace."],
+  [/already_pro/, "This workspace is already on the full plan."],
+  [/review_consent_missing/, "This client didn't allow their review to be shown, so it stays private."],
+  [/review_not_allowed_yet|a review needs/, "Reviews open once the work is delivered."],
+  [/credit_exists/, "A credit request already exists for this booking."],
+  [/credit_permission_missing/, "The client hasn't allowed this credit yet."],
+  [/review not found/, "That review isn't available."],
 ];
 
 export function describeStudioError(raw: unknown): string {
@@ -80,6 +89,25 @@ export interface ServiceVersion { id: string; version: number; title: string; de
 export interface OwnerService { service_id: string; slug: string; vertical: string; kind: "fixed" | "quote"; status: "draft" | "published" | "archived"; published: ServiceVersion | null; latest: ServiceVersion | null; has_unpublished_changes: boolean; open_projects: number }
 export interface OwnerHours { resource_id: string; name: string; timezone: string; rules: Array<{ weekday: number; start_minute: number; end_minute: number }> }
 export interface PaymentDestination { id: string; version: number; merchant_name: string; qris_storage_path: string | null; bank_name: string | null; account_name: string | null; account_number: string | null; created_at: string }
+
+// ── trust (reviews and credits) and the plan ─────────────────────────────────────────────────────────────────────────────────
+export interface TrustReview { id: string; project_id: string; title: string; client_name: string | null; rating: number; body: string | null; consent_to_publish: boolean; status: "submitted" | "published" | "hidden"; created_at: string; published_at: string | null }
+export interface TrustCredit { id: string; project_id: string; title: string; client_name: string | null; caption: string; allowed: boolean; status: string; created_at: string; published_at: string | null }
+export interface FinishedWork { project_id: string; title: string; client_name: string | null; review_invited: boolean; has_review: boolean; has_credit: boolean }
+export interface Trust { reviews: TrustReview[]; credits: TrustCredit[]; finished: FinishedWork[] }
+export interface PlanStatus {
+  plan: "free" | "trial" | "pro"; trial_started_at: string | null; trial_ends_at: string | null; trial_days_left: number | null; trial_available: boolean;
+  limits: { published_services: number | null; new_projects_per_month: number | null };
+  usage: { published_services: number; new_projects_this_month: number };
+}
+
+export const fetchTrust = (owner: string) => ownerRpc<Trust>("booking_owner_trust", { p_owner: owner });
+export const fetchPlan = (owner: string) => ownerRpc<PlanStatus>("booking_plan_status", { p_owner: owner });
+export const startTrial = (owner: string) => ownerRpc<string>("booking_start_trial", { p_owner: owner });
+export const setReviewStatus = (owner: string, review: string, status: "published" | "hidden") => ownerRpc<null>("booking_owner_set_review_status", { p_owner: owner, p_review: review, p_status: status });
+export const inviteReview = (owner: string, project: string) => ownerRpc<null>("booking_invite_review", { p_owner: owner, p_project: project });
+export const addCreditDraft = (owner: string, project: string, caption: string) => ownerRpc<string>("booking_owner_add_credit_draft", { p_owner: owner, p_project: project, p_caption: caption });
+export const publishCredit = (owner: string, draft: string) => ownerRpc<null>("booking_publish_credit_draft", { p_owner: owner, p_draft: draft });
 
 export const fetchInbox = (owner: string) => ownerRpc<Inbox>("booking_owner_inbox", { p_owner: owner });
 export const fetchProject = (owner: string, project: string) => ownerRpc<StudioProject>("booking_owner_project", { p_owner: owner, p_project: project });

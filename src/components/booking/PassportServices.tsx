@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { PublicReviews } from "@/components/booking/PublicReviews";
 import { ServiceCard } from "@/components/booking/ServiceCard";
 import { fetchServices } from "@/lib/booking/bookingPublicEndpoint";
 
@@ -12,11 +13,14 @@ export function PassportServices({ handle }: { handle: string | null | undefined
   const services = query.data?.services ?? [];
   if (services.length === 0) return null;
   return (
+    <div className="space-y-6">
     <section aria-labelledby="passport-services-heading" className="space-y-3">
       <h2 id="passport-services-heading" className="text-lg font-semibold text-foreground">Book {query.data?.owner.name?.split(" ")[0] ?? "a session"}</h2>
       <ul className="grid gap-3 sm:grid-cols-2">
         {services.map((s) => <li key={s.slug}><ServiceCard service={s} handle={clean} /></li>)}
       </ul>
     </section>
+    <PublicReviews handle={clean} />
+    </div>
   );
 }

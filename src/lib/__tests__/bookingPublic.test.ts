@@ -155,3 +155,44 @@ describe("a client's 'I have paid'", () => {
     expect(mapBookingDbError("booking: bad proof file").status).toBe(400);
   });
 });
+
+describe("a client's review and credit answer", () => {
+  const P = "c3000000-0000-0000-0000-000000000001";
+  const review = (over: Record<string, unknown>) => parseBookingRequest({ action: "submit_review", handle: "nara", token: TOKEN, project_id: P, rating: 5, body: "Lovely.", consent: true, ...over });
+
+  it("parses a review with a whole-number rating from 1 to 5", () => {
+    expect(review({})).toMatchObject({ ok: true, request: { action: "submit_review", projectId: P, rating: 5, body: "Lovely.", consent: true } });
+    for (const rating of [0, 6, 4.5, "5", null, undefined]) expect(review({ rating })).toMatchObject({ ok: false });
+  });
+  it("treats consent to publish as off unless it is exactly true", () => {
+    for (const consent of [undefined, "true", 1, null]) expect(review({ consent })).toMatchObject({ ok: true, request: { consent: false } });
+  });
+  it("needs a session and a booking, and bounds the text", () => {
+    expect(review({ token: undefined })).toMatchObject({ ok: false });
+    expect(review({ project_id: "nope" })).toMatchObject({ ok: false });
+    expect(review({ body: "x".repeat(4001) })).toMatchObject({ ok: false });
+    expect(review({ body: 5 })).toMatchObject({ ok: false });
+    expect(review({ body: undefined })).toMatchObject({ ok: true, request: { body: null } });
+  });
+  it("answers a credit request with an explicit yes or no", () => {
+    const D = "c4000000-0000-0000-0000-000000000001";
+    const choice = (over: Record<string, unknown>) => parseBookingRequest({ action: "credit_choice", handle: "nara", token: TOKEN, draft_id: D, allow: true, ...over });
+    expect(choice({})).toMatchObject({ ok: true, request: { action: "credit_choice", draftId: D, allow: true } });
+    expect(choice({ allow: false })).toMatchObject({ ok: true, request: { allow: false } });
+    for (const allow of ["true", 1, undefined, null]) expect(choice({ allow })).toMatchObject({ ok: false });
+    expect(choice({ token: undefined })).toMatchObject({ ok: false });
+  });
+  it("only reading the public reviews is metered as a read", () => {
+    expect(parseBookingRequest({ action: "reviews", handle: "nara" })).toMatchObject({ ok: true, request: { action: "reviews" } });
+    expect(READ_ACTIONS.has("reviews")).toBe(true);
+    expect(READ_ACTIONS.has("submit_review")).toBe(false);
+    expect(READ_ACTIONS.has("credit_choice")).toBe(false);
+  });
+  it("the refusals read plainly", () => {
+    expect(mapBookingDbError("booking: a review needs an invitation")).toMatchObject({ status: 409, code: "review_not_open" });
+    expect(mapBookingDbError("booking: review_exists")).toMatchObject({ status: 409, code: "review_exists" });
+    expect(mapBookingDbError("booking: credit_not_open").code).toBe("credit_closed");
+    expect(mapBookingDbError("booking: plan_limit_projects")).toMatchObject({ status: 409, code: "service_not_bookable" });
+    expect(mapBookingDbError("booking: plan_limit_projects").error).not.toMatch(/plan|limit|free|trial/i);
+  });
+});
