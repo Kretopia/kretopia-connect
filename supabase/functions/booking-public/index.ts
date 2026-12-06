@@ -67,18 +67,24 @@ serve(async (req) => {
       return refuse(m);
     };
 
+    // Counted per workspace per day with no person in it (see booking_funnel_counts); a failure here never changes the answer.
+    const funnel = (event: string) => { void Promise.resolve(db("booking_count_funnel", { p_owner: ownerId, p_event: event })).catch(() => undefined); };
+
     switch (r.action) {
       case "services": {
+        funnel("services_viewed");
         const { data, error } = await db("booking_public_services", { p_owner: ownerId });
         if (error) return fail(error);
         return json({ owner: owned, services: data ?? [] }, 200, { "Cache-Control": "public, max-age=20, stale-while-revalidate=60" });
       }
       case "slots": {
+        funnel("slots_viewed");
         const { data, error } = await db("booking_public_slots", { p_owner: ownerId, p_slug: r.slug, p_from: r.from, p_to: r.to });
         if (error) return fail(error);
         return json({ slots: data ?? [] });
       }
       case "start_verification": {
+        funnel("verification_started");
         const code = generateVerificationCode();
         const { data, error } = await db("booking_guest_start_challenge", { p_owner: ownerId, p_email: r.email, p_name: r.name, p_code: code, p_ip_key: await callerKey(req.headers.get("x-forwarded-for")) });
         if (error) return fail(error);

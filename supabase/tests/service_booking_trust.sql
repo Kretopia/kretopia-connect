@@ -23,8 +23,13 @@ grant select on public.meetings to authenticated, service_role;
 \i supabase/migrations/20261206140000_booking_guest_access.sql
 \i supabase/migrations/20261206150000_booking_studio.sql
 \i supabase/migrations/20261206160000_booking_trust_plans_kreto.sql
--- the migration is meant to be pasted more than once without harm
+-- stand-in for the product's role table (the real one lives with the account system)
+create table if not exists public.user_roles (user_id uuid not null, role text not null);
+grant select on public.user_roles to authenticated, service_role;
+\i supabase/migrations/20261206170000_booking_metrics.sql
+-- the migrations are meant to be pasted more than once without harm
 \i supabase/migrations/20261206160000_booking_trust_plans_kreto.sql
+\i supabase/migrations/20261206170000_booking_metrics.sql
 
 create or replace function pg_temp.assert(cond boolean, msg text) returns void language plpgsql as $$ begin if cond is not true then raise exception 'FAILED: %', msg; end if; end $$;
 create or replace function pg_temp.expect_fail(stmt text, needle text) returns void language plpgsql as $$
@@ -179,5 +184,24 @@ select pg_temp.expect_fail(format($q$select public.booking_guest_credit_choice(%
 select pg_temp.expect_fail(format($q$select public.booking_effective_plan(%L)$q$, :A), 'permission denied');
 select pg_temp.expect_fail($q$insert into public.booking_plan_limits (plan, max_published_services, max_new_projects_per_month) values ('pro', 1, 1) on conflict (plan) do update set max_published_services = 1$q$, 'permission denied');
 reset role; set app.uid = '';
+
+\echo '-- 6. metrics: counters hold no person, the admin view is for administrators only and returns counts'
+select public.booking_count_funnel(:A, 'services_viewed'); select public.booking_count_funnel(:A, 'services_viewed'); select public.booking_count_funnel(:A, 'slots_viewed');
+select pg_temp.expect_fail(format($q$select public.booking_count_funnel(%L, 'page_loaded')$q$, :A), 'check constraint');
+select pg_temp.assert((select hits from public.booking_funnel_counts where owner_id = :A and event = 'services_viewed') = 2, 'counted once per call, per day');
+set role authenticated; set app.uid = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.expect_fail($q$select public.booking_admin_metrics(30)$q$, 'not allowed');
+select pg_temp.expect_fail($q$select public.booking_count_funnel('00000000-0000-0000-0000-00000000000a', 'services_viewed')$q$, 'permission denied');
+select pg_temp.expect_fail($q$select * from public.booking_funnel_counts$q$, 'permission denied');
+reset role; set app.uid = '';
+insert into public.user_roles values ('00000000-0000-0000-0000-00000000000c', 'admin');
+set role authenticated; set app.uid = '00000000-0000-0000-0000-00000000000c';
+select public.booking_admin_metrics(30) as m \gset
+select pg_temp.expect_fail($q$select public.booking_admin_metrics(0)$q$, 'bad range');
+reset role; set app.uid = '';
+select pg_temp.assert((:'m'::jsonb->'funnel'->>'services_viewed')::int = 2 and (:'m'::jsonb->'funnel'->>'slots_viewed')::int = 1, 'the funnel counters are reported');
+select pg_temp.assert((:'m'::jsonb->'events'->>'guest_verified')::int >= 3 and (:'m'::jsonb->'events'->>'booking_requested')::int >= 4 and (:'m'::jsonb->'events'->>'review_submitted')::int = 2 and (:'m'::jsonb->'events'->>'trial_started')::int = 1, 'bookings are counted once each from the activity log');
+select pg_temp.assert((:'m'::jsonb->'plans'->>'workspaces')::int = 2 and (:'m'::jsonb->'plans'->>'pro')::int = 1, 'plans are counted per workspace');
+select pg_temp.assert(:'m'::text !~* 'example\.test|@|owner_id|client_id|Dewi', 'the report holds counts only: no names, addresses or ids');
 
 \echo 'ALL TRUST AND PLAN BOOKING CHECKS PASSED'
