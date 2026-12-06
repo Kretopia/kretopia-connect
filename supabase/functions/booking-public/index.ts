@@ -10,8 +10,9 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { GuardError, corsFor, safeError } from "../_shared/guard.ts";
 import { publicPerimeter } from "../_shared/publicPerimeter.ts";
+import { MAX_PROOF_BYTES, checkBase64Image, proofPath } from "../_shared/bookingFiles.ts";
 import {
-  MAX_BODY_BYTES, READ_ACTIONS,
+  MAX_BODY_BYTES, MAX_CLAIM_BODY_BYTES, READ_ACTIONS,
   callerKey, generateGuestToken, generateVerificationCode,
   mapBookingDbError, mapVerificationRefusal, parseBookingRequest,
 } from "../_shared/bookingPublic.ts";
@@ -19,6 +20,8 @@ import {
 const CODE_MINUTES = 10;
 /** A signed link to the merchant's QRIS image lives this long; the raw storage path never reaches the browser. */
 const QRIS_LINK_SECONDS = 600;
+/** Private bucket for a client's redacted proof of payment. Written here (service role) after the file was checked and cleaned; read only through a signed link the professional asks for. */
+const PROOF_BUCKET = "booking-payment-proofs";
 const QRIS_BUCKET = "booking-payment-qris";
 
 serve(async (req) => {
@@ -29,12 +32,14 @@ serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
+    // Everything is small except a payment claim, which may carry one image.
     const declared = Number(req.headers.get("Content-Length") ?? "0");
-    if (declared > MAX_BODY_BYTES) return json({ error: "Request too large" }, 413);
+    if (declared > MAX_CLAIM_BODY_BYTES) return json({ error: "Request too large" }, 413);
     const text = await req.text();
-    if (text.length > MAX_BODY_BYTES) return json({ error: "Request too large" }, 413);
+    if (text.length > MAX_CLAIM_BODY_BYTES) return json({ error: "Request too large" }, 413);
     let raw: unknown;
     try { raw = JSON.parse(text); } catch { return json({ error: "Invalid request" }, 400); }
+    if (text.length > MAX_BODY_BYTES && (raw as { action?: unknown } | null)?.action !== "submit_claim") return json({ error: "Request too large" }, 413);
     const parsed = parseBookingRequest(raw);
     if (!parsed.ok) return json({ error: parsed.error, code: "invalid_request" }, 400);
     const r = parsed.request;
@@ -114,6 +119,37 @@ serve(async (req) => {
       case "accept_quote": {
         const { data, error } = await db("booking_guest_accept_quote", { p_token: r.token, p_owner: ownerId, p_quote: r.quoteId, p_policy_ack: r.policyAck });
         if (error) return fail(error);
+        return json({ booking: await withQrisLinks(admin, data) });
+      }
+      case "submit_claim": {
+        // 1. which project is this payment for (and is it really this guest's)? Nothing is stored before this answers.
+        const target = await db("booking_guest_claim_target", { p_token: r.token, p_owner: ownerId, p_request: r.requestId });
+        if (target.error) return fail(target.error);
+        const projectId = target.data as string;
+        // 2. the file: looked at byte by byte, rebuilt without its metadata, stored privately under this project's own folder.
+        let storedPath: string | null = null;
+        if (r.proof) {
+          const checked = checkBase64Image(r.proof.data, r.proof.mime, MAX_PROOF_BYTES);
+          if (!checked.ok) return json({ error: checked.error, code: checked.code === "too_large" ? "file_too_large" : "file_refused" }, checked.code === "too_large" ? 413 : 400);
+          const path = proofPath(ownerId, projectId, checked.file.ext);
+          const { error: uploadError } = await admin.storage.from(PROOF_BUCKET).upload(path, checked.file.bytes, { contentType: checked.file.mime, upsert: false, cacheControl: "0" });
+          if (uploadError) { console.error("[booking-public] proof upload failed"); return json({ error: "We couldn't save your screenshot. Please try again.", code: "server_error" }, 500); }
+          storedPath = path;
+        }
+        // 3. the claim itself: evidence for the professional to check. It never records money.
+        const { data, error } = await db("booking_guest_submit_claim", { p_token: r.token, p_owner: ownerId, p_request: r.requestId, p_amount: r.amountIdr, p_method: r.method, p_reference: r.reference, p_paid_at: r.paidAtIso, p_proof_path: storedPath, p_idem: r.idempotencyKey });
+        if (error || data?.ok === false) {
+          if (storedPath) await admin.storage.from(PROOF_BUCKET).remove([storedPath]).catch(() => undefined);   // a refused claim leaves no file behind
+          return error ? fail(error) : refuse(mapVerificationRefusal(data?.reason));
+        }
+        if (storedPath) {
+          // a retry of an earlier submission keeps the earlier file: remove the duplicate this attempt stored
+          const { data: kept } = await admin.from("booking_payment_claims").select("proof_storage_path").eq("request_id", r.requestId).eq("idempotency_key", r.idempotencyKey).maybeSingle();
+          if (kept && kept.proof_storage_path !== storedPath) await admin.storage.from(PROOF_BUCKET).remove([storedPath]).catch(() => undefined);
+        }
+        try {
+          await admin.from("notifications").insert({ user_id: ownerId, type: "new_booking", title: "A client says they paid", message: "Check your account, then confirm or reject the payment.", link: "/manage/bookings", action_url: "/manage/bookings", action_text: "Review payment", category: "general" });
+        } catch { /* optional */ }
         return json({ booking: await withQrisLinks(admin, data) });
       }
       case "portal": {

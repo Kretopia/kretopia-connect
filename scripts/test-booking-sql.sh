@@ -3,6 +3,7 @@
 #   1. supabase/tests/service_booking.sql  (state machines, RLS, ledger, collisions, reschedule, expiry)
 #   2. a real parallel race: two sessions hold overlapping slots at the same moment; exactly one must win.
 #   3. supabase/tests/service_booking_guest.sql (guest access) and a parallel race of two guests on one slot.
+#   4. supabase/tests/service_booking_studio.sql (the professional's Studio workflow and the client's payment claim).
 # Needs the PostgreSQL 16 server binaries (initdb, pg_ctl) and psql. Usage: scripts/test-booking-sql.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,11 +16,13 @@ trap cleanup EXIT
 $RUN "$BIN/initdb" -D "$ROOT/data" -A trust -U postgres >/dev/null
 $RUN "$BIN/pg_ctl" -D "$ROOT/data" -o "-p $PORT -k $ROOT -c listen_addresses=''" -l "$ROOT/log" -w start >/dev/null
 export PGHOST="$ROOT" PGPORT="$PORT" PGUSER=postgres
-psql -q -d postgres -c "create database booking_test" -c "create database booking_guest_test" >/dev/null
+psql -q -d postgres -c "create database booking_test" -c "create database booking_guest_test" -c "create database booking_studio_test" >/dev/null
 export PGDATABASE=booking_test
 psql -v ON_ERROR_STOP=1 -q -At -f supabase/tests/service_booking.sql 2>&1 | grep -vE '^(psql:.*NOTICE|NOTICE)'
 export PGDATABASE=booking_guest_test
 psql -v ON_ERROR_STOP=1 -q -At -f supabase/tests/service_booking_guest.sql 2>&1 | grep -vE '^(psql:.*NOTICE|NOTICE)'
+export PGDATABASE=booking_studio_test
+psql -v ON_ERROR_STOP=1 -q -f supabase/tests/service_booking_studio.sql 2>&1 | grep -vE '^(psql:.*NOTICE|NOTICE)'
 export PGDATABASE=booking_test
 
 echo "-- parallel race: two holds on overlapping slots at the same moment"

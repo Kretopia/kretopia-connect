@@ -13,6 +13,8 @@ const IDEM_RE = /^[A-Za-z0-9_-]{8,120}$/;
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
 
 export const MAX_BODY_BYTES = 32_000;
+/** Only a payment claim may carry a file (a base64 image of up to 4 MiB); every other action keeps the small cap. */
+export const MAX_CLAIM_BODY_BYTES = 6_000_000;
 
 export type BookingRequest =
   | { action: "services"; handle: string }
@@ -23,6 +25,7 @@ export type BookingRequest =
   | { action: "enquiry"; handle: string; token: string; slug: string; answers: Record<string, string>; references: string[]; preferredDates: string[]; idempotencyKey: string; attribution: Attribution | null }
   | { action: "new_slot"; handle: string; token: string; projectId: string; resourceId: string; startIso: string }
   | { action: "accept_quote"; handle: string; token: string; quoteId: string; policyAck: boolean }
+  | { action: "submit_claim"; handle: string; token: string; requestId: string; amountIdr: number; method: "qris" | "bank_transfer"; reference: string | null; paidAtIso: string; idempotencyKey: string; proof: { mime: string; data: string } | null }
   | { action: "portal"; handle: string; token: string }
   | { action: "sign_out"; handle: string; token: string };
 
@@ -180,6 +183,29 @@ export function parseBookingRequest(body: unknown): Parsed {
       if (b.policy_ack !== true) return fail("Accept the quote and its terms to continue");
       return { ok: true, request: { action: "accept_quote", handle, token, quoteId, policyAck: true } };
     }
+    case "submit_claim": {
+      const requestId = typeof b.request_id === "string" && UUID_RE.test(b.request_id) ? b.request_id.toLowerCase() : null;
+      const paidAtIso = cleanInstant(b.paid_at);
+      if (!token || !requestId || !idem) return fail("Invalid request");
+      if (typeof b.amount_idr !== "number" || !Number.isInteger(b.amount_idr) || b.amount_idr < 1 || b.amount_idr > 100_000_000_000) return fail("Enter the amount you paid");
+      if (b.method !== "qris" && b.method !== "bank_transfer") return fail("Choose how you paid");
+      if (!paidAtIso) return fail("Enter when you paid");
+      let reference: string | null = null;
+      if (b.reference !== undefined && b.reference !== null && b.reference !== "") {
+        if (typeof b.reference !== "string") return fail("Check the payment reference");
+        const ref = b.reference.trim();
+        if (!/^[A-Za-z0-9][A-Za-z0-9 ._/-]{3,63}$/.test(ref)) return fail("The payment reference should be 4 to 64 letters and numbers");
+        reference = ref;
+      }
+      let proof: { mime: string; data: string } | null = null;
+      if (b.proof !== undefined && b.proof !== null) {
+        const pr = b.proof as Record<string, unknown>;
+        if (typeof pr !== "object" || typeof pr.mime !== "string" || pr.mime.length > 30 || typeof pr.data !== "string" || pr.data.length < 8 || pr.data.length > MAX_CLAIM_BODY_BYTES) return fail("Check the file you attached");
+        proof = { mime: pr.mime, data: pr.data };
+      }
+      if (!reference && !proof) return fail("Add the payment reference or a screenshot of your payment");
+      return { ok: true, request: { action: "submit_claim", handle, token, requestId, amountIdr: b.amount_idr, method: b.method, reference, paidAtIso, idempotencyKey: idem, proof } };
+    }
     case "portal":
       return token ? { ok: true, request: { action: "portal", handle, token } } : fail("Invalid request");
     case "sign_out":
@@ -244,6 +270,15 @@ const DB_REASONS: Record<string, Mapped> = {
   "service not found": { status: 404, code: "not_found", error: "This service isn't available." },
   "project not found": { status: 404, code: "not_found", error: "We couldn't find that booking." },
   "quote not found": { status: 404, code: "not_found", error: "We couldn't find that quote." },
+  "request not found": { status: 404, code: "not_found", error: "We couldn't find that payment." },
+  claim_already_pending: { status: 409, code: "claim_pending", error: "You already told us you paid. It is waiting to be checked." },
+  request_not_open: { status: 409, code: "request_closed", error: "This payment is no longer open." },
+  duplicate_reference: { status: 409, code: "duplicate_reference", error: "That payment reference has already been used." },
+  "bad payment method": { status: 400, code: "invalid_request", error: "Choose how you paid." },
+  "bad amount": { status: 400, code: "invalid_request", error: "Check the amount you paid." },
+  "bad payment time": { status: 400, code: "invalid_request", error: "Check the date and time you paid." },
+  "bad reference": { status: 400, code: "invalid_request", error: "Check the payment reference." },
+  "bad proof file": { status: 400, code: "invalid_request", error: "Check the file you attached." },
 };
 
 /** Maps `booking: <reason>` (a database exception) to a guest message; anything unknown is a generic 500 and logs nothing personal. */

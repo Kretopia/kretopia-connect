@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  callerKey, cleanDate, cleanInstant, cleanReferenceLink, generateGuestToken, generateVerificationCode, mapBookingDbError, mapVerificationRefusal,
+  READ_ACTIONS, callerKey, cleanDate, cleanInstant, cleanReferenceLink, generateGuestToken, generateVerificationCode, mapBookingDbError, mapVerificationRefusal,
   normaliseHandle, parseBookingRequest, sha256Hex,
 } from "../../../supabase/functions/_shared/bookingPublic";
 
@@ -114,5 +114,44 @@ describe("what the database said", () => {
     expect(mapVerificationRefusal("rate_limited").status).toBe(429);
     expect(mapVerificationRefusal("code_invalid").code).toBe("code_invalid");
     expect(mapVerificationRefusal("weird").status).toBe(500);
+  });
+});
+
+describe("a client's 'I have paid'", () => {
+  const REQ = "c2000000-0000-0000-0000-000000000001";
+  const base = { action: "submit_claim", handle: "nara", token: TOKEN, request_id: REQ, amount_idr: 500000, method: "qris", reference: "RRN-12345", paid_at: "2026-12-10T03:00:00Z", idempotency_key: "claim-0001-aaaa" };
+  const parse = (over: Record<string, unknown>) => parseBookingRequest({ ...base, ...over });
+
+  it("parses a complete claim", () => {
+    const p = parse({});
+    expect(p).toMatchObject({ ok: true, request: { action: "submit_claim", requestId: REQ, amountIdr: 500000, method: "qris", reference: "RRN-12345", paidAtIso: "2026-12-10T03:00:00.000Z", proof: null } });
+  });
+  it("needs a reference or a screenshot, so a bare claim is not evidence", () => {
+    expect(parse({ reference: undefined })).toMatchObject({ ok: false });
+    expect(parse({ reference: "" })).toMatchObject({ ok: false });
+    expect(parse({ reference: undefined, proof: { mime: "image/png", data: "A".repeat(64) } })).toMatchObject({ ok: true });
+  });
+  it("refuses a bad amount, method, time, key or token", () => {
+    for (const over of [{ amount_idr: 0 }, { amount_idr: 12.5 }, { amount_idr: "500000" }, { amount_idr: 1e12 }, { method: "cash" }, { method: undefined }, { paid_at: "2026-12-10T03:00:00" }, { paid_at: "yesterday" },
+      { idempotency_key: "short" }, { token: "nope" }, { request_id: "not-a-uuid" }]) {
+      expect(parse(over)).toMatchObject({ ok: false });
+    }
+  });
+  it("refuses a payment reference that is not a transaction id (no markup, no short ids)", () => {
+    for (const bad of ["abc", "<b>RRN-1234</b>", "RRN-1234;drop", "x".repeat(65)]) expect(parse({ reference: bad })).toMatchObject({ ok: false });
+  });
+  it("carries a file only in the proof field, and only as plain base64 text of bounded size", () => {
+    expect(parse({ proof: { mime: "image/png", data: "A".repeat(64) } })).toMatchObject({ ok: true, request: { proof: { mime: "image/png" } } });
+    expect(parse({ proof: { mime: 5, data: "A".repeat(64) } })).toMatchObject({ ok: false });
+    expect(parse({ proof: { mime: "image/png", data: "A" } })).toMatchObject({ ok: false });
+    expect(parse({ proof: { mime: "image/png", data: "A".repeat(6_000_001) } })).toMatchObject({ ok: false });
+  });
+  it("is a change to data, so it is limited like one", () => { expect(READ_ACTIONS.has("submit_claim")).toBe(false); });
+  it("the payment refusals read plainly and reveal nothing", () => {
+    expect(mapBookingDbError("booking: claim_already_pending")).toMatchObject({ status: 409, code: "claim_pending" });
+    expect(mapBookingDbError("booking: request_not_open").code).toBe("request_closed");
+    expect(mapBookingDbError("booking: duplicate_reference").status).toBe(409);
+    expect(mapBookingDbError("booking: request not found").status).toBe(404);
+    expect(mapBookingDbError("booking: bad proof file").status).toBe(400);
   });
 });
