@@ -21,6 +21,7 @@ import { SlotPicker } from "@/components/booking/SlotPicker";
 import { GuestCodeStep } from "@/components/booking/GuestCodeStep";
 import { useGuestVerification } from "@/components/booking/useGuestVerification";
 import { BookingSummaryCard } from "@/components/booking/BookingSummaryCard";
+import { useClaimSubmit } from "@/components/booking/useClaimSubmit";
 import { depositLine, formatDuration, priceLine } from "@/components/booking/ServiceCard";
 import { BookingApiError, bookFixed, collectAttribution, fetchServices, hasAttributionToShare, sendEnquiry, type GuestBooking, type PublicService } from "@/lib/booking/bookingPublicEndpoint";
 import { attemptKey, clearGuestToken, forgetAttempt, readGuestHint, readGuestToken } from "@/lib/booking/bookingSession";
@@ -72,6 +73,7 @@ export default function ServiceBookingPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [, bumpSession] = useState(0);
   const verification = useGuestVerification(handle);
+  const claim = useClaimSubmit(handle, (booking) => setStep({ k: "done", booking }));
   const hint = readGuestHint(handle);
   const hasToken = Boolean(readGuestToken(handle));
   const questions = useMemo(() => (service ? questionsFor(service) : []), [service]);
@@ -158,7 +160,7 @@ export default function ServiceBookingPage() {
         ) : step.k === "done" ? (
           <div className="space-y-3" aria-live="polite">
             <h2 className="text-lg font-semibold text-foreground">{service.kind === "fixed" ? "Your time is held" : "Enquiry sent"}</h2>
-            <BookingSummaryCard booking={step.booking} ownerName={ownerName} />
+            <BookingSummaryCard booking={step.booking} ownerName={ownerName} onClaim={claim} />
             <p className="text-sm text-muted-foreground">You can come back to this booking any time with your email. <Link className="underline" to={`/@${handle}/bookings`}>Open my bookings</Link></p>
           </div>
         ) : step.k === "code" ? (

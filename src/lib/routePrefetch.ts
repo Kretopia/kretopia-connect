@@ -18,6 +18,7 @@ const ROUTE_IMPORTS: Array<[string, () => Promise<unknown>]> = [
   ["/opportunities/scout", () => import("../pages/Scout")],
   ["/scout", () => import("../pages/Scout")],
   ["/perks", () => import("../pages/PerksTab")],
+  ["/manage/bookings", () => import("../pages/ManageBookings")],
   ["/creative-circle", () => import("../pages/CreativeCircle")],
   // Founding Circle is a status inside Creative Circle; its old address redirects there.
   ["/founding-member", () => import("../pages/CreativeCircle")],

@@ -5,11 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import type { GuestBooking, GuestPaymentRequest, GuestQuote } from "@/lib/booking/bookingPublicEndpoint";
+import { checkProofFile, paidAtToIso } from "@/lib/booking/claimFile";
 import { differsFromVisitor, formatClock, formatCountdown, formatDayLong, visitorZone, zoneLabel } from "@/lib/booking/bookingTime";
 import { formatIdr } from "@/components/booking/ServiceCard";
+import { CreditPrompt, ReviewPrompt, type ReviewDraft } from "@/components/booking/ReviewPrompt";
 
 export const STATUS_LABEL: Record<string, string> = {
   REQUESTED: "Request sent", QUOTED: "Quote ready", ACCEPTED: "Accepted", DEPOSIT_DUE: "Waiting for your deposit", CONFIRMED: "Confirmed",
@@ -47,10 +50,65 @@ function SlotTime({ iso, tz }: { iso: string; tz: string }) {
   );
 }
 
-function PaymentBlock({ request, ownerName }: { request: GuestPaymentRequest; ownerName: string }) {
+export interface ClaimDraft { amountIdr: number; method: "qris" | "bank_transfer"; reference: string; paidAtIso: string; file: File | null }
+
+function toLocalInput(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** "I have paid": the guest says what they sent. It is evidence for the professional to check; nothing is recorded as received until they confirm. */
+function ClaimForm({ request, ownerName, hasQris, onClaim }: { request: GuestPaymentRequest; ownerName: string; hasQris: boolean; onClaim: (requestId: string, draft: ClaimDraft) => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState(String(request.amount_idr));
+  const [method, setMethod] = useState<"qris" | "bank_transfer">(hasQris ? "qris" : "bank_transfer");
+  const [reference, setReference] = useState("");
+  const [paidAt, setPaidAt] = useState(() => toLocalInput(new Date()));
+  const [file, setFile] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!open) return <Button type="button" variant="outline" className="mt-3 min-h-11 w-full" onClick={() => setOpen(true)}>I have paid</Button>;
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const amountIdr = Number(amount.replace(/[^\d]/g, ""));
+    const paidAtIso = paidAtToIso(paidAt);
+    if (!Number.isInteger(amountIdr) || amountIdr < 1) { setError("Enter the amount you paid."); return; }
+    if (!paidAtIso) { setError("Enter when you paid (not in the future)."); return; }
+    if (!reference.trim() && !file) { setError("Add the payment reference or a screenshot of your payment."); return; }
+    if (file) { const problem = checkProofFile(file); if (problem) { setError(problem); return; } }
+    setError(null); setBusy(true);
+    try { await onClaim(request.id, { amountIdr, method, reference: reference.trim(), paidAtIso, file }); setOpen(false); }
+    catch (e) { setError(e instanceof Error ? e.message : "Something went wrong. Please try again."); }
+    finally { setBusy(false); }
+  };
+  const id = `claim-${request.id}`;
+  return (
+    <form onSubmit={(e) => void submit(e)} className="mt-3 space-y-3 border-t border-border pt-3" noValidate>
+      <p className="text-xs text-muted-foreground">Tell {ownerName} what you sent. They check their own account, then confirm. Nothing counts as paid until they do.</p>
+      <div className="space-y-1.5"><Label htmlFor={`${id}-amount`}>Amount you paid (IDR)</Label><Input id={`${id}-amount`} className="h-11" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+      <fieldset className="space-y-1.5"><legend className="text-sm font-medium text-foreground">How you paid</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {(["qris", "bank_transfer"] as const).map((m) => <Button key={m} type="button" variant={method === m ? "default" : "outline"} aria-pressed={method === m} className="min-h-11" onClick={() => setMethod(m)}>{m === "qris" ? "QRIS" : "Bank transfer"}</Button>)}
+        </div>
+      </fieldset>
+      <div className="space-y-1.5"><Label htmlFor={`${id}-ref`}>Payment reference</Label><Input id={`${id}-ref`} className="h-11" autoComplete="off" maxLength={64} value={reference} onChange={(e) => setReference(e.target.value)} aria-describedby={`${id}-ref-hint`} /><p id={`${id}-ref-hint`} className="text-xs text-muted-foreground">The transaction or reference number in your banking app. Or attach a screenshot instead.</p></div>
+      <div className="space-y-1.5"><Label htmlFor={`${id}-when`}>When you paid</Label><Input id={`${id}-when`} className="h-11" type="datetime-local" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} /></div>
+      <div className="space-y-1.5"><Label htmlFor={`${id}-file`}>Screenshot (optional)</Label><Input id={`${id}-file`} className="h-11" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <div className="flex gap-2">
+        <Button type="submit" variant="hero" className="min-h-11" disabled={busy}>{busy ? <><KretopiaSpinner className="h-4 w-4" /> Sending…</> : "Send to " + ownerName}</Button>
+        <Button type="button" variant="ghost" className="min-h-11" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button>
+      </div>
+    </form>
+  );
+}
+
+function PaymentBlock({ request, ownerName, onClaim }: { request: GuestPaymentRequest; ownerName: string; onClaim?: (requestId: string, draft: ClaimDraft) => Promise<void> }) {
   const d = request.destination;
   if (request.status === "MERCHANT_CONFIRMED") return <p className="flex items-center gap-2 text-sm text-foreground"><Check className="h-4 w-4" aria-hidden="true" />Your {request.kind} of {formatIdr(request.amount_idr)} is confirmed.</p>;
   if (!d) return null;
+  const claim = request.claim ?? null;
+  const pending = claim?.status === "PENDING_REVIEW";
   return (
     <div className="rounded-md border border-border bg-secondary p-3">
       <h4 className="text-sm font-semibold text-foreground">Pay {formatIdr(request.amount_idr)} {request.kind === "deposit" ? "deposit" : request.kind}</h4>
@@ -62,6 +120,9 @@ function PaymentBlock({ request, ownerName }: { request: GuestPaymentRequest; ow
         {d.account_number && <CopyField label="Account number" value={d.account_number} />}
         <CopyField label="Amount" value={String(request.amount_idr)} />
       </dl>
+      {pending && <p role="status" className="mt-3 rounded-md bg-card px-3 py-2 text-sm text-foreground">You said you paid {formatIdr(claim.claimed_idr)}. {ownerName} will check and confirm.</p>}
+      {claim?.status === "REJECTED" && <p role="status" className="mt-3 rounded-md bg-card px-3 py-2 text-sm text-foreground">{ownerName} couldn't match this payment{claim.rejection_reason ? `: ${claim.rejection_reason}` : "."} You can send it again with the right details.</p>}
+      {!pending && onClaim && <ClaimForm request={request} ownerName={ownerName} hasQris={Boolean(d.qris_url)} onClaim={onClaim} />}
     </div>
   );
 }
@@ -95,9 +156,15 @@ interface Props {
   accepting?: boolean;
   /** Offered once the held time has run out. */
   onChooseNewTime?: (booking: GuestBooking) => void;
+  /** "I have paid" for one payment request. Rejects with a sentence the guest can act on. */
+  onClaim?: (requestId: string, draft: ClaimDraft) => Promise<void>;
+  /** A review of finished work, once the professional has invited one. */
+  onReview?: (projectId: string, draft: ReviewDraft) => Promise<void>;
+  /** A yes or no to being credited on the professional's Passport. */
+  onCreditChoice?: (draftId: string, allow: boolean) => Promise<void>;
 }
 
-export function BookingSummaryCard({ booking, ownerName, onAcceptQuote, accepting, onChooseNewTime }: Props) {
+export function BookingSummaryCard({ booking, ownerName, onAcceptQuote, accepting, onChooseNewTime, onClaim, onReview, onCreditChoice }: Props) {
   const holding = Boolean(booking.hold_expires_at);
   const now = useNow(holding);
   const holdLeft = booking.hold_expires_at ? Date.parse(booking.hold_expires_at) - now.getTime() : 0;
@@ -120,7 +187,9 @@ export function BookingSummaryCard({ booking, ownerName, onAcceptQuote, acceptin
         </div>
       )}
       {booking.open_quote && <QuoteBlock quote={booking.open_quote} onAccept={onAcceptQuote} busy={accepting} />}
-      {!holdEnded && openRequests.map((r) => <PaymentBlock key={r.id} request={r} ownerName={ownerName} />)}
+      {!holdEnded && openRequests.map((r) => <PaymentBlock key={r.id} request={r} ownerName={ownerName} onClaim={onClaim} />)}
+      {booking.review && <ReviewPrompt review={booking.review} projectId={booking.project_id} ownerName={ownerName} onReview={onReview} />}
+      {(booking.credit_requests ?? []).map((c) => <CreditPrompt key={c.id} request={c} ownerName={ownerName} onChoose={onCreditChoice} />)}
       {booking.kind === "quote" && booking.status === "REQUESTED" && <p className="text-sm text-muted-foreground">{ownerName} will reply with a quote. Nothing is charged until you accept it.</p>}
     </Card>
   );

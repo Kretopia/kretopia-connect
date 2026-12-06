@@ -210,6 +210,11 @@ create or replace function public.booking_guest_project_summary(p_owner uuid, p_
     'sessions', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'status', s.status, 'start_at', s.start_at, 'end_at', s.end_at, 'time_zone', s.time_zone) order by s.start_at)
                           from public.booking_sessions s where s.project_id = p.id and s.status <> 'PROPOSED'), '[]'::jsonb),
     'hold_expires_at', (select min(h.expires_at) from public.booking_holds h join public.booking_sessions s on s.id = h.session_id where s.project_id = p.id and h.status = 'active'),
+    -- trust: may this client be asked for a review, what became of it, and which credits are waiting for their yes or no
+    'review', jsonb_build_object('invited', p.review_invited_at is not null,
+                                 'submitted', (select jsonb_build_object('rating', rv.rating, 'status', rv.status, 'consent_to_publish', rv.consent_to_publish) from public.booking_reviews rv where rv.project_id = p.id)),
+    'credit_requests', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'caption', c.caption, 'allowed', c.permission_given_at is not null) order by c.created_at)
+                                 from public.booking_credit_drafts c where c.project_id = p.id and c.status <> 'withdrawn'), '[]'::jsonb),
     'open_quote', (select jsonb_build_object('id', q.id, 'version', q.version, 'amount_idr', q.amount_idr, 'deposit_idr', q.deposit_idr, 'scope_summary', q.scope_summary, 'line_items', q.line_items,
                                               'policy', q.policy_snapshot, 'valid_until', q.valid_until,
                                               'proposed_start_at', ps.start_at, 'proposed_end_at', ps.end_at, 'time_zone', ps.time_zone)

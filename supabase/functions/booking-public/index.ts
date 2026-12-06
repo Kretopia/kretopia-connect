@@ -67,18 +67,24 @@ serve(async (req) => {
       return refuse(m);
     };
 
+    // Counted per workspace per day with no person in it (see booking_funnel_counts); a failure here never changes the answer.
+    const funnel = (event: string) => { void Promise.resolve(db("booking_count_funnel", { p_owner: ownerId, p_event: event })).catch(() => undefined); };
+
     switch (r.action) {
       case "services": {
+        funnel("services_viewed");
         const { data, error } = await db("booking_public_services", { p_owner: ownerId });
         if (error) return fail(error);
         return json({ owner: owned, services: data ?? [] }, 200, { "Cache-Control": "public, max-age=20, stale-while-revalidate=60" });
       }
       case "slots": {
+        funnel("slots_viewed");
         const { data, error } = await db("booking_public_slots", { p_owner: ownerId, p_slug: r.slug, p_from: r.from, p_to: r.to });
         if (error) return fail(error);
         return json({ slots: data ?? [] });
       }
       case "start_verification": {
+        funnel("verification_started");
         const code = generateVerificationCode();
         const { data, error } = await db("booking_guest_start_challenge", { p_owner: ownerId, p_email: r.email, p_name: r.name, p_code: code, p_ip_key: await callerKey(req.headers.get("x-forwarded-for")) });
         if (error) return fail(error);
@@ -150,6 +156,22 @@ serve(async (req) => {
         try {
           await admin.from("notifications").insert({ user_id: ownerId, type: "new_booking", title: "A client says they paid", message: "Check your account, then confirm or reject the payment.", link: "/manage/bookings", action_url: "/manage/bookings", action_text: "Review payment", category: "general" });
         } catch { /* optional */ }
+        return json({ booking: await withQrisLinks(admin, data) });
+      }
+      case "reviews": {
+        const { data, error } = await db("booking_public_reviews", { p_owner: ownerId });
+        if (error) return fail(error);
+        return json({ reviews: data ?? { count: 0, average: null, reviews: [] } }, 200, { "Cache-Control": "public, max-age=60, stale-while-revalidate=120" });
+      }
+      case "submit_review": {
+        const { data, error } = await db("booking_guest_submit_review", { p_token: r.token, p_owner: ownerId, p_project: r.projectId, p_rating: r.rating, p_body: r.body, p_consent: r.consent });
+        if (error) return fail(error);
+        if (data?.ok === false) return refuse(mapVerificationRefusal(data?.reason));
+        return json({ booking: await withQrisLinks(admin, data) });
+      }
+      case "credit_choice": {
+        const { data, error } = await db("booking_guest_credit_choice", { p_token: r.token, p_owner: ownerId, p_draft: r.draftId, p_allow: r.allow });
+        if (error) return fail(error);
         return json({ booking: await withQrisLinks(admin, data) });
       }
       case "portal": {

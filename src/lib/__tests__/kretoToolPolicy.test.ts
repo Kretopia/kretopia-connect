@@ -80,8 +80,8 @@ describe("the agreed approval matrix", () => {
     }
   });
 
-  it("locked for agents: charging a card, deleting a project, and the profile refresh that writes onto other Passports", () => {
-    expect(Object.entries(TOOL_POLICY).filter(([, p]) => p.floor === "locked").map(([t]) => t).sort()).toEqual(["charge_card", "delete_project", "refresh_profile"]);
+  it("locked for agents: charging a card, confirming a payment or changing where clients pay, deleting a project, and the profile refresh that writes onto other Passports", () => {
+    expect(Object.entries(TOOL_POLICY).filter(([, p]) => p.floor === "locked").map(([t]) => t).sort()).toEqual(["booking_change_payment_details", "booking_confirm_payment", "charge_card", "delete_project", "refresh_profile"]);
   });
 
   it("only the person-supplied link reader reaches outside without asking", () => {

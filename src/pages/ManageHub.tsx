@@ -1,7 +1,7 @@
 import { Helmet } from "react-helmet-async";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
-import { Building2, Briefcase, CalendarDays, Rocket, ArrowRight } from "lucide-react";
+import { Building2, Briefcase, CalendarCheck, CalendarDays, Rocket, ArrowRight } from "lucide-react";
 
 const items = [
   {
@@ -15,6 +15,12 @@ const items = [
     description: "Gigs you've posted and applicant pipelines.",
     icon: Briefcase,
     path: "/manage-opportunities",
+  },
+  {
+    label: "Bookings",
+    description: "Services, hours, enquiries and the payments clients send you.",
+    icon: CalendarCheck,
+    path: "/manage/bookings",
   },
   {
     label: "My Events",

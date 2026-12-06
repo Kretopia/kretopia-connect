@@ -67,6 +67,7 @@ const PersonalRoom = lazy(() => import("./pages/PersonalRoom"));
 const BookingPage = lazy(() => import("./pages/BookingPage"));
 const ServiceBookingPage = lazy(() => import("./pages/ServiceBookingPage"));
 const BookingPortalPage = lazy(() => import("./pages/BookingPortalPage"));
+const ManageBookings = lazy(() => import("./pages/ManageBookings"));
 const CompCard = lazy(() => import("./pages/CompCard"));
 const CompCardBuilder = lazy(() => import("./pages/CompCardBuilder"));
 const AgentsActivity = lazy(() => import("./pages/AgentsActivity"));
@@ -411,6 +412,7 @@ const AppContent = () => {
 
             {/* Client Hub — group projects per client */}
             <Route path="/manage" element={<ProtectedRoute><ManageHub /></ProtectedRoute>} />
+            <Route path="/manage/bookings" element={<ProtectedRoute><ManageBookings /></ProtectedRoute>} />
             <Route path="/clients" element={<ProtectedRoute><Clients /></ProtectedRoute>} />
             <Route path="/recordings" element={<ProtectedRoute><Recordings /></ProtectedRoute>} />
             <Route path="/clients/:clientId" element={<ProtectedRoute><ClientDetail /></ProtectedRoute>} />

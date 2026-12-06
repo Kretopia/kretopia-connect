@@ -28,10 +28,17 @@ export interface GuestQuote {
   id: string; version: number; amount_idr: number; deposit_idr: number; scope_summary: string; line_items: unknown[]; policy: string; valid_until: string;
   proposed_start_at: string | null; proposed_end_at: string | null; time_zone: string | null;
 }
+/** Whether the professional asked for a review, and what the guest sent. `submitted` is never public until the professional publishes it. */
+export interface GuestReview { invited: boolean; submitted: { rating: number; status: "submitted" | "published" | "hidden"; consent_to_publish: boolean } | null }
+/** A request to be credited ("tattoo by ...") on the professional's Passport. Allowing is a separate, one-time yes. */
+export interface GuestCreditRequest { id: string; caption: string; allowed: boolean }
 export interface GuestBooking {
   project_id: string; title: string; kind: "fixed" | "quote"; status: string; total_idr: number | null; deposit_due_idr: number; service_slug: string | null;
   sessions: GuestSession[]; hold_expires_at: string | null; open_quote: GuestQuote | null; payment_requests: GuestPaymentRequest[];
+  review?: GuestReview; credit_requests?: GuestCreditRequest[];
 }
+export interface PublicReview { name: string | null; rating: number; body: string | null; published_at: string | null }
+export interface PublicReviews { count: number; average: number | null; reviews: PublicReview[] }
 export interface GuestPortal { client_name: string | null; projects: GuestBooking[] }
 export interface Attribution { consent: true; utm: Record<string, string>; referrer: string | null }
 
@@ -114,6 +121,31 @@ export async function chooseNewSlot(handle: string, input: { token: string; proj
 export async function acceptQuote(handle: string, input: { token: string; quoteId: string }): Promise<GuestBooking> {
   const r = await call<{ booking: GuestBooking }>({ action: "accept_quote", handle: cleanHandle(handle), token: input.token, quote_id: input.quoteId, policy_ack: true });
   return r.booking;
+}
+
+export interface ClaimInput { token: string; requestId: string; amountIdr: number; method: "qris" | "bank_transfer"; reference?: string; paidAtIso: string; proof?: { mime: string; data: string }; idempotencyKey: string }
+
+/** "I have paid": evidence for the professional to check. It records no money; only their own review does. */
+export async function submitClaim(handle: string, input: ClaimInput): Promise<GuestBooking> {
+  const r = await call<{ booking: GuestBooking }>({ action: "submit_claim", handle: cleanHandle(handle), token: input.token, request_id: input.requestId, amount_idr: input.amountIdr, method: input.method, reference: input.reference || undefined, paid_at: input.paidAtIso, proof: input.proof, idempotency_key: input.idempotencyKey });
+  return r.booking;
+}
+
+/** The client's review of finished work. It stays private until the professional publishes it, and never without the client's own tick. */
+export async function submitReview(handle: string, input: { token: string; projectId: string; rating: number; body?: string; consentToPublish: boolean }): Promise<GuestBooking> {
+  const r = await call<{ booking: GuestBooking }>({ action: "submit_review", handle: cleanHandle(handle), token: input.token, project_id: input.projectId, rating: input.rating, body: input.body || undefined, consent: input.consentToPublish });
+  return r.booking;
+}
+
+/** An explicit yes or no to one credit request. */
+export async function chooseCredit(handle: string, input: { token: string; draftId: string; allow: boolean }): Promise<GuestBooking> {
+  const r = await call<{ booking: GuestBooking }>({ action: "credit_choice", handle: cleanHandle(handle), token: input.token, draft_id: input.draftId, allow: input.allow });
+  return r.booking;
+}
+
+export async function fetchReviews(handle: string): Promise<PublicReviews> {
+  const r = await call<{ reviews: PublicReviews }>({ action: "reviews", handle: cleanHandle(handle) });
+  return r.reviews;
 }
 
 export async function fetchPortal(handle: string, token: string): Promise<{ owner: PublicOwner; portal: GuestPortal }> {

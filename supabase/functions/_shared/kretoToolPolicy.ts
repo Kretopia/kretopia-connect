@@ -56,10 +56,12 @@ export const TOOL_POLICY: Readonly<Record<string, ToolPolicy>> = {
   search_creators: auto("read", "Search creators"),
   summarize_opportunities: auto("read", "Summarise opportunities"),
   triage_message: auto("read", "Sort a message"),
+  booking_attention_summary: auto("read", "Summarise your bookings"),
   weekly_money_summary: auto("read", "Summarise your week's money"),
 
   // Private drafts (sending is always a separate tool)
   chase_followups: auto("draft", "Find follow-ups and draft them"),
+  booking_draft_client_reply: auto("draft", "Draft a reply to a client"),
   draft_credit: auto("draft", "Draft a Credit"),
   draft_gig_application: auto("draft", "Draft a gig application"),
   draft_milestone_invoice: auto("draft", "Draft a milestone invoice"),
@@ -122,6 +124,9 @@ export const TOOL_POLICY: Readonly<Record<string, ToolPolicy>> = {
   draft_quote: ask("money", "Draft a quote", MONEY),
   send_payment_link: ask("money", "Send a payment link", MONEY),
   charge_card: lock("money", "Charge a card", "Charging a card is never done by Kreto."),
+  // Bookings: money arriving is confirmed by the professional from their own account, and where clients pay is changed only by them.
+  booking_confirm_payment: lock("money", "Confirm a payment", "Only you can confirm that money arrived, after checking your own account."),
+  booking_change_payment_details: lock("money", "Change payment details", "Where clients send money is changed only by you, in Payments."),
 
   // Access
   add_collaborator: ask("permission", "Add someone to a project", ACCESS),
