@@ -30,6 +30,7 @@ import { template as speedSessionRsvpConfirmed } from './speed-session-rsvp-conf
 import { template as creditChainInvite } from './credit-chain-invite.tsx'
 import { template as curatedStageInvite } from './curated-stage-invite.tsx'
 import { template as curatedStageRegistrationConfirmation } from './curated-stage-registration-confirmation.tsx'
+import { template as bookingVerification } from './booking-verification.tsx'
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'welcome': welcome,
@@ -53,4 +54,5 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'credit-chain-invite': creditChainInvite,
   'curated-stage-invite': curatedStageInvite,
   'curated-stage-registration-confirmation': curatedStageRegistrationConfirmation,
+  'booking-verification': bookingVerification,
 }

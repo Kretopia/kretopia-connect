@@ -65,6 +65,8 @@ const CreatorEPK = lazy(() => import("./pages/CreatorEPK"));
 const HandleResolver = lazy(() => import("./pages/HandleResolver"));
 const PersonalRoom = lazy(() => import("./pages/PersonalRoom"));
 const BookingPage = lazy(() => import("./pages/BookingPage"));
+const ServiceBookingPage = lazy(() => import("./pages/ServiceBookingPage"));
+const BookingPortalPage = lazy(() => import("./pages/BookingPortalPage"));
 const CompCard = lazy(() => import("./pages/CompCard"));
 const CompCardBuilder = lazy(() => import("./pages/CompCardBuilder"));
 const AgentsActivity = lazy(() => import("./pages/AgentsActivity"));
@@ -381,6 +383,8 @@ const AppContent = () => {
                 — capture the full segment (which includes "@") and strip inside the component. */}
             <Route path="/:handle/room" element={<PersonalRoom />} />
             <Route path="/:handle/book" element={<BookingPage />} />
+            <Route path="/:handle/services/:slug" element={<ServiceBookingPage />} />
+            <Route path="/:handle/bookings" element={<BookingPortalPage />} />
             <Route path="/site/:userId" element={<CreatorSite />} />
             <Route path="/website-builder" element={<ProtectedRoute><WebsiteBuilder /></ProtectedRoute>} />
 

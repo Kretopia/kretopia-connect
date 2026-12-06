@@ -2,6 +2,7 @@
 # Runs the service-booking SQL behaviour tests on a THROWAWAY local PostgreSQL cluster (never production, never a shared database):
 #   1. supabase/tests/service_booking.sql  (state machines, RLS, ledger, collisions, reschedule, expiry)
 #   2. a real parallel race: two sessions hold overlapping slots at the same moment; exactly one must win.
+#   3. supabase/tests/service_booking_guest.sql (guest access) and a parallel race of two guests on one slot.
 # Needs the PostgreSQL 16 server binaries (initdb, pg_ctl) and psql. Usage: scripts/test-booking-sql.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -14,9 +15,12 @@ trap cleanup EXIT
 $RUN "$BIN/initdb" -D "$ROOT/data" -A trust -U postgres >/dev/null
 $RUN "$BIN/pg_ctl" -D "$ROOT/data" -o "-p $PORT -k $ROOT -c listen_addresses=''" -l "$ROOT/log" -w start >/dev/null
 export PGHOST="$ROOT" PGPORT="$PORT" PGUSER=postgres
-psql -q -d postgres -c "create database booking_test" >/dev/null
+psql -q -d postgres -c "create database booking_test" -c "create database booking_guest_test" >/dev/null
 export PGDATABASE=booking_test
 psql -v ON_ERROR_STOP=1 -q -At -f supabase/tests/service_booking.sql 2>&1 | grep -vE '^(psql:.*NOTICE|NOTICE)'
+export PGDATABASE=booking_guest_test
+psql -v ON_ERROR_STOP=1 -q -At -f supabase/tests/service_booking_guest.sql 2>&1 | grep -vE '^(psql:.*NOTICE|NOTICE)'
+export PGDATABASE=booking_test
 
 echo "-- parallel race: two holds on overlapping slots at the same moment"
 S1=$(psql -Atc "select v from race_ctx where k='s1'"); S2=$(psql -Atc "select v from race_ctx where k='s2'")
@@ -29,3 +33,16 @@ HELD=$(psql -Atc "select count(*) from booking_sessions where id in ('$S1','$S2'
 echo "won=$WON lost_with_slot_taken=$LOST held_rows=$HELD"
 [ "$WON" = "1" ] && [ "$LOST" = "1" ] && [ "$HELD" = "1" ] || { echo "RACE CHECK FAILED"; cat "$ROOT/a.out" "$ROOT/b.out"; exit 1; }
 echo "RACE CHECK PASSED: exactly one hold won"
+
+echo "-- parallel race: two verified guests book the same slot at the same moment"
+export PGDATABASE=booking_guest_test
+SLOT=$(psql -Atc "select v from race_ctx where k='slot'")
+guest() { psql -At -v ON_ERROR_STOP=0 -c "select public.booking_guest_create_fixed('$1', '$OWNER', 'fine-line-flash', 'a2000000-0000-0000-0000-000000000001', '$SLOT'::timestamptz, true, '$2');" >"$ROOT/$3.out" 2>&1 || true; }
+guest tok-race1-iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii idem-race-0001 g1 & guest tok-race2-jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj idem-race-0002 g2 & wait
+GWON=$(cat "$ROOT/g1.out" "$ROOT/g2.out" | grep -c '"project_id"' || true)
+GLOST=$(cat "$ROOT/g1.out" "$ROOT/g2.out" | grep -cE 'slot_taken|slot_not_offered' || true)
+GHELD=$(psql -Atc "select count(*) from booking_sessions where status = 'HELD' and start_at = '$SLOT'::timestamptz")
+GPROJ=$(psql -Atc "select count(*) from booking_projects where idempotency_key like 'idem-race-%'")
+echo "won=$GWON lost=$GLOST held_rows=$GHELD projects=$GPROJ"
+[ "$GWON" = "1" ] && [ "$GLOST" = "1" ] && [ "$GHELD" = "1" ] && [ "$GPROJ" = "1" ] || { echo "GUEST RACE CHECK FAILED"; cat "$ROOT/g1.out" "$ROOT/g2.out"; exit 1; }
+echo "GUEST RACE CHECK PASSED: exactly one guest got the slot and the loser left nothing behind"
