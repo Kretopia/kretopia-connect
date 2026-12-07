@@ -58,3 +58,13 @@ describe("BookingSummaryCard", () => {
     expect(screen.getByText(/Nothing is charged until you accept/i)).toBeTruthy();
   });
 });
+
+describe("direct-payment disclaimer", () => {
+  it("is shown, in English and Indonesian, wherever a client is told how to pay", () => {
+    render(<BookingSummaryCard booking={{ project_id: "p1", title: "T", kind: "fixed", status: "DEPOSIT_DUE", total_idr: 1, deposit_due_idr: 1, service_slug: null, sessions: [], hold_expires_at: null, open_quote: null,
+      payment_requests: [{ id: "r1", kind: "deposit", amount_idr: 1, status: "DUE", due_at: null, destination: { merchant_name: "Noe Studio", qris_url: null, bank_name: "BCA", account_name: "Noe", account_number: "1234567890" } }] }} ownerName="Noe" />);
+    const box = screen.getByTestId("payment-disclaimer");
+    expect(box.textContent).toMatch(/does not process, hold or guarantee payments/i);
+    expect(box.textContent).toMatch(/tidak memproses, menahan, atau menjamin pembayaran/i);
+  });
+});

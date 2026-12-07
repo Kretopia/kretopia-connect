@@ -1,3 +1,4 @@
+import { PaymentDisclaimer } from "@/components/booking/PaymentDisclaimer";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
@@ -52,6 +53,7 @@ export function ClaimReview({ ownerId, request, claim, onChanged }: { ownerId: s
   const paidIso = claim.paid_at;
   return (
     <div className="space-y-2 rounded-md border border-border bg-card p-3 text-sm">
+      <PaymentDisclaimer variant="studio" />
       <p className="text-foreground">Client says they paid <span className="font-semibold">{formatIdr(claim.claimed_idr)}</span> by {claim.method === "qris" ? "QRIS" : "bank transfer"} on {formatDayLong(paidIso, "Asia/Makassar")}, {formatClock(paidIso, "Asia/Makassar")}.</p>
       {claim.reference && <p className="text-muted-foreground">Reference <span className="font-mono text-foreground">{claim.reference}</span></p>}
       {claim.has_proof && <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={open.isPending} onClick={() => open.mutate()}>{open.isPending ? <KretopiaSpinner className="h-4 w-4" /> : <ExternalLink className="mr-1 h-4 w-4" aria-hidden="true" />}Open screenshot</Button>}
