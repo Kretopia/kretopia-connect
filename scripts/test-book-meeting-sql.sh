@@ -25,3 +25,12 @@ LOST=$(cat "$ROOT/a.out" "$ROOT/b.out" | grep -c "unique" || true)
 ROWS=$(psql -Atc "select count(*) from public.meetings")
 [ "$WON" = "1" ] && [ "$LOST" = "1" ] && [ "$ROWS" = "1" ] || { echo "MEETING RACE CHECK FAILED"; cat "$ROOT/a.out" "$ROOT/b.out"; exit 1; }
 echo "MEETING RACE CHECK PASSED: exactly one guest got the slot"
+echo "-- parallel race: two guests book OVERLAPPING (different) starts at the same moment"
+psql -q -c "delete from public.meetings"
+overlap() { psql -At -v ON_ERROR_STOP=0 -c "begin; select pg_sleep(0.3); insert into public.meetings (host_id, source, scheduled_for, scheduled_end) values ('00000000-0000-0000-0000-0000000000b1', 'profile', '$2', '$3'); select pg_sleep(1); commit;" >"$ROOT/$1.out" 2>&1 || true; }
+overlap c '2026-12-15 03:00+00' '2026-12-15 03:30+00' & overlap d '2026-12-15 03:15+00' '2026-12-15 03:45+00' & wait
+OWON=$(cat "$ROOT/c.out" "$ROOT/d.out" | grep -c "INSERT 0 1" || true)
+OLOST=$(cat "$ROOT/c.out" "$ROOT/d.out" | grep -c "conflicting key\|exclusion" || true)
+OROWS=$(psql -Atc "select count(*) from public.meetings")
+[ "$OWON" = "1" ] && [ "$OLOST" = "1" ] && [ "$OROWS" = "1" ] || { echo "OVERLAP RACE CHECK FAILED"; cat "$ROOT/c.out" "$ROOT/d.out"; exit 1; }
+echo "OVERLAP RACE CHECK PASSED: exactly one of two overlapping bookings won"
