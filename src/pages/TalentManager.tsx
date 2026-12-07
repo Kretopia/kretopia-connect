@@ -1,3 +1,4 @@
+import { buildReferralCode } from "@/lib/talentManagerCode";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navigate, useNavigate } from "react-router-dom";
@@ -94,15 +95,12 @@ export default function TalentManager() {
     }
   };
 
-  const generateCode = () => {
-    if (customCode) return customCode.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    return "MGR" + Math.random().toString(36).substring(2, 8).toUpperCase();
-  };
-
   const createManagerProfile = async () => {
+    const built = buildReferralCode(customCode);
+    if (built.ok !== true) { toast.error(built.error); return; }
     setCreating(true);
     try {
-      const code = generateCode();
+      const code = built.code;
       const { data: profile } = await supabase
         .from("profiles")
         .select("full_name")
