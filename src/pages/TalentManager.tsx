@@ -50,6 +50,7 @@ export default function TalentManager() {
   const navigate = useNavigate();
   const [manager, setManager] = useState<ManagerData | null>(null);
   const [referrals, setReferrals] = useState<ReferralData[]>([]);
+  const [linkVisits, setLinkVisits] = useState<number | null>(null);
   const [commissions, setCommissions] = useState<CommissionData[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -86,6 +87,10 @@ export default function TalentManager() {
         ]);
 
         setReferrals((refResult.data || []) as ReferralData[]);
+        // Link visits are optional: until the counter exists the query fails and nothing is shown.
+        void Promise.resolve((supabase as any).from("referral_link_visits").select("visits").eq("manager_id", managerData.id))
+          .then(({ data, error }: { data: { visits: number }[] | null; error: unknown }) => { if (!error && data) setLinkVisits(data.reduce((n, r) => n + r.visits, 0)); })
+          .catch(() => undefined);
         setCommissions((commResult.data || []) as CommissionData[]);
       }
     } catch (error) {
@@ -319,6 +324,7 @@ export default function TalentManager() {
               <p className="text-xs text-muted-foreground mt-2">
                 Share this with your talent network. Anyone who signs up through this link is permanently connected to you, and you earn commission on every gig they book.
               </p>
+              {linkVisits !== null && <p className="text-xs text-muted-foreground" data-testid="link-visits">Link visits: {linkVisits}. Counted once per browser per day; this is a rough guide, not proof of sign-ups.</p>}
             </CardContent>
           </Card>
 
