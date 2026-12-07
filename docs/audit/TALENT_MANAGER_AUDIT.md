@@ -25,3 +25,10 @@ Method: reading code and migrations only. Nothing was run in a browser, no datab
 
 ## Follow-up (2026-12-07): proposed fix for findings 2 to 4 (review only, not applied)
 `supabase/migrations/20261207110000_talent_referrals_own_insert_only.sql`: a person can insert only their own referral (`talent_user_id = auth.uid()`), never to their own manager row, and a unique index allows one manager per talent. Tested on a scratch PostgreSQL only (`supabase/tests/talent_referrals.sql`, run by `scripts/test-book-meeting-sql.sh`). Check for existing duplicate referrals before applying (query in the migration header). Finding 5 (no click tracking) and the self-referral-from-a-second-account case remain open.
+
+## Residual gap: a manager referring themselves from a second account (proposal only, no code)
+The referral policy (migration `20261207110000`) stops a manager attributing their own account, but a second account they control looks like any new talent. It cannot be closed by the database alone. Minimal mitigation, cheapest first:
+1. **Pay on a delay and review (no code):** hold a manager's first commissions for a review window and compare payee, device, email domain and payout account between manager and referred talent before releasing.
+2. **Block the obvious match (small code):** in `create-milestone-payment`, skip the commission when the manager's and the talent's payout (Stripe Connect) account or verified email are the same; log it for review.
+3. **Cap the exposure:** a first-N-gigs or monthly commission cap per referred talent until a real brand has paid.
+Recommended: 1 now, 2 when the first real commissions are due. Not implemented; the commission amount is a fixed 10% added to the brand's total, so a self-referral costs the brand, not Kretopia, which is why option 1 matters before payouts exist.
