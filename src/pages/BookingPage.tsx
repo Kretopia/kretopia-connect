@@ -15,6 +15,7 @@ import { CalendarDays, Clock, Check, Fingerprint, ExternalLink, Copy } from "luc
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { downloadIcs, buildGoogleCalendarUrl } from "@/lib/calendarLinks";
 import { useAuth } from "@/hooks/useAuth";
+import { instantFromZoned, safeZone, zonedParts } from "../../supabase/functions/_shared/windowTime";
 import { toast } from "sonner";
 
 interface Owner {
@@ -23,7 +24,7 @@ interface Owner {
   avatar_url: string | null;
   username: string | null;
 }
-interface Window { weekday: number; start_minute: number; end_minute: number; slot_minutes: number; }
+interface Window { weekday: number; start_minute: number; end_minute: number; slot_minutes: number; timezone?: string | null }
 interface DayWithSlots { date: Date; label: string; slots: Date[]; }
 
 export default function BookingPage() {
@@ -62,7 +63,7 @@ export default function BookingPage() {
       const [{ data: w }, { data: blocks }, { data: mtgs }] = await Promise.all([
         supabase
           .from("creator_booking_windows")
-          .select("weekday, start_minute, end_minute, slot_minutes")
+          .select("weekday, start_minute, end_minute, slot_minutes, timezone")
           .eq("user_id", p.user_id)
           .eq("is_active", true),
         supabase
@@ -105,13 +106,15 @@ export default function BookingPage() {
       const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + i));
       const blocked = allDayBlocks.some((b) => d >= b.from && d <= b.to);
       if (blocked) continue;
-      const wd = d.getUTCDay();
-      const ws = windows.filter((w) => w.weekday === wd);
-      if (!ws.length) continue;
       const slots: Date[] = [];
-      ws.forEach((w) => {
+      windows.forEach((w) => {
+        // A window's weekday and minutes are on ITS OWN time zone's clock (Bali is UTC+8), so day i and each slot are built on that clock.
+        const tz = safeZone(w.timezone);
+        const p = zonedParts(now.getTime(), tz);
+        const local = new Date(Date.UTC(p.y, p.m - 1, p.d + i));
+        if (local.getUTCDay() !== w.weekday) return;
         for (let m = w.start_minute; m + w.slot_minutes <= w.end_minute; m += w.slot_minutes) {
-          const slot = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), Math.floor(m / 60), m % 60));
+          const slot = new Date(instantFromZoned(local.getUTCFullYear(), local.getUTCMonth() + 1, local.getUTCDate(), m, tz));
           if (slot.getTime() < Date.now() + 15 * 60 * 1000) continue;
           if (busy.has(slot.toISOString())) continue;
           slots.push(slot);
@@ -120,7 +123,7 @@ export default function BookingPage() {
       if (slots.length) {
         out.push({
           date: d,
-          label: d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }),
+          label: slots[0].toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }),
           slots,
         });
       }

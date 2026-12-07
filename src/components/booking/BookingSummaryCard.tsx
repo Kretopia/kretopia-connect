@@ -12,6 +12,7 @@ import type { GuestBooking, GuestPaymentRequest, GuestQuote } from "@/lib/bookin
 import { checkProofFile, paidAtToIso } from "@/lib/booking/claimFile";
 import { differsFromVisitor, formatClock, formatCountdown, formatDayLong, visitorZone, zoneLabel } from "@/lib/booking/bookingTime";
 import { formatIdr } from "@/components/booking/ServiceCard";
+import { PaymentDisclaimer } from "@/components/booking/PaymentDisclaimer";
 import { CreditPrompt, ReviewPrompt, type ReviewDraft } from "@/components/booking/ReviewPrompt";
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -113,6 +114,7 @@ function PaymentBlock({ request, ownerName, onClaim }: { request: GuestPaymentRe
     <div className="rounded-md border border-border bg-secondary p-3">
       <h4 className="text-sm font-semibold text-foreground">Pay {formatIdr(request.amount_idr)} {request.kind === "deposit" ? "deposit" : request.kind}</h4>
       <p className="mt-1 text-xs text-muted-foreground">Transfer exactly this amount to {d.merchant_name}. {ownerName} checks their own account, then confirms your booking.</p>
+      <div className="mt-2"><PaymentDisclaimer variant="client" /></div>
       {d.qris_url && <img src={d.qris_url} alt={`QRIS code to pay ${d.merchant_name}`} className="mx-auto my-3 h-48 w-48 rounded-md bg-card object-contain p-2" />}
       <dl className="divide-y divide-border">
         {d.bank_name && <CopyField label="Bank" value={d.bank_name} />}
