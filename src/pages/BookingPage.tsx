@@ -16,6 +16,7 @@ import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { downloadIcs, buildGoogleCalendarUrl } from "@/lib/calendarLinks";
 import { useAuth } from "@/hooks/useAuth";
 import { instantFromZoned, safeZone, zonedParts } from "../../supabase/functions/_shared/windowTime";
+import { overlapsExisting, type ExistingMeeting } from "../../supabase/functions/_shared/meetingOverlap";
 import { toast } from "sonner";
 
 interface Owner {
@@ -34,7 +35,7 @@ export default function BookingPage() {
 
   const [owner, setOwner] = useState<Owner | null>(null);
   const [windows, setWindows] = useState<Window[]>([]);
-  const [busy, setBusy] = useState<Set<string>>(new Set()); // ISO start strings
+  const [busy, setBusy] = useState<ExistingMeeting[]>([]); // the host's calls: start, and end when recorded
   const [allDayBlocks, setAllDayBlocks] = useState<{ from: Date; to: Date }[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -60,7 +61,7 @@ export default function BookingPage() {
       if (!p) { setNotFound(true); setLoading(false); return; }
       setOwner(p as unknown as Owner);
 
-      const [{ data: w }, { data: blocks }, { data: mtgs }] = await Promise.all([
+      const [{ data: w }, { data: blocks }, mtgRes] = await Promise.all([
         supabase
           .from("creator_booking_windows")
           .select("weekday, start_minute, end_minute, slot_minutes, timezone")
@@ -71,9 +72,10 @@ export default function BookingPage() {
           .select("start_date, end_date, is_public")
           .eq("user_id", p.user_id)
           .gte("end_date", new Date().toISOString().split("T")[0]),
+        // scheduled_end exists once the no-overlap migration is applied; before that this query errors and is repeated without it (see below).
         supabase
           .from("meetings")
-          .select("scheduled_for")
+          .select("scheduled_for, scheduled_end")
           .eq("host_id", p.user_id)
           .not("scheduled_for", "is", null)
           .gte("scheduled_for", new Date().toISOString()),
@@ -85,7 +87,13 @@ export default function BookingPage() {
           .filter((b: any) => b.is_public !== false)
           .map((b: any) => ({ from: new Date(b.start_date + "T00:00:00Z"), to: new Date(b.end_date + "T23:59:59Z") })),
       );
-      setBusy(new Set((mtgs || []).map((m: any) => new Date(m.scheduled_for).toISOString())));
+      let mtgs = mtgRes.data as unknown as ExistingMeeting[] | null;
+      if (mtgRes.error) {
+        const retry = await supabase.from("meetings").select("scheduled_for").eq("host_id", p.user_id).not("scheduled_for", "is", null).gte("scheduled_for", new Date().toISOString());
+        mtgs = retry.data as ExistingMeeting[] | null;
+      }
+      if (cancelled) return;
+      setBusy((mtgs || []).filter((m) => m.scheduled_for));
       setLoading(false);
     })().catch(() => { if (!cancelled) { setNotFound(true); setLoading(false); } });
     return () => { cancelled = true; };
@@ -116,7 +124,8 @@ export default function BookingPage() {
         for (let m = w.start_minute; m + w.slot_minutes <= w.end_minute; m += w.slot_minutes) {
           const slot = new Date(instantFromZoned(local.getUTCFullYear(), local.getUTCMonth() + 1, local.getUTCDate(), m, tz));
           if (slot.getTime() < Date.now() + 15 * 60 * 1000) continue;
-          if (busy.has(slot.toISOString())) continue;
+          // Hide a slot that runs into an existing call. A call's length is its recorded end, else this window's slot length; the server decides finally.
+          if (overlapsExisting(slot.getTime(), w.slot_minutes, busy, w.slot_minutes)) continue;
           slots.push(slot);
         }
       });

@@ -1,9 +1,9 @@
 # CTO evidence package: December Earn-In (Annex B)
 
-Built only from `git log origin/main` and the GitHub pull-request list (read 2026-12-07). Test evidence is stated only where it was run in a Claude session I can vouch for; everything else says `UNVERIFIED - Noé to fill`.
+Built only from `git log origin/main` and the GitHub pull-request list (refreshed 2026-12-07 from the GitHub REST pull-request list, last 100 PRs). Test evidence is stated only where it was run in a Claude session I can vouch for; everything else says `UNVERIFIED - Noé to fill`.
 **Status labels:** merged / open draft / local only / simulated-tested only / not deployed. A PR's repo status and its deployment status are separate: "merged" never means "deployed".
 
-> **Correction to earlier instructions:** GitHub shows **#409, #410 and #455 as merged** into `main` (not draft). I report what GitHub shows. #455 merged on 2026-12-06 but its migrations and functions are **not applied or deployed to my knowledge** (UNVERIFIED - Noé to confirm).
+> **Correction to earlier instructions:** GitHub shows **#409, #410 and #455 as merged** into `main` (not draft); **#456 (this package's PR) is also merged** (2026-12-07); **#457 is an open draft** (follow-ups: `/join` visit counter, `book-meeting` overlap check; not merged). #455's migrations and functions are **not applied or deployed to my knowledge** (UNVERIFIED - Noé to confirm). PR links: `https://github.com/Kretopia/kretopia-connect/pull/<number>`.
 
 ## 1. Architecture & backend
 | Deliverable | Status | Date | Link | Test evidence | Known limitation |
@@ -47,6 +47,7 @@ Built only from `git log origin/main` and the GitHub pull-request list (read 202
 | Match overhaul (fused Browse with discovery lenses, persistence, never-empty deck) | merged | 2026-11-28 to 2026-12-03 | #411, #423, #439, #442 | Match tests updated (`79cf334f`); rest UNVERIFIED - Noé to fill | Not browser/phone checked |
 | SEE Awards (hub, printed-card activation, viewer-only SoundStage join, 17:00-01:00 Bali activation, QR blur) | merged | 2026-11-29 to 2026-11-30 | #418, #419, #420, #421, #422 | UNVERIFIED - Noé to fill | Event outcome: UNVERIFIED - Noé to fill |
 | Public discovery search for visitors; Search page `/search` | merged | 2026-11-27 to 2026-11-28 | #409, #410 | UNVERIFIED - Noé to fill | Earlier instructions called #410 a draft; GitHub shows merged |
+| `book-meeting` fixes (window time zone, double-booking unique index, overlap check), Talent Manager audit + referral policy, `/join` visit counter, direct-payment disclaimer | #456 merged (2026-12-07); overlap check and visit counter in #457 **open draft** (not merged); all migrations review-only, **not deployed** | 2026-12-07 | #456, #457 | Unit tests + scratch-PostgreSQL race (simulated-tested only); function never run | No browser/phone checks; booking page still shows overlapping slots as free until the page filter lands |
 | Service booking pilot (tattoo first) | merged; **not deployed** | 2026-12-06 | #454, #455 | See sections 1 and 4 | Legal/payment sign-offs and production smoke test outstanding |
 
 ## 6. Honest limits that apply to everything above
@@ -54,4 +55,5 @@ Built only from `git log origin/main` and the GitHub pull-request list (read 202
 - Booking edge functions have never run; booking SQL was tested only on a local scratch PostgreSQL.
 - 7 pre-existing failing tests remain (see section 4).
 - `extract-gig-details` is not deployed.
+- CI: `verify` is red on `main` because of 7 pre-existing failing tests (`premiumSwitch`, `thriveAiChatProfiles`) since `PREMIUM_ENFORCED` was set to `true` in `1cc6c24f` (2026-12-03); a product decision is pending, nothing was changed.
 - Any date or link not found in git is marked `UNVERIFIED - Noé to fill`.

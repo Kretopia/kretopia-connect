@@ -7,6 +7,7 @@ import { hasExplicitRecordingConsent } from "../_shared/recordingConsent.ts";
 import { corsFor, safeError } from '../_shared/guard.ts';
 import { publicPerimeter } from '../_shared/publicPerimeter.ts';
 import { fitsAnyWindow } from '../_shared/windowTime.ts';
+import { LOOKBACK_MS, overlapsExisting } from '../_shared/meetingOverlap.ts';
 
 
 const DAILY_API = "https://api.daily.co/v1";
@@ -81,16 +82,16 @@ serve(async (req) => {
       .eq("is_active", true);
     if (!fitsAnyWindow(start.getTime(), dur, windows || [])) return json(corsHeaders, { error: "Slot is outside availability" }, 409);
 
-    // Collision check vs existing scheduled meetings (±dur window around start)
-    const lo = new Date(start.getTime() - dur * 60_000).toISOString();
-    const hi = new Date(start.getTime() + dur * 60_000).toISOString();
-    const { data: clashes } = await admin
+    // Overlap check vs the host's existing calls. A call's length is not stored, so it is read from its title or assumed (see meetingOverlap.ts);
+    // a call that began up to 4 hours before can still be running when this one starts.
+    const lo = new Date(start.getTime() - LOOKBACK_MS).toISOString();
+    const { data: nearby } = await admin
       .from("meetings")
-      .select("id, scheduled_for")
+      .select("scheduled_for, title")
       .eq("host_id", ownerId)
       .gte("scheduled_for", lo)
-      .lte("scheduled_for", hi);
-    if ((clashes || []).length > 0) {
+      .lt("scheduled_for", end.toISOString());
+    if (overlapsExisting(start.getTime(), dur, nearby || [])) {
       return json(corsHeaders, { error: "Slot just got taken — please pick another" }, 409);
     }
 
@@ -128,9 +129,7 @@ serve(async (req) => {
     const room = await roomRes.json();
 
     const title = `${name} ↔ ${prof?.full_name ?? "Creator"} — ${dur}m`;
-    const { data: meeting, error: mErr } = await admin
-      .from("meetings")
-      .insert({
+    const meetingRow = {
         host_id: ownerId,
         // meetings_source_check only allows: studio | dm | profile | event | adhoc | circle
         source: "profile",
@@ -143,12 +142,14 @@ serve(async (req) => {
         recording_enabled: recordConsent,
         transcript_enabled: recordConsent,
         knocking_enabled: true,
-      })
-      .select("id, share_token")
-      .single();
+    };
+    // scheduled_end feeds the database's no-overlap constraint. Before that migration is applied the column does not exist: insert without it.
+    const insertMeeting = (row: Record<string, unknown>) => admin.from("meetings").insert(row).select("id, share_token").single();
+    let { data: meeting, error: mErr } = await insertMeeting({ ...meetingRow, scheduled_end: end.toISOString() });
+    if (mErr && ((mErr as { code?: string }).code === "42703" || (mErr as { code?: string }).code === "PGRST204")) ({ data: meeting, error: mErr } = await insertMeeting(meetingRow));
     if (mErr) {
-      // Two guests can pass the check above at the same moment; the unique index on (host, start) refuses the second. Free its room and say so.
-      if ((mErr as { code?: string }).code === "23505") {
+      // Two guests can pass the check above at the same moment; the unique index (same start) or the no-overlap constraint refuses the second. Free its room and say so.
+      if ((mErr as { code?: string }).code === "23505" || (mErr as { code?: string }).code === "23P01") {
         await fetch(`${DAILY_API}/rooms/${roomName}`, { method: "DELETE", headers: { Authorization: `Bearer ${DAILY_API_KEY}` } }).catch(() => undefined);
         return json(corsHeaders, { error: "Slot just got taken — please pick another" }, 409);
       }

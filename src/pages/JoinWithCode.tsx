@@ -1,3 +1,4 @@
+import { recordReferralVisit } from "@/lib/referralVisit";
 import { useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
@@ -32,6 +33,7 @@ const JoinWithCode = () => {
         sessionStorage.setItem("invite_code", upperCode);
         // Also store as potential manager referral code
         sessionStorage.setItem("manager_referral_code", upperCode);
+        recordReferralVisit(upperCode);
         console.log(`Invite code "${upperCode}" stored for signup`);
       }
     }
