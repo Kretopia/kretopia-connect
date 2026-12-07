@@ -27,3 +27,19 @@ describe("an overlapping call", () => {
     expect(overlapsExisting(at("10:00"), 30, [{ scheduled_for: null }, { scheduled_for: "not a date" }])).toBe(false);
   });
 });
+
+describe("the booking page's view of busy time", () => {
+  const rec = (start: string, end: string | null) => ({ scheduled_for: `2026-12-14T${start}:00Z`, scheduled_end: end ? `2026-12-14T${end}:00Z` : null });
+  it("hides a slot inside a longer recorded call, but not the one right after it", () => {
+    expect(overlapsExisting(at("10:30"), 30, [rec("10:00", "11:00")], 30)).toBe(true);
+    expect(overlapsExisting(at("11:00"), 30, [rec("10:00", "11:00")], 30)).toBe(false);
+  });
+  it("without a recorded end, assumes the window's own slot length", () => {
+    expect(overlapsExisting(at("10:00"), 30, [rec("10:00", null)], 30)).toBe(true);
+    expect(overlapsExisting(at("10:30"), 30, [rec("10:00", null)], 30)).toBe(false);   // a 30-minute call is over by 10:30
+    expect(overlapsExisting(at("10:30"), 30, [rec("10:00", null)])).toBe(true);        // the server's default of 60 is stricter
+  });
+  it("ignores a recorded end that is not after the start", () => {
+    expect(overlapsExisting(at("10:30"), 30, [rec("10:00", "10:00")], 30)).toBe(false);
+  });
+});

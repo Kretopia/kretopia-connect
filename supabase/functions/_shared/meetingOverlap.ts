@@ -3,7 +3,7 @@
 export const DEFAULT_MEETING_MINUTES = 60;
 export const MAX_MEETING_MINUTES = 240;
 
-export interface ExistingMeeting { scheduled_for: string | null; title?: string | null }
+export interface ExistingMeeting { scheduled_for: string | null; title?: string | null; scheduled_end?: string | null }
 
 /** `Dewi ↔ Noé — 45m` -> 45; null when the title carries no length. */
 export function durationFromTitle(title: unknown): number | null {
@@ -17,13 +17,15 @@ export function durationFromTitle(title: unknown): number | null {
 export const LOOKBACK_MS = MAX_MEETING_MINUTES * 60_000;
 
 /** Does a call of `durationMinutes` starting at `startMs` overlap any existing one? Back-to-back (one ends exactly when the next starts) is allowed. */
-export function overlapsExisting(startMs: number, durationMinutes: number, existing: readonly ExistingMeeting[]): boolean {
+/** `assumedMinutes` is used for a call with neither an end time nor a length in its title (the function assumes 60). */
+export function overlapsExisting(startMs: number, durationMinutes: number, existing: readonly ExistingMeeting[], assumedMinutes: number = DEFAULT_MEETING_MINUTES): boolean {
   const endMs = startMs + durationMinutes * 60_000;
   return existing.some((e) => {
     if (!e.scheduled_for) return false;
     const s = Date.parse(e.scheduled_for);
     if (!Number.isFinite(s)) return false;
-    const eEnd = s + (durationFromTitle(e.title) ?? DEFAULT_MEETING_MINUTES) * 60_000;
+    const recordedEnd = e.scheduled_end ? Date.parse(e.scheduled_end) : NaN;
+    const eEnd = Number.isFinite(recordedEnd) && recordedEnd > s ? recordedEnd : s + (durationFromTitle(e.title) ?? assumedMinutes) * 60_000;
     return s < endMs && eEnd > startMs;
   });
 }
