@@ -22,3 +22,6 @@ Method: reading code and migrations only. Nothing was run in a browser, no datab
 3. **Not fixed, medium:** uniqueness is `(manager_id, talent_user_id)`, so one talent can have several managers, and the payment function takes `limit(1)` with no ordering. The page promises the connection is permanent and cannot be reassigned; the database does not enforce that.
 4. **Not fixed, low:** no guard against a manager referring themselves from a second account; managers can set their own displayed `commission_rate` at insert (it has no effect on the amount).
 5. **Not fixed, low:** attribution is recorded only at onboarding completion; no clicks, visits or sources are tracked, so conversion cannot be measured.
+
+## Follow-up (2026-12-07): proposed fix for findings 2 to 4 (review only, not applied)
+`supabase/migrations/20261207110000_talent_referrals_own_insert_only.sql`: a person can insert only their own referral (`talent_user_id = auth.uid()`), never to their own manager row, and a unique index allows one manager per talent. Tested on a scratch PostgreSQL only (`supabase/tests/talent_referrals.sql`, run by `scripts/test-book-meeting-sql.sh`). Check for existing duplicate referrals before applying (query in the migration header). Finding 5 (no click tracking) and the self-referral-from-a-second-account case remain open.

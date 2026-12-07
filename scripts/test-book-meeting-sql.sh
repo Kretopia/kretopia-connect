@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local-only check of the book-meeting slot index on a throwaway PostgreSQL 16: the unique index, then a real two-session race.
+# Local-only checks of two review-only migrations: the talent referral policy, and the book-meeting slot index on a throwaway PostgreSQL 16: the unique index, then a real two-session race.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BIN="${PG_BIN:-/usr/lib/postgresql/16/bin}"
@@ -14,6 +14,8 @@ export PGHOST="$ROOT" PGPORT="$PORT" PGUSER=postgres
 psql -q -d postgres -c "create database meeting_test" >/dev/null
 export PGDATABASE=meeting_test
 psql -v ON_ERROR_STOP=1 -q -f supabase/tests/book_meeting_race.sql 2>&1 | grep -vE '^(psql:.*NOTICE|NOTICE)'
+psql -v ON_ERROR_STOP=1 -q -c "create database referral_test" >/dev/null
+PGDATABASE=referral_test psql -v ON_ERROR_STOP=1 -q -f supabase/tests/talent_referrals.sql 2>&1 | grep -vE '^(psql:.*NOTICE|NOTICE)'
 echo "-- parallel race: two guests book the same slot at the same moment"
 psql -q -c "delete from public.meetings"
 book() { psql -At -v ON_ERROR_STOP=0 -c "begin; select pg_sleep(0.3); insert into public.meetings (host_id, source, scheduled_for) values ('00000000-0000-0000-0000-0000000000b1', 'profile', '2026-12-15 03:00+00'); select pg_sleep(1); commit;" >"$ROOT/$1.out" 2>&1 || true; }
