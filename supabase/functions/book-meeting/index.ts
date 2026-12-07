@@ -6,6 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { hasExplicitRecordingConsent } from "../_shared/recordingConsent.ts";
 import { corsFor, safeError } from '../_shared/guard.ts';
 import { publicPerimeter } from '../_shared/publicPerimeter.ts';
+import { fitsAnyWindow } from '../_shared/windowTime.ts';
 
 
 const DAILY_API = "https://api.daily.co/v1";
@@ -71,20 +72,14 @@ serve(async (req) => {
       return json(corsHeaders, { error: "Bookings are closed for this creator" }, 403);
     }
 
-    // Validate slot lies in an active window for that weekday
-    const weekday = start.getUTCDay(); // 0..6 in UTC; client must send slots in UTC
-    const startMin = start.getUTCHours() * 60 + start.getUTCMinutes();
-    const endMin = startMin + dur;
+    // Validate the slot lies in an active window. Windows hold weekday and minutes on THEIR OWN time zone's clock (Bali is UTC+8), so the slot
+    // is read on that clock, not on UTC.
     const { data: windows } = await admin
       .from("creator_booking_windows")
-      .select("start_minute, end_minute, slot_minutes, timezone")
+      .select("weekday, start_minute, end_minute, slot_minutes, timezone")
       .eq("user_id", ownerId)
-      .eq("weekday", weekday)
       .eq("is_active", true);
-    const fits = (windows || []).some(
-      (w: any) => startMin >= w.start_minute && endMin <= w.end_minute,
-    );
-    if (!fits) return json(corsHeaders, { error: "Slot is outside availability" }, 409);
+    if (!fitsAnyWindow(start.getTime(), dur, windows || [])) return json(corsHeaders, { error: "Slot is outside availability" }, 409);
 
     // Collision check vs existing scheduled meetings (±dur window around start)
     const lo = new Date(start.getTime() - dur * 60_000).toISOString();
@@ -151,7 +146,14 @@ serve(async (req) => {
       })
       .select("id, share_token")
       .single();
-    if (mErr) throw mErr;
+    if (mErr) {
+      // Two guests can pass the check above at the same moment; the unique index on (host, start) refuses the second. Free its room and say so.
+      if ((mErr as { code?: string }).code === "23505") {
+        await fetch(`${DAILY_API}/rooms/${roomName}`, { method: "DELETE", headers: { Authorization: `Bearer ${DAILY_API_KEY}` } }).catch(() => undefined);
+        return json(corsHeaders, { error: "Slot just got taken — please pick another" }, 409);
+      }
+      throw mErr;
+    }
 
     const appUrl = Deno.env.get("APP_URL") || "https://www.kretopia.com";
     const shareUrl = `${appUrl}/meet/${meeting.id}?t=${meeting.share_token}`;
