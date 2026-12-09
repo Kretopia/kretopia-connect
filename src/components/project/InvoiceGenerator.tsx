@@ -409,6 +409,7 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
       setShowCreateDialog(false);
       setCreateStep("details");
       fetchInvoices();
+      announceActivity();
       resetForm();
     } catch (error) {
       console.error("Error creating document:", error);
@@ -417,6 +418,9 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
       setLoading(false);
     }
   };
+
+  // Tells KrePay's overview and Recent Activity that an invoice changed, so they read it again at once.
+  const announceActivity = () => window.dispatchEvent(new CustomEvent("thrivepay:activity-changed"));
 
   const resetForm = () => {
     setRecipientName(""); setRecipientEmail(""); setRecipientAddress("");
@@ -475,6 +479,7 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
 
       toast.success("Quote converted to invoice!");
       fetchInvoices();
+      announceActivity();
     } catch (error) {
       console.error("Error converting quote:", error);
       toast.error("Failed to convert quote to invoice");
@@ -576,6 +581,7 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
       setEditingInvoiceId(null);
       setCreateStep("details");
       fetchInvoices();
+      announceActivity();
       resetForm();
     } catch (error) {
       console.error("Error updating invoice:", error);
@@ -612,6 +618,7 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
       recordMoneyAction("invoice_paid");
       toast.success("Invoice marked as paid!");
       fetchInvoices();
+      announceActivity();
     } catch (error) {
       console.error("Error marking invoice as paid:", error);
       toast.error("Failed to update invoice");
@@ -637,6 +644,7 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
       recordMoneyAction("invoice_sent");
       toast.success("Invoice sent!");
       fetchInvoices();
+      announceActivity();
     } catch (error) {
       console.error("Error sending invoice:", error);
       toast.error("Failed to send invoice");

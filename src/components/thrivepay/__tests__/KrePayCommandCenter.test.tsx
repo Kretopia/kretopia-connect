@@ -29,33 +29,25 @@ const render = (ui: ReactElement) =>
   rtlRender(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 
 const today = new Date().toISOString();
-const props = { onCreateInvoice: vi.fn(), onManageBank: vi.fn(), onOpenActivity: vi.fn() };
+const props = { onCreateInvoice: vi.fn(), onOpenActivity: vi.fn() };
 
 beforeEach(() => {
   m.invoices = [];
   m.expenses = [];
   m.bank = null;
   props.onCreateInvoice.mockReset();
-  props.onManageBank.mockReset();
   props.onOpenActivity.mockReset();
   localStorage.clear();
 });
 
 describe("KrePayCommandCenter", () => {
-  it("invents no numbers when there is no data, and labels the examples it shows", async () => {
+  it("shows honest empty figures and invents no numbers", async () => {
     render(<KrePayCommandCenter {...props} />);
     expect(await screen.findByText("Your first invoice or receipt sets your currency.")).toBeInTheDocument();
     expect(screen.getByText("Add your bank so clients can pay you by transfer.")).toBeInTheDocument();
     expect(screen.getByText("Kretopia does not hold or guarantee payments.")).toBeInTheDocument();
-    // One payment in and one out, both marked as examples and neither counted anywhere.
-    const rows = document.querySelectorAll('[data-example="true"]');
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveTextContent("ClientKretopia");
-    expect(rows[0]).toHaveTextContent("Example");
-    expect(rows[0]).toHaveTextContent("+");
-    expect(rows[1]).toHaveTextContent("KretopiaClient");
-    expect(rows[1]).toHaveTextContent("Example");
     expect(screen.getByText("Owed to you").nextElementSibling).toHaveTextContent("—");
+    expect(document.querySelectorAll('[data-example="true"]')).toHaveLength(0);
   });
 
   it("has no second 'Create invoice', no chart cards and no duplicate activity card", async () => {
@@ -67,17 +59,7 @@ describe("KrePayCommandCenter", () => {
     expect(screen.queryByRole("button", { name: "7d" })).not.toBeInTheDocument();
   });
 
-  it("lets the person hide the examples and remembers it", async () => {
-    render(<KrePayCommandCenter {...props} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Hide examples" }));
-    expect(document.querySelectorAll('[data-example="true"]')).toHaveLength(0);
-    expect(screen.getByText("Nothing yet. Invoices you send and receipts you scan appear here.")).toBeInTheDocument();
-    expect(localStorage.getItem("kretopia-krepay-examples:u1")).toBe("hide");
-    fireEvent.click(screen.getByRole("button", { name: "Show examples" }));
-    expect(document.querySelectorAll('[data-example="true"]')).toHaveLength(2);
-  });
-
-  it("opens the scan flow by event, and Kreto's draft and the bank manager by callback", async () => {
+  it("opens the scan flow by event and the bank modal in place, and never navigates away", async () => {
     const events: string[] = [];
     const listen = (e: Event) => events.push(`${e.type}:${JSON.stringify((e as CustomEvent).detail ?? null)}`);
     window.addEventListener("thrivepay:scan-receipt", listen);
@@ -86,11 +68,13 @@ describe("KrePayCommandCenter", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Add bank/ }));
     window.removeEventListener("thrivepay:scan-receipt", listen);
     expect(events).toEqual(["thrivepay:scan-receipt:null"]);
-    expect(props.onManageBank).toHaveBeenCalledTimes(1);
+    // The bank modal opens right here, with the bank field and the IBAN.
+    expect(await screen.findByRole("dialog", { name: /Add your bank/ })).toBeInTheDocument();
+    expect(screen.getByLabelText("IBAN")).toBeInTheDocument();
     expect(props.onCreateInvoice).not.toHaveBeenCalled();
   });
 
-  it("totals real records in their own currency, lists them, and shows no examples beside them", async () => {
+  it("totals real records in their own currency", async () => {
     m.invoices = [
       { id: "a", invoice_number: "INV-1", recipient_name: "Acme", document_type: "invoice", total_amount: 200, amount: null, currency: "EUR", status: "paid", paid_at: today, due_date: null, created_at: today },
       { id: "b", invoice_number: "INV-2", recipient_name: null, document_type: "invoice", total_amount: 80, amount: null, currency: "EUR", status: "sent", paid_at: null, due_date: null, created_at: today },
@@ -101,18 +85,6 @@ describe("KrePayCommandCenter", () => {
     expect(screen.getByText(/Get paid · received 30d/).nextElementSibling).toHaveTextContent("200");
     expect(screen.getByText(/Pay · spent 30d/).nextElementSibling).toHaveTextContent("50");
     expect(screen.getByText("Owed to you").nextElementSibling).toHaveTextContent("80");
-    expect(screen.getByText("Tripod")).toBeInTheDocument();
-    expect(screen.getByText("Invoice paid")).toBeInTheDocument();
-    expect(document.querySelectorAll('[data-example="true"]')).toHaveLength(0);
-  });
-
-  it("can bring the examples back next to real records without changing a total", async () => {
-    m.invoices = [{ id: "a", invoice_number: "INV-1", recipient_name: "Acme", document_type: "invoice", total_amount: 200, amount: null, currency: "EUR", status: "paid", paid_at: today, due_date: null, created_at: today }];
-    render(<KrePayCommandCenter {...props} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Show examples" }));
-    expect(document.querySelectorAll('[data-example="true"]')).toHaveLength(2);
-    expect(screen.getByText(/Get paid · received 30d/).nextElementSibling).toHaveTextContent("200");
-    expect(screen.getByText(/Get paid · received 30d/).nextElementSibling).not.toHaveTextContent("2,000");
   });
 
   it("leaves records without a currency out of the totals and offers to add one", async () => {
@@ -122,6 +94,15 @@ describe("KrePayCommandCenter", () => {
     expect(screen.queryByText(/999/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add currency" }));
     expect(props.onOpenActivity).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens the bank modal from Manage with the current bank in it", async () => {
+    m.bank = { beneficiary_name: "Test Studio", iban: "NL00INGB0000000012", bic: null };
+    render(<KrePayCommandCenter {...props} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Manage" }));
+    const dialog = await screen.findByRole("dialog", { name: /Manage your bank/ });
+    expect(dialog).toHaveTextContent("NL •••• 0012");
+    expect(screen.getByRole("button", { name: /Remove this bank/ })).toBeInTheDocument();
   });
 
   it("shows the connected bank masked, never the full number", async () => {

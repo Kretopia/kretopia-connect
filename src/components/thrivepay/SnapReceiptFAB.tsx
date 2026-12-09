@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { Camera as CameraIcon, Check, X, Sparkles, ImagePlus } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -474,97 +474,70 @@ export function SnapReceiptFAB({ projectId, mobileOnly = false }: SnapReceiptFAB
         disabled={scanning}
       />
 
-      {pickerOpen && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[80]" role="presentation">
-          <button
-            type="button"
-            aria-label="Close scan options"
-            className="absolute inset-0 bg-transparent"
-            onClick={() => setPickerOpen(false)}
-          />
-          <div
-            role="menu"
-            aria-label="Receipt scan options"
-            className="absolute right-4 w-60 rounded-xl border bg-popover p-2 text-popover-foreground shadow-2xl"
-            style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 9.5rem)" }}
-          >
-            <div className="space-y-1">
+      {/* Scan options: a centred Kretopia modal over a blurred page, like the app's other modals. */}
+      <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
+        <DialogContent brand blurBackdrop className="max-w-sm sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><CameraIcon className="h-5 w-5 text-primary" aria-hidden="true" /> Scan a receipt</DialogTitle>
+            <DialogDescription>Kreto reads it and fills in the expense. You check it before anything is saved.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2" role="group" aria-label="Receipt scan options">
             <button
               type="button"
-              className="relative w-full flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-[hsl(var(--energy)/0.1)] text-left transition-colors cursor-pointer overflow-hidden disabled:opacity-50"
+              className="flex min-h-16 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-accent/60 disabled:opacity-50"
               onClick={() => isNativeCameraReady() ? openNativeImage(CameraSource.Camera) : startInlineCamera()}
               disabled={scanning || cameraStarting}
             >
-              <CameraIcon className="h-4 w-4 text-primary shrink-0" />
-              <div className="min-w-0">
-                <div className="text-sm font-medium">{cameraStarting ? "Opening camera…" : "Take photo"}</div>
-                <div className="text-[11px] text-muted-foreground">Snap a paper receipt</div>
-              </div>
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                {cameraStarting ? <KretopiaSpinner className="h-4 w-4" /> : <CameraIcon className="h-5 w-5" aria-hidden="true" />}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">{cameraStarting ? "Opening camera…" : "Take photo"}</span>
+                <span className="block text-xs text-muted-foreground">Snap a paper receipt</span>
+              </span>
             </button>
             <button
               type="button"
-              className="relative w-full flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-[hsl(var(--energy)/0.1)] text-left transition-colors cursor-pointer overflow-hidden disabled:opacity-50"
+              className="flex min-h-16 w-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition-colors hover:bg-accent/60 disabled:opacity-50"
               onClick={() => isNativeCameraReady() ? openNativeImage(CameraSource.Photos) : uploadRef.current?.click()}
               disabled={scanning}
             >
-              <ImagePlus className="h-4 w-4 text-primary shrink-0" />
-              <div className="min-w-0">
-                <div className="text-sm font-medium">Upload screenshot</div>
-                <div className="text-[11px] text-muted-foreground">From gallery or files</div>
-              </div>
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><ImagePlus className="h-5 w-5" aria-hidden="true" /></span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">Upload screenshot</span>
+                <span className="block text-xs text-muted-foreground">From gallery or files</span>
+              </span>
             </button>
           </div>
-          </div>
-        </div>,
-        document.body,
-      )}
+        </DialogContent>
+      </Dialog>
 
-      {cameraOpen && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[95] bg-background" role="dialog" aria-modal="true" aria-label="Receipt camera">
-          <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover" />
-          <div className="absolute inset-x-0 top-0 bg-background/80 px-4 py-3 text-center text-sm font-semibold text-foreground">
-            Fit the receipt inside the frame
+      <Dialog open={cameraOpen} onOpenChange={(open) => { if (!open) stopInlineCamera(); }}>
+        <DialogContent brand blurBackdrop className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Receipt camera</DialogTitle>
+            <DialogDescription>Fit the receipt inside the frame.</DialogDescription>
+          </DialogHeader>
+          <video ref={videoRef} autoPlay playsInline muted className="aspect-[3/4] max-h-[55dvh] w-full rounded-xl bg-muted object-cover" />
+          <div className="flex gap-3">
+            <Button type="button" variant="outline" className="min-h-11 flex-1" onClick={stopInlineCamera}>Cancel</Button>
+            <Button type="button" className="min-h-11 flex-1" onClick={captureInlinePhoto}>Use photo</Button>
           </div>
-          <div className="absolute inset-x-0 bottom-0 flex gap-3 bg-background/90 px-4 py-4" style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 1rem)" }}>
-            <Button type="button" variant="outline" className="flex-1" onClick={stopInlineCamera}>Cancel</Button>
-            <Button type="button" className="flex-1 bg-primary" onClick={captureInlinePhoto}>Use photo</Button>
-          </div>
-        </div>,
-        document.body,
-      )}
+        </DialogContent>
+      </Dialog>
 
       {/* Review & approve panel */}
-      {reviewOpen && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[90]" role="presentation">
-          <button
-            type="button"
-            aria-label="Close receipt review"
-            className="absolute inset-0 bg-background/80"
-            onClick={() => setReviewOpen(false)}
-          />
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="receipt-review-title"
-            className="absolute inset-x-0 bottom-0 z-[100] flex h-[92dvh] flex-col rounded-t-2xl border bg-background shadow-2xl"
-          >
-            <div className="shrink-0 border-b px-4 py-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1 text-left">
-                  <h2 id="receipt-review-title" className="flex items-center gap-2 text-base font-semibold text-foreground">
-                    <Sparkles className="h-4 w-4 text-primary" />
-                    Review your receipt
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    {scanning ? "Reading the image now — the fields will fill in here." : "Tweak anything, then add to expenses."}
-                  </p>
-                </div>
-                <Button variant="ghost" size="icon" onClick={() => setReviewOpen(false)} disabled={saving} className="h-9 w-9 shrink-0">
-                  <X className="h-4 w-4" />
-                  <span className="sr-only">Close</span>
-                </Button>
-              </div>
-            </div>
+      <Dialog open={reviewOpen} onOpenChange={(open) => { if (!saving) setReviewOpen(open); }}>
+        <DialogContent brand blurBackdrop className="flex max-h-[90dvh] max-w-lg flex-col gap-0 overflow-hidden p-0 sm:p-0">
+            <DialogHeader className="shrink-0 border-b px-4 py-3 pr-12">
+              <DialogTitle className="flex items-center gap-2 text-base">
+                <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+                Review your receipt
+              </DialogTitle>
+              <DialogDescription className="text-xs">
+                {scanning ? "Reading the image now — the fields will fill in here." : "Tweak anything, then add to expenses."}
+              </DialogDescription>
+            </DialogHeader>
 
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
               {previewUrl && (
@@ -689,10 +662,8 @@ export function SnapReceiptFAB({ projectId, mobileOnly = false }: SnapReceiptFAB
                 Add to expenses
               </Button>
             </div>
-          </section>
-        </div>,
-        document.body,
-      )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
