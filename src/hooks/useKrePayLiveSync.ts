@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { krePayOverviewKey } from "@/hooks/useKrePayOverview";
+import { krePayProofsKey } from "@/hooks/useKrePayProofs";
 
 /** Raised by the invoice form and the expense flows once something was saved, so KrePay reads it again at once. */
 export const KREPAY_ACTIVITY_EVENTS = ["thrivepay:activity-changed", "thrivepay:expense-added"] as const;
@@ -21,6 +22,7 @@ export function useKrePayLiveSync(userId: string | undefined, onChange?: () => v
     if (!userId) return;
     const refresh = () => {
       void queryClient.invalidateQueries({ queryKey: krePayOverviewKey(userId) });
+      void queryClient.invalidateQueries({ queryKey: krePayProofsKey(userId) });
       onChangeRef.current?.();
     };
     for (const name of KREPAY_ACTIVITY_EVENTS) window.addEventListener(name, refresh);

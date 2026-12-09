@@ -30,6 +30,12 @@ import { SnapReceiptFAB } from "@/components/thrivepay/SnapReceiptFAB";
 import { KrePayCommandCenter } from "@/components/thrivepay/KrePayCommandCenter";
 import { dispatchWhenHandled, type InvoicePrefill } from "@/lib/invoicePrefill";
 import { KrePayRecentActivity } from "@/components/thrivepay/KrePayRecentActivity";
+import { KrePayHero } from "@/components/thrivepay/overview/KrePayHero";
+import { KrePayProofs } from "@/components/thrivepay/overview/KrePayProofs";
+import { PaymentProofDialog } from "@/components/thrivepay/overview/PaymentProofDialog";
+import { StripeConnectPanel } from "@/components/thrivepay/overview/StripeConnectPanel";
+import { useKrePayProofs, usePaymentArrivals } from "@/hooks/useKrePayProofs";
+import type { PaymentProof } from "@/lib/krePayProofs";
 import { PayoutSetupDialog } from "@/components/thrivepay/PayoutSetupDialog";
 import { useKrePayLiveSync } from "@/hooks/useKrePayLiveSync";
 import { PaymentLinksSection } from "@/components/thrivepay/PaymentLinksSection";
@@ -161,6 +167,11 @@ export default function ThrivePay() {
 
   // Invoices, expenses and wallet movements saved here or on another device refresh the figures and Recent Activity at once.
   const { live } = useKrePayLiveSync(user?.id, () => void fetchWallet());
+
+  // Paid invoices as proofs of payment: a payment that arrives while the page is open says so once and opens its proof on request.
+  const [openProof, setOpenProof] = useState<PaymentProof | null>(null);
+  const proofsQuery = useKrePayProofs();
+  usePaymentArrivals(isBrand ? undefined : proofsQuery.data, setOpenProof);
 
   // The invoice form lives in the Activity tab: open that tab, then hand the form its request (and a Kreto proposal, if there is one).
   const openInvoiceFlow = (prefill?: InvoicePrefill) => {
@@ -298,18 +309,6 @@ export default function ThrivePay() {
             ? { featureKey: "krepay-brand", label: "How KrePay works for Brands", steps: KREPAY_BRAND_TUTORIAL }
             : { featureKey: "krepay", label: "How KrePay works", steps: KREPAY_TUTORIAL }
         }
-        /* The page's one "Create invoice": nothing below repeats it. */
-        preTitleAction={
-          isBrand ? (
-            <Button size="sm" className="min-h-9 gap-1.5 rounded-full px-4 text-xs font-semibold" onClick={() => setTransferDialogOpen(true)}>
-              <Send className="h-3.5 w-3.5" aria-hidden="true" /> Pay a creator
-            </Button>
-          ) : (
-            <Button size="sm" className="min-h-9 gap-1.5 rounded-full px-4 text-xs font-semibold" onClick={() => openInvoiceFlow()}>
-              <FilePlus className="h-3.5 w-3.5" aria-hidden="true" /> Create invoice
-            </Button>
-          )
-        }
       />
       </div>
 
@@ -321,7 +320,29 @@ export default function ThrivePay() {
           <>
             <KrePayCommandCenter onCreateInvoice={openInvoiceFlow} onOpenActivity={() => setCommandTab("activity")} />
             <SnapReceiptFAB mobileOnly />
+            <div className="mb-6">
+              <KrePayProofs
+                proofs={proofsQuery.data}
+                loading={proofsQuery.isLoading}
+                failed={proofsQuery.isError}
+                live={live}
+                onRetry={() => void proofsQuery.refetch()}
+                onOpen={setOpenProof}
+              />
+            </div>
           </>
+        )}
+        {isBrand && (
+          <div className="mb-6">
+            <KrePayHero
+              kicker="Pay your team"
+              primary={
+                <Button size="lg" className="min-h-14 gap-2 rounded-full px-10 text-base font-bold shadow-[var(--shadow-glow)]" onClick={() => setTransferDialogOpen(true)}>
+                  <Send className="h-5 w-5" aria-hidden="true" /> Pay a creator
+                </Button>
+              }
+            />
+          </div>
         )}
         <WalletTopUpDialog open={topUpDialogOpen} onOpenChange={setTopUpDialogOpen} />
         <WalletTransferDialog
@@ -394,107 +415,14 @@ export default function ThrivePay() {
             <CreditCard className="h-5 w-5 text-primary" /> Payouts to your bank
           </h2>
 
-          {connectStatus === "not_connected" && (
-            <Card className="rounded-2xl border-border/60 shadow-none">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <Shield className="h-5 w-5 text-primary" />
-                  Payout account not connected
-                </CardTitle>
-                <CardDescription>
-                  Connect a Stripe account to receive eligible payouts. Availability and timing depend on account verification and Stripe.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid gap-3 grid-cols-1 sm:grid-cols-3">
-                  {[
-                    { icon: CheckCircle, title: "Account verification", desc: "Complete Stripe's required setup." },
-                    { icon: Zap, title: "Payout availability", desc: "Depends on Stripe account status." },
-                    { icon: DollarSign, title: "Payment processing", desc: "Handled by Stripe, not a Kretopia bank account." },
-                  ].map((f) => (
-                    <div key={f.title} className="flex items-start gap-3">
-                      <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                        <f.icon className="h-5 w-5 text-primary" />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold mb-0.5 text-sm">{f.title}</h3>
-                        <p className="text-xs text-muted-foreground">{f.desc}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <Button onClick={() => setPayoutDialogOpen(true)} className="min-h-11 w-full gap-2 sm:w-auto">
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" /> Set up payout account
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-
-          {(connectStatus === "pending" || connectStatus === "restricted") && (
-            <Card className="rounded-2xl border-warning/30 bg-warning/5 shadow-none">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2 text-warning text-base">
-                    {connectStatus === "restricted" ? <AlertCircle className="h-5 w-5" /> : <Clock className="h-5 w-5" />}
-                    {connectStatus === "restricted" ? "Action Required" : "Setup Incomplete"}
-                  </CardTitle>
-                  <Button variant="outline" size="sm" onClick={checkConnectStatus} disabled={checkingStatus}>
-                    {checkingStatus ? "Checking..." : "Refresh"}
-                  </Button>
-                </div>
-                <CardDescription>
-                  {connectStatus === "restricted"
-                    ? "Your account has restrictions. Complete the items below."
-                    : "Complete onboarding to start receiving payouts."}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {[
-                    { label: "Details Submitted", ok: connectDetails?.detailsSubmitted },
-                    { label: "Charges Enabled", ok: connectDetails?.chargesEnabled },
-                    { label: "Payouts Enabled", ok: connectDetails?.payoutsEnabled },
-                  ].map((item) => (
-                    <div key={item.label} className={`flex items-center gap-2 rounded-lg border p-3 ${item.ok ? "border-success/30 bg-success/5" : "border-warning/30 bg-warning/5"}`}>
-                      {item.ok ? <CheckCircle className="h-4 w-4 text-success flex-shrink-0" /> : <AlertCircle className="h-4 w-4 text-warning flex-shrink-0" />}
-                      <span className="text-sm font-medium">{item.label}</span>
-                    </div>
-                  ))}
-                </div>
-                {connectDetails?.requirements && connectDetails.requirements.length > 0 && (
-                  <div className="space-y-2">
-                    <h4 className="text-sm font-semibold">Missing Information:</h4>
-                    <div className="grid gap-2 sm:grid-cols-2">
-                      {connectDetails.requirements.map((req, i) => (
-                        <div key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <div className="h-1.5 w-1.5 rounded-full bg-warning flex-shrink-0" />
-                          {req}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <Button onClick={() => setPayoutDialogOpen(true)} className="min-h-11 w-full gap-2 sm:w-auto">
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" /> Complete setup
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-
-          {connectStatus === "active" && (
-            <Card className="rounded-2xl border-border/60 shadow-none">
-              <CardHeader>
-                <CardTitle className="text-base">Payouts active</CardTitle>
-                <CardDescription>Stripe reports this account is enabled for payouts. Timing and availability remain subject to Stripe.</CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-wrap gap-3">
-                <Button onClick={handleManageAccount} variant="outline" size="sm">
-                  <ExternalLink className="mr-2 h-4 w-4" /> Payout settings
-                </Button>
-                <Button onClick={fetchAccountStatus} variant="outline" size="sm">Refresh Balance</Button>
-              </CardContent>
-            </Card>
-          )}
+          <StripeConnectPanel
+            status={connectStatus}
+            details={connectDetails}
+            checking={checkingStatus}
+            onSetup={() => setPayoutDialogOpen(true)}
+            onRefresh={() => { void checkConnectStatus(); void fetchAccountStatus(); }}
+            onManage={handleManageAccount}
+          />
         </section>
 
         {/* Sandbox manual-SEPA extension — separate from the wallet payout
@@ -550,6 +478,8 @@ export default function ThrivePay() {
         requirements={connectDetails?.requirements}
         onConnected={() => void fetchAccountStatus()}
       />
+
+      <PaymentProofDialog proof={openProof} onOpenChange={(open) => !open && setOpenProof(null)} />
 
       <TransactionDetailDrawer
         transaction={selectedTransaction}

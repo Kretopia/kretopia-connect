@@ -30,8 +30,8 @@ interface FeatureAITutorialProps {
 }
 
 /**
- * The look of the "How this works" sticker above a feature's title. A page's one other header action (Passport's
- * public/private switch) wears the same class beside it (FeaturePageHeader's preTitleAction), so the two read as one unit.
+ * The look of the "How this works" sticker above a feature's title. It is always alone on its line: a page's own header
+ * action (FeaturePageHeader's preTitleAction) sits on the row below it, never beside it.
  */
 export const FEATURE_STICKER_CLASS =
   "inline-flex h-auto items-center gap-1.5 rounded-full border-border bg-background/80 px-3 py-1.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground";

@@ -22,8 +22,7 @@ interface FeaturePageHeaderProps {
   tabs?: ReactNode;
   /** Feature key + tutorial steps -- omit to render the header with no tutorial trigger. `autoOpen: false` keeps the trigger but never opens the tour on its own. */
   tutorial?: { featureKey: string; label: string; steps: TutorialStep[]; autoOpen?: boolean };
-  /** One more sticker in the same row as the tutorial trigger, wearing FEATURE_STICKER_CLASS (Passport's public/private
-   *  switch), so a page's header actions sit together above the title instead of in a row of their own. */
+  /** A header action on its own row, below the tutorial trigger (which is always alone on its line). */
   preTitleAction?: ReactNode;
   /** Prefer one line on wider screens; defaults to wrapping for long titles. */
   oneLine?: boolean;
@@ -95,8 +94,9 @@ export function FeaturePageHeader({ eyebrow, title, accentTitle, subtitle, tabs,
         preTitle={
           (tutorial || preTitleAction) && (
             <div className="flex flex-col items-center gap-3">
-              <div className="flex flex-wrap items-center justify-center gap-2" data-testid="feature-header-stickers">
-                {tutorial && (
+              {/* The "How this works" button is always alone on its line: nothing else ever shares its row. */}
+              {tutorial && (
+                <div className="flex justify-center" data-testid="feature-header-stickers">
                   <FeatureAITutorial
                     featureKey={tutorial.featureKey}
                     label={tutorial.label}
@@ -104,9 +104,13 @@ export function FeaturePageHeader({ eyebrow, title, accentTitle, subtitle, tabs,
                     autoOpen={tutorial.autoOpen}
                     className="mt-0 relative z-10"
                   />
-                )}
-                {preTitleAction}
-              </div>
+                </div>
+              )}
+              {preTitleAction && (
+                <div className="flex flex-wrap items-center justify-center gap-2" data-testid="feature-header-actions">
+                  {preTitleAction}
+                </div>
+              )}
               {tutorial && retainEyebrowWithTutorial && <span className="landing-eyebrow">{eyebrow}</span>}
             </div>
           )
