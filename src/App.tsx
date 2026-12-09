@@ -125,6 +125,7 @@ const Claim = lazy(() => import("./pages/Claim"));
 const ExternalListing = lazy(() => import("./pages/ExternalListing"));
 const ClaimListing = lazy(() => import("./pages/ClaimListing"));
 const AdminExternal = lazy(() => import("./pages/AdminExternal"));
+const AdminFoundingCircle = lazy(() => import("./pages/AdminFoundingCircle"));
 
 const NearbyCreators = lazy(() => import("./pages/NearbyCreators"));
 const NotificationsPage = lazy(() => import("./pages/Notifications"));
@@ -494,6 +495,7 @@ const AppContent = () => {
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
             <Route path="/admin/weekly-note" element={<ProtectedRoute><AdminWeeklyNote /></ProtectedRoute>} />
             <Route path="/admin/external" element={<ProtectedRoute><AdminExternal /></ProtectedRoute>} />
+            <Route path="/admin/founding-circle" element={<ProtectedRoute><AdminFoundingCircle /></ProtectedRoute>} />
             <Route path="/admin/disputes" element={<ProtectedRoute><AdminDisputes /></ProtectedRoute>} />
             <Route path="/analytics" element={<Navigate to="/admin" replace />} />
             <Route path="/admin-broadcast" element={<Navigate to="/admin" replace />} />

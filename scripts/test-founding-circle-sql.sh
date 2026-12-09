@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the Founding Circle core SQL behaviour tests on a THROWAWAY local PostgreSQL cluster (never production, never a shared database):
-#   1. supabase/tests/founding_circle_core.sql  (state machine, clocks, capacity, permissions, RLS, audit log)
+#   1. supabase/tests/founding_circle.sql  (state machine, clocks, capacity, permissions, RLS, audit log, review console)
 #   2. three real parallel races: the last number (exactly one winner), one candidate awarded twice at once (exactly one number),
 #      and the last cohort place (exactly one invitation).
 # Needs the PostgreSQL 16 server binaries (initdb, pg_ctl) and psql. Usage: scripts/test-founding-circle-sql.sh
@@ -17,7 +17,7 @@ $RUN "$BIN/pg_ctl" -D "$ROOT/data" -o "-p $PORT -k $ROOT -c listen_addresses=''"
 export PGHOST="$ROOT" PGPORT="$PORT" PGUSER=postgres
 psql -q -d postgres -c "create database fc_test" >/dev/null
 export PGDATABASE=fc_test
-psql -v ON_ERROR_STOP=1 -q -At -f supabase/tests/founding_circle_core.sql 2>&1 | grep -vE '^(psql:.*NOTICE|NOTICE)'
+psql -v ON_ERROR_STOP=1 -q -At -f supabase/tests/founding_circle.sql 2>&1 | grep -vE '^(psql:.*NOTICE|NOTICE)'
 
 ctx() { psql -Atc "select v from public.fc_test_ctx where k='$1'"; }
 S1=$(ctx staff); S2=$(ctx staff2)

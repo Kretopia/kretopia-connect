@@ -1,0 +1,158 @@
+import { useMemo, useState } from "react";
+import { Navigate } from "react-router-dom";
+import { SEO } from "@/components/SEO";
+import { useToast } from "@/hooks/use-toast";
+import { useFeatureFlag } from "@/lib/featureFlags";
+import { useFoundingCircleConsole } from "@/hooks/useFoundingCircleConsole";
+import { FeaturePageHeader } from "@/components/features/FeaturePageHeader";
+import { StudioFeatureShell } from "@/components/studio-reference/StudioFeatureShell";
+import { KretopiaLoader } from "@/components/brand/KretopiaLoader";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { CandidateCard, type CardAction } from "@/components/founding-circle/admin/CandidateCard";
+import { ExceptionDialog, ReasonDialog, type ExceptionInput } from "@/components/founding-circle/admin/ConsoleDialogs";
+import { StaffPanel } from "@/components/founding-circle/admin/StaffPanel";
+import { STATE_LABEL, STATE_ORDER, candidatesToCsv, type CandidateState, type ConsoleCandidate } from "@/lib/foundingCircle/console";
+
+type Pending =
+  | { c: ConsoleCandidate; kind: "transition"; to: string }
+  | { c: ConsoleCandidate; kind: "revoke" }
+  | { c: ConsoleCandidate; kind: "hold" }
+  | { c: ConsoleCandidate; kind: "mission"; mission: string }
+  | { c: ConsoleCandidate; kind: "exception" };
+
+const COPY: Record<string, { title: string; description: string; label: string; confirm: string }> = {
+  transition: { title: "Record the reason", description: "The reason is kept in the audit log and shown to nobody else.", label: "Reason", confirm: "Confirm" },
+  revoke: { title: "Revoke membership", description: "The number is retired for good and is not reissued. The reason is kept in the audit log.", label: "Reason", confirm: "Revoke" },
+  hold: { title: "Put the review on hold", description: "While a review is on hold it cannot expire and cannot be awarded.", label: "Reason for the hold", confirm: "Put on hold" },
+  mission: { title: "Reject this mission", description: "List what is missing, so the candidate knows what to add.", label: "What is missing", confirm: "Reject mission" },
+};
+
+export default function AdminFoundingCircle() {
+  const enabled = useFeatureFlag("FEATURE_FOUNDING_CIRCLE_ADMIN");
+  if (!enabled) return <Navigate to="/" replace />;
+  return <Console />;
+}
+
+function Shell({ children, subtitle }: { children: React.ReactNode; subtitle: string }) {
+  return (
+    <div className="min-h-screen bg-background">
+      <SEO title="Founding Circle review | Kretopia" description="Review team only." noindex />
+      <FeaturePageHeader eyebrow="Admin" title="Founding Circle." subtitle={subtitle} compact />
+      <StudioFeatureShell>{children}</StudioFeatureShell>
+    </div>
+  );
+}
+
+function Console() {
+  const { toast } = useToast();
+  const { overview, run, audit, busy, notStaff } = useFoundingCircleConsole();
+  const [filter, setFilter] = useState<CandidateState | "live" | "all">("live");
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [dialogError, setDialogError] = useState<string | null>(null);
+  const [panelError, setPanelError] = useState<string | null>(null);
+  const o = overview.data;
+  const now = useMemo(() => (o ? new Date(o.server_now) : new Date()), [o]);
+
+  if (overview.isLoading) return <Shell subtitle="Loading the review console."><KretopiaLoader label="Loading" /></Shell>;
+  if (notStaff) return <Shell subtitle="This page is for the Founding Circle review team."><p className="text-sm text-muted-foreground">You are not on the review team. An administrator can add you.</p></Shell>;
+  if (overview.error || !o) return <Shell subtitle="The console could not be loaded."><p role="alert" className="text-sm text-destructive">{overview.error?.message ?? "Nothing was changed."}</p><Button className="mt-3 min-h-11" onClick={() => void overview.refetch()}>Try again</Button></Shell>;
+
+  const counts = STATE_ORDER.map((s) => [s, o.candidates.filter((c) => c.state === s).length] as const).filter(([, n]) => n > 0);
+  const liveStates: CandidateState[] = ["applied", "waitlisted", "invited", "accepted", "in_challenge", "in_review"];
+  const shown = o.candidates.filter((c) => (filter === "all" ? true : filter === "live" ? liveStates.includes(c.state) : c.state === filter));
+
+  const done = (title: string) => toast({ title });
+  const attempt = async (fn: string, args: Record<string, unknown>, title: string, fromDialog = false) => {
+    try {
+      await run(fn, args);
+      done(title);
+      setPending(null); setDialogError(null); setPanelError(null);
+      return true;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Nothing was changed.";
+      if (fromDialog) setDialogError(msg); else { setPanelError(msg); toast({ title: "Not done", description: msg, variant: "destructive" }); }
+      return false;
+    }
+  };
+
+  const onAction = (c: ConsoleCandidate, a: CardAction) => {
+    setDialogError(null); setPanelError(null);
+    switch (a.kind) {
+      case "transition":
+        if (a.needsReason) setPending({ c, kind: "transition", to: a.to });
+        else void attempt("fc_staff_transition", { p_candidate: c.id, p_to: a.to, p_reason: null }, `Moved to ${STATE_LABEL[a.to as CandidateState] ?? a.to}`);
+        break;
+      case "award": void attempt("fc_award", { p_candidate: c.id }, "Membership awarded"); break;
+      case "revoke": setPending({ c, kind: "revoke" }); break;
+      case "hold": if (a.hold) setPending({ c, kind: "hold" }); else void attempt("fc_set_hold", { p_candidate: c.id, p_hold: false, p_reason: null }, "Hold cleared"); break;
+      case "exception": setPending({ c, kind: "exception" }); break;
+      case "mission":
+        if (a.decision === "reject") setPending({ c, kind: "mission", mission: a.mission });
+        else void attempt("fc_decide_mission", { p_candidate: c.id, p_mission: a.mission, p_decision: "approve", p_missing: null }, "Mission approved");
+        break;
+      case "assign": void attempt("fc_assign_reviewers", { p_candidate: c.id, p_reviewer: a.reviewer, p_backup: a.backup, p_appeal: a.appeal }, "Reviewers updated"); break;
+    }
+  };
+
+  const confirmReason = (reason: string) => {
+    if (!pending) return;
+    const id = pending.c.id;
+    if (pending.kind === "transition") void attempt("fc_staff_transition", { p_candidate: id, p_to: pending.to, p_reason: reason }, `Moved to ${STATE_LABEL[pending.to as CandidateState] ?? pending.to}`, true);
+    if (pending.kind === "revoke") void attempt("fc_revoke", { p_candidate: id, p_reason: reason }, "Membership revoked", true);
+    if (pending.kind === "hold") void attempt("fc_set_hold", { p_candidate: id, p_hold: true, p_reason: reason }, "Review on hold", true);
+    if (pending.kind === "mission") void attempt("fc_decide_mission", { p_candidate: id, p_mission: pending.mission, p_decision: "reject", p_missing: reason }, "Mission rejected", true);
+  };
+  const confirmException = (v: ExceptionInput) => {
+    if (!pending) return;
+    void attempt("fc_log_exception", { p_candidate: pending.c.id, p_kind: v.kind, p_reason: v.reason, p_decision: v.decision, p_days: v.days, p_mission: null, p_agreed_in_writing: v.agreedInWriting }, "Exception logged", true);
+  };
+
+  const exportCsv = () => {
+    const blob = new Blob([candidatesToCsv(o, new Date())], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `founding-circle-clocks-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const reasonCopy = pending && pending.kind !== "exception" ? COPY[pending.kind] : null;
+
+  return (
+    <Shell subtitle="Review candidates against the missions, keep every clock honest, and decide. Nothing here emails anyone.">
+      <div className="space-y-6">
+        <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Overview">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-foreground">Overview</h2>
+            <Button size="sm" variant="outline" className="min-h-11 sm:min-h-0" onClick={exportCsv}>Export reminder dates (CSV)</Button>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {o.capacity ? `${o.capacity.issued} of ${o.capacity.cap} numbers issued. ` : ""}
+            {o.cohorts.map((k) => `${k.name}: ${k.status}, ${k.held} of ${k.size_cap} places held`).join(" · ")}
+          </p>
+          <p className="text-xs text-muted-foreground">Rules: {o.rules.map((r) => `${r.version} (${r.status})`).join(", ")}. {o.rules.every((r) => r.status !== "APPROVED") ? "No rules version is approved, so nobody can apply yet." : ""}</p>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by state">
+            {([["live", "In play"], ["all", "Everyone"]] as const).map(([id, label]) => <Button key={id} size="sm" variant={filter === id ? "default" : "outline"} aria-pressed={filter === id} className="min-h-11 sm:min-h-0" onClick={() => setFilter(id)}>{label}</Button>)}
+            {counts.map(([s, n]) => <Button key={s} size="sm" variant={filter === s ? "default" : "outline"} aria-pressed={filter === s} className="min-h-11 sm:min-h-0" onClick={() => setFilter(s)}>{STATE_LABEL[s]} <Badge variant="secondary" className="ml-1.5">{n}</Badge></Button>)}
+          </div>
+        </section>
+
+        {panelError && <p role="alert" className="text-sm text-destructive">{panelError}</p>}
+
+        <section aria-label="Candidates" className="space-y-3">
+          {shown.length === 0 ? <p className="text-sm text-muted-foreground">No candidates in this view.</p> : (
+            <ul className="space-y-3">
+              {shown.map((c) => <CandidateCard key={c.id} c={c} o={o} now={now} busy={busy} isAdmin={o.me.is_admin} loadAudit={audit} onAction={onAction} />)}
+            </ul>
+          )}
+        </section>
+
+        <StaffPanel staff={o.staff} isAdmin={o.me.is_admin} busy={busy}
+          onSet={(u, r, a) => void attempt("fc_set_staff", { p_username: u, p_role: r, p_active: a }, a ? "Team updated" : "Deactivated")} />
+      </div>
+
+      {reasonCopy && <ReasonDialog open title={reasonCopy.title} description={reasonCopy.description} label={reasonCopy.label} confirmLabel={reasonCopy.confirm} busy={busy} error={dialogError} onCancel={() => { setPending(null); setDialogError(null); }} onConfirm={confirmReason} />}
+      {pending?.kind === "exception" && <ExceptionDialog open busy={busy} error={dialogError} onCancel={() => { setPending(null); setDialogError(null); }} onConfirm={confirmException} />}
+    </Shell>
+  );
+}

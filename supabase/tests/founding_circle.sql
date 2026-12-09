@@ -1,5 +1,5 @@
--- Behaviour test for supabase/migrations/20261209100000_founding_circle_core.sql, on a throwaway local Postgres (never production).
--- Run through scripts/test-founding-circle-sql.sh (it also runs the parallel races). Every check RAISES on failure; the last line is
+-- Behaviour test for supabase/migrations/20261209100000_founding_circle_core.sql and ..110000_founding_circle_review.sql, on a throwaway local Postgres
+-- (never production). Run through scripts/test-founding-circle-sql.sh (it also runs the parallel races). Every check RAISES on failure; the last line is
 -- "ALL FOUNDING CIRCLE CORE CHECKS PASSED". Fictional users and dummy values only.
 \set ON_ERROR_STOP on
 set timezone = 'UTC';
@@ -20,8 +20,12 @@ create table public.user_roles (user_id uuid not null, role public.app_role not 
 create or replace function public.has_role(_user_id uuid, _role app_role) returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.user_roles where user_id = _user_id and role = _role) $$;
 
+create table public.profiles (user_id uuid primary key, username text, full_name text, avatar_url text);
+
 \i supabase/migrations/20261209100000_founding_circle_core.sql
 \i supabase/migrations/20261209100000_founding_circle_core.sql
+\i supabase/migrations/20261209110000_founding_circle_review.sql
+\i supabase/migrations/20261209110000_founding_circle_review.sql
 
 create table public.fc_test_ctx (k text primary key, v text);
 
@@ -59,6 +63,14 @@ create or replace function pg_temp.cand(u uuid) returns uuid language sql as $$ 
 create or replace function pg_temp.state(c uuid) returns text language sql as $$ select state from public.fc_candidates where id = c $$;
 create or replace function pg_temp.audit_actions(c uuid) returns text language sql as $$
   select string_agg(action, ',' order by id) from public.fc_audit_log where candidate_id = c $$;
+-- The four core missions plus two distinct open impact missions, approved by the admin (what an award now needs).
+create or replace function pg_temp.approve_all(c uuid) returns void language plpgsql as $$
+declare m text;
+begin
+  foreach m in array array['identity', 'credibility', 'connection', 'commitment', 'collaborator', 'pioneer'] loop
+    perform pg_temp.as_run(pg_temp.mkuser(900), 'authenticated', format($q$select public.fc_decide_mission(%L, %L, 'approve')$q$, c, m));
+  end loop;
+end $$;
 -- Gets a fresh person through apply, invite, accept and submit (the real functions), so a test starts where it needs to.
 create or replace function pg_temp.apply_as(n int, cohort text default 'cohort-001') returns uuid language plpgsql as $$
 declare u uuid := pg_temp.mkuser(n);
@@ -68,6 +80,7 @@ declare u uuid := pg_temp.mkuser(n); s uuid := pg_temp.mkuser(900); c uuid := pg
 begin
   perform pg_temp.as_run(s, 'authenticated', format($q$select public.fc_staff_transition(%L, 'invited')$q$, c));
   perform pg_temp.as_run(u, 'authenticated', format($q$select public.fc_accept_invitation(%L)$q$, c));
+  perform pg_temp.approve_all(c);
   perform pg_temp.as_run(u, 'authenticated', format($q$select public.fc_submit_for_review(%L)$q$, c));
   return c;
 end $$;
@@ -197,6 +210,8 @@ do $$ declare s uuid := pg_temp.mkuser(900); c1 uuid := (select v::uuid from pub
   perform pg_temp.as_run(s, 'authenticated', format($q$select public.fc_set_hold(%L, true, 'second look at the Co-Sign')$q$, c1));
   perform pg_temp.expect_fail_as(s, 'authenticated', format($q$select public.fc_award(%L)$q$, c1), 'fc_on_hold');
   perform pg_temp.as_run(s, 'authenticated', format($q$select public.fc_set_hold(%L, false)$q$, c1));
+  perform pg_temp.expect_fail_as(s, 'authenticated', format($q$select public.fc_award(%L)$q$, c1), 'fc_not_ready.*identity not approved');   -- no missions approved yet
+  perform pg_temp.approve_all(c1);
   j := pg_temp.as_q(s, 'authenticated', format($q$select public.fc_award(%L)::text$q$, c1))::jsonb;
   perform pg_temp.assert((j ->> 'member_no')::int = 1 and pg_temp.state(c1) = 'awarded', 'first award gets number 1');
   perform pg_temp.assert((select last_issued from public.fc_capacity) = 1, 'counter moved to 1');
@@ -219,7 +234,7 @@ do $$ declare s uuid := pg_temp.mkuser(900); c1 uuid := (select v::uuid from pub
     update public.fc_capacity set last_issued = 2;
     insert into public.fc_test_ctx values ('c3', c3::text);
   end;
-  perform pg_temp.assert(pg_temp.audit_actions(c1) = 'apply,waitlisted,invite,accept,submit,hold_on,hold_off,award,number_issued', 'the whole path is in the audit log: ' || coalesce(pg_temp.audit_actions(c1), 'null'));
+  perform pg_temp.assert(pg_temp.audit_actions(c1) = 'apply,waitlisted,invite,accept,submit,hold_on,hold_off,mission_approved,mission_approved,mission_approved,mission_approved,mission_approved,mission_approved,award,number_issued', 'the whole path is in the audit log: ' || coalesce(pg_temp.audit_actions(c1), 'null'));
 end $$;
 
 \echo '-- 8. revoking retires the number for good'
@@ -340,6 +355,158 @@ do $$ declare u uuid := pg_temp.mkuser(51); c uuid; begin
   delete from auth.users where id = pg_temp.mkuser(1);
   perform pg_temp.assert((select user_id from public.fc_candidates where id = (select v::uuid from public.fc_test_ctx where k = 'c1')) is null, 'deleting the account detaches the candidate');
   perform pg_temp.assert((select count(*) from public.fc_memberships where member_no = 1) = 1 and (select user_id from public.fc_memberships where member_no = 1) is null, 'the retired number survives account deletion');
+end $$;
+
+\echo '-- 14. review console: staff list, assignment, mission decisions, readiness gate, exceptions, reads'
+insert into public.profiles values (pg_temp.mkuser(900), 'founder_admin', 'Admin One', null), (pg_temp.mkuser(901), 'appeal_ann', 'Ann Appeal', null),
+  (pg_temp.mkuser(903), 'reviewer_rae', 'Rae Reviewer', null), (pg_temp.mkuser(904), 'backup_bo', 'Bo Backup', null), (pg_temp.mkuser(81), 'creator_kai', '=Kai Creator', null);
+select pg_temp.mkuser(903), pg_temp.mkuser(904);
+do $$ declare adm uuid := pg_temp.mkuser(900); rae uuid := pg_temp.mkuser(903); k uuid := pg_temp.mkuser(81); begin
+  -- only administrators name the reviewers
+  perform pg_temp.expect_fail_as(k, 'authenticated', $q$select public.fc_set_staff('reviewer_rae', 'reviewer')$q$, 'fc_not_admin');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', $q$select public.fc_set_staff('nobody_here', 'reviewer')$q$, 'fc_user_not_found');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', $q$select public.fc_set_staff('reviewer_rae', 'owner')$q$, 'fc_bad_role');
+  perform pg_temp.as_run(adm, 'authenticated', $q$select public.fc_set_staff('Reviewer_Rae', 'reviewer')$q$);       -- the username match ignores case
+  perform pg_temp.as_run(adm, 'authenticated', $q$select public.fc_set_staff('backup_bo', 'backup')$q$);
+  perform pg_temp.expect_fail_as(rae, 'authenticated', $q$select public.fc_set_staff('backup_bo', 'reviewer')$q$, 'fc_not_admin');   -- a reviewer cannot rename the team
+  perform pg_temp.assert((select count(*) from public.fc_staff where active) = 3, 'the staff list holds the appeal contact, the reviewer and the backup');
+  -- the console is closed to everyone else
+  perform pg_temp.expect_fail_as(k, 'authenticated', $q$select public.fc_console_overview()$q$, 'fc_not_staff');
+  perform pg_temp.expect_fail_as(null, 'anon', $q$select public.fc_console_overview()$q$, 'permission denied');
+  perform pg_temp.expect_fail_as(null, 'service_role', $q$select public.fc_console_overview()$q$, 'permission denied');
+  perform pg_temp.expect_fail_as(k, 'authenticated', format($q$select public.fc_console_audit(%L)$q$, gen_random_uuid()), 'fc_not_staff');
+  perform pg_temp.as_run(rae, 'authenticated', $q$select public.fc_console_overview()$q$);
+end $$;
+
+do $$ declare adm uuid := pg_temp.mkuser(900); rae uuid := pg_temp.mkuser(903); ann uuid := pg_temp.mkuser(901); k uuid := pg_temp.mkuser(81);
+  c uuid := pg_temp.apply_as(81); other uuid := pg_temp.cand(pg_temp.mkuser(32)); j jsonb; begin
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_staff_transition(%L, 'invited')$q$, c));
+  perform pg_temp.as_run(k, 'authenticated', format($q$select public.fc_accept_invitation(%L)$q$, c));
+  -- mission decisions
+  perform pg_temp.expect_fail_as(k, 'authenticated', format($q$select public.fc_decide_mission(%L, 'identity', 'approve')$q$, c), 'fc_not_staff');
+  perform pg_temp.expect_fail_as(rae, 'authenticated', format($q$select public.fc_decide_mission(%L, 'credibility', 'reject')$q$, c), 'fc_reason_required');
+  perform pg_temp.expect_fail_as(rae, 'authenticated', format($q$select public.fc_decide_mission(%L, 'nonsense', 'approve')$q$, c), 'fc_unknown_mission');
+  perform pg_temp.expect_fail_as(rae, 'authenticated', format($q$select public.fc_decide_mission(%L, 'connector', 'approve')$q$, c), 'fc_unknown_mission');            -- closed in the pilot
+  perform pg_temp.expect_fail_as(rae, 'authenticated', format($q$select public.fc_decide_mission(%L, 'opportunity_seeker', 'approve')$q$, c), 'fc_unknown_mission');
+  perform pg_temp.expect_fail_as(rae, 'authenticated', format($q$select public.fc_decide_mission(%L, 'identity', 'maybe')$q$, c), 'fc_bad_decision');
+  perform pg_temp.as_run(rae, 'authenticated', format($q$select public.fc_decide_mission(%L, 'identity', 'approve')$q$, c));
+  perform pg_temp.as_run(rae, 'authenticated', format($q$select public.fc_decide_mission(%L, 'credibility', 'reject', 'The Co-Sign came from a collaborator on the same candidate list; ask someone who hired you')$q$, c));
+  perform pg_temp.assert(pg_temp.as_q(k, 'authenticated', 'select count(*)::text from public.fc_mission_decisions') = '2', 'the candidate reads their own two decisions');
+  perform pg_temp.assert(pg_temp.as_q(k, 'authenticated', $q$select missing_items from public.fc_mission_decisions where mission_id = 'credibility'$q$) like 'The Co-Sign came from%', 'and finds out exactly what is missing');
+  perform pg_temp.assert(pg_temp.as_q(pg_temp.mkuser(32), 'authenticated', format($q$select count(*)::text from public.fc_mission_decisions where candidate_id = %L$q$, c)) = '0', 'another candidate cannot read them');
+  perform pg_temp.assert(pg_temp.as_q(k, 'authenticated', 'select count(*)::text from public.fc_exceptions') = '0', 'exceptions are staff-only');
+  -- the gate: not ready until every core mission and two DISTINCT open impact missions are approved
+  j := public.fc__readiness(c);
+  perform pg_temp.assert((j ->> 'ready')::boolean is false and j -> 'missing' @> '["credibility not approved"]'::jsonb and j -> 'missing' @> '["2 more impact mission(s) to approve"]'::jsonb, 'readiness names what is missing: ' || j::text);
+  perform pg_temp.as_run(rae, 'authenticated', format($q$select public.fc_decide_mission(%L, 'credibility', 'approve')$q$, c));      -- a revised decision replaces the rejection
+  perform pg_temp.assert((select status from public.fc_mission_decisions where candidate_id = c and mission_id = 'credibility') = 'approved'
+    and (select count(*) from public.fc_mission_decisions where candidate_id = c and mission_id = 'credibility') = 1, 'one current decision per mission');
+  perform pg_temp.as_run(rae, 'authenticated', format($q$select public.fc_decide_mission(%L, 'connection', 'approve')$q$, c));
+  perform pg_temp.as_run(rae, 'authenticated', format($q$select public.fc_decide_mission(%L, 'commitment', 'approve')$q$, c));
+  perform pg_temp.as_run(rae, 'authenticated', format($q$select public.fc_decide_mission(%L, 'collaborator', 'approve')$q$, c));
+  perform pg_temp.as_run(rae, 'authenticated', format($q$select public.fc_decide_mission(%L, 'collaborator', 'approve')$q$, c));      -- the same mission twice is still one
+  j := public.fc__readiness(c);
+  perform pg_temp.assert((j ->> 'ready')::boolean is false and (j ->> 'impact_approved')::int = 1, 'one impact mission is not two');
+  perform pg_temp.as_run(rae, 'authenticated', format($q$select public.fc_decide_mission(%L, 'professional', 'approve')$q$, c));
+  perform pg_temp.assert((public.fc__readiness(c) ->> 'ready')::boolean is true, 'ready with four core and two distinct impact missions');
+  perform pg_temp.as_run(k, 'authenticated', format($q$select public.fc_submit_for_review(%L)$q$, c));
+  perform pg_temp.assert((pg_temp.as_q(adm, 'authenticated', format($q$select public.fc_award(%L)::text$q$, c))::jsonb ->> 'member_no')::int >= 4, 'awarded once ready');
+  perform pg_temp.expect_fail_as(rae, 'authenticated', format($q$select public.fc_decide_mission(%L, 'identity', 'approve')$q$, c), 'fc_illegal_transition');   -- awarded: decisions are closed
+  -- direct writes are refused, for the client and for the service role
+  perform pg_temp.expect_fail_as(k, 'authenticated', $q$update public.fc_mission_decisions set status = 'approved'$q$, 'permission denied');
+  perform pg_temp.expect_fail_as(k, 'authenticated', $q$delete from public.fc_exceptions$q$, 'permission denied');
+  perform pg_temp.expect_fail_as(null, 'service_role', $q$update public.fc_mission_decisions set status = 'approved'$q$, 'fc_server_managed');
+  perform pg_temp.expect_fail_as(null, 'service_role', $q$insert into public.fc_exceptions (candidate_id, kind, reason, decision, logged_before_deadline, decided_by) values (gen_random_uuid(), 'other', 'xxx', 'granted', true, gen_random_uuid())$q$, 'fc_server_managed');
+  insert into public.fc_test_ctx values ('kai', c::text);
+end $$;
+
+\echo '-- 15. exceptions move the deadline and are logged with reason, decision and timing'
+do $$ declare adm uuid := pg_temp.mkuser(900); rae uuid := pg_temp.mkuser(903); u uuid := pg_temp.mkuser(82); c uuid := pg_temp.apply_as(82); before_ timestamptz; f public.fc_candidates; begin
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_staff_transition(%L, 'invited')$q$, c));
+  perform pg_temp.as_run(u, 'authenticated', format($q$select public.fc_accept_invitation(%L)$q$, c));
+  select deadline_at into before_ from public.fc_candidates where id = c;
+  perform pg_temp.expect_fail_as(u, 'authenticated', format($q$select public.fc_log_exception(%L, 'illness', 'Flu for a week', 'granted', 7)$q$, c), 'fc_not_staff');
+  perform pg_temp.expect_fail_as(rae, 'authenticated', format($q$select public.fc_log_exception(%L, 'illness', 'x', 'granted', 7)$q$, c), 'fc_reason_required');
+  perform pg_temp.expect_fail_as(rae, 'authenticated', format($q$select public.fc_log_exception(%L, 'illness', 'Flu for a week', 'declined', 7)$q$, c), 'fc_bad_days');
+  perform pg_temp.expect_fail_as(rae, 'authenticated', format($q$select public.fc_log_exception(%L, 'holiday', 'Flu for a week', 'granted', 7)$q$, c), 'violates check|exceptions_kind');
+  perform pg_temp.expect_fail_as(rae, 'authenticated', format($q$select public.fc_log_exception(%L, 'illness', 'Flu for a week', 'granted', 400)$q$, c), 'fc_bad_days');
+  perform pg_temp.as_run(rae, 'authenticated', format($q$select public.fc_log_exception(%L, 'illness', 'Flu for a week, agreed by message on the 12th', 'granted', 7, 'commitment', true)$q$, c));
+  select * into f from public.fc_candidates where id = c;
+  perform pg_temp.assert(f.deadline_at = before_ + interval '7 days', 'the deadline moved by exactly 7 days');
+  perform pg_temp.assert((select logged_before_deadline and agreed_in_writing and previous_deadline = before_ and new_deadline = f.deadline_at and mission_id = 'commitment'
+    from public.fc_exceptions where candidate_id = c), 'the exception row records the old and new deadline, timing and writing');
+  perform pg_temp.as_run(rae, 'authenticated', format($q$select public.fc_log_exception(%L, 'travel', 'Asked for more time, not justified', 'declined')$q$, c));
+  perform pg_temp.assert((select deadline_at from public.fc_candidates where id = c) = f.deadline_at and (select count(*) from public.fc_exceptions where candidate_id = c) = 2, 'a declined exception is logged and moves nothing');
+  perform pg_temp.assert(pg_temp.audit_actions(c) = 'apply,invite,accept,exception_granted,exception_declined', 'both are in the audit log: ' || coalesce(pg_temp.audit_actions(c), 'null'));
+  perform pg_temp.assert(pg_temp.as_q(adm, 'authenticated', format($q$select count(*)::text from public.fc_exceptions where candidate_id = %L$q$, c)) = '2', 'staff read the exceptions');
+  -- after the deadline: logged as late, and the reviewer can then send a candidate back to the challenge
+  update public.fc_candidates set deadline_at = now() - interval '1 day', accepted_at = now() - interval '31 days' where id = c;
+  perform pg_temp.as_run(rae, 'authenticated', format($q$select public.fc_log_exception(%L, 'platform_outage', 'The upload page was down', 'granted', 3)$q$, c));
+  perform pg_temp.assert((select not logged_before_deadline from public.fc_exceptions where candidate_id = c and kind = 'platform_outage'), 'an exception logged after the deadline says so');
+  declare r uuid := pg_temp.to_review(83); begin
+    update public.fc_candidates set deadline_at = now() - interval '1 day', accepted_at = now() - interval '31 days' where id = r;
+    perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_staff_transition(%L, 'in_challenge', 'Add one more work record')$q$, r), 'fc_deadline_passed');
+    perform pg_temp.as_run(rae, 'authenticated', format($q$select public.fc_log_exception(%L, 'accessibility', 'Needed a screen-reader friendly upload route', 'granted', 5)$q$, r));
+    perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_staff_transition(%L, 'in_challenge', 'Add one more work record')$q$, r));
+    perform pg_temp.assert(pg_temp.state(r) = 'in_challenge', 'after the extension the reviewer can ask for changes');
+    -- a candidate who has already closed gets no exception
+    perform pg_temp.as_run(pg_temp.mkuser(83), 'authenticated', format($q$select public.fc_withdraw(%L)$q$, r));
+    perform pg_temp.expect_fail_as(rae, 'authenticated', format($q$select public.fc_log_exception(%L, 'other', 'Too late for this one', 'granted', 2)$q$, r), 'fc_illegal_transition');
+  end;
+end $$;
+
+\echo '-- 16. reviewer, backup and appeal contact: three people, on the list, and the appeal contact decided nothing'
+do $$ declare adm uuid := pg_temp.mkuser(900); rae uuid := pg_temp.mkuser(903); bo uuid := pg_temp.mkuser(904); ann uuid := pg_temp.mkuser(901);
+  c uuid := pg_temp.apply_as(84); d uuid; begin
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_staff_transition(%L, 'invited')$q$, c));
+  perform pg_temp.as_run(pg_temp.mkuser(84), 'authenticated', format($q$select public.fc_accept_invitation(%L)$q$, c));
+  perform pg_temp.expect_fail_as(rae, 'authenticated', format($q$select public.fc_assign_reviewers(%L, %L, %L, %L)$q$, c, rae, bo, ann), 'fc_not_admin');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_assign_reviewers(%L, %L, %L, %L)$q$, c, rae, rae, ann), 'fc_same_person');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_assign_reviewers(%L, %L, %L, %L)$q$, c, bo, bo, ann), 'fc_same_person');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_assign_reviewers(%L, %L, %L, %L)$q$, c, bo, rae, ann), 'fc_not_staff');         -- wrong roles
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_assign_reviewers(%L, %L, %L, %L)$q$, c, rae, bo, pg_temp.mkuser(31)), 'fc_not_staff');   -- not on the list
+  -- Ann decides one mission on this candidate while she is only on the list: she can no longer be named the appeal contact for it
+  perform pg_temp.as_run(ann, 'authenticated', format($q$select public.fc_decide_mission(%L, 'identity', 'approve')$q$, c));
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_assign_reviewers(%L, %L, %L, %L)$q$, c, rae, bo, ann), 'fc_appeal_contact_conflict');
+  d := pg_temp.apply_as(85);
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_staff_transition(%L, 'invited')$q$, d));
+  perform pg_temp.as_run(pg_temp.mkuser(85), 'authenticated', format($q$select public.fc_accept_invitation(%L)$q$, d));
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_assign_reviewers(%L, %L, %L, %L)$q$, d, rae, bo, ann));
+  perform pg_temp.assert((select reviewer_id = rae and backup_reviewer_id = bo and appeal_contact_id = ann from public.fc_candidates where id = d), 'assigned');
+  perform pg_temp.expect_fail_as(ann, 'authenticated', format($q$select public.fc_decide_mission(%L, 'identity', 'approve')$q$, d), 'fc_appeal_contact_conflict');
+  perform pg_temp.expect_fail_as(ann, 'authenticated', format($q$select public.fc_log_exception(%L, 'illness', 'Flu for a week', 'granted', 3)$q$, d), 'fc_appeal_contact_conflict');
+  perform pg_temp.expect_fail_as(ann, 'authenticated', format($q$select public.fc_staff_transition(%L, 'declined', 'Missing a work record')$q$, d), 'fc_appeal_contact_conflict');
+  perform pg_temp.as_run(rae, 'authenticated', format($q$select public.fc_decide_mission(%L, 'identity', 'approve')$q$, d));   -- the reviewer can
+  perform pg_temp.assert(pg_temp.audit_actions(d) like '%assign_reviewers%', 'the assignment is in the audit log');
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_assign_reviewers(%L, null, null, null)$q$, d));
+  perform pg_temp.assert((select reviewer_id is null and appeal_contact_id is null from public.fc_candidates where id = d), 'slots can be cleared');
+end $$;
+
+\echo '-- 17. console reads: everything one screen needs, staff only, and nothing breaks without a profile row'
+do $$ declare adm uuid := pg_temp.mkuser(900); rae uuid := pg_temp.mkuser(903); c uuid := (select v::uuid from public.fc_test_ctx where k = 'kai'); o jsonb; kai jsonb; au jsonb; begin
+  insert into public.fc_mission_evidence (candidate_id, mission_id, event_type, source_table, source_id, occurred_at, idempotency_key, flags)
+    values (c, 'credibility', 'cosign.received', 'credit_vouches', 'v-1', now(), 'kai-1', array['reciprocal_pair']);
+  o := pg_temp.as_q(adm, 'authenticated', 'select public.fc_console_overview()::text')::jsonb;
+  perform pg_temp.assert((o #>> '{me,is_admin}') = 'true' and (o #>> '{capacity,cap}')::int = 500 and (o #>> '{capacity,issued}')::int >= 4, 'the admin sees who they are and the counter');
+  perform pg_temp.assert((pg_temp.as_q(rae, 'authenticated', 'select public.fc_console_overview()::text')::jsonb #>> '{me,is_admin}') = 'false'
+    and (pg_temp.as_q(rae, 'authenticated', 'select public.fc_console_overview()::text')::jsonb #>> '{me,staff_role}') = 'reviewer', 'a reviewer is told they are not an admin');
+  perform pg_temp.assert(jsonb_array_length(o -> 'candidates') = (select count(*) from public.fc_candidates), 'every candidate is listed, profile row or not');
+  perform pg_temp.assert(jsonb_array_length(o -> 'staff') = 3 and (o -> 'staff') @> '[{"username": "reviewer_rae"}]'::jsonb, 'the staff list carries usernames');
+  perform pg_temp.assert(o -> 'rules' @> '[{"version": "v1.1-proposed"}]'::jsonb and o -> 'cohorts' @> '[{"id": "cohort-001"}]'::jsonb, 'rules and cohorts come with it');
+  select x into kai from jsonb_array_elements(o -> 'candidates') x where x ->> 'id' = c::text;
+  perform pg_temp.assert(kai ->> 'username' = 'creator_kai' and kai ->> 'state' = 'awarded' and (kai ->> 'member_no') is not null, 'username, state and number');
+  perform pg_temp.assert(jsonb_array_length(kai -> 'decisions') = 6 and jsonb_array_length(kai -> 'evidence') = 1, 'decisions and evidence travel with the candidate');
+  perform pg_temp.assert((kai #>> '{evidence,0,source_table}') = 'credit_vouches' and (kai #>> '{evidence,0,source_id}') = 'v-1' and (kai #> '{evidence,0,flags}') @> '["reciprocal_pair"]'::jsonb, 'source link fields and flags are exposed');
+  perform pg_temp.assert((kai #>> '{readiness,ready}') = 'true', 'readiness is computed');
+  select x into kai from jsonb_array_elements(o -> 'candidates') x where x ->> 'id' = (select v from public.fc_test_ctx where k = 'c3');
+  perform pg_temp.assert(kai is not null and kai ->> 'last_activity' is not null, 'last activity is set');
+  perform pg_temp.assert(jsonb_array_length(pg_temp.as_q(adm, 'authenticated', $q$select public.fc_console_overview('cohort-cap')::text$q$)::jsonb -> 'candidates') = 4, 'the cohort filter narrows the list');
+  -- clocks in the read: days left while the challenge runs, hours left while an invitation is open
+  select x into kai from jsonb_array_elements(pg_temp.as_q(adm, 'authenticated', 'select public.fc_console_overview()::text')::jsonb -> 'candidates') x where x ->> 'state' = 'in_challenge' limit 1;
+  perform pg_temp.assert(kai is not null and (kai ->> 'days_left') is not null, 'days left is numeric while the challenge runs');
+  au := pg_temp.as_q(adm, 'authenticated', format($q$select public.fc_console_audit(%L)::text$q$, c))::jsonb;
+  perform pg_temp.assert(au #>> '{0,action}' = 'apply' and au @> '[{"action": "mission_approved"}]'::jsonb and au @> '[{"action": "number_issued"}]'::jsonb, 'the audit trail is complete and ordered');
+  perform pg_temp.assert((au #>> '{0,actor_username}') = 'creator_kai', 'actor names are resolved from the profile');
 end $$;
 
 -- Fixtures for the parallel races in scripts/test-founding-circle-sql.sh: two candidates in review with ONE number left, the same candidate

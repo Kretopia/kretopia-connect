@@ -17,7 +17,9 @@ export type FeatureFlag =
   // sold, so nobody is charged for a seat they would not get. Turn on with VITE_FEATURE_PAID_STAGE_TICKETS=true.
   | "FEATURE_PAID_STAGE_TICKETS"
   // Off until the CEO publishes it: the public SEE Events Bali Awards hub (/see-awards). While off the route sends visitors home.
-  | "FEATURE_SEE_AWARDS";
+  | "FEATURE_SEE_AWARDS"
+  // Off until the Founding Circle review team is ready: the admin review console (/admin/founding-circle). While off the route sends visitors home.
+  | "FEATURE_FOUNDING_CIRCLE_ADMIN";
 
 function readFlag(flag: FeatureFlag): boolean {
   return import.meta.env[`VITE_${flag}`] === "true";

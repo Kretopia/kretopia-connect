@@ -41,6 +41,7 @@ const ROUTE_IMPORTS: Array<[string, () => Promise<unknown>]> = [
   ["/listing", () => import("../pages/ExternalListing")],
   ["/claim-listing", () => import("../pages/ClaimListing")],
   ["/admin/external", () => import("../pages/AdminExternal")],
+  ["/admin/founding-circle", () => import("../pages/AdminFoundingCircle")],
   ["/nearby", () => import("../pages/NearbyCreators")],
   ["/soundstages", () => import("../pages/Stages")],
   ["/sound-stages", () => import("../pages/Stages")],

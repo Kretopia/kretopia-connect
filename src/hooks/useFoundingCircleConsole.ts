@@ -1,0 +1,46 @@
+import { useCallback } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { errorCode, friendlyError, type AuditEntry, type ConsoleOverview } from "@/lib/foundingCircle/console";
+
+const KEY = ["founding-circle", "console"] as const;
+
+// The console talks to the database only through the fc_* functions. The server decides who may call each one, so the page
+// never trusts a client role: a person who is not staff gets fc_not_staff back and sees the "not on the review team" screen.
+type Rpc = (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+const rpc: Rpc = (fn, args) => (supabase.rpc as unknown as Rpc)(fn, args ?? {});
+
+export class ConsoleError extends Error {
+  code: string | null;
+  constructor(raw: string) { super(friendlyError(raw)); this.code = errorCode(raw); }
+}
+
+async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await rpc(fn, args);
+  if (error) throw new ConsoleError(error.message);
+  return data as T;
+}
+
+export function useFoundingCircleConsole() {
+  const qc = useQueryClient();
+  const overview = useQuery<ConsoleOverview, ConsoleError>({
+    queryKey: KEY,
+    queryFn: () => call<ConsoleOverview>("fc_console_overview", {}),
+    retry: (n, e) => e.code !== "fc_not_staff" && n < 1,
+    staleTime: 15_000,
+  });
+
+  const act = useMutation<unknown, ConsoleError, { fn: string; args: Record<string, unknown> }>({
+    mutationFn: ({ fn, args }) => call(fn, args),
+    // Only refetch once the server has answered; nothing is shown as done until it is.
+    onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+
+  const run = useCallback((fn: string, args: Record<string, unknown>) => act.mutateAsync({ fn, args }), [act]);
+  const audit = useCallback((candidate: string) => call<AuditEntry[]>("fc_console_audit", { p_candidate: candidate }), []);
+
+  return {
+    overview, run, audit, busy: act.isPending,
+    notStaff: overview.error?.code === "fc_not_staff",
+  };
+}

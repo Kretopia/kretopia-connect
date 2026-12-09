@@ -1,0 +1,92 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+
+const rpc = vi.fn();
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }));
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/components/SEO", () => ({ SEO: () => null }));
+vi.mock("@/components/features/FeaturePageHeader", () => ({ FeaturePageHeader: (p: { title: string; subtitle: string }) => <header><h1>{p.title}</h1><p>{p.subtitle}</p></header> }));
+vi.mock("@/components/studio-reference/StudioFeatureShell", () => ({ StudioFeatureShell: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
+const flag = vi.fn();
+vi.mock("@/lib/featureFlags", () => ({ useFeatureFlag: (f: string) => flag(f) }));
+
+import AdminFoundingCircle from "./AdminFoundingCircle";
+
+const rules = {
+  cohort_size: 25, accept_window_hours: 72, challenge_days: 30, review_working_days: 10, lifetime_cap: 500, reminder_days: [7],
+  core_missions: ["identity"], impact_required: 0, impact_missions: {},
+};
+const candidate = (over: Record<string, unknown> = {}) => ({
+  id: "c1", user_id: "u1", cohort_id: "cohort-001", state: "in_review", rules_version: "v1", username: "kai", name: "Kai", avatar_url: null,
+  applied_at: "2026-12-01T00:00:00Z", invited_at: null, accept_by: null, accepted_at: "2026-12-02T00:00:00Z", deadline_at: "2027-01-01T00:00:00Z",
+  review_started_at: null, review_due_at: "2027-01-10T00:00:00Z", review_hold: false, review_hold_reason: null, days_left: null, accept_hours_left: null,
+  reviewer_id: null, backup_reviewer_id: null, appeal_contact_id: null, decided_by: null, decided_at: null, decision_reason: null, member_no: null,
+  last_activity: "2026-12-03T00:00:00Z", readiness: { ready: true, missing: [] }, decisions: [{ mission_id: "identity", status: "approved", missing_items: null, decided_by: "r", decided_at: "2026-12-04T00:00:00Z" }],
+  evidence: [], exceptions: [], ...over,
+});
+const overview = (cs: unknown[]) => ({
+  server_now: "2026-12-09T00:00:00Z", me: { id: "m", is_admin: true, staff_role: null }, capacity: { issued: 0, cap: 500 },
+  rules: [{ version: "v1", status: "PROPOSED", config: rules }], cohorts: [{ id: "cohort-001", name: "Cohort 001", status: "draft", size_cap: 25, rules_version: "v1", held: 1 }], staff: [], candidates: cs,
+});
+
+function mount() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={qc}><MemoryRouter><AdminFoundingCircle /></MemoryRouter></QueryClientProvider>);
+}
+
+beforeEach(() => { rpc.mockReset(); flag.mockReset(); flag.mockReturnValue(true); });
+
+describe("AdminFoundingCircle", () => {
+  it("renders nothing of the console while the flag is off", () => {
+    flag.mockReturnValue(false);
+    mount();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(screen.queryByText("Founding Circle.")).toBeNull();
+  });
+
+  it("tells a non-staff account it is not on the review team", async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: "fc_not_staff: you are not on the review team" } });
+    mount();
+    expect(await screen.findByText(/not on the review team/i)).toBeTruthy();
+    expect(screen.queryByText("Award membership")).toBeNull();
+  });
+
+  it("awards through the server and only reports it once the server answered", async () => {
+    rpc.mockImplementation(async (fn: string) => fn === "fc_console_overview" ? { data: overview([candidate()]), error: null } : { data: { ok: true, member_no: 1 }, error: null });
+    mount();
+    const btn = await screen.findByRole("button", { name: "Award membership" });
+    fireEvent.click(btn);
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("fc_award", { p_candidate: "c1" }));
+  });
+
+  it("disables the award while the review is not ready or on hold", async () => {
+    rpc.mockResolvedValue({ data: overview([candidate({ readiness: { ready: false, missing: ["identity not approved"] } })]), error: null });
+    mount();
+    const btn = await screen.findByRole("button", { name: "Award membership" });
+    expect((btn as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/identity not approved/)).toBeTruthy();
+  });
+
+  it("asks for a reason before declining and sends it with the move", async () => {
+    rpc.mockImplementation(async (fn: string) => fn === "fc_console_overview" ? { data: overview([candidate()]), error: null } : { data: { ok: true }, error: null });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
+    const confirm = await screen.findByRole("button", { name: "Confirm" });
+    expect((confirm as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "not a fit this wave" } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("fc_staff_transition", { p_candidate: "c1", p_to: "declined", p_reason: "not a fit this wave" }));
+  });
+
+  it("shows the server's sentence when a decision is refused, and keeps the dialog open", async () => {
+    rpc.mockImplementation(async (fn: string) => fn === "fc_console_overview" ? { data: overview([candidate()]), error: null } : { data: null, error: { message: "fc_appeal_contact_conflict: the appeal contact cannot make this decision" } });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
+    fireEvent.change(await screen.findByLabelText("Reason"), { target: { value: "reason here" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText("the appeal contact cannot make this decision")).toBeTruthy();
+    expect(screen.getByLabelText("Reason")).toBeTruthy();
+  });
+});
