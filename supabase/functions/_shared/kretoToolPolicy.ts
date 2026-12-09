@@ -64,7 +64,6 @@ export const TOOL_POLICY: Readonly<Record<string, ToolPolicy>> = {
   booking_draft_client_reply: auto("draft", "Draft a reply to a client"),
   draft_credit: auto("draft", "Draft a Credit"),
   draft_gig_application: auto("draft", "Draft a gig application"),
-  draft_milestone_invoice: auto("draft", "Draft a milestone invoice"),
   draft_outreach: auto("draft", "Draft outreach"),
   draft_outreach_email: auto("draft", "Draft an outreach email"),
   generate_event_cover: auto("draft", "Make an event cover"),
@@ -120,7 +119,9 @@ export const TOOL_POLICY: Readonly<Record<string, ToolPolicy>> = {
   vouch_credit: ask("publish", "Vouch for a Credit", PUBLISHES),
 
   // Money
+  // Invoices: Kreto proposes the fields (with how sure it is of each); only you save, send or mark one paid.
   draft_invoice: ask("money", "Draft an invoice", MONEY),
+  draft_milestone_invoice: ask("money", "Draft a milestone invoice", MONEY),
   draft_quote: ask("money", "Draft a quote", MONEY),
   send_payment_link: ask("money", "Send a payment link", MONEY),
   charge_card: lock("money", "Charge a card", "Charging a card is never done by Kreto."),

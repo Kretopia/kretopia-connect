@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Camera as CameraIcon, Check, X, Sparkles, ImagePlus } from "lucide-react";
@@ -63,6 +64,8 @@ interface DebugStep {
 
 interface SnapReceiptFABProps {
   projectId?: string;
+  /** Show the floating button on phones only; on larger screens the page's own Scan button opens the same flow. */
+  mobileOnly?: boolean;
 }
 
 type ReceiptImageInput = {
@@ -79,7 +82,7 @@ type ReceiptImageInput = {
  * - Shows REVIEW SHEET with all fields editable + line items preview
  * - User taps "Add to expenses" → saves directly to DB
  */
-export function SnapReceiptFAB({ projectId }: SnapReceiptFABProps) {
+export function SnapReceiptFAB({ projectId, mobileOnly = false }: SnapReceiptFABProps) {
   const { user } = useAuth();
   const cameraRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
@@ -439,7 +442,7 @@ export function SnapReceiptFAB({ projectId }: SnapReceiptFABProps) {
         aria-label="Scan a receipt"
         onClick={() => setPickerOpen((open) => !open)}
         data-snap-receipt-fab
-        className="snap-receipt-fab fixed right-4 z-[60] h-14 rounded-full px-4 gap-2 shadow-lg shadow-primary/30 bg-primary hover:bg-primary/90"
+        className={cn("snap-receipt-fab fixed right-4 z-[60] h-14 rounded-full px-4 gap-2 shadow-lg shadow-primary/30 bg-primary hover:bg-primary/90", mobileOnly && "sm:hidden")}
         style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 5.5rem)" }}
       >
         {scanning ? (

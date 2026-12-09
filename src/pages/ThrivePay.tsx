@@ -24,16 +24,15 @@ import { getFeeDisplayText } from "@/lib/platformFees";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { WalletTopUpDialog } from "@/components/wallet/WalletTopUpDialog";
-import { ThriveWalletCard } from "@/components/wallet/ThriveWalletCard";
 import { WalletTransferDialog } from "@/components/wallet/WalletTransferDialog";
 import { AccountingDashboard } from "@/components/project/AccountingDashboard";
 import { FreeTierGate } from "@/components/FreeTierGate";
-import { KrePayDashboard } from "@/components/thrivepay/KrePayDashboard";
 import { SnapReceiptFAB } from "@/components/thrivepay/SnapReceiptFAB";
+import { KrePayCommandCenter } from "@/components/thrivepay/KrePayCommandCenter";
+import { dispatchWhenHandled, type InvoicePrefill } from "@/lib/invoicePrefill";
 import { PaymentLinksSection } from "@/components/thrivepay/PaymentLinksSection";
 import { TransactionDetailDrawer, type TransactionDetail } from "@/components/thrivepay/TransactionDetailDrawer";
 import { TrustControlsCard } from "@/components/thrivepay/TrustControlsCard";
-import { SubscriptionBillingCard } from "@/components/thrivepay/SubscriptionBillingCard";
 import { InvoiceSepaBeneficiaryCard } from "@/components/thrivepay/InvoiceSepaBeneficiaryCard";
 import { FeaturePageHeader } from "@/components/features/FeaturePageHeader";
 import { StudioFeatureShell } from "@/components/studio-reference/StudioFeatureShell";
@@ -94,7 +93,6 @@ export default function ThrivePay() {
   const { isBusiness: isBrand } = useAccountTone();
   const [commandTab, setCommandTab] = useState("get-paid");
   const [connectStatus, setConnectStatus] = useState<string>("not_connected");
-  const [balance, setBalance] = useState<{ available: number; pending: number; currency: string } | null>(null);
   const [accountId, setAccountId] = useState<string | null>(null);
   const [subscriptionTier, setSubscriptionTier] = useState<string | null>("free");
   const [connectDetails, setConnectDetails] = useState<ConnectRequirements | null>(null);
@@ -161,6 +159,12 @@ export default function ThrivePay() {
     setCommandTab(isBrand ? "activity" : "get-paid");
   }, [isBrand]);
 
+  // The invoice form lives in the Activity tab: open that tab, then hand the form its request (and a Kreto proposal, if there is one).
+  const openInvoiceFlow = (prefill?: InvoicePrefill) => {
+    setCommandTab("activity");
+    dispatchWhenHandled("thrivepay:create-document", { type: "invoice", ...(prefill ? { prefill } : {}) });
+  };
+
   // --- Payment account / Connect logic ---
   const fetchAccountStatus = async () => {
     try {
@@ -173,15 +177,6 @@ export default function ThrivePay() {
       if (profile?.stripe_account_id) {
         setAccountId(profile.stripe_account_id);
         setConnectStatus(profile.stripe_account_status || "pending");
-
-        // Stripe's balance and requirements are slow (a second service): the page draws now, and they fill in as they arrive.
-        if (profile.stripe_account_status === "active") {
-          setBalance(null);
-          void supabase.functions.invoke("get-connect-balance").then(({ data: balanceData, error: balanceError }) => {
-            if (balanceError) throw balanceError;
-            if (balanceData && !balanceData.error) setBalance(balanceData);
-          }).catch((error) => console.error("Error fetching connect balance:", error));
-        }
 
         if (profile.stripe_account_status === "pending" || profile.stripe_account_status === "restricted") {
           void checkConnectStatus();
@@ -322,22 +317,14 @@ export default function ThrivePay() {
 
       <div className="accent-pay min-h-screen">
        <StudioFeatureShell wrapped={{ name: isBrand ? "Company Pay" : "KrePay" }}>
-        {/* Creator-only finance overview. Company opens directly on its
-            payment tools beneath the branded KrePay scene in the header. */}
+        {/* Creator-only overview and Scan. It sits above the tabs so the scan flow is mounted on every tab (the
+            hero's Scan button and the phone's floating button both open it). Company has no expense scanning. */}
         {!isBrand && (
           <>
-            <div className="mb-4 sm:mb-6">
-              <ThriveWalletCard />
-            </div>
-            <section aria-label="Cash-flow overview" className="mb-6">
-              <KrePayDashboard connectBalance={connectStatus === "active" ? balance : null} />
-            </section>
+            <KrePayCommandCenter onCreateInvoice={openInvoiceFlow} onManageBank={() => setCommandTab("payouts")} onOpenActivity={() => setCommandTab("activity")} />
+            <SnapReceiptFAB mobileOnly />
           </>
         )}
-        <section aria-label="Subscription and billing" className="mb-6">
-          <SubscriptionBillingCard />
-        </section>
-
         <WalletTopUpDialog open={topUpDialogOpen} onOpenChange={setTopUpDialogOpen} />
         <WalletTransferDialog
           open={transferDialogOpen}
@@ -369,9 +356,6 @@ export default function ThrivePay() {
 
           {/* 2. Activity — Invoices & Earnings + Recent Activity */}
           <TabsContent value="activity" className="mt-0 space-y-6">
-        {/* Scan-a-receipt stays in Creator mode only — Company has no
-            expense-scanning workflow. */}
-        {!isBrand && <SnapReceiptFAB />}
         <section className="space-y-3">
           <h2 className="text-lg sm:text-xl font-black tracking-tight flex items-center gap-2">
               <FileText className="h-5 w-5 text-primary" /> {isBrand ? "Invoices & Expenses" : "Invoices & Earnings"}

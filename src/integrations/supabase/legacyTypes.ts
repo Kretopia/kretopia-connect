@@ -20871,6 +20871,7 @@ export type Database = {
         Args: { p_beneficiary_name: string; p_bic?: string; p_iban: string }
         Returns: Json
       }
+      remove_invoice_sepa_beneficiary: { Args: never; Returns: Json }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       spend_xp: {
