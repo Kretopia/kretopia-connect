@@ -22,11 +22,6 @@ vi.mock("@/integrations/supabase/client", () => ({
     }),
   },
 }));
-// Recharts needs a measured container, which jsdom does not give.
-vi.mock("recharts", () => {
-  const Box = ({ children }: { children?: unknown }) => <div>{children as never}</div>;
-  return { ResponsiveContainer: Box, AreaChart: Box, Area: () => null, CartesianGrid: () => null, XAxis: () => null, YAxis: () => null, Tooltip: () => null };
-});
 
 import { KrePayCommandCenter } from "../KrePayCommandCenter";
 
@@ -43,45 +38,81 @@ beforeEach(() => {
   props.onCreateInvoice.mockReset();
   props.onManageBank.mockReset();
   props.onOpenActivity.mockReset();
+  localStorage.clear();
 });
 
 describe("KrePayCommandCenter", () => {
-  it("shows honest empty states and invents no numbers when there is no data", async () => {
+  it("invents no numbers when there is no data, and labels the examples it shows", async () => {
     render(<KrePayCommandCenter {...props} />);
-    expect(await screen.findByText(/Totals appear once an invoice or expense has a currency/)).toBeInTheDocument();
-    expect(screen.getByText("Nothing yet. Invoices you send and receipts you scan will appear here.")).toBeInTheDocument();
-    expect(screen.getByText("No bank yet. Add one so clients can pay you by transfer.")).toBeInTheDocument();
+    expect(await screen.findByText("Your first invoice or receipt sets your currency.")).toBeInTheDocument();
+    expect(screen.getByText("Add your bank so clients can pay you by transfer.")).toBeInTheDocument();
     expect(screen.getByText("Kretopia does not hold or guarantee payments.")).toBeInTheDocument();
-    expect(screen.queryByText(/Income ·/)).not.toBeInTheDocument();
+    // One payment in and one out, both marked as examples and neither counted anywhere.
+    const rows = document.querySelectorAll('[data-example="true"]');
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("ClientKretopia");
+    expect(rows[0]).toHaveTextContent("Example");
+    expect(rows[0]).toHaveTextContent("+");
+    expect(rows[1]).toHaveTextContent("KretopiaClient");
+    expect(rows[1]).toHaveTextContent("Example");
+    expect(screen.getByText("Owed to you").nextElementSibling).toHaveTextContent("—");
   });
 
-  it("opens the scan flow by event, and the invoice form and bank manager by callback", async () => {
+  it("has no second 'Create invoice', no chart cards and no duplicate activity card", async () => {
+    render(<KrePayCommandCenter {...props} />);
+    await screen.findByText("Owed to you");
+    expect(screen.queryByRole("button", { name: /^Create invoice$/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("Income and outgoing")).not.toBeInTheDocument();
+    expect(screen.queryByText("Latest activity")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "7d" })).not.toBeInTheDocument();
+  });
+
+  it("lets the person hide the examples and remembers it", async () => {
+    render(<KrePayCommandCenter {...props} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Hide examples" }));
+    expect(document.querySelectorAll('[data-example="true"]')).toHaveLength(0);
+    expect(screen.getByText("Nothing yet. Invoices you send and receipts you scan appear here.")).toBeInTheDocument();
+    expect(localStorage.getItem("kretopia-krepay-examples:u1")).toBe("hide");
+    fireEvent.click(screen.getByRole("button", { name: "Show examples" }));
+    expect(document.querySelectorAll('[data-example="true"]')).toHaveLength(2);
+  });
+
+  it("opens the scan flow by event, and Kreto's draft and the bank manager by callback", async () => {
     const events: string[] = [];
     const listen = (e: Event) => events.push(`${e.type}:${JSON.stringify((e as CustomEvent).detail ?? null)}`);
     window.addEventListener("thrivepay:scan-receipt", listen);
     render(<KrePayCommandCenter {...props} />);
-    fireEvent.click(await screen.findByRole("button", { name: /^Scan$/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Create invoice/ }));
-    fireEvent.click(await screen.findByRole("button", { name: /^Add$/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Scan a receipt/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Add bank/ }));
     window.removeEventListener("thrivepay:scan-receipt", listen);
     expect(events).toEqual(["thrivepay:scan-receipt:null"]);
-    expect(props.onCreateInvoice).toHaveBeenCalledWith();
     expect(props.onManageBank).toHaveBeenCalledTimes(1);
+    expect(props.onCreateInvoice).not.toHaveBeenCalled();
   });
 
-  it("totals real records in their own currency and lists them", async () => {
+  it("totals real records in their own currency, lists them, and shows no examples beside them", async () => {
     m.invoices = [
       { id: "a", invoice_number: "INV-1", recipient_name: "Acme", document_type: "invoice", total_amount: 200, amount: null, currency: "EUR", status: "paid", paid_at: today, due_date: null, created_at: today },
       { id: "b", invoice_number: "INV-2", recipient_name: null, document_type: "invoice", total_amount: 80, amount: null, currency: "EUR", status: "sent", paid_at: null, due_date: null, created_at: today },
     ];
     m.expenses = [{ id: "e", title: "Tripod", vendor: null, amount: 50, currency: "EUR", date: today.slice(0, 10) }];
     render(<KrePayCommandCenter {...props} />);
-    const income = await screen.findByText("Income · 30d");
-    expect(income.parentElement?.parentElement).toHaveTextContent("200");
-    expect(screen.getByText("Owed to you").parentElement?.parentElement).toHaveTextContent("80");
-    expect(screen.getByText("Net · 30d").parentElement?.parentElement).toHaveTextContent("150");
+    expect(await screen.findByText(/Get paid · received 30d/)).toBeInTheDocument();
+    expect(screen.getByText(/Get paid · received 30d/).nextElementSibling).toHaveTextContent("200");
+    expect(screen.getByText(/Pay · spent 30d/).nextElementSibling).toHaveTextContent("50");
+    expect(screen.getByText("Owed to you").nextElementSibling).toHaveTextContent("80");
     expect(screen.getByText("Tripod")).toBeInTheDocument();
     expect(screen.getByText("Invoice paid")).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-example="true"]')).toHaveLength(0);
+  });
+
+  it("can bring the examples back next to real records without changing a total", async () => {
+    m.invoices = [{ id: "a", invoice_number: "INV-1", recipient_name: "Acme", document_type: "invoice", total_amount: 200, amount: null, currency: "EUR", status: "paid", paid_at: today, due_date: null, created_at: today }];
+    render(<KrePayCommandCenter {...props} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Show examples" }));
+    expect(document.querySelectorAll('[data-example="true"]')).toHaveLength(2);
+    expect(screen.getByText(/Get paid · received 30d/).nextElementSibling).toHaveTextContent("200");
+    expect(screen.getByText(/Get paid · received 30d/).nextElementSibling).not.toHaveTextContent("2,000");
   });
 
   it("leaves records without a currency out of the totals and offers to add one", async () => {

@@ -18,11 +18,13 @@ import {
 import { Landmark, CheckCircle2, Plus, Link2 } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { BankLogo } from "@/components/banks/BankLogo";
+import { BankPicker } from "@/components/banks/BankPicker";
+import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useConnectedBank } from "@/hooks/useConnectedBank";
 import { getBankLinkProvider } from "@/lib/bankLinking";
-import { resolveBank } from "@/lib/banks/bankRegistry";
-import { summarizeConnectedBank } from "@/lib/banks/connectedBank";
+import { resolveBank, type BankEntry } from "@/lib/banks/bankRegistry";
+import { rememberBankPick, summarizeConnectedBank } from "@/lib/banks/connectedBank";
 import { maskFromParts, normalizeIban } from "@/lib/banks/iban";
 
 const errorText = (e: unknown): string | undefined =>
@@ -35,6 +37,7 @@ const errorText = (e: unknown): string | undefined =>
  */
 export function InvoiceSepaBeneficiaryCard() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const bankLink = getBankLinkProvider();
   const { connected, loading, setConnected } = useConnectedBank();
   const [saving, setSaving] = useState(false);
@@ -44,12 +47,16 @@ export function InvoiceSepaBeneficiaryCard() {
   const [name, setName] = useState("");
   const [iban, setIban] = useState("");
   const [bic, setBic] = useState("");
+  const [bankName, setBankName] = useState("");
+  const [pickedBank, setPickedBank] = useState<BankEntry | null>(null);
 
   const detected = useMemo(() => (normalizeIban(iban).length >= 8 ? resolveBank({ iban, bic }) : null), [iban, bic]);
 
   const openForm = () => {
     setName(connected?.beneficiaryName ?? "");
     setBic(connected?.bic ?? "");
+    setBankName(connected?.bank?.name ?? "");
+    setPickedBank(connected?.bank ?? null);
     setIban("");
     setFormOpen(true);
   };
@@ -68,7 +75,10 @@ export function InvoiceSepaBeneficiaryCard() {
         p_bic: bic || null,
       });
       if (error) throw error;
-      setConnected(summarizeConnectedBank(name, iban, bic || null));
+      // The bank's tile: what the IBAN names, else what was picked (or typed exactly) in the bank field.
+      const chosen = pickedBank ?? resolveBank({ bankName });
+      rememberBankPick(user?.id, chosen);
+      setConnected(summarizeConnectedBank(name, iban, bic || null, chosen));
       setIban("");
       setFormOpen(false);
       toast({ title: "Bank transfer details saved", description: "Your future invoice payment pages can now offer bank transfer." });
@@ -180,6 +190,10 @@ export function InvoiceSepaBeneficiaryCard() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="sepa-bank">Your bank</Label>
+              <BankPicker id="sepa-bank" value={bankName} picked={pickedBank} onChange={setBankName} onPick={setPickedBank} />
+            </div>
             <div className="space-y-1.5">
               <Label htmlFor="sepa-name">Beneficiary name</Label>
               <Input id="sepa-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="As it appears on your bank account" autoComplete="off" />

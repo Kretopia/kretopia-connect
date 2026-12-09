@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { summarizeConnectedBank, type ConnectedBank } from "@/lib/banks/connectedBank";
+import { recallBankPick, summarizeConnectedBank, type ConnectedBank } from "@/lib/banks/connectedBank";
 
 const keyFor = (userId: string | undefined) => ["invoice-sepa-beneficiary", userId] as const;
 
@@ -27,7 +27,7 @@ export function useConnectedBank() {
         .eq("user_id", userId as string)
         .maybeSingle();
       if (error) throw error;
-      return data ? summarizeConnectedBank(data.beneficiary_name, data.iban, data.bic) : null;
+      return data ? summarizeConnectedBank(data.beneficiary_name, data.iban, data.bic, recallBankPick(userId)) : null;
     },
   });
 

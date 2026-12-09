@@ -312,13 +312,25 @@ export default function ThrivePay() {
             ? { featureKey: "krepay-brand", label: "How KrePay works for Brands", steps: KREPAY_BRAND_TUTORIAL }
             : { featureKey: "krepay", label: "How KrePay works", steps: KREPAY_TUTORIAL }
         }
+        /* The page's one "Create invoice": nothing below repeats it. */
+        preTitleAction={
+          isBrand ? (
+            <Button size="sm" className="min-h-9 gap-1.5 rounded-full px-4 text-xs font-semibold" onClick={() => setTransferDialogOpen(true)}>
+              <Send className="h-3.5 w-3.5" aria-hidden="true" /> Pay a creator
+            </Button>
+          ) : (
+            <Button size="sm" className="min-h-9 gap-1.5 rounded-full px-4 text-xs font-semibold" onClick={() => openInvoiceFlow()}>
+              <FilePlus className="h-3.5 w-3.5" aria-hidden="true" /> Create invoice
+            </Button>
+          )
+        }
       />
       </div>
 
       <div className="accent-pay min-h-screen">
        <StudioFeatureShell wrapped={{ name: isBrand ? "Company Pay" : "KrePay" }}>
-        {/* Creator-only overview and Scan. It sits above the tabs so the scan flow is mounted on every tab (the
-            hero's Scan button and the phone's floating button both open it). Company has no expense scanning. */}
+        {/* Creator-only money deck and Scan. It sits above the tabs so the scan flow is mounted on every tab (the
+            deck's scan button and the phone's floating button both open it). Company has no expense scanning. */}
         {!isBrand && (
           <>
             <KrePayCommandCenter onCreateInvoice={openInvoiceFlow} onManageBank={() => setCommandTab("payouts")} onOpenActivity={() => setCommandTab("activity")} />
@@ -383,14 +395,9 @@ export default function ThrivePay() {
               <Card className="rounded-2xl border-border/60 shadow-none">
                 <EmptyState
                   icon={Wallet}
-                   eyebrow={isBrand ? "Company payments" : "Your creative finances"}
-                   title={isBrand ? "Your next team payment" : "Ready to get paid"}
-                   description={isBrand ? "Pay a creator from your wallet and follow the transaction here." : "Send your first invoice or share a payment link — your creative finances start here."}
-                  action={{
-                     label: isBrand ? "Pay a creator" : "Create Invoice",
-                    icon: Plus,
-                     onClick: () => isBrand ? setTransferDialogOpen(true) : window.dispatchEvent(new CustomEvent("thrivepay:create-document", { detail: { type: "invoice" } })),
-                  }}
+                  eyebrow={isBrand ? "Company payments" : "Your creative finances"}
+                  title={isBrand ? "Your next team payment" : "Ready to get paid"}
+                  description={isBrand ? "Pay a creator from the header and follow the transaction here." : "Create an invoice from the header or share a payment link. Your payments appear here."}
                 />
               </Card>
             ) : (
