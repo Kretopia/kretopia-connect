@@ -34,8 +34,14 @@ export function BankLogo({ bank, size = "md", className }: BankLogoProps) {
   const light = fileFor(bank.id);
   const dark = fileFor(`${bank.id}-dark`);
   if (!light) {
+    // No logo file yet: the bank's initials on its brand colour (or Kretopia's tint). Dropping <id>.svg into src/assets/banks replaces this.
     return (
-      <span className={cn(tile, "bg-primary/10 font-semibold text-primary")} role="img" aria-label={bank.name}>
+      <span
+        className={cn(tile, bank.color ? "font-semibold text-white" : "bg-primary/10 font-semibold text-primary")}
+        style={bank.color ? { backgroundColor: bank.color } : undefined}
+        role="img"
+        aria-label={bank.name}
+      >
         {monogram(bank.name)}
       </span>
     );

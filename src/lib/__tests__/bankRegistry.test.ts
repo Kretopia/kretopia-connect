@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BANKS, resolveBank } from "@/lib/banks/bankRegistry";
+import { BANKS, ONLINE_BANKS, POPULAR_BANKS, resolveBank, searchBanks } from "@/lib/banks/bankRegistry";
 import { ibanCountry, ibanLast4, maskFromParts, maskIban, normalizeIban } from "@/lib/banks/iban";
 
 // Fictional numbers: right shape, zero digits, no real account.
@@ -34,6 +34,32 @@ describe("resolveBank", () => {
     expect(new Set(BANKS.map((b) => b.id)).size).toBe(BANKS.length);
     const aliases = BANKS.flatMap((b) => b.aliases);
     expect(new Set(aliases).size).toBe(aliases.length);
+  });
+});
+
+describe("searchBanks", () => {
+  it("follows the typing: a prefix finds the bank, best match first", () => {
+    expect(searchBanks("rev")[0]?.id).toBe("revolut");
+    expect(searchBanks("chase")[0]?.id).toBe("jpmorgan-chase");
+    expect(searchBanks("Société")[0]?.id).toBe("societe-generale");
+    expect(searchBanks("mon").map((b) => b.id)).toContain("monzo");
+  });
+
+  it("puts a whole name before a prefix and finds nothing for nothing", () => {
+    expect(searchBanks("ing")[0]?.id).toBe("ing");
+    expect(searchBanks("")).toEqual([]);
+    expect(searchBanks("zzzzqq")).toEqual([]);
+  });
+
+  it("suggests household-name banks and recent online banks before anything is typed", () => {
+    expect(POPULAR_BANKS.length).toBeGreaterThanOrEqual(6);
+    expect(POPULAR_BANKS.every((b) => b.kind === "global")).toBe(true);
+    expect(ONLINE_BANKS.map((b) => b.id)).toEqual(expect.arrayContaining(["revolut", "monzo", "bunq", "qonto", "nubank"]));
+    expect(ONLINE_BANKS.every((b) => b.kind === "online")).toBe(true);
+  });
+
+  it("names an online bank from its BIC", () => {
+    expect(resolveBank({ iban: "NL00000000000000", bic: "BUNQNL2A" })?.id).toBe("bunq");
   });
 });
 
