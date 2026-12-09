@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 
@@ -222,5 +222,63 @@ describe("AdminFoundingCircle", () => {
     fireEvent.change(dialog.getByLabelText(/How you know/), { target: { value: "Introduced at the studio open day" } });
     fireEvent.click(dialog.getByRole("button", { name: "Record referral" }));
     expect(await screen.findByText("this person already has an attribution under another account")).toBeTruthy();
+  });
+  const dryRun = (over: Record<string, unknown> = {}) => ({
+    template: "fc-update-passport", sends_nothing: true, truncated: false,
+    policy: { status: "PROPOSED", cooldown_days: 30, daily_cap: 30, stale_profile_days: 30 },
+    totals: { audience: 10, would_send: 3, over_daily_cap: 0, excluded: { suppressed: 1, recently_emailed: 2, no_email: 1 } },
+    rows: [
+      { user_id: "u1", username: "alice", first_name: "Alice", email_masked: "a***@x***.test", decision: "would_send", reason: null },
+      { user_id: "u2", username: "bob", first_name: "Bob", email_masked: "b***@x***.test", decision: "excluded", reason: "suppressed" },
+    ], ...over,
+  });
+
+  it("drafts the invitation for one invited person to copy, and sends nothing", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    serve([candidate({ state: "invited", accept_by: "2026-12-12T09:00:00Z", accept_hours_left: 60 })], { used: 0, max: 3, connector_open: false, referrals: [] }, () => ok());
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Draft the message" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const body = dialog.getByLabelText("Message") as HTMLTextAreaElement;
+    expect(body.value).toContain("Hi Kai,");
+    expect(body.value).toContain("within 72 hours (by 2026-12-12 09:00 UTC)");
+    expect(body.value).toContain("/founding-circle/invitation");
+    expect(dialog.queryByRole("button", { name: /send/i })).toBeNull();
+    fireEvent.click(dialog.getByRole("button", { name: "Copy message" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(body.value));
+    expect(await dialog.findByText("Copied")).toBeTruthy();
+    expect(rpc.mock.calls.map((c) => c[0]).filter((fn) => !/^fc_console_/.test(String(fn)))).toEqual([]);   // no action was sent to the server at all
+  });
+
+  it("offers the draft only while a person is invited", async () => {
+    serve([candidate({ state: "in_review" })], { used: 0, max: 3, connector_open: false, referrals: [] }, () => ok());
+    mount();
+    await screen.findByRole("button", { name: "Award membership" });
+    expect(screen.queryByRole("button", { name: "Draft the message" })).toBeNull();
+  });
+
+  it("runs the email dry run for an administrator: totals, reasons, masked addresses, and says nothing was sent", async () => {
+    rpc.mockImplementation(async (fn: string) => fn === "fc_console_overview" ? { data: overview([candidate()]), error: null } : fn === "fc_email_dry_run" ? { data: dryRun(), error: null } : { data: [], error: null });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Run dry run" }));
+    expect(await screen.findByText(/Nothing was sent\./)).toBeTruthy();
+    expect(rpc).toHaveBeenCalledWith("fc_email_dry_run", { p_template: "fc-update-passport", p_limit: 2000 });
+    expect(screen.getByText("1 · Unsubscribed, bounced or complained")).toBeTruthy();
+    expect(screen.getByText("a***@x***.test")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Export dry run (CSV)" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /send (email|message|now|these)|^send$/i })).toBeNull();   // no way to send from here
+  });
+
+  it("shows the server's sentence when the dry run is refused, and hides the panel from non-administrators", async () => {
+    rpc.mockImplementation(async (fn: string) => fn === "fc_console_overview" ? { data: overview([candidate()]), error: null } : { data: null, error: { message: "fc_not_admin: administrators only" } });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Run dry run" }));
+    expect(await screen.findByText("administrators only")).toBeTruthy();
+    cleanup();
+    rpc.mockImplementation(async (fn: string) => fn === "fc_console_overview" ? { data: { ...overview([candidate()]), me: { id: "m", is_admin: false, staff_role: "reviewer" } }, error: null } : { data: [], error: null });
+    mount();
+    await screen.findByRole("button", { name: "Award membership" });
+    expect(screen.queryByRole("button", { name: "Run dry run" })).toBeNull();
   });
 });

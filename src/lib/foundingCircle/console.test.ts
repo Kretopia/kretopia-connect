@@ -120,3 +120,25 @@ describe("flags", () => {
     expect(flagLabel("something_new")).toBe("something new");
   });
 });
+
+describe("the email dry run as CSV", () => {
+  const run = {
+    template: "fc-update-passport" as const, sends_nothing: true as const, truncated: false,
+    policy: { status: "PROPOSED", cooldown_days: 30, daily_cap: 30, stale_profile_days: 30 },
+    totals: { audience: 2, would_send: 1, over_daily_cap: 0, excluded: { suppressed: 1 } },
+    rows: [
+      { user_id: "u1", username: "alice", first_name: "Alice", email_masked: "a***@x***.test", decision: "would_send" as const, reason: null },
+      { user_id: "u2", username: "=cmd|calc", first_name: "Bob, Jr", email_masked: "b***@x***.test", decision: "excluded" as const, reason: "suppressed" },
+    ],
+  };
+  it("lists masked addresses, readable reasons, and neutralises formulas", async () => {
+    const { emailDryRunToCsv } = await import("./console");
+    const lines = emailDryRunToCsv(run, new Date("2026-12-09T10:00:00Z")).trimEnd().split("\n");
+    expect(lines[0]).toBe("template,generated_at_utc,decision,reason,user_id,username,first_name,email_masked");
+    expect(lines[1]).toBe("fc-update-passport,2026-12-09T10:00:00.000Z,would_send,,u1,alice,Alice,a***@x***.test");
+    expect(lines[2]).toContain('"Unsubscribed, bounced or complained"');
+    expect(lines[2]).toContain("'=cmd|calc");
+    expect(lines[2]).toContain('"Bob, Jr"');
+    expect(lines.join("\n")).not.toMatch(/@x\.test|alice@/);
+  });
+});

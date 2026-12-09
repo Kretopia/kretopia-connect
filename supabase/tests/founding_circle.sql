@@ -1,4 +1,4 @@
--- Behaviour test for supabase/migrations/20261209100000_founding_circle_core.sql, ..110000_founding_circle_review.sql, ..120000_founding_circle_evidence.sql, ..130000_founding_circle_public.sql, ..140000_founding_circle_badge.sql and ..150000_founding_circle_referrals.sql, on a throwaway local Postgres
+-- Behaviour test for supabase/migrations/20261209100000_founding_circle_core.sql, ..110000_founding_circle_review.sql, ..120000_founding_circle_evidence.sql, ..130000_founding_circle_public.sql, ..140000_founding_circle_badge.sql, ..150000_founding_circle_referrals.sql and ..160000_founding_circle_email_prep.sql, on a throwaway local Postgres
 -- (never production). Run through scripts/test-founding-circle-sql.sh (it also runs the parallel races). Every check RAISES on failure; the last line is
 -- "ALL FOUNDING CIRCLE CORE CHECKS PASSED". Fictional users and dummy values only.
 \set ON_ERROR_STOP on
@@ -32,6 +32,12 @@ create table public.applications (id uuid primary key default gen_random_uuid(),
 create table public.projects (id uuid primary key default gen_random_uuid(), created_by uuid not null, created_at timestamptz default now());
 create table public.project_collaborators (id uuid primary key default gen_random_uuid(), project_id uuid not null, user_id uuid, status text not null default 'pending',
   accepted_at timestamptz, invited_by uuid not null, created_at timestamptz not null default now());
+-- Stand-ins for the existing email tables the dry run READS (columns as in supabase/migrations/20260413000526_email_infra.sql and the notification preferences migration), and profile columns it filters on.
+alter table public.profiles add column onboarding_completed boolean, add column account_type text, add column updated_at timestamptz not null default now();
+create table public.email_send_log (id uuid primary key default gen_random_uuid(), message_id text, template_name text not null, recipient_email text not null, status text not null, created_at timestamptz not null default now());
+create table public.suppressed_emails (id uuid primary key default gen_random_uuid(), email text not null unique, reason text not null);
+create table public.email_unsubscribe_tokens (id uuid primary key default gen_random_uuid(), token text not null unique, email text not null unique, used_at timestamptz);
+create table public.notification_preferences (user_id uuid primary key, email_matches boolean default true, email_messages boolean default true, email_projects boolean default true, email_opportunities boolean default true);
 create table public.milestones (id uuid primary key default gen_random_uuid(), project_id uuid not null, created_by uuid not null, created_at timestamptz default now());
 
 \i supabase/migrations/20261209100000_founding_circle_core.sql
@@ -46,6 +52,8 @@ create table public.milestones (id uuid primary key default gen_random_uuid(), p
 \i supabase/migrations/20261209140000_founding_circle_badge.sql
 \i supabase/migrations/20261209150000_founding_circle_referrals.sql
 \i supabase/migrations/20261209150000_founding_circle_referrals.sql
+\i supabase/migrations/20261209160000_founding_circle_email_prep.sql
+\i supabase/migrations/20261209160000_founding_circle_email_prep.sql
 
 create table public.fc_test_ctx (k text primary key, v text);
 
@@ -956,6 +964,92 @@ begin
   perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_reject_referral(%L, 'found to be a duplicate account after all')$q$, rid));
   perform pg_temp.assert((select evidence_status from public.fc_mission_evidence where candidate_id = c and mission_id = 'connector') = 'rejected', 'rejecting the referral takes its evidence back');
   perform pg_temp.assert(pg_temp.audit_actions(c) like '%referral_recorded,referral_qualified,referral_rejected', 'recorded, qualified and rejected are all in the audit log');
+end $$;
+
+\echo '-- 22. email preparation: a read-only dry run that sends nothing, masks addresses, and applies suppression, preferences, the frequency cap and the daily cap'
+create or replace function pg_temp.emailer(n int, uname text, mail text, fullname text default null, stale boolean default true, onboarded boolean default true, acct text default 'individual') returns uuid language plpgsql as $$
+declare u uuid := pg_temp.mkuser(n);
+begin
+  update auth.users set email = mail where id = u;
+  insert into public.profiles (user_id, username, full_name, onboarding_completed, account_type, updated_at)
+    values (u, uname, fullname, onboarded, acct, case when stale then now() - interval '60 days' else now() end)
+    on conflict (user_id) do update set username = excluded.username, full_name = excluded.full_name, onboarding_completed = excluded.onboarding_completed, account_type = excluded.account_type, updated_at = excluded.updated_at;
+  return u;
+end $$;
+do $$
+declare adm uuid := pg_temp.mkuser(900); r jsonb; a uuid; b uuid; c uuid; d uuid; e uuid; f uuid; g uuid; h uuid; i uuid; j uuid; k uuid; l uuid; m uuid; cr uuid; before_log int; before_all text;
+begin
+  a := pg_temp.emailer(340, 'em_alice', 'alice@x.test', 'Alice Wong');
+  b := pg_temp.emailer(341, 'em_bob', 'bob@x.test', 'Bob Ray');
+  c := pg_temp.emailer(342, 'em_cy', 'cy@x.test', 'Cy Lane');
+  d := pg_temp.emailer(343, 'em_di', 'di@x.test', 'Di Park');
+  e := pg_temp.emailer(344, 'em_ed', 'ed@x.test', 'Ed Roe');
+  f := pg_temp.emailer(345, 'em_fay', 'fay@x.test', 'Fay Kim');
+  g := pg_temp.emailer(346, 'em_gus', 'gus@x.test', 'Gus Fry', stale => false);
+  h := pg_temp.emailer(347, 'em_hal', null, 'Hal Moss');
+  i := pg_temp.emailer(348, 'em_ivy', 'ivy@x.test', 'Ivy Co', acct => 'company');
+  j := pg_temp.emailer(349, 'em_jo', 'jo@x.test', 'Jo Lin', onboarded => false);
+  k := pg_temp.emailer(350, 'em_kit', 'kit@x.test', 'New User');
+  l := pg_temp.emailer(351, 'em_lee', 'lee@x.test', 'Lee Fox');
+  m := pg_temp.emailer(352, 'em_mo', 'mo@x.test', 'Mo Gray');
+  insert into public.suppressed_emails (email, reason) values ('BOB@x.test', 'unsubscribe');
+  insert into public.email_unsubscribe_tokens (token, email, used_at) values ('t1', 'cy@x.test', now());
+  insert into public.notification_preferences (user_id, email_matches) values (d, false);
+  insert into public.email_send_log (template_name, recipient_email, status, created_at) values
+    ('re-engagement', 'ed@x.test', 'sent', now() - interval '5 days'),
+    ('fc-update-passport', 'fay@x.test', 'sent', now() - interval '90 days'),
+    ('re-engagement', 'lee@x.test', 'failed', now() - interval '5 days'),
+    ('day2-engagement', 'MO@x.test', 'sent', now() - interval '3 days');
+
+  -- who may run it
+  perform pg_temp.expect_fail_as(a, 'authenticated', $q$select public.fc_email_dry_run('fc-update-passport')$q$, 'fc_not_admin');
+  perform pg_temp.expect_fail_as(pg_temp.mkuser(901), 'authenticated', $q$select public.fc_email_dry_run('fc-update-passport')$q$, 'fc_not_admin');
+  perform pg_temp.expect_fail_as(null, 'anon', $q$select public.fc_email_dry_run('fc-update-passport')$q$, 'permission denied');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', $q$select public.fc_email_dry_run('re-engagement')$q$, 'fc_unknown_template');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', $q$select public.fc__email_policy()$q$, 'permission denied');
+
+  select count(*) into before_log from public.email_send_log;
+  before_all := (select string_agg(relname, ',' order by relname) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r');
+  r := pg_temp.as_q(adm, 'authenticated', $q$select public.fc_email_dry_run('fc-update-passport', 100)::text$q$)::jsonb;
+
+  -- the totals: only Passports untouched for 30 days, in individual accounts that finished onboarding
+  perform pg_temp.assert((r #>> '{totals,audience}')::int = 10, 'audience: the 10 stale, onboarded, individual accounts (not the fresh Passport, the company, the one who never finished onboarding)');
+  perform pg_temp.assert((r #>> '{totals,would_send}')::int = 3, 'would send: Alice, Kit and Lee (Lee only had a FAILED earlier send)');
+  perform pg_temp.assert(r #> '{totals,excluded}' = '{"suppressed":1,"unsubscribed":1,"email_preferences_off":1,"recently_emailed":2,"already_sent_this":1,"no_email":1}'::jsonb, 'every exclusion is named and counted');
+  perform pg_temp.assert((r ->> 'sends_nothing') = 'true' and (r #>> '{policy,status}') = 'PROPOSED', 'it says it sends nothing and the limits are PROPOSED');
+  perform pg_temp.assert((select array_agg(x ->> 'username' order by x ->> 'username') from jsonb_array_elements(r -> 'rows') x where x ->> 'decision' = 'would_send') = array['em_alice', 'em_kit', 'em_lee'], 'the would-send rows are exactly those three');
+  perform pg_temp.assert((select x ->> 'reason' from jsonb_array_elements(r -> 'rows') x where x ->> 'username' = 'em_mo') = 'recently_emailed', 'the frequency cap spans other re-engagement kinds and is not case sensitive');
+  perform pg_temp.assert((select x ->> 'reason' from jsonb_array_elements(r -> 'rows') x where x ->> 'username' = 'em_bob') = 'suppressed', 'a suppressed address is never selected, whatever its case');
+
+  -- names and addresses
+  perform pg_temp.assert((select x ->> 'first_name' from jsonb_array_elements(r -> 'rows') x where x ->> 'username' = 'em_alice') = 'Alice', 'first name only');
+  perform pg_temp.assert((select x -> 'first_name' from jsonb_array_elements(r -> 'rows') x where x ->> 'username' = 'em_kit') = 'null'::jsonb, 'a placeholder name such as "New" is not used');
+  perform pg_temp.assert((select x ->> 'email_masked' from jsonb_array_elements(r -> 'rows') x where x ->> 'username' = 'em_alice') = 'a***@x***.test', 'addresses are masked');
+  perform pg_temp.assert(r::text !~ '@x\.test' and r::text !~ 'alice@', 'no full address appears anywhere in the output');
+
+  -- it wrote nothing
+  perform pg_temp.assert((select count(*) from public.email_send_log) = before_log, 'no send-log row was written');
+  perform pg_temp.assert(before_all = (select string_agg(relname, ',' order by relname) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'), 'no table was created');
+
+  -- the other template: people with a work record and no confirmed co-sign
+  insert into public.credits (user_id, project_name) values (a, 'A film') returning id into cr;
+  insert into public.credits (user_id, project_name) values (b, 'B film');
+  insert into public.credits (user_id, project_name) values (k, 'K film') returning id into cr;
+  insert into public.credit_evidence (credit_id, kind, status) values (cr, 'endorsement', 'confirmed');
+  insert into public.credits (user_id, project_name) values (l, 'L film') returning id into cr;
+  insert into public.credit_evidence (credit_id, kind, status) values (cr, 'endorsement', 'pending');
+  r := pg_temp.as_q(adm, 'authenticated', $q$select public.fc_email_dry_run('fc-request-cosign', 100)::text$q$)::jsonb;
+  perform pg_temp.assert((r #>> '{totals,audience}')::int = 3, 'co-sign audience: Alice, Bob and Lee (Kit already has a confirmed co-sign; a pending one does not count)');
+  perform pg_temp.assert((select array_agg(x ->> 'username' order by x ->> 'username') from jsonb_array_elements(r -> 'rows') x where x ->> 'decision' = 'would_send') = array['em_alice', 'em_lee'], 'Bob is suppressed');
+
+  -- the limit on rows shown
+  r := pg_temp.as_q(adm, 'authenticated', $q$select public.fc_email_dry_run('fc-update-passport', 2)::text$q$)::jsonb;
+  perform pg_temp.assert(jsonb_array_length(r -> 'rows') = 2 and (r ->> 'truncated') = 'true' and (r #>> '{totals,audience}')::int = 10, 'a row limit shortens the list but not the totals');
+
+  -- the daily cap: 35 more eligible people, only 30 in all would be sent
+  for n in 600..634 loop perform pg_temp.emailer(n, 'em_bulk' || n, 'bulk' || n || '@x.test', 'Bulk ' || n); end loop;
+  r := pg_temp.as_q(adm, 'authenticated', $q$select public.fc_email_dry_run('fc-update-passport', 500)::text$q$)::jsonb;
+  perform pg_temp.assert((r #>> '{totals,would_send}')::int = 30 and (r #>> '{totals,over_daily_cap}')::int = 8, 'a day sends at most 30 people; the rest are held back, not dropped');
 end $$;
 
 -- Fixtures for the parallel races in scripts/test-founding-circle-sql.sh: two candidates in review with ONE number left, the same candidate

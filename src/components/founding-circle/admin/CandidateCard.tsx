@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { ReferralsPanel, type ReferralAction } from "./ReferralsPanel";
+import { INVITATION_DRAFT } from "@/content/foundingCircle";
 import {
   EVIDENCE_STATUS_LABEL, STATE_LABEL, clockLabel, commitmentBlocks, flagLabel, isWarningFlag, missionLabel, missionsFor, nextReminder, reminderDates, sourceHref,
   type AuditEntry, type ConsoleCandidate, type ConsoleOverview, type ConsoleStaff, type ReferralList,
@@ -22,7 +23,8 @@ export type CardAction =
   | { kind: "manual_evidence" }
   | { kind: "evidence_review"; evidenceId: string; status: "rejected" | "externally_confirmed" | "evidence_linked" }
   | { kind: "assign"; reviewer: string | null; backup: string | null; appeal: string | null }
-  | { kind: "referral"; action: ReferralAction };
+  | { kind: "referral"; action: ReferralAction }
+  | { kind: "draft_invitation" };
 
 const MOVES: Record<string, { to: string; label: string; needsReason: boolean }[]> = {
   applied: [{ to: "invited", label: "Invite", needsReason: false }, { to: "waitlisted", label: "Waitlist", needsReason: false }, { to: "declined", label: "Decline", needsReason: true }],
@@ -160,6 +162,7 @@ export function CandidateCard({ c, o, now, busy, isAdmin, loadAudit, loadApplica
         {c.state === "in_review" && <Button size="sm" variant="ghost" className="min-h-11 sm:min-h-0" disabled={busy} onClick={() => onAction(c, { kind: "exception" })}>Log exception</Button>}
         {live && <Button size="sm" variant="outline" className="min-h-11 sm:min-h-0" disabled={busy} onClick={() => onAction(c, { kind: "sync" })}>Refresh evidence</Button>}
         {live && <Button size="sm" variant="outline" className="min-h-11 sm:min-h-0" disabled={busy} onClick={() => onAction(c, { kind: "manual_evidence" })}>Add evidence</Button>}
+        {c.state === "invited" && <Button size="sm" variant="outline" className="min-h-11 sm:min-h-0" disabled={busy} onClick={() => onAction(c, { kind: "draft_invitation" })}>{INVITATION_DRAFT.button}</Button>}
         {c.state === "awarded" && <Button size="sm" variant="ghost" className="min-h-11 sm:min-h-0" disabled={busy} onClick={() => onAction(c, { kind: "revoke" })}>Revoke</Button>}
       </div>
 

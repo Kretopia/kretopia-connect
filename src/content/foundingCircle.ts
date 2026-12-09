@@ -147,6 +147,33 @@ export const INVITATION = {
   notInvited: "There is no open invitation on your account right now.",
 } as const;
 
+/**
+ * The personal invitation, drafted for ONE person by a reviewer who sends it themselves. Kretopia sends nothing and never mass-sends it.
+ * Placeholders in braces are filled by renderInvitationDraft; the reviewer is expected to make it sound like them.
+ */
+export const INVITATION_DRAFT = {
+  button: "Draft the message",
+  title: "Draft the invitation message",
+  help: "Kretopia sends nothing. This is a message for you to send yourself, from your own address, to this one person. Change it until it sounds like you.",
+  subjectLabel: "Subject",
+  bodyLabel: "Message",
+  copySubject: "Copy subject",
+  copyBody: "Copy message",
+  copied: "Copied",
+  copyFailed: "Copying was blocked. Select the text and copy it by hand.",
+  close: "Close",
+  subject: "Your reserved place in the Kretopia Founding Circle",
+  greeting: "Hi {name},",
+  paragraphs: [
+    "Thank you for applying to the Founding Circle. I would like to offer you a reserved place.",
+    "It is free and optional, and your normal Kretopia account works exactly the same without it. Membership is earned by contribution, and a named person reviews the evidence.",
+    "To take the place, open the link below and accept within {hours} hours{when}. Accepting starts a {days}-day challenge of missions on your Passport. If you would rather not, you do not need to do anything: your account and your work stay exactly as they are.",
+    "{link}",
+  ],
+  sign: "Warmly,\n[Your name]",
+  noName: "there",
+} as const;
+
 export type StateKey = "applied" | "waitlisted" | "invited" | "accepted" | "in_challenge" | "in_review" | "awarded" | "declined" | "expired" | "withdrawn" | "revoked";
 
 /** What the candidate reads for each state. Plain sentences; nothing here promises an outcome. */

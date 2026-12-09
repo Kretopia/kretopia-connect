@@ -12,6 +12,11 @@ import { Badge } from "@/components/ui/badge";
 import { CandidateCard, type CardAction } from "@/components/founding-circle/admin/CandidateCard";
 import { ExceptionDialog, ManualEvidenceDialog, ReasonDialog, ReferralDialog, type ExceptionInput, type ManualEvidenceInput, type ReferralInput } from "@/components/founding-circle/admin/ConsoleDialogs";
 import { StaffPanel } from "@/components/founding-circle/admin/StaffPanel";
+import { EmailPrepPanel } from "@/components/founding-circle/admin/EmailPrepPanel";
+import { InvitationDraftDialog } from "@/components/founding-circle/admin/InvitationDraftDialog";
+import { renderInvitationDraft } from "@/lib/foundingCircle/invitationDraft";
+import { getAuthOrigin } from "@/lib/authRedirect";
+import { NUMBERS } from "@/content/foundingCircle";
 import { STATE_LABEL, STATE_ORDER, candidatesToCsv, missionLabel, missionsFor, type CandidateState, type ConsoleCandidate } from "@/lib/foundingCircle/console";
 
 type Pending =
@@ -22,6 +27,7 @@ type Pending =
   | { c: ConsoleCandidate; kind: "exception" }
   | { c: ConsoleCandidate; kind: "manual" }
   | { c: ConsoleCandidate; kind: "referral" }
+  | { c: ConsoleCandidate; kind: "draft" }
   | { c: ConsoleCandidate; kind: "referral_reject"; referralId: string }
   | { c: ConsoleCandidate; kind: "evidence"; evidenceId: string; status: "rejected" | "externally_confirmed" | "evidence_linked" };
 
@@ -52,7 +58,7 @@ function Shell({ children, subtitle }: { children: React.ReactNode; subtitle: st
 
 function Console() {
   const { toast } = useToast();
-  const { overview, run, audit, application, referrals, busy, notStaff } = useFoundingCircleConsole();
+  const { overview, run, audit, application, referrals, emailDryRun, busy, notStaff } = useFoundingCircleConsole();
   const [filter, setFilter] = useState<CandidateState | "live" | "all">("live");
   const [pending, setPending] = useState<Pending | null>(null);
   const [dialogError, setDialogError] = useState<string | null>(null);
@@ -100,6 +106,7 @@ function Console() {
         if (a.decision === "reject") setPending({ c, kind: "mission", mission: a.mission });
         else void attempt("fc_decide_mission", { p_candidate: c.id, p_mission: a.mission, p_decision: "approve", p_missing: null }, "Mission approved");
         break;
+      case "draft_invitation": setPending({ c, kind: "draft" }); break;
       case "referral":
         if (a.action.kind === "record") setPending({ c, kind: "referral" });
         else if (a.action.kind === "reject") setPending({ c, kind: "referral_reject", referralId: a.action.referralId });
@@ -142,7 +149,7 @@ function Console() {
     URL.revokeObjectURL(url);
   };
 
-  const reasonCopy = pending && pending.kind !== "exception" && pending.kind !== "manual" && pending.kind !== "referral" ? COPY[pending.kind] : null;
+  const reasonCopy = pending && pending.kind !== "exception" && pending.kind !== "manual" && pending.kind !== "referral" && pending.kind !== "draft" ? COPY[pending.kind] : null;
   const manualMissions = pending?.kind === "manual" ? missionsFor(o.rules.find((r) => r.version === pending.c.rules_version)?.config).map((m) => ({ id: m.id, label: missionLabel(m.id) })) : [];
 
   return (
@@ -177,12 +184,19 @@ function Console() {
           )}
         </section>
 
+        {o.me.is_admin && <EmailPrepPanel run={emailDryRun} />}
+
         <StaffPanel staff={o.staff} isAdmin={o.me.is_admin} busy={busy}
           onSet={(u, r, a) => void attempt("fc_set_staff", { p_username: u, p_role: r, p_active: a }, a ? "Team updated" : "Deactivated")} />
       </div>
 
       {reasonCopy && <ReasonDialog open title={reasonCopy.title} description={reasonCopy.description} label={reasonCopy.label} confirmLabel={reasonCopy.confirm} busy={busy} error={dialogError} onCancel={() => { setPending(null); setDialogError(null); }} onConfirm={confirmReason} />}
       {pending?.kind === "manual" && <ManualEvidenceDialog open missions={manualMissions} busy={busy} error={dialogError} onCancel={() => { setPending(null); setDialogError(null); }} onConfirm={confirmManual} />}
+      {pending?.kind === "draft" && (() => {
+        const rules = o.rules.find((r) => r.version === pending.c.rules_version)?.config;
+        const d = renderInvitationDraft({ name: pending.c.name, hours: rules?.accept_window_hours ?? NUMBERS.acceptWindowHours, days: rules?.challenge_days ?? NUMBERS.challengeDays, acceptBy: pending.c.accept_by, link: `${getAuthOrigin()}/founding-circle/invitation` });
+        return <InvitationDraftDialog open who={pending.c.name || (pending.c.username ? `@${pending.c.username}` : "this person")} subject={d.subject} body={d.body} onClose={() => setPending(null)} />;
+      })()}
       {pending?.kind === "referral" && <ReferralDialog open busy={busy} error={dialogError} onCancel={() => { setPending(null); setDialogError(null); }} onConfirm={confirmReferral} />}
       {pending?.kind === "exception" && <ExceptionDialog open busy={busy} error={dialogError} onCancel={() => { setPending(null); setDialogError(null); }} onConfirm={confirmException} />}
     </Shell>

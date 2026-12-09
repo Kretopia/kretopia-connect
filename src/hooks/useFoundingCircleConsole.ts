@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { errorCode, friendlyError, type AuditEntry, type ConsoleOverview, type ReferralList } from "@/lib/foundingCircle/console";
+import { errorCode, friendlyError, type AuditEntry, type ConsoleOverview, type ReferralList, type EmailDryRun, type EmailTemplateId } from "@/lib/foundingCircle/console";
 
 const KEY = ["founding-circle", "console"] as const;
 
@@ -44,8 +44,11 @@ export function useFoundingCircleConsole() {
 
   const referrals = useCallback((candidate: string) => call<ReferralList>("fc_console_referrals", { p_candidate: candidate }), []);
 
+  // Read-only: the server marks it STABLE and it writes and sends nothing. Never goes through `run`, so it does not refresh the console.
+  const emailDryRun = useCallback((template: EmailTemplateId) => call<EmailDryRun>("fc_email_dry_run", { p_template: template, p_limit: 2000 }), []);
+
   return {
-    overview, run, audit, application, referrals, busy: act.isPending,
+    overview, run, audit, application, referrals, emailDryRun, busy: act.isPending,
     notStaff: overview.error?.code === "fc_not_staff",
   };
 }

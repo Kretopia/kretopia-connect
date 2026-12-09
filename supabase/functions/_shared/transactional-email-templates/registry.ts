@@ -24,6 +24,8 @@ import { template as day2Engagement } from './day2-engagement.tsx'
 import { template as universeScanFindings } from './universe-scan-findings.tsx'
 import { template as reEngagement } from './re-engagement.tsx'
 import { template as welcome } from './welcome.tsx'
+import { template as fcUpdatePassport } from './fc-update-passport.tsx'
+import { template as fcRequestCosign } from './fc-request-cosign.tsx'
 import { template as speedSessionRecap } from './speed-session-recap.tsx'
 import { template as speedSessionReminder } from './speed-session-reminder.tsx'
 import { template as speedSessionRsvpConfirmed } from './speed-session-rsvp-confirmed.tsx'
@@ -35,6 +37,9 @@ import { template as bookingDestinationChanged } from './booking-destination-cha
 
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'welcome': welcome,
+  // Prepared for the Founding Circle pilot, NOT sent: no function sends them, and the browser policy (transactionalEmailPolicy.ts) refuses them.
+  'fc-update-passport': fcUpdatePassport,
+  'fc-request-cosign': fcRequestCosign,
   'universe-scan-findings': universeScanFindings,
   're-engagement': reEngagement,
   'application-confirmation': applicationConfirmation,

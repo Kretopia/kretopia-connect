@@ -78,6 +78,28 @@ export interface ReferralList { used: number; max: number; connector_open: boole
 
 export const REFERRAL_STATUS_LABEL: Record<ReferralRow["status"], string> = { pending: "Waiting for a work record", qualified: "Qualified", rejected: "Rejected" };
 
+export type EmailTemplateId = "fc-update-passport" | "fc-request-cosign";
+export const EMAIL_TEMPLATES: { id: EmailTemplateId; label: string }[] = [
+  { id: "fc-update-passport", label: "Update your Passport" },
+  { id: "fc-request-cosign", label: "Request a co-sign" },
+];
+export interface EmailDryRunRow { user_id: string; username: string | null; first_name: string | null; email_masked: string | null; decision: "would_send" | "over_daily_cap" | "excluded"; reason: string | null }
+export interface EmailDryRun {
+  template: EmailTemplateId; sends_nothing: true; truncated: boolean;
+  policy: { status: string; cooldown_days: number; daily_cap: number; stale_profile_days: number };
+  totals: { audience: number; would_send: number; over_daily_cap: number; excluded: Record<string, number> };
+  rows: EmailDryRunRow[];
+}
+export const EMAIL_REASON_LABEL: Record<string, string> = {
+  no_email: "No email address on the account",
+  suppressed: "Unsubscribed, bounced or complained",
+  unsubscribed: "Used an unsubscribe link",
+  email_preferences_off: "Switched off a kind of email in settings",
+  already_sent_this: "Already received this email",
+  recently_emailed: "Received a similar email recently",
+  over_daily_cap: "Held back by the daily cap",
+};
+
 export interface AuditEntry {
   id: number; at: string; action: string; actor_kind: string; actor_id: string | null; actor_username: string | null;
   from_state: string | null; to_state: string | null; reason: string | null; detail: Record<string, unknown>;
@@ -195,4 +217,11 @@ export function commitmentBlocks(c: Pick<ConsoleCandidate, "accepted_at" | "dead
     const be = i === cfg.blocks - 1 ? end : bs + cfg.block_days * day;
     return { block: i + 1, start: new Date(bs), end: new Date(be), covered: times.some((t) => t >= bs && (i === cfg.blocks - 1 ? t <= be : t < be)) };
   });
+}
+
+/** The dry run as a spreadsheet: masked addresses only, one row per person, with the decision and the reason. Every cell is formula-safe. */
+export function emailDryRunToCsv(d: EmailDryRun, generatedAt: Date): string {
+  const head = ["template", "generated_at_utc", "decision", "reason", "user_id", "username", "first_name", "email_masked"];
+  const lines = d.rows.map((r) => [d.template, generatedAt.toISOString(), r.decision, r.reason ? EMAIL_REASON_LABEL[r.reason] ?? r.reason : "", r.user_id, r.username, r.first_name, r.email_masked].map(csvCell).join(","));
+  return [head.join(","), ...lines].join("\n") + "\n";
 }
