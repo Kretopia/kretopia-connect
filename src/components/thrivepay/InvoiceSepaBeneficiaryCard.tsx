@@ -15,11 +15,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Landmark, CheckCircle2, Plus } from "lucide-react";
+import { Landmark, CheckCircle2, Plus, Link2 } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { BankLogo } from "@/components/banks/BankLogo";
 import { useToast } from "@/hooks/use-toast";
 import { useConnectedBank } from "@/hooks/useConnectedBank";
+import { getBankLinkProvider } from "@/lib/bankLinking";
 import { resolveBank } from "@/lib/banks/bankRegistry";
 import { summarizeConnectedBank } from "@/lib/banks/connectedBank";
 import { maskFromParts, normalizeIban } from "@/lib/banks/iban";
@@ -34,6 +35,7 @@ const errorText = (e: unknown): string | undefined =>
  */
 export function InvoiceSepaBeneficiaryCard() {
   const { toast } = useToast();
+  const bankLink = getBankLinkProvider();
   const { connected, loading, setConnected } = useConnectedBank();
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -154,6 +156,19 @@ export function InvoiceSepaBeneficiaryCard() {
             </Button>
           </div>
         )}
+
+        {/* Live linking is not available: this saves the details you type, it cannot see your account. */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border/70 px-3 py-2.5">
+          <p id="bank-link-note" className="min-w-0 flex-1 text-xs text-muted-foreground">
+            {bankLink.availability.live
+              ? "Link your account to keep it in sync."
+              : "Kretopia saves the details you type. It can't see your account or balance. Linking your bank in real time is coming soon."}
+          </p>
+          <Button variant="outline" size="sm" className="min-h-11 gap-1.5" disabled={!bankLink.availability.live} aria-describedby="bank-link-note">
+            <Link2 className="h-4 w-4" aria-hidden="true" /> Connect in real time
+            {!bankLink.availability.live && <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">Coming soon</span>}
+          </Button>
+        </div>
       </CardContent>
 
       <Dialog open={formOpen} onOpenChange={closeForm}>

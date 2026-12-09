@@ -29,6 +29,15 @@ beforeEach(() => {
 });
 
 describe("InvoiceSepaBeneficiaryCard", () => {
+  it("shows live linking as disabled, says plainly it is coming soon, and does nothing when pressed", async () => {
+    render(<InvoiceSepaBeneficiaryCard />);
+    const button = await screen.findByRole("button", { name: /Connect in real time/ });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription(/can't see your account or balance.*coming soon/i);
+    fireEvent.click(button);
+    expect(m.rpc).not.toHaveBeenCalled();
+  });
+
   it("shows the bank and the masked account, never the full IBAN", async () => {
     const { container } = render(<InvoiceSepaBeneficiaryCard />);
     expect(await screen.findByText("ING")).toBeInTheDocument();
