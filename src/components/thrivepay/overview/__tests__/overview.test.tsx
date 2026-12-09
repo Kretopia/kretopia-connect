@@ -1,0 +1,64 @@
+import { describe, it, expect, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
+
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { functions: { invoke: vi.fn(() => Promise.resolve({ data: { available: 120, pending: 30, currency: "eur" }, error: null })) } },
+}));
+
+import { PaymentProofDialog } from "../PaymentProofDialog";
+import { KrePayProofs } from "../KrePayProofs";
+import { StripeConnectPanel } from "../StripeConnectPanel";
+import { toProof } from "@/lib/krePayProofs";
+
+const wrap = (ui: ReactElement) => render(<MemoryRouter><QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider></MemoryRouter>);
+const row = (over: Record<string, unknown> = {}) => ({ id: "abcd1234-0000", invoice_number: "INV-7", recipient_name: "Acme", total_amount: 200, amount: null, currency: "EUR", status: "paid", paid_at: new Date().toISOString(), created_at: new Date().toISOString(), due_date: null, ...over });
+
+describe("payment proofs", () => {
+  it("says a Stripe-referenced payment is confirmed by Stripe", () => {
+    const proof = toProof(row({ stripe_payment_intent_id: "pi_3abcdefghijklmn" }) as never)!;
+    wrap(<PaymentProofDialog proof={proof} onOpenChange={() => {}} />);
+    expect(screen.getByText(/Confirmed by Stripe\./)).toBeInTheDocument();
+    expect(screen.getByText(`Reference ${proof.reference}`)).toBeInTheDocument();
+    expect(screen.queryByText(/pi_3abcdefghijklmn/)).not.toBeInTheDocument();
+  });
+
+  it("never borrows Stripe's authority for a payment the issuer recorded", () => {
+    const proof = toProof(row() as never)!;
+    wrap(<PaymentProofDialog proof={proof} onOpenChange={() => {}} />);
+    expect(screen.getByText(/Recorded by the issuer\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Confirmed by Stripe\./)).not.toBeInTheDocument();
+  });
+
+  it("lists proofs and opens one on click, and is honest when empty", () => {
+    const onOpen = vi.fn();
+    const proof = toProof(row() as never)!;
+    const { rerender } = wrap(<KrePayProofs proofs={[proof]} loading={false} failed={false} live onRetry={() => {}} onOpen={onOpen} />);
+    fireEvent.click(screen.getByRole("button", { name: /Acme/ }));
+    expect(onOpen).toHaveBeenCalledWith(proof);
+    rerender(<MemoryRouter><QueryClientProvider client={new QueryClient()}><KrePayProofs proofs={[]} loading={false} failed={false} live={false} onRetry={() => {}} onOpen={onOpen} /></QueryClientProvider></MemoryRouter>);
+    expect(screen.getByText(/No payments yet/)).toBeInTheDocument();
+  });
+});
+
+describe("StripeConnectPanel", () => {
+  const base = { details: null, checking: false, onSetup: vi.fn(), onRefresh: vi.fn(), onManage: vi.fn() };
+  it("offers setup when no account is connected", () => {
+    wrap(<StripeConnectPanel {...base} status="not_connected" />);
+    fireEvent.click(screen.getByRole("button", { name: /Set up payout account/ }));
+    expect(base.onSetup).toHaveBeenCalled();
+    expect(screen.getByText(/does not hold or guarantee payments/)).toBeInTheDocument();
+  });
+  it("lists what Stripe still needs for an unfinished account", () => {
+    wrap(<StripeConnectPanel {...base} status="restricted" details={{ requirements: ["Verify your ID"], detailsSubmitted: true }} />);
+    expect(screen.getByText("• Verify your ID")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Complete setup/ })).toBeInTheDocument();
+  });
+  it("shows Stripe's own balance once active", async () => {
+    wrap(<StripeConnectPanel {...base} status="active" />);
+    expect(await screen.findByText(/Available at Stripe/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Open Stripe dashboard/ })).toBeInTheDocument();
+  });
+});

@@ -19,11 +19,11 @@ describe("summarizeOwed", () => {
       inv({ id: "f", currency: "USD", total_amount: 999 }),
       inv({ id: "g", currency: null, total_amount: 999 }),
     ];
-    expect(summarizeOwed(rows, "EUR", NOW)).toEqual({ owed: 150, overdueCount: 1 });
+    expect(summarizeOwed(rows, "EUR", NOW)).toEqual({ owed: 150, overdueCount: 1, openCount: 2 });
   });
 
   it("shows nothing owed when there is no currency", () => {
-    expect(summarizeOwed([inv({})], null, NOW)).toEqual({ owed: 0, overdueCount: 0 });
+    expect(summarizeOwed([inv({})], null, NOW)).toEqual({ owed: 0, overdueCount: 0, openCount: 0 });
   });
 });
 

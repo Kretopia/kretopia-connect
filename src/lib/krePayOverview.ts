@@ -11,6 +11,7 @@ export interface OverviewExpense extends CashFlowExpense {
   id: string;
   title: string | null;
   vendor: string | null;
+  category?: string | null;
 }
 
 export type TimelineKind = "invoice-paid" | "invoice-overdue" | "invoice-draft" | "invoice-open" | "expense";
@@ -33,14 +34,16 @@ const amountOf = (row: { total_amount?: number | null; amount?: number | null })
 export function summarizeOwed(invoices: OverviewInvoice[], currency: string | null, now = new Date()) {
   let owed = 0;
   let overdueCount = 0;
-  if (!currency) return { owed, overdueCount };
+  let openCount = 0;
+  if (!currency) return { owed, overdueCount, openCount };
   for (const row of invoices) {
     if (isQuote(row) || currencyOf(row.currency) !== currency) continue;
     if (row.status === "paid" || row.status === "cancelled") continue;
     owed += amountOf(row);
+    openCount += 1;
     if (row.due_date && new Date(row.due_date) < now) overdueCount += 1;
   }
-  return { owed, overdueCount };
+  return { owed, overdueCount, openCount };
 }
 
 /** Records that carry no supported currency: left out of every total, so the page says so. */

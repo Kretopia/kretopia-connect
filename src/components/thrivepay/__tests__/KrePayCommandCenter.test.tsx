@@ -50,13 +50,21 @@ describe("KrePayCommandCenter", () => {
     expect(document.querySelectorAll('[data-example="true"]')).toHaveLength(0);
   });
 
-  it("has no second 'Create invoice', no chart cards and no duplicate activity card", async () => {
+  it("has one central 'Create invoice' that starts the invoice flow, and no duplicate activity card", async () => {
     render(<KrePayCommandCenter {...props} />);
     await screen.findByText("Owed to you");
-    expect(screen.queryByRole("button", { name: /^Create invoice$/i })).not.toBeInTheDocument();
+    const buttons = screen.getAllByRole("button", { name: /^Create invoice$/i });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]);
+    expect(props.onCreateInvoice).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Income and outgoing")).not.toBeInTheDocument();
     expect(screen.queryByText("Latest activity")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "7d" })).not.toBeInTheDocument();
+  });
+
+  it("is branded with the Kretopia lockup", async () => {
+    render(<KrePayCommandCenter {...props} />);
+    await screen.findByText("Owed to you");
+    expect(document.querySelector('img[src*="kretopia"]')).not.toBeNull();
   });
 
   it("opens the scan flow by event and the bank modal in place, and never navigates away", async () => {
@@ -81,10 +89,13 @@ describe("KrePayCommandCenter", () => {
     ];
     m.expenses = [{ id: "e", title: "Tripod", vendor: null, amount: 50, currency: "EUR", date: today.slice(0, 10) }];
     render(<KrePayCommandCenter {...props} />);
-    expect(await screen.findByText(/Get paid · received 30d/)).toBeInTheDocument();
-    expect(screen.getByText(/Get paid · received 30d/).nextElementSibling).toHaveTextContent("200");
-    expect(screen.getByText(/Pay · spent 30d/).nextElementSibling).toHaveTextContent("50");
-    expect(screen.getByText("Owed to you").nextElementSibling).toHaveTextContent("80");
+    const received = await screen.findByText(/^Received · 30 days$/);
+    expect(received.parentElement?.nextElementSibling).toHaveTextContent("200");
+    expect(screen.getByText(/^Spent · 30 days$/).parentElement?.nextElementSibling).toHaveTextContent("50");
+    expect(screen.getAllByText("Owed to you")[0].nextElementSibling).toHaveTextContent("80");
+    // The cash-flow chart offers the same numbers as a table, and a range switch.
+    expect(screen.getByRole("button", { name: "7d" })).toBeInTheDocument();
+    expect(screen.getAllByText("View as table").length).toBeGreaterThan(0);
   });
 
   it("leaves records without a currency out of the totals and offers to add one", async () => {

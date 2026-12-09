@@ -23,7 +23,7 @@ export function useKrePayOverview() {
           .from("invoices")
           .select("id,invoice_number,recipient_name,document_type,total_amount,amount,currency,status,paid_at,due_date,created_at")
           .eq("issued_by", userId as string),
-        supabase.from("expenses").select("id,title,vendor,amount,currency,date").eq("user_id", userId as string),
+        supabase.from("expenses").select("id,title,vendor,category,amount,currency,date").eq("user_id", userId as string),
       ]);
       if (invoiceResult.error) throw invoiceResult.error;
       if (expenseResult.error) throw expenseResult.error;

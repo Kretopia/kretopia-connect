@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, ExternalLink, Landmark, ShieldCheck, UserChe
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
+import { BrandLogo } from "@/components/BrandLogo";
 import { supabase } from "@/integrations/supabase/client";
 import { describePayoutError, type PayoutSetupProblem } from "@/lib/payoutSetupError";
 
@@ -71,6 +72,11 @@ export function PayoutSetupDialog({ open, onOpenChange, status, requirements = [
     <Dialog open={open} onOpenChange={(next) => { if (!starting) onOpenChange(next); }}>
       <DialogContent brand blurBackdrop className="max-w-sm sm:max-w-md">
         <DialogHeader>
+          <div className="mb-1 flex items-center gap-2 text-xs text-muted-foreground">
+            <BrandLogo lockup size="sm" />
+            <span aria-hidden>→</span>
+            <span className="font-semibold text-foreground">Stripe</span>
+          </div>
           <DialogTitle className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" />
             {unfinished ? "Finish your payout setup" : "Set up your payout account"}
@@ -97,6 +103,19 @@ export function PayoutSetupDialog({ open, onOpenChange, status, requirements = [
                 </li>
               ))}
             </ol>
+
+            <div className="rounded-xl border border-border/70 bg-muted/30 p-3">
+              <p className="mb-1 text-xs font-semibold">Have ready</p>
+              <ul className="space-y-0.5 text-xs text-muted-foreground">
+                <li>• An ID document and your date of birth</li>
+                <li>• Your address, and a phone number for verification</li>
+                <li>• The IBAN of the bank that should receive payouts</li>
+              </ul>
+            </div>
+            <p className="flex items-start gap-2 text-[11px] text-muted-foreground">
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+              You'll leave Kretopia for Stripe's page and come back here when you're done. Kretopia never sees your ID or bank login.
+            </p>
 
             {unfinished && requirements.length > 0 && (
               <div className="rounded-xl border border-warning/30 bg-warning/5 p-3">
