@@ -10,21 +10,24 @@ import { KretopiaLoader } from "@/components/brand/KretopiaLoader";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CandidateCard, type CardAction } from "@/components/founding-circle/admin/CandidateCard";
-import { ExceptionDialog, ReasonDialog, type ExceptionInput } from "@/components/founding-circle/admin/ConsoleDialogs";
+import { ExceptionDialog, ManualEvidenceDialog, ReasonDialog, type ExceptionInput, type ManualEvidenceInput } from "@/components/founding-circle/admin/ConsoleDialogs";
 import { StaffPanel } from "@/components/founding-circle/admin/StaffPanel";
-import { STATE_LABEL, STATE_ORDER, candidatesToCsv, type CandidateState, type ConsoleCandidate } from "@/lib/foundingCircle/console";
+import { STATE_LABEL, STATE_ORDER, candidatesToCsv, missionLabel, missionsFor, type CandidateState, type ConsoleCandidate } from "@/lib/foundingCircle/console";
 
 type Pending =
   | { c: ConsoleCandidate; kind: "transition"; to: string }
   | { c: ConsoleCandidate; kind: "revoke" }
   | { c: ConsoleCandidate; kind: "hold" }
   | { c: ConsoleCandidate; kind: "mission"; mission: string }
-  | { c: ConsoleCandidate; kind: "exception" };
+  | { c: ConsoleCandidate; kind: "exception" }
+  | { c: ConsoleCandidate; kind: "manual" }
+  | { c: ConsoleCandidate; kind: "evidence"; evidenceId: string; status: "rejected" | "externally_confirmed" | "evidence_linked" };
 
 const COPY: Record<string, { title: string; description: string; label: string; confirm: string }> = {
   transition: { title: "Record the reason", description: "The reason is kept in the audit log and shown to nobody else.", label: "Reason", confirm: "Confirm" },
   revoke: { title: "Revoke membership", description: "The number is retired for good and is not reissued. The reason is kept in the audit log.", label: "Reason", confirm: "Revoke" },
   hold: { title: "Put the review on hold", description: "While a review is on hold it cannot expire and cannot be awarded.", label: "Reason for the hold", confirm: "Put on hold" },
+  evidence: { title: "Review this evidence", description: "Your reason is kept with the evidence and in the audit log. The record it points at is never changed.", label: "Reason", confirm: "Save review" },
   mission: { title: "Reject this mission", description: "List what is missing, so the candidate knows what to add.", label: "What is missing", confirm: "Reject mission" },
 };
 
@@ -87,6 +90,9 @@ function Console() {
       case "revoke": setPending({ c, kind: "revoke" }); break;
       case "hold": if (a.hold) setPending({ c, kind: "hold" }); else void attempt("fc_set_hold", { p_candidate: c.id, p_hold: false, p_reason: null }, "Hold cleared"); break;
       case "exception": setPending({ c, kind: "exception" }); break;
+      case "sync": void attempt("fc_sync_evidence", { p_candidate: c.id }, "Evidence refreshed"); break;
+      case "manual_evidence": setPending({ c, kind: "manual" }); break;
+      case "evidence_review": setPending({ c, kind: "evidence", evidenceId: a.evidenceId, status: a.status }); break;
       case "mission":
         if (a.decision === "reject") setPending({ c, kind: "mission", mission: a.mission });
         else void attempt("fc_decide_mission", { p_candidate: c.id, p_mission: a.mission, p_decision: "approve", p_missing: null }, "Mission approved");
@@ -101,11 +107,17 @@ function Console() {
     if (pending.kind === "transition") void attempt("fc_staff_transition", { p_candidate: id, p_to: pending.to, p_reason: reason }, `Moved to ${STATE_LABEL[pending.to as CandidateState] ?? pending.to}`, true);
     if (pending.kind === "revoke") void attempt("fc_revoke", { p_candidate: id, p_reason: reason }, "Membership revoked", true);
     if (pending.kind === "hold") void attempt("fc_set_hold", { p_candidate: id, p_hold: true, p_reason: reason }, "Review on hold", true);
+    if (pending.kind === "evidence") void attempt("fc_review_evidence", { p_evidence: pending.evidenceId, p_status: pending.status, p_reason: reason }, pending.status === "rejected" ? "Evidence rejected" : "Evidence confirmed", true);
     if (pending.kind === "mission") void attempt("fc_decide_mission", { p_candidate: id, p_mission: pending.mission, p_decision: "reject", p_missing: reason }, "Mission rejected", true);
   };
   const confirmException = (v: ExceptionInput) => {
     if (!pending) return;
     void attempt("fc_log_exception", { p_candidate: pending.c.id, p_kind: v.kind, p_reason: v.reason, p_decision: v.decision, p_days: v.days, p_mission: null, p_agreed_in_writing: v.agreedInWriting }, "Exception logged", true);
+  };
+
+  const confirmManual = (v: ManualEvidenceInput) => {
+    if (!pending) return;
+    void attempt("fc_record_manual_evidence", { p_candidate: pending.c.id, p_mission: v.mission, p_event_type: v.eventType, p_status: v.status, p_note: v.note, p_source: v.source || null, p_related_party: v.relatedParty }, "Evidence added", true);
   };
 
   const exportCsv = () => {
@@ -116,7 +128,8 @@ function Console() {
     URL.revokeObjectURL(url);
   };
 
-  const reasonCopy = pending && pending.kind !== "exception" ? COPY[pending.kind] : null;
+  const reasonCopy = pending && pending.kind !== "exception" && pending.kind !== "manual" ? COPY[pending.kind] : null;
+  const manualMissions = pending?.kind === "manual" ? missionsFor(o.rules.find((r) => r.version === pending.c.rules_version)?.config).map((m) => ({ id: m.id, label: missionLabel(m.id) })) : [];
 
   return (
     <Shell subtitle="Review candidates against the missions, keep every clock honest, and decide. Nothing here emails anyone.">
@@ -124,7 +137,10 @@ function Console() {
         <section className="space-y-3 rounded-2xl border border-border bg-card p-4" aria-label="Overview">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-foreground">Overview</h2>
-            <Button size="sm" variant="outline" className="min-h-11 sm:min-h-0" onClick={exportCsv}>Export reminder dates (CSV)</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" className="min-h-11 sm:min-h-0" disabled={busy} onClick={() => void attempt("fc_sync_all_evidence", {}, "Evidence refreshed for everyone in play")}>Refresh all evidence</Button>
+              <Button size="sm" variant="outline" className="min-h-11 sm:min-h-0" onClick={exportCsv}>Export reminder dates (CSV)</Button>
+            </div>
           </div>
           <p className="text-sm text-muted-foreground">
             {o.capacity ? `${o.capacity.issued} of ${o.capacity.cap} numbers issued. ` : ""}
@@ -152,6 +168,7 @@ function Console() {
       </div>
 
       {reasonCopy && <ReasonDialog open title={reasonCopy.title} description={reasonCopy.description} label={reasonCopy.label} confirmLabel={reasonCopy.confirm} busy={busy} error={dialogError} onCancel={() => { setPending(null); setDialogError(null); }} onConfirm={confirmReason} />}
+      {pending?.kind === "manual" && <ManualEvidenceDialog open missions={manualMissions} busy={busy} error={dialogError} onCancel={() => { setPending(null); setDialogError(null); }} onConfirm={confirmManual} />}
       {pending?.kind === "exception" && <ExceptionDialog open busy={busy} error={dialogError} onCancel={() => { setPending(null); setDialogError(null); }} onConfirm={confirmException} />}
     </Shell>
   );

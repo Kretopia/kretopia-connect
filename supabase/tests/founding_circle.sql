@@ -1,4 +1,4 @@
--- Behaviour test for supabase/migrations/20261209100000_founding_circle_core.sql and ..110000_founding_circle_review.sql, on a throwaway local Postgres
+-- Behaviour test for supabase/migrations/20261209100000_founding_circle_core.sql, ..110000_founding_circle_review.sql and ..120000_founding_circle_evidence.sql, on a throwaway local Postgres
 -- (never production). Run through scripts/test-founding-circle-sql.sh (it also runs the parallel races). Every check RAISES on failure; the last line is
 -- "ALL FOUNDING CIRCLE CORE CHECKS PASSED". Fictional users and dummy values only.
 \set ON_ERROR_STOP on
@@ -21,11 +21,25 @@ create or replace function public.has_role(_user_id uuid, _role app_role) return
   select exists (select 1 from public.user_roles where user_id = _user_id and role = _role) $$;
 
 create table public.profiles (user_id uuid primary key, username text, full_name text, avatar_url text);
+alter table auth.users add column if not exists email text;
+-- Stand-ins for the existing product tables the evidence recorder READS (columns exactly as in the generated legacy types).
+create table public.credits (id uuid primary key default gen_random_uuid(), user_id uuid not null, created_at timestamptz not null default now(), project_name text,
+  verification_status text, verification_url text, source_url text, url text, verified_by_user_id uuid, verified_by_name text);
+create table public.credit_evidence (id uuid primary key default gen_random_uuid(), credit_id uuid not null references public.credits(id), kind text not null, status text not null,
+  actor_user_id uuid, created_at timestamptz not null default now(), source_table text, source_id text);
+create table public.connections (id uuid primary key default gen_random_uuid(), user_id uuid not null, connected_user_id uuid not null, status text, created_at timestamptz default now());
+create table public.applications (id uuid primary key default gen_random_uuid(), applicant_id uuid not null, created_at timestamptz default now());
+create table public.projects (id uuid primary key default gen_random_uuid(), created_by uuid not null, created_at timestamptz default now());
+create table public.project_collaborators (id uuid primary key default gen_random_uuid(), project_id uuid not null, user_id uuid, status text not null default 'pending',
+  accepted_at timestamptz, invited_by uuid not null, created_at timestamptz not null default now());
+create table public.milestones (id uuid primary key default gen_random_uuid(), project_id uuid not null, created_by uuid not null, created_at timestamptz default now());
 
 \i supabase/migrations/20261209100000_founding_circle_core.sql
 \i supabase/migrations/20261209100000_founding_circle_core.sql
 \i supabase/migrations/20261209110000_founding_circle_review.sql
 \i supabase/migrations/20261209110000_founding_circle_review.sql
+\i supabase/migrations/20261209120000_founding_circle_evidence.sql
+\i supabase/migrations/20261209120000_founding_circle_evidence.sql
 
 create table public.fc_test_ctx (k text primary key, v text);
 
@@ -507,6 +521,179 @@ do $$ declare adm uuid := pg_temp.mkuser(900); rae uuid := pg_temp.mkuser(903); 
   au := pg_temp.as_q(adm, 'authenticated', format($q$select public.fc_console_audit(%L)::text$q$, c))::jsonb;
   perform pg_temp.assert(au #>> '{0,action}' = 'apply' and au @> '[{"action": "mission_approved"}]'::jsonb and au @> '[{"action": "number_issued"}]'::jsonb, 'the audit trail is complete and ordered');
   perform pg_temp.assert((au #>> '{0,actor_username}') = 'creator_kai', 'actor names are resolved from the profile');
+end $$;
+
+\echo '-- 18. mission evidence: recorded from existing events, idempotent, flagged, never from sign-ins or clicks'
+create or replace function pg_temp.accepted(n int) returns uuid language plpgsql as $$
+declare u uuid := pg_temp.mkuser(n); s uuid := pg_temp.mkuser(900); c uuid := pg_temp.apply_as(n);
+begin
+  perform pg_temp.as_run(s, 'authenticated', format($q$select public.fc_staff_transition(%L, 'invited')$q$, c));
+  perform pg_temp.as_run(u, 'authenticated', format($q$select public.fc_accept_invitation(%L)$q$, c));
+  update public.fc_candidates set accepted_at = now() - interval '10 days', deadline_at = now() + interval '20 days' where id = c;   -- ten days into the challenge
+  return c;
+end $$;
+create or replace function pg_temp.cosign(owner_credit uuid, actor uuid, ago interval, src text) returns void language sql as $$
+  insert into public.credit_evidence (credit_id, kind, status, actor_user_id, created_at, source_table, source_id) values (owner_credit, 'endorsement', 'confirmed', actor, now() - ago, 'credit_endorsements', src) $$;
+create or replace function pg_temp.evn(c uuid, m text, ev text) returns integer language sql as $$
+  select count(*)::int from public.fc_mission_evidence where candidate_id = c and mission_id = m and event_type = ev $$;
+create or replace function pg_temp.ev1(c uuid, m text, ev text, src text) returns public.fc_mission_evidence language sql as $$
+  select * from public.fc_mission_evidence where candidate_id = c and mission_id = m and event_type = ev and source_id = src $$;
+
+do $$
+declare k uuid := pg_temp.mkuser(270); l uuid := pg_temp.mkuser(271); o uuid := pg_temp.mkuser(272); adm uuid := pg_temp.mkuser(900);
+        ck uuid; cl uuid; kc1 uuid; kc2 uuid; kc3 uuid; kc4 uuid; lc1 uuid; xc1 uuid; r jsonb; e public.fc_mission_evidence; n1 integer; n2 integer; pj uuid;
+begin
+  ck := pg_temp.accepted(270); cl := pg_temp.accepted(271);
+  update auth.users set email = 'kai@example.test' where id = k;
+  perform pg_temp.mkuser(n) from generate_series(281, 285) n;
+  update auth.users set email = 'kai@example.test' where id = pg_temp.mkuser(283);        -- a second account on the same email address
+  update auth.users set email = 'friend@example.test' where id = pg_temp.mkuser(281);
+
+  -- Kai's work records: one verified by someone else, one with a link, two bare (one of them added inside the window)
+  insert into public.credits (user_id, created_at, project_name, verification_status, verified_by_user_id) values (k, now() - interval '100 days', 'Verified by a client', 'verified', pg_temp.mkuser(284)) returning id into kc1;
+  insert into public.credits (user_id, created_at, project_name, url) values (k, now() - interval '90 days', 'Linked', 'https://example.test/work') returning id into kc2;
+  insert into public.credits (user_id, created_at, project_name) values (k, now() - interval '80 days', 'Bare') returning id into kc3;
+  insert into public.credits (user_id, created_at, project_name) values (k, now() - interval '5 days', 'New this month') returning id into kc4;
+  insert into public.credits (user_id, created_at, project_name) values (pg_temp.mkuser(281), now() - interval '60 days', 'Friend work') returning id into xc1;
+  insert into public.credits (user_id, created_at, project_name) values (l, now() - interval '60 days', 'Lena work') returning id into lc1;
+
+  -- Co-Signs RECEIVED by Kai: a friend (inside the window, and Kai co-signed the friend too), an old one (before the window), himself, a second account on his email,
+  -- an unauthenticated confirmer, and Lena (who is also a candidate, and whom Kai co-signs back).
+  perform pg_temp.cosign(kc1, pg_temp.mkuser(281), interval '3 days', 'e-friend');
+  perform pg_temp.cosign(kc2, pg_temp.mkuser(282), interval '40 days', 'e-old');
+  perform pg_temp.cosign(kc3, k, interval '2 days', 'e-self');
+  perform pg_temp.cosign(kc3, pg_temp.mkuser(283), interval '2 days', 'e-sameemail');
+  perform pg_temp.cosign(kc2, null, interval '1 day', 'e-nobody');
+  perform pg_temp.cosign(kc4, l, interval '1 day', 'e-lena');
+  -- Co-Signs GIVEN by Kai inside the window: to the friend, and to Lena
+  perform pg_temp.cosign(xc1, k, interval '4 days', 'g-friend');
+  perform pg_temp.cosign(lc1, k, interval '1 day', 'g-lena');
+  -- a Co-Sign Kai gave long before the window: not recorded at all
+  perform pg_temp.cosign(xc1, k, interval '200 days', 'g-ancient');
+  -- connections: one stored as two rows, one pending, one before the window
+  insert into public.connections (user_id, connected_user_id, status, created_at) values
+    (k, pg_temp.mkuser(284), 'accepted', now() - interval '6 days'), (pg_temp.mkuser(284), k, 'accepted', now() - interval '6 days'),
+    (k, pg_temp.mkuser(285), 'pending', now() - interval '6 days'), (k, pg_temp.mkuser(282), 'accepted', now() - interval '50 days'), (k, k, 'accepted', now() - interval '2 days');
+  insert into public.applications (applicant_id, created_at) values (k, now() - interval '9 days'), (k, now() - interval '30 days');
+  -- Studio: a project Kai created with a milestone
+  insert into public.projects (created_by, created_at) values (k, now() - interval '8 days') returning id into pj;
+  insert into public.milestones (project_id, created_by, created_at) values (pj, k, now() - interval '7 days');
+  -- Lena also has a work record and was co-signed by Kai (above)
+  insert into public.credits (user_id, created_at, project_name) values (l, now() - interval '3 days', 'Lena new');
+
+  -- Kai refreshes his own record
+  r := pg_temp.as_q(k, 'authenticated', format($q$select public.fc_sync_evidence(%L)::text$q$, ck))::jsonb;
+  perform pg_temp.assert((r ->> 'ok') = 'true' and (r ->> 'recorded')::int > 0, 'the first refresh records evidence');
+
+  -- Identity: existing records count (all four), with the right standing for each
+  perform pg_temp.assert(pg_temp.evn(ck, 'identity', 'work_record') = 4, 'all four work records are identity evidence');
+  perform pg_temp.assert((pg_temp.ev1(ck, 'identity', 'work_record', kc1::text)).evidence_status = 'externally_confirmed', 'verified by someone else is externally confirmed');
+  perform pg_temp.assert((pg_temp.ev1(ck, 'identity', 'work_record', kc2::text)).evidence_status = 'evidence_linked', 'a link makes it evidence linked');
+  perform pg_temp.assert((pg_temp.ev1(ck, 'identity', 'work_record', kc3::text)).evidence_status = 'self_reported', 'a bare record stays self reported');
+  perform pg_temp.assert((pg_temp.ev1(ck, 'identity', 'work_record', kc1::text)).source_table = 'credits', 'evidence points at the existing record');
+  -- Credibility: the friend counts; the old one, himself and his second account are REJECTED with the reason; the unauthenticated one is linked but flagged
+  e := pg_temp.ev1(ck, 'credibility', 'cosign.received', 'e-friend');
+  perform pg_temp.assert(e.evidence_status = 'externally_confirmed' and e.actor_id = pg_temp.mkuser(281) and e.flags = array['reciprocal_pair'], 'an authenticated confirmer inside the window counts, and the reciprocal pair is flagged');
+  e := pg_temp.ev1(ck, 'credibility', 'cosign.received', 'e-old');
+  perform pg_temp.assert(e.evidence_status = 'rejected' and e.review_reason = 'outside_challenge_window' and e.flags = array['outside_window'], 'a Co-Sign from before the window is rejected with the reason');
+  e := pg_temp.ev1(ck, 'credibility', 'cosign.received', 'e-self');
+  perform pg_temp.assert(e.evidence_status = 'rejected' and e.review_reason = 'self_confirmation' and e.flags = array['self_confirmation'], 'self-confirmation is rejected');
+  e := pg_temp.ev1(ck, 'credibility', 'cosign.received', 'e-sameemail');
+  perform pg_temp.assert(e.evidence_status = 'rejected' and e.flags = array['self_confirmation'], 'a second account on the same email is a self-confirmation too');
+  e := pg_temp.ev1(ck, 'credibility', 'cosign.received', 'e-nobody');
+  perform pg_temp.assert(e.evidence_status = 'evidence_linked' and e.flags = array['unauthenticated_confirmer'], 'an unauthenticated confirmer is never externally confirmed');
+  e := pg_temp.ev1(ck, 'credibility', 'cosign.received', 'e-lena');
+  perform pg_temp.assert(e.evidence_status = 'externally_confirmed' and e.flags = array['both_candidates', 'reciprocal_pair'], 'two candidates co-signing each other are flagged as a reciprocal pair between candidates');
+  perform pg_temp.assert((select count(*) from public.fc_mission_evidence where candidate_id = ck and mission_id = 'credibility') = 6, 'six credibility rows, nothing invented');
+  -- Connection: one connection per person (two stored rows count once), pending and old ones are ignored, a Co-Sign given inside the window counts
+  perform pg_temp.assert(pg_temp.evn(ck, 'connection', 'connection.accepted') = 1, 'a connection stored as two rows counts once; pending, old and self rows are ignored');
+  perform pg_temp.assert(pg_temp.evn(ck, 'connection', 'cosign.given') = 2, 'two Co-Signs given inside the window, the ancient one is not recorded');
+  perform pg_temp.assert((pg_temp.ev1(ck, 'connection', 'cosign.given', 'g-friend')).flags = array['reciprocal_pair'], 'giving a Co-Sign to someone who co-signed you is flagged');
+  perform pg_temp.assert((pg_temp.ev1(ck, 'connection', 'cosign.given', 'g-lena')).flags = array['both_candidates', 'reciprocal_pair'], 'and so is giving one to another candidate who co-signed you');
+  -- Commitment: only things done inside the window, never anything else
+  perform pg_temp.assert(pg_temp.evn(ck, 'commitment', 'commitment.work_record') = 1 and pg_temp.evn(ck, 'commitment', 'commitment.application') = 1
+    and pg_temp.evn(ck, 'commitment', 'commitment.connection') = 1 and pg_temp.evn(ck, 'commitment', 'commitment.milestone') = 1, 'commitment counts in-window work, application, connection and milestone once each');
+  perform pg_temp.assert(pg_temp.evn(ck, 'commitment', 'commitment.cosign_received') = 3 and pg_temp.evn(ck, 'commitment', 'commitment.cosign_given') = 2,
+    'commitment counts in-window Co-Signs received (not his own) and given');
+  -- Collaborator is open in the rules, so the project and its milestone are recorded; the closed missions record nothing
+  perform pg_temp.assert(pg_temp.evn(ck, 'collaborator', 'project.created') = 1 and pg_temp.evn(ck, 'collaborator', 'project.milestone') = 1, 'the open Collaborator mission records the project and its milestone');
+  perform pg_temp.assert(not exists (select 1 from public.fc_mission_evidence where mission_id in ('opportunity_seeker', 'connector', 'ambassador')), 'closed missions record nothing');
+  perform pg_temp.assert(not exists (select 1 from public.fc_mission_evidence where candidate_id = ck and source_table not in ('credits', 'credit_endorsements', 'connections', 'applications', 'projects', 'project_collaborators', 'milestones')),
+    'evidence only ever points at the meaningful-record tables, never at sign-ins or clicks');
+  select count(*) into n1 from public.fc_mission_evidence where candidate_id = ck;
+
+  -- Idempotent: a repeat by the candidate, by staff, and by the bulk call records nothing and writes no audit line
+  perform pg_temp.assert((pg_temp.as_q(k, 'authenticated', format($q$select public.fc_sync_evidence(%L)::text$q$, ck))::jsonb ->> 'recorded')::int = 0, 'a repeat by the candidate records nothing');
+  perform pg_temp.assert((pg_temp.as_q(adm, 'authenticated', format($q$select public.fc_sync_evidence(%L)::text$q$, ck))::jsonb ->> 'recorded')::int = 0, 'a repeat by staff records nothing');
+  select count(*) into n2 from public.fc_mission_evidence where candidate_id = ck;
+  perform pg_temp.assert(n1 = n2, 'the same event is never recorded twice');
+  perform pg_temp.assert((select count(*) from public.fc_audit_log where candidate_id = ck and action = 'evidence_synced') = 1, 'only the refresh that recorded something is in the audit log');
+
+  -- A reviewer's call survives a refresh, and a flag that appears later is added without touching the status
+  e := pg_temp.ev1(ck, 'credibility', 'cosign.received', 'e-friend');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_review_evidence(%L, 'rejected', '')$q$, e.id), 'fc_reason_required');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_review_evidence(%L, 'bogus', 'a reason')$q$, e.id), 'fc_bad_status');
+  perform pg_temp.expect_fail_as(k, 'authenticated', format($q$select public.fc_review_evidence(%L, 'rejected', 'a reason')$q$, e.id), 'fc_not_staff');
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_review_evidence(%L, 'rejected', 'friend is a business partner')$q$, e.id));
+  e := pg_temp.ev1(ck, 'credibility', 'cosign.received', 'e-friend');
+  perform pg_temp.assert(e.evidence_status = 'rejected' and e.reviewer_id = adm and e.review_reason = 'friend is a business partner' and e.reviewed_at is not null, 'the review is stored with the reviewer and the reason');
+  insert into public.credit_evidence (credit_id, kind, status, actor_user_id, created_at, source_table, source_id)
+    values (kc4, 'vouch', 'confirmed', pg_temp.mkuser(281), now() - interval '1 hour', 'credit_vouches', 'v-second');   -- the friend confirms a second time: the first row becomes a repeat
+  r := pg_temp.as_q(k, 'authenticated', format($q$select public.fc_sync_evidence(%L)::text$q$, ck))::jsonb;
+  perform pg_temp.assert((r ->> 'recorded')::int > 0, 'the new Co-Sign is recorded');
+  e := pg_temp.ev1(ck, 'credibility', 'cosign.received', 'e-friend');
+  perform pg_temp.assert(e.evidence_status = 'rejected' and e.review_reason = 'friend is a business partner', 'a refresh never overwrites a reviewer decision');
+  perform pg_temp.assert((pg_temp.ev1(ck, 'credibility', 'cosign.received', 'v-second')).flags @> array['repeat_confirmer'], 'the same confirmer twice is flagged');
+  -- a flag that arrives later: Lena was NOT yet co-signed back by Kai on this second record; add the reverse now and refresh Lena
+  perform pg_temp.as_run(l, 'authenticated', format($q$select public.fc_sync_evidence(%L)::text$q$, cl));
+  perform pg_temp.assert((select count(*) from public.fc_mission_evidence where candidate_id = cl and flags @> array['reciprocal_pair', 'both_candidates']) >= 1, 'the other candidate sees the reciprocal pair too');
+
+  -- Window: a Co-Sign dated after the deadline is outside it
+  perform pg_temp.cosign(kc1, pg_temp.mkuser(284), interval '-25 days', 'e-future');   -- 25 days from now, after the 20-day deadline
+  perform pg_temp.as_run(k, 'authenticated', format($q$select public.fc_sync_evidence(%L)::text$q$, ck));
+  perform pg_temp.assert((pg_temp.ev1(ck, 'credibility', 'cosign.received', 'e-future')).evidence_status = 'rejected', 'a Co-Sign after the deadline is outside the window');
+
+  -- Who may do what
+  perform pg_temp.expect_fail_as(o, 'authenticated', format($q$select public.fc_sync_evidence(%L)$q$, ck), 'fc_not_yours');
+  perform pg_temp.expect_fail_as(l, 'authenticated', format($q$select public.fc_sync_evidence(%L)$q$, ck), 'fc_not_yours');
+  perform pg_temp.expect_fail_as(null, 'authenticated', format($q$select public.fc_sync_evidence(%L)$q$, ck), 'fc_not_authenticated');
+  perform pg_temp.expect_fail_as(k, 'anon', format($q$select public.fc_sync_evidence(%L)$q$, ck), 'permission denied');
+  perform pg_temp.expect_fail_as(null, 'service_role', format($q$select public.fc__sync_evidence(%L, null, 'system')$q$, ck), 'permission denied');
+  perform pg_temp.expect_fail_as(k, 'authenticated', 'select public.fc_sync_all_evidence()', 'fc_not_staff');
+  perform pg_temp.expect_fail_as(k, 'authenticated', format($q$select public.fc_record_manual_evidence(%L, 'connection', 'peer_critique', 'self_reported', 'I gave myself one')$q$, ck), 'fc_not_staff');
+  perform pg_temp.expect_fail_as(k, 'authenticated', format($q$insert into public.fc_mission_evidence (candidate_id, mission_id, event_type, occurred_at, idempotency_key) values (%L, 'identity', 'work_record', now(), 'forged')$q$, ck), 'permission denied|fc_server_managed');
+  perform pg_temp.expect_fail_as(k, 'authenticated', format($q$update public.fc_mission_evidence set evidence_status = 'externally_confirmed' where candidate_id = %L$q$, ck), 'permission denied|fc_server_managed');
+  perform pg_temp.assert((select count(*) from public.fc_mission_evidence where candidate_id = ck and idempotency_key = 'forged') = 0, 'nothing was forged');
+  -- RLS: a candidate reads only their own evidence
+  perform pg_temp.assert(pg_temp.as_q(k, 'authenticated', format($q$select count(*) from public.fc_mission_evidence where candidate_id = %L$q$, ck))::int > 0, 'the candidate reads their own evidence');
+  perform pg_temp.assert(pg_temp.as_q(o, 'authenticated', format($q$select count(*) from public.fc_mission_evidence where candidate_id = %L$q$, ck))::int = 0, 'a stranger reads none');
+  perform pg_temp.assert(pg_temp.as_q(l, 'authenticated', format($q$select count(*) from public.fc_mission_evidence where candidate_id = %L$q$, ck))::int = 0, 'another candidate reads none of it');
+
+  -- Manual evidence: critique and Pioneer entered by a reviewer; closed missions refused; confirmed needs a source; the appeal contact is kept out
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_manual_evidence(%L, 'connector', 'invite', 'self_reported', 'a note')$q$, ck), 'fc_unknown_mission');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_manual_evidence(%L, 'connection', 'Peer Critique', 'self_reported', 'a note')$q$, ck), 'fc_bad_event');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_manual_evidence(%L, 'connection', 'peer_critique', 'externally_confirmed', 'checked it')$q$, ck), 'fc_source_required');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_manual_evidence(%L, 'connection', 'peer_critique', 'self_reported', 'x')$q$, ck), 'fc_reason_required');
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_record_manual_evidence(%L, 'connection', 'peer_critique', 'evidence_linked', 'Read the critique thread, it names specific pieces', 'https://example.test/critique/1')$q$, ck));
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_record_manual_evidence(%L, 'pioneer', 'usability_session', 'self_reported', 'Session notes received by email')$q$, ck));
+  e := pg_temp.ev1(ck, 'connection', 'peer_critique', 'https://example.test/critique/1');
+  perform pg_temp.assert(e.source_table is null and e.reviewer_id = adm and e.evidence_status = 'evidence_linked' and e.review_reason like 'Read the critique%', 'manual evidence carries the reviewer, the note and a link, and no source table');
+  perform pg_temp.assert(pg_temp.evn(ck, 'pioneer', 'usability_session') = 1, 'Pioneer is recorded by hand');
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_assign_reviewers(%L, null, null, %L)$q$, ck, pg_temp.mkuser(901)));
+  perform pg_temp.expect_fail_as(pg_temp.mkuser(901), 'authenticated', format($q$select public.fc_record_manual_evidence(%L, 'pioneer', 'usability_session', 'self_reported', 'a second one')$q$, ck), 'fc_appeal_contact_conflict');
+  perform pg_temp.expect_fail_as(pg_temp.mkuser(901), 'authenticated', format($q$select public.fc_review_evidence(%L, 'rejected', 'a reason')$q$, e.id), 'fc_appeal_contact_conflict');
+
+  -- Bulk refresh: staff only, live candidates only
+  r := pg_temp.as_q(adm, 'authenticated', 'select public.fc_sync_all_evidence()::text')::jsonb;
+  perform pg_temp.assert((r ->> 'candidates')::int >= 2 and (r ->> 'recorded')::int >= 0, 'the bulk refresh walks the live candidates');
+
+  -- States: only while the challenge or review is live
+  perform pg_temp.apply_as(290);
+  perform pg_temp.expect_fail_as(pg_temp.mkuser(290), 'authenticated', format($q$select public.fc_sync_evidence(%L)$q$, pg_temp.cand(pg_temp.mkuser(290))), 'fc_illegal_transition');
+  update public.fc_candidates set state = 'declined' where id = cl;
+  perform pg_temp.expect_fail_as(l, 'authenticated', format($q$select public.fc_sync_evidence(%L)$q$, cl), 'fc_illegal_transition');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_manual_evidence(%L, 'pioneer', 'usability_session', 'self_reported', 'too late')$q$, cl), 'fc_illegal_transition');
+  update public.fc_candidates set state = 'accepted' where id = cl;
 end $$;
 
 -- Fixtures for the parallel races in scripts/test-founding-circle-sql.sh: two candidates in review with ONE number left, the same candidate

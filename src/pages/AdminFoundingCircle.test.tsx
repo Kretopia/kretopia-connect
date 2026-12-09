@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 
@@ -78,6 +78,46 @@ describe("AdminFoundingCircle", () => {
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "not a fit this wave" } });
     fireEvent.click(confirm);
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("fc_staff_transition", { p_candidate: "c1", p_to: "declined", p_reason: "not a fit this wave" }));
+  });
+
+  it("refreshes evidence through the server, for one candidate and for everyone", async () => {
+    rpc.mockImplementation(async (fn: string) => fn === "fc_console_overview" ? { data: overview([candidate()]), error: null } : { data: { ok: true, recorded: 2 }, error: null });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Refresh evidence" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("fc_sync_evidence", { p_candidate: "c1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refresh all evidence" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("fc_sync_all_evidence", {}));
+  });
+
+  it("shows evidence flags and rejects a piece of evidence only with a reason", async () => {
+    const ev = { id: "e1", mission_id: "identity", event_type: "cosign.received", source_table: "credit_endorsements", source_id: "abc12345", evidence_status: "externally_confirmed", occurred_at: "2026-12-05T00:00:00Z", flags: ["reciprocal_pair"], related_party: false, review_reason: null };
+    rpc.mockImplementation(async (fn: string) => fn === "fc_console_overview" ? { data: overview([candidate({ evidence: [ev] })]), error: null } : { data: { ok: true }, error: null });
+    mount();
+    expect(await screen.findByText(/They co-signed each other/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Reject evidence cosign.received" }));
+    const save = await screen.findByRole("button", { name: "Save review" });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "business partner" } });
+    fireEvent.click(save);
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("fc_review_evidence", { p_evidence: "e1", p_status: "rejected", p_reason: "business partner" }));
+  });
+
+  it("adds evidence by hand, with a link required for anything above self-reported", async () => {
+    rpc.mockImplementation(async (fn: string) => fn === "fc_console_overview" ? { data: overview([candidate()]), error: null } : { data: { ok: true }, error: null });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Add evidence" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const submit = dialog.getByRole("button", { name: "Add evidence" }) as HTMLButtonElement;
+    fireEvent.change(dialog.getByLabelText(/What this is and how you checked it/), { target: { value: "Read the critique thread" } });
+    expect(submit.disabled).toBe(false);   // self-reported needs no link
+    fireEvent.change(dialog.getByLabelText("Standing"), { target: { value: "evidence_linked" } });
+    expect(submit.disabled).toBe(true);    // linked evidence needs something to point at
+    fireEvent.change(dialog.getByLabelText(/Link or record/), { target: { value: "https://example.test/critique/1" } });
+    expect(submit.disabled).toBe(false);
+    fireEvent.click(submit);
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("fc_record_manual_evidence", {
+      p_candidate: "c1", p_mission: "identity", p_event_type: "peer_critique", p_status: "evidence_linked", p_note: "Read the critique thread", p_source: "https://example.test/critique/1", p_related_party: false,
+    }));
   });
 
   it("shows the server's sentence when a decision is refused, and keeps the dialog open", async () => {

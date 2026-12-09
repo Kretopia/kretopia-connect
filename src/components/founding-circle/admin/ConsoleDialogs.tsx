@@ -90,3 +90,67 @@ export function ExceptionDialog({ open, busy, error, onCancel, onConfirm }: {
     </Dialog>
   );
 }
+
+export interface ManualEvidenceInput { mission: string; eventType: string; status: "self_reported" | "evidence_linked" | "externally_confirmed"; note: string; source: string; relatedParty: boolean }
+
+/** Evidence that no existing record can supply: a peer critique, a usability session, a community activation. Stored beside the automatic evidence with the reviewer's name. */
+export function ManualEvidenceDialog({ open, missions, busy, error, onCancel, onConfirm }: {
+  open: boolean; missions: { id: string; label: string }[]; busy: boolean; error?: string | null; onCancel: () => void; onConfirm: (v: ManualEvidenceInput) => void;
+}) {
+  const [mission, setMission] = useState(missions[0]?.id ?? "");
+  const [eventType, setEventType] = useState("peer_critique");
+  const [status, setStatus] = useState<ManualEvidenceInput["status"]>("self_reported");
+  const [note, setNote] = useState("");
+  const [source, setSource] = useState("");
+  const [related, setRelated] = useState(false);
+  const eventOk = /^[a-z_.]{3,60}$/.test(eventType);
+  const ok = !!mission && eventOk && note.trim().length >= 3 && (status === "self_reported" || source.trim().length > 0);
+  return (
+    <Dialog open={open} onOpenChange={(o) => { if (!o) onCancel(); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Add evidence by hand</DialogTitle>
+          <DialogDescription>For things no existing record shows, such as a peer critique or a usability session. It is stored with your name and the note below.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="fc-me-mission">Mission</Label>
+            <select id="fc-me-mission" value={mission} onChange={(e) => setMission(e.target.value)} className="h-10 min-h-11 w-full rounded-md border border-input bg-background px-2 text-sm sm:min-h-10">
+              {missions.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="fc-me-event">Kind of evidence (lower case, underscores)</Label>
+            <Input id="fc-me-event" value={eventType} onChange={(e) => setEventType(e.target.value)} maxLength={60} />
+            {!eventOk && <p className="text-xs text-destructive">Use lower-case letters, dots and underscores, 3 to 60 characters.</p>}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="fc-me-status">Standing</Label>
+            <select id="fc-me-status" value={status} onChange={(e) => setStatus(e.target.value as ManualEvidenceInput["status"])} className="h-10 min-h-11 w-full rounded-md border border-input bg-background px-2 text-sm sm:min-h-10">
+              <option value="self_reported">Self-reported</option>
+              <option value="evidence_linked">Evidence linked</option>
+              <option value="externally_confirmed">Confirmed by someone else</option>
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="fc-me-source">Link or record{status === "self_reported" ? " (optional)" : ""}</Label>
+            <Input id="fc-me-source" value={source} onChange={(e) => setSource(e.target.value)} placeholder="https://…" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="fc-me-note">What this is and how you checked it</Label>
+            <Textarea id="fc-me-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={3} />
+          </div>
+          <div className="flex items-center gap-2">
+            <Checkbox id="fc-me-related" checked={related} onCheckedChange={(v) => setRelated(v === true)} />
+            <Label htmlFor="fc-me-related">Involves a founder or related party</Label>
+          </div>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        </div>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" className="min-h-11" onClick={onCancel}>Cancel</Button>
+          <Button className="min-h-11" disabled={!ok || busy} onClick={() => onConfirm({ mission, eventType: eventType.trim(), status, note: note.trim(), source: source.trim(), relatedParty: related })}>Add evidence</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  candidatesToCsv, clockLabel, csvCell, errorCode, friendlyError, missionsFor, nextReminder, reminderDates, sourceHref,
+  candidatesToCsv, clockLabel, commitmentBlocks, flagLabel, isWarningFlag, csvCell, errorCode, friendlyError, missionsFor, nextReminder, reminderDates, sourceHref,
   type ConsoleCandidate, type ConsoleOverview, type RulesConfig,
 } from "./console";
 
 const rules: RulesConfig = {
   cohort_size: 25, accept_window_hours: 72, challenge_days: 30, review_working_days: 10, lifetime_cap: 500, reminder_days: [7, 14, 21, 27],
   core_missions: ["identity", "credibility", "connection", "commitment"], impact_required: 2,
+  commitment: { block_days: 7, blocks: 4, grace_days: 2 },
   impact_missions: { collaborator: { open: true }, pioneer: { open: true }, ambassador: { open: false }, connector: { open: false } },
 };
 
@@ -91,5 +92,31 @@ describe("csv", () => {
     expect(csv).not.toMatch(/@.*\./);
     expect(lines[2]).toContain("'=cmd");
     expect(candidatesToCsv(overview([cand({ state: "awarded" })]), new Date(), false).trim().split("\r\n")).toHaveLength(2);
+  });
+});
+
+describe("commitmentBlocks", () => {
+  const ev = (iso: string, status: "evidence_linked" | "rejected" = "evidence_linked", mission = "commitment") =>
+    ({ id: iso, mission_id: mission, event_type: "commitment.application", source_table: "applications", source_id: iso, evidence_status: status, occurred_at: iso, flags: [], related_party: false, review_reason: null });
+  it("marks which of the four blocks hold a commitment action", () => {
+    const c = cand({ accepted_at: "2026-12-01T00:00:00Z", deadline_at: "2026-12-31T00:00:00Z", evidence: [ev("2026-12-02T00:00:00Z"), ev("2026-12-16T00:00:00Z"), ev("2026-12-10T00:00:00Z", "rejected"), ev("2026-12-03T00:00:00Z", "evidence_linked", "identity")] });
+    expect(commitmentBlocks(c, rules).map((b) => b.covered)).toEqual([true, false, true, false]);
+  });
+  it("lets the last block run on through the grace days to the deadline", () => {
+    const c = cand({ accepted_at: "2026-12-01T00:00:00Z", deadline_at: "2026-12-31T00:00:00Z", evidence: [ev("2026-12-30T12:00:00Z")] });
+    expect(commitmentBlocks(c, rules)[3].covered).toBe(true);
+  });
+  it("shows nothing without a start or without rules", () => {
+    expect(commitmentBlocks(cand({ accepted_at: null }), rules)).toEqual([]);
+    expect(commitmentBlocks(cand(), { ...rules, commitment: undefined })).toEqual([]);
+  });
+});
+
+describe("flags", () => {
+  it("explains the flags a reviewer must look at", () => {
+    expect(flagLabel("reciprocal_pair")).toMatch(/each other/);
+    expect(isWarningFlag("self_confirmation")).toBe(true);
+    expect(isWarningFlag("something_new")).toBe(false);
+    expect(flagLabel("something_new")).toBe("something new");
   });
 });

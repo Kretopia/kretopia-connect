@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import {
-  STATE_LABEL, clockLabel, missionLabel, missionsFor, nextReminder, reminderDates, sourceHref,
+  EVIDENCE_STATUS_LABEL, STATE_LABEL, clockLabel, commitmentBlocks, flagLabel, isWarningFlag, missionLabel, missionsFor, nextReminder, reminderDates, sourceHref,
   type AuditEntry, type ConsoleCandidate, type ConsoleOverview, type ConsoleStaff,
 } from "@/lib/foundingCircle/console";
 
@@ -17,6 +17,9 @@ export type CardAction =
   | { kind: "hold"; hold: boolean }
   | { kind: "exception" }
   | { kind: "mission"; mission: string; decision: "approve" | "reject" }
+  | { kind: "sync" }
+  | { kind: "manual_evidence" }
+  | { kind: "evidence_review"; evidenceId: string; status: "rejected" | "externally_confirmed" | "evidence_linked" }
   | { kind: "assign"; reviewer: string | null; backup: string | null; appeal: string | null };
 
 const MOVES: Record<string, { to: string; label: string; needsReason: boolean }[]> = {
@@ -28,7 +31,7 @@ const MOVES: Record<string, { to: string; label: string; needsReason: boolean }[
   in_review: [{ to: "in_challenge", label: "Send back to challenge", needsReason: true }, { to: "declined", label: "Decline", needsReason: true }],
 };
 
-const STATUS_LABEL: Record<string, string> = { self_reported: "Self-reported", evidence_linked: "Evidence linked", externally_confirmed: "Confirmed by someone else", rejected: "Rejected" };
+const STATUS_LABEL = EVIDENCE_STATUS_LABEL;
 const fmt = (iso: string | null) => (iso ? new Date(iso).toISOString().slice(0, 16).replace("T", " ") + " UTC" : "—");
 
 function RoleSelect({ id, label, value, options, onChange, disabled }: { id: string; label: string; value: string | null; options: ConsoleStaff[]; onChange: (v: string | null) => void; disabled: boolean }) {
@@ -56,6 +59,7 @@ export function CandidateCard({ c, o, now, busy, isAdmin, loadAudit, onAction }:
   const next = nextReminder(c.accepted_at, rules?.reminder_days ?? [], now);
   const audit = useQuery({ queryKey: ["founding-circle", "audit", c.id, c.last_activity], queryFn: () => loadAudit(c.id), enabled: open });
   const clock = clockLabel(c, now);
+  const blocks = commitmentBlocks(c, rules);
   const byRole = (r: ConsoleStaff["role"]) => o.staff.filter((s) => s.role === r && s.active);
   const assign = (patch: Partial<{ reviewer: string | null; backup: string | null; appeal: string | null }>) =>
     onAction(c, { kind: "assign", reviewer: c.reviewer_id, backup: c.backup_reviewer_id, appeal: c.appeal_contact_id, ...patch });
@@ -100,11 +104,18 @@ export function CandidateCard({ c, o, now, busy, isAdmin, loadAudit, onAction }:
                         const link = sourceHref(e.source_table, e.source_id);
                         return (
                           <li key={e.id} className="text-xs text-muted-foreground">
-                            {e.event_type} · {STATUS_LABEL[e.evidence_status]} · {fmt(e.occurred_at)}
+                            <span className={e.evidence_status === "rejected" ? "line-through" : ""}>{e.event_type} · {STATUS_LABEL[e.evidence_status]} · {fmt(e.occurred_at)}</span>
                             {e.related_party && " · related party"}
-                            {e.flags.length > 0 && <span className="text-destructive"> · flags: {e.flags.join(", ")}</span>}
                             {" · "}
-                            {link ? (link.external ? <a className="underline" href={link.href} target="_blank" rel="noopener noreferrer">source</a> : <Link className="underline" to={link.href}>source</Link>) : <span>{e.source_table ?? "no source"} {e.source_id ? e.source_id.slice(0, 8) : ""}</span>}
+                            {link ? (link.external ? <a className="underline" href={link.href} target="_blank" rel="noopener noreferrer">source</a> : <Link className="underline" to={link.href}>source</Link>) : <span>{e.source_table ?? "entered by hand"} {e.source_id && !/^https?:/.test(e.source_id) ? e.source_id.slice(0, 8) : ""}</span>}
+                            {e.review_reason && <span> · {e.review_reason.replace(/_/g, " ")}</span>}
+                            {e.flags.length > 0 && <span className={e.flags.some(isWarningFlag) ? "block text-destructive" : "block"}>Check: {e.flags.map(flagLabel).join("; ")}</span>}
+                            {live && (
+                              <span className="ml-1 inline-flex gap-1">
+                                {e.evidence_status !== "rejected" && <Button size="sm" variant="ghost" className="h-auto min-h-11 px-1.5 py-0 text-xs sm:min-h-0" disabled={busy} onClick={() => onAction(c, { kind: "evidence_review", evidenceId: e.id, status: "rejected" })} aria-label={`Reject evidence ${e.event_type}`}>Reject</Button>}
+                                {e.evidence_status !== "externally_confirmed" && <Button size="sm" variant="ghost" className="h-auto min-h-11 px-1.5 py-0 text-xs sm:min-h-0" disabled={busy} onClick={() => onAction(c, { kind: "evidence_review", evidenceId: e.id, status: "externally_confirmed" })} aria-label={`Confirm evidence ${e.event_type}`}>Confirm</Button>}
+                              </span>
+                            )}
                           </li>
                         );
                       })}
@@ -120,6 +131,11 @@ export function CandidateCard({ c, o, now, busy, isAdmin, loadAudit, onAction }:
         </section>
       )}
 
+      {live && blocks.length > 0 && (
+        <p className="text-xs text-muted-foreground" aria-label="Commitment blocks">
+          Commitment: {blocks.map((b) => `block ${b.block} ${b.covered ? "has an action" : "has none yet"}`).join(", ")}.
+        </p>
+      )}
       {live && c.accepted_at && reminders.length > 0 && (
         <p className="text-xs text-muted-foreground">
           Reminders by hand: {reminders.map((r) => `day ${r.day} (${r.at.toISOString().slice(0, 10)})`).join(", ")}.{next ? ` Next: day ${next.day}.` : " All reminder days have passed."}
@@ -137,6 +153,8 @@ export function CandidateCard({ c, o, now, busy, isAdmin, loadAudit, onAction }:
         {c.state === "in_review" && <Button size="sm" variant="outline" className="min-h-11 sm:min-h-0" disabled={busy} onClick={() => onAction(c, { kind: "hold", hold: !c.review_hold })}>{c.review_hold ? "Clear hold" : "Put on hold"}</Button>}
         {live && c.state !== "in_review" && <Button size="sm" variant="outline" className="min-h-11 sm:min-h-0" disabled={busy} onClick={() => onAction(c, { kind: "exception" })}>Log exception</Button>}
         {c.state === "in_review" && <Button size="sm" variant="ghost" className="min-h-11 sm:min-h-0" disabled={busy} onClick={() => onAction(c, { kind: "exception" })}>Log exception</Button>}
+        {live && <Button size="sm" variant="outline" className="min-h-11 sm:min-h-0" disabled={busy} onClick={() => onAction(c, { kind: "sync" })}>Refresh evidence</Button>}
+        {live && <Button size="sm" variant="outline" className="min-h-11 sm:min-h-0" disabled={busy} onClick={() => onAction(c, { kind: "manual_evidence" })}>Add evidence</Button>}
         {c.state === "awarded" && <Button size="sm" variant="ghost" className="min-h-11 sm:min-h-0" disabled={busy} onClick={() => onAction(c, { kind: "revoke" })}>Revoke</Button>}
       </div>
 

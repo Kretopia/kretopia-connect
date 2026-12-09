@@ -33,6 +33,7 @@ export interface RulesConfig {
   core_missions: string[];
   impact_required: number;
   impact_missions: Record<string, { open: boolean; needs?: string }>;
+  commitment?: { block_days: number; blocks: number; grace_days: number };
 }
 export interface RulesVersion { version: string; status: "PROPOSED" | "APPROVED" | "RETIRED"; config: RulesConfig }
 
@@ -149,4 +150,40 @@ export function candidatesToCsv(o: ConsoleOverview, now: Date, onlyLive = true):
     ].map(csvCell).join(",");
   });
   return [COLUMNS.join(","), ...rows].join("\r\n") + "\r\n";
+}
+
+// ── Evidence ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+export const FLAG_LABEL: Record<string, string> = {
+  self_confirmation: "Confirmed by the candidate or a second account on their email",
+  outside_window: "Outside the challenge window",
+  unauthenticated_confirmer: "Confirmer has no account",
+  reciprocal_pair: "They co-signed each other",
+  both_candidates: "Both people are Founding Circle candidates",
+  repeat_confirmer: "Same confirmer more than once",
+};
+export const flagLabel = (f: string): string => FLAG_LABEL[f] ?? f.replace(/_/g, " ");
+/** Flags that should make a reviewer stop and look. */
+export const isWarningFlag = (f: string): boolean => f in FLAG_LABEL;
+
+export const EVIDENCE_STATUS_LABEL: Record<string, string> = {
+  self_reported: "Self-reported", evidence_linked: "Evidence linked", externally_confirmed: "Confirmed by someone else", rejected: "Rejected",
+};
+
+export interface CommitmentBlock { block: number; start: Date; end: Date; covered: boolean }
+/**
+ * The four 7-day blocks after acceptance, and whether each holds at least one commitment action that was not rejected. The last block runs on
+ * through the grace days up to the deadline. Block sizes come from the rules the candidate was stamped with; nothing is hard-coded here.
+ */
+export function commitmentBlocks(c: Pick<ConsoleCandidate, "accepted_at" | "deadline_at" | "evidence">, rules: RulesConfig | undefined): CommitmentBlock[] {
+  const cfg = rules?.commitment;
+  if (!c.accepted_at || !cfg) return [];
+  const start = new Date(c.accepted_at).getTime();
+  const day = 86_400_000;
+  const end = c.deadline_at ? new Date(c.deadline_at).getTime() : start + (cfg.blocks * cfg.block_days + cfg.grace_days) * day;
+  const times = c.evidence.filter((e) => e.mission_id === "commitment" && e.evidence_status !== "rejected").map((e) => new Date(e.occurred_at).getTime());
+  return Array.from({ length: cfg.blocks }, (_, i) => {
+    const bs = start + i * cfg.block_days * day;
+    const be = i === cfg.blocks - 1 ? end : bs + cfg.block_days * day;
+    return { block: i + 1, start: new Date(bs), end: new Date(be), covered: times.some((t) => t >= bs && (i === cfg.blocks - 1 ? t <= be : t < be)) };
+  });
 }
