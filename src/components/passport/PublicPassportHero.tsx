@@ -10,6 +10,7 @@ import { TrustSignals } from "@/components/profile/TrustSignals";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/BrandLogo";
+import { FoundingCircleBadgeSlot } from "@/components/founding-circle/FoundingCircleBadge";
 import {
   CalendarDays,
   Camera,
@@ -190,6 +191,8 @@ export function PublicPassportHero({
                 </span>
               )}
             </div>
+            {/* The Founding Circle badge: beside the name, apart from the work record, owner's choice, flag off by default. */}
+            <FoundingCircleBadgeSlot userId={profile.user_id} isOwner={!!ownerMode} />
             <div className="mt-1 flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
               <Fingerprint className="h-3 w-3 text-[hsl(var(--signal-teal))]" />
               <span>{passportId}</span>

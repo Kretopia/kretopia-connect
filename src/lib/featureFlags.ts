@@ -17,7 +17,22 @@ export type FeatureFlag =
   // sold, so nobody is charged for a seat they would not get. Turn on with VITE_FEATURE_PAID_STAGE_TICKETS=true.
   | "FEATURE_PAID_STAGE_TICKETS"
   // Off until the CEO publishes it: the public SEE Events Bali Awards hub (/see-awards). While off the route sends visitors home.
-  | "FEATURE_SEE_AWARDS";
+  | "FEATURE_SEE_AWARDS"
+  // Off until the Founding Circle review team is ready: the admin review console (/admin/founding-circle). While off the route sends visitors home.
+  | "FEATURE_FOUNDING_CIRCLE_ADMIN"
+  // Off until the Founding Circle go/no-go (decision log, Bible p.30): the public programme page (/founding-circle), the candidate status
+  // (/founding-circle/status) and the invitation page. While off every one of these routes sends visitors home and nothing is claimed.
+  | "FEATURE_FOUNDING_CIRCLE"
+  // Off until the application destination is live AND the rules are approved: the application form. The page's "Apply now" button also needs the
+  // server to say applications are open; otherwise the only call to action is "Explore the programme".
+  | "FEATURE_FOUNDING_CIRCLE_APPLY"
+  // Off until the first awards and the CEO's go: the "Founding Circle #NNN" badge on the Passport name line. While off the Passport asks the server nothing about it.
+  | "FEATURE_FOUNDING_CIRCLE_BADGE"
+  // Off until the Google OAuth client is configured on the production backend (docs/product/GOOGLE_SIGNIN_CHECKLIST.md): the "Continue with Google"
+  // buttons on /auth and in the claim flow. While off, nothing offers Google. Turn on with VITE_FEATURE_GOOGLE_SIGNIN=true.
+  | "FEATURE_GOOGLE_SIGNIN"
+  // Off, and stays off until an Apple client exists: nothing in the app offers Apple sign-in while this is off.
+  | "FEATURE_APPLE_SIGNIN";
 
 function readFlag(flag: FeatureFlag): boolean {
   return import.meta.env[`VITE_${flag}`] === "true";
