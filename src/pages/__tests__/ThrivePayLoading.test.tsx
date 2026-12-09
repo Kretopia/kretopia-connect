@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useNavigate } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 // What KrePay does while it loads: it draws as soon as the account row is known (Stripe's balance fills in later), it reads the wallet's balance
 // and its transactions together, and it does not read any of it again when only the address changes.
@@ -38,6 +39,8 @@ vi.mock("@/components/wallet/WalletTransferDialog", () => ({ WalletTransferDialo
 vi.mock("@/components/project/AccountingDashboard", () => ({ AccountingDashboard: () => null }));
 vi.mock("@/components/thrivepay/SnapReceiptFAB", () => ({ SnapReceiptFAB: () => null }));
 vi.mock("@/components/thrivepay/KrePayCommandCenter", () => ({ KrePayCommandCenter: () => null }));
+vi.mock("@/components/thrivepay/KrePayRecentActivity", () => ({ KrePayRecentActivity: () => null }));
+vi.mock("@/components/thrivepay/PayoutSetupDialog", () => ({ PayoutSetupDialog: () => null }));
 vi.mock("@/components/thrivepay/PaymentLinksSection", () => ({ PaymentLinksSection: () => null }));
 vi.mock("@/components/thrivepay/TransactionDetailDrawer", () => ({ TransactionDetailDrawer: () => null }));
 vi.mock("@/components/thrivepay/TrustControlsCard", () => ({ TrustControlsCard: () => null }));
@@ -52,7 +55,12 @@ function Nav() {
   m.navigate = go;
   return null;
 }
-const mount = () => render(<MemoryRouter initialEntries={["/thrivepay"]}><Nav /><ThrivePay /></MemoryRouter>);
+const mount = () =>
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={["/thrivepay"]}><Nav /><ThrivePay /></MemoryRouter>
+    </QueryClientProvider>,
+  );
 
 beforeEach(() => {
   m.rpc.mockReset().mockResolvedValue({ data: [{ stripe_account_id: "acct_1", stripe_account_status: "active", subscription_tier: "free" }] });

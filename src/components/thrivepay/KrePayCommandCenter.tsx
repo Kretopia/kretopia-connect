@@ -1,83 +1,38 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, ArrowDownLeft, ArrowRight, ArrowUpRight, Camera, Clock, FileText, Plus, Receipt, TrendingUp, type LucideIcon } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
+import { AlertCircle, Camera, Clock, Plus, TrendingUp, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { KretopiaLoader, KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { KretoMark } from "@/components/brand/KretoMark";
 import { KretoInvoicePrefillDialog } from "@/components/thrivepay/KretoInvoicePrefillDialog";
 import type { InvoicePrefill } from "@/lib/invoicePrefill";
 import { BankLogo } from "@/components/banks/BankLogo";
-import { useAuth } from "@/hooks/useAuth";
-import { useConnectedBank } from "@/hooks/useConnectedBank";
-import { supabase } from "@/integrations/supabase/client";
+import { useKrePayOverview } from "@/hooks/useKrePayOverview";
 import { cn } from "@/lib/utils";
 import { maskFromParts } from "@/lib/banks/iban";
 import { buildCashFlow, currenciesFor } from "@/lib/krePayCashFlow";
-import { KREPAY_SAMPLES, examplesVisible, readExamplesPref, writeExamplesPref, type ExamplesPref, type SampleFlow } from "@/lib/krePaySamples";
-import {
-  buildTimeline,
-  countWithoutCurrency,
-  summarizeOwed,
-  type OverviewExpense,
-  type OverviewInvoice,
-  type TimelineItem,
-} from "@/lib/krePayOverview";
+import { countWithoutCurrency, summarizeOwed } from "@/lib/krePayOverview";
+import { fmtMoney } from "@/lib/krePayMoney";
+import { useBankAccountManager } from "./useBankAccountManager";
 
 interface KrePayCommandCenterProps {
   /** Opens the invoice form (in another tab) with a Kreto proposal to check. The plain "Create invoice" lives in the page header only. */
   onCreateInvoice: (prefill?: InvoicePrefill) => void;
-  /** Takes the person to where the bank is added or edited ("Payouts & Fees"). */
-  onManageBank: () => void;
   /** Takes the person to the full list of invoices and expenses. */
   onOpenActivity: () => void;
 }
 
-const fmtMoney = (n: number, code: string | null) => (code ? new Intl.NumberFormat(undefined, { style: "currency", currency: code }).format(n) : "—");
-
 /**
  * KrePay's money deck for creators: what is owed to you, what came in, what went out, the bank you are paid on, and one
- * flow of the latest movements. Every figure comes from the person's own invoice and expense rows (row-level security
+ * (the list of movements is Recent Activity, below). Every figure comes from the person's own invoice and expense rows (row-level security
  * keeps them to the owner); nothing is estimated, and a record without a supported currency is left out of the totals and
- * said so. Worked examples are labelled, never saved and never counted. Kretopia does not hold or guarantee payments.
+ * said so. Kretopia does not hold or guarantee payments.
  */
-export function KrePayCommandCenter({ onCreateInvoice, onManageBank, onOpenActivity }: KrePayCommandCenterProps) {
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-  const { connected, loading: bankLoading } = useConnectedBank();
+export function KrePayCommandCenter({ onCreateInvoice, onOpenActivity }: KrePayCommandCenterProps) {
+  // "Manage" and "Add bank" open the bank modal right here, the same one "Bank transfer for invoices" uses.
+  const { connected, loading: bankLoading, openForm: openBankModal, dialogs: bankDialogs } = useBankAccountManager();
   const [currency, setCurrency] = useState<string | null>(null);
   const [prefillOpen, setPrefillOpen] = useState(false);
-  const userId = user?.id;
-  const [examplesPref, setExamplesPref] = useState<ExamplesPref>(() => readExamplesPref(userId));
-  useEffect(() => setExamplesPref(readExamplesPref(userId)), [userId]);
-
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["krepay-overview", userId],
-    enabled: !!userId,
-    retry: false,
-    staleTime: 30_000,
-    queryFn: async () => {
-      const [invoiceResult, expenseResult] = await Promise.all([
-        supabase
-          .from("invoices")
-          .select("id,invoice_number,recipient_name,document_type,total_amount,amount,currency,status,paid_at,due_date,created_at")
-          .eq("issued_by", userId as string),
-        supabase.from("expenses").select("id,title,vendor,amount,currency,date").eq("user_id", userId as string),
-      ]);
-      if (invoiceResult.error) throw invoiceResult.error;
-      if (expenseResult.error) throw expenseResult.error;
-      return {
-        invoices: (invoiceResult.data ?? []) as OverviewInvoice[],
-        expenses: (expenseResult.data ?? []) as OverviewExpense[],
-      };
-    },
-  });
-
-  // A scanned receipt becomes an expense: read the overview again so it shows up at once.
-  useEffect(() => {
-    const refresh = () => void queryClient.invalidateQueries({ queryKey: ["krepay-overview", userId] });
-    window.addEventListener("thrivepay:expense-added", refresh);
-    return () => window.removeEventListener("thrivepay:expense-added", refresh);
-  }, [queryClient, userId]);
+  const { data, isLoading, isError, refetch } = useKrePayOverview();
 
   const invoices = data?.invoices;
   const expenses = data?.expenses;
@@ -86,22 +41,13 @@ export function KrePayCommandCenter({ onCreateInvoice, onManageBank, onOpenActiv
 
   const fmt = useCallback((n: number) => fmtMoney(n, active), [active]);
 
-  // The last 30 days, in one currency: the same window and the same rules as before, without the chart.
+  // The last 30 days, in one currency.
   const totals = useMemo(
     () => (active && invoices && expenses ? buildCashFlow(invoices, expenses, active, "30d") : []).reduce((acc, p) => ({ income: acc.income + p.income, outgoing: acc.outgoing + p.outgoing }), { income: 0, outgoing: 0 }),
     [active, invoices, expenses],
   );
   const owed = useMemo(() => summarizeOwed(invoices ?? [], active), [invoices, active]);
   const withoutCurrency = useMemo(() => countWithoutCurrency(invoices ?? [], expenses ?? []), [invoices, expenses]);
-  const timeline = useMemo(() => buildTimeline(invoices ?? [], expenses ?? [], 4), [invoices, expenses]);
-
-  const loaded = !isLoading && !isError;
-  const showExamples = loaded && examplesVisible(examplesPref, timeline.length);
-  const toggleExamples = () => {
-    const next = showExamples ? "hide" : "show";
-    setExamplesPref(next);
-    writeExamplesPref(userId, next);
-  };
 
   const scan = () => window.dispatchEvent(new CustomEvent("thrivepay:scan-receipt"));
 
@@ -185,13 +131,13 @@ export function KrePayCommandCenter({ onCreateInvoice, onManageBank, onOpenActiv
                           <p className="truncate text-sm font-semibold">{connected.bank?.name ?? "Your bank account"}</p>
                           <p className="truncate font-mono text-xs text-muted-foreground">{maskFromParts(connected.country, connected.last4)}</p>
                         </div>
-                        <Button variant="ghost" size="sm" className="min-h-11" onClick={onManageBank}>Manage</Button>
+                        <Button variant="ghost" size="sm" className="min-h-11" onClick={openBankModal}>Manage</Button>
                       </>
                     ) : (
                       <>
                         <BankLogo bank={null} size="md" />
                         <p className="min-w-0 flex-1 text-xs text-muted-foreground">Add your bank so clients can pay you by transfer.</p>
-                        <Button size="sm" className="min-h-11 shrink-0 gap-1.5" onClick={onManageBank}>
+                        <Button size="sm" className="min-h-11 shrink-0 gap-1.5" onClick={openBankModal}>
                           <Plus className="h-4 w-4" aria-hidden="true" /> Add bank
                         </Button>
                       </>
@@ -218,29 +164,6 @@ export function KrePayCommandCenter({ onCreateInvoice, onManageBank, onOpenActiv
                   </Button>
                 </section>
               </div>
-
-              {/* One flow of the latest movements, real first. Examples are labelled and never counted above. */}
-              <section aria-label="Flow" className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Flow</h3>
-                  <Button variant="link" size="sm" className="min-h-11 text-xs" onClick={toggleExamples}>
-                    {showExamples ? "Hide examples" : "Show examples"}
-                  </Button>
-                </div>
-                {timeline.length === 0 && !showExamples ? (
-                  <p className="rounded-xl border border-dashed border-border px-4 py-5 text-sm text-muted-foreground">
-                    Nothing yet. Invoices you send and receipts you scan appear here.
-                  </p>
-                ) : (
-                  <ol className="space-y-1.5">
-                    {timeline.map((item) => <TimelineRow key={item.id} item={item} />)}
-                    {showExamples && KREPAY_SAMPLES.map((sample) => <SampleRow key={sample.id} sample={sample} />)}
-                  </ol>
-                )}
-                {showExamples && (
-                  <p className="text-[11px] text-muted-foreground">Examples show how money appears here. They are not real and are never counted in your totals.</p>
-                )}
-              </section>
             </>
           )}
 
@@ -248,73 +171,8 @@ export function KrePayCommandCenter({ onCreateInvoice, onManageBank, onOpenActiv
         </div>
       </div>
       <KretoInvoicePrefillDialog open={prefillOpen} onOpenChange={setPrefillOpen} onUse={(prefill) => onCreateInvoice(prefill)} />
+      {bankDialogs}
     </section>
-  );
-}
-
-const KIND_ICON: Record<TimelineItem["kind"], LucideIcon> = {
-  "invoice-paid": ArrowDownLeft,
-  "invoice-overdue": AlertCircle,
-  "invoice-draft": FileText,
-  "invoice-open": Clock,
-  expense: Receipt,
-};
-
-const rowShell = "flex min-h-14 items-center gap-3 rounded-xl border border-border/50 bg-card/60 px-3 py-2";
-
-function TimelineRow({ item }: { item: TimelineItem }) {
-  const Icon = KIND_ICON[item.kind];
-  const income = item.kind === "invoice-paid";
-  const amount = item.currency ? fmtMoney(item.amount, item.currency) : null;
-  return (
-    <li className={rowShell}>
-      <span className={cn("grid size-9 shrink-0 place-items-center rounded-full bg-muted", item.kind === "invoice-overdue" ? "text-destructive" : income ? "text-success" : "text-muted-foreground")}>
-        <Icon className="h-4 w-4" aria-hidden="true" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{item.title}</p>
-        {item.detail && <p className="truncate text-xs text-muted-foreground">{item.detail}</p>}
-      </div>
-      <div className="shrink-0 text-right">
-        {amount ? (
-          <p className={cn("text-sm font-semibold", income && "text-success")}>{item.kind === "expense" ? "−" : ""}{amount}</p>
-        ) : (
-          <p className="text-xs text-muted-foreground">No currency</p>
-        )}
-        <time className="text-[11px] text-muted-foreground" dateTime={item.at}>
-          {new Date(item.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-        </time>
-      </div>
-    </li>
-  );
-}
-
-function SampleRow({ sample }: { sample: SampleFlow }) {
-  const income = sample.direction === "in";
-  const at = new Date(Date.now() - sample.daysAgo * 86_400_000);
-  return (
-    <li className={cn(rowShell, "border-dashed")} data-example="true">
-      <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", income ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive")}>
-        {income ? <ArrowDownLeft className="h-4 w-4" aria-hidden="true" /> : <ArrowUpRight className="h-4 w-4" aria-hidden="true" />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-x-1.5 text-sm font-medium">
-          <span>{sample.from}</span>
-          <ArrowRight className="h-3 w-3 text-muted-foreground" aria-label="to" />
-          <span>{sample.to}</span>
-          <span className="rounded-full border border-border px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Example</span>
-        </p>
-        <p className="truncate text-xs text-muted-foreground">{sample.detail}</p>
-      </div>
-      <div className="shrink-0 text-right">
-        <p className={cn("text-sm font-semibold", income ? "text-success" : "text-destructive")}>
-          {income ? "+" : "−"}{fmtMoney(sample.amount, sample.currency)}
-        </p>
-        <time className="text-[11px] text-muted-foreground" dateTime={at.toISOString()}>
-          {sample.status} · {at.toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-        </time>
-      </div>
-    </li>
   );
 }
 

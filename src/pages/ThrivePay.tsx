@@ -21,7 +21,6 @@ import { SEO } from "@/components/SEO";
 import { FeeStructure } from "@/components/FeeStructure";
 import { FeeCalculator } from "@/components/FeeCalculator";
 import { getFeeDisplayText } from "@/lib/platformFees";
-import { EmptyState } from "@/components/ui/empty-state";
 
 import { WalletTopUpDialog } from "@/components/wallet/WalletTopUpDialog";
 import { WalletTransferDialog } from "@/components/wallet/WalletTransferDialog";
@@ -30,6 +29,9 @@ import { FreeTierGate } from "@/components/FreeTierGate";
 import { SnapReceiptFAB } from "@/components/thrivepay/SnapReceiptFAB";
 import { KrePayCommandCenter } from "@/components/thrivepay/KrePayCommandCenter";
 import { dispatchWhenHandled, type InvoicePrefill } from "@/lib/invoicePrefill";
+import { KrePayRecentActivity } from "@/components/thrivepay/KrePayRecentActivity";
+import { PayoutSetupDialog } from "@/components/thrivepay/PayoutSetupDialog";
+import { useKrePayLiveSync } from "@/hooks/useKrePayLiveSync";
 import { PaymentLinksSection } from "@/components/thrivepay/PaymentLinksSection";
 import { TransactionDetailDrawer, type TransactionDetail } from "@/components/thrivepay/TransactionDetailDrawer";
 import { TrustControlsCard } from "@/components/thrivepay/TrustControlsCard";
@@ -46,13 +48,10 @@ import {
   AlertCircle,
   ExternalLink,
   CreditCard,
-  ArrowUpRight,
-  ArrowDownRight,
   Shield,
   Zap,
   Percent,
   Landmark,
-  Plus,
   Wallet,
   Sparkles,
   Send,
@@ -97,6 +96,7 @@ export default function ThrivePay() {
   const [subscriptionTier, setSubscriptionTier] = useState<string | null>("free");
   const [connectDetails, setConnectDetails] = useState<ConnectRequirements | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
+  const [payoutDialogOpen, setPayoutDialogOpen] = useState(false);
 
   // Wallet state
   const [recentTransactions, setRecentTransactions] = useState<any[]>([]);
@@ -159,6 +159,9 @@ export default function ThrivePay() {
     setCommandTab(isBrand ? "activity" : "get-paid");
   }, [isBrand]);
 
+  // Invoices, expenses and wallet movements saved here or on another device refresh the figures and Recent Activity at once.
+  const { live } = useKrePayLiveSync(user?.id, () => void fetchWallet());
+
   // The invoice form lives in the Activity tab: open that tab, then hand the form its request (and a Kreto proposal, if there is one).
   const openInvoiceFlow = (prefill?: InvoicePrefill) => {
     setCommandTab("activity");
@@ -207,23 +210,6 @@ export default function ThrivePay() {
       console.error("Error checking connect status:", error);
     } finally {
       setCheckingStatus(false);
-    }
-  };
-
-  const handleConnectAccount = async () => {
-    try {
-      setLoading(true);
-      const { data, error } = await supabase.functions.invoke("create-connect-account");
-      if (error) throw error;
-      if (data?.url) {
-        window.open(data.url, "_blank");
-        toast({ title: "Opening payout setup", description: "Complete the onboarding in the new tab" });
-      }
-    } catch (error) {
-      console.error("Error connecting account:", error);
-      toast({ title: "Connection Failed", description: "Couldn't connect your payout account. Try again.", variant: "destructive" });
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -333,7 +319,7 @@ export default function ThrivePay() {
             deck's scan button and the phone's floating button both open it). Company has no expense scanning. */}
         {!isBrand && (
           <>
-            <KrePayCommandCenter onCreateInvoice={openInvoiceFlow} onManageBank={() => setCommandTab("payouts")} onOpenActivity={() => setCommandTab("activity")} />
+            <KrePayCommandCenter onCreateInvoice={openInvoiceFlow} onOpenActivity={() => setCommandTab("activity")} />
             <SnapReceiptFAB mobileOnly />
           </>
         )}
@@ -390,50 +376,14 @@ export default function ThrivePay() {
               View All
             </Button>
           </div>
-          <div className="space-y-2">
-            {recentTransactions.length === 0 ? (
-              <Card className="rounded-2xl border-border/60 shadow-none">
-                <EmptyState
-                  icon={Wallet}
-                  eyebrow={isBrand ? "Company payments" : "Your creative finances"}
-                  title={isBrand ? "Your next team payment" : "Ready to get paid"}
-                  description={isBrand ? "Pay a creator from the header and follow the transaction here." : "Create an invoice from the header or share a payment link. Your payments appear here."}
-                />
-              </Card>
-            ) : (
-              recentTransactions.map((tx) => {
-                const isIn = tx.type.includes("earned") || tx.type.includes("received");
-                return (
-                  <Card
-                    key={tx.id}
-                    className="rounded-xl border-border/60 shadow-none hover:bg-accent/5 transition-smooth cursor-pointer"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setSelectedTransaction(tx as TransactionDetail)}
-                    onKeyDown={(e) => e.key === "Enter" && setSelectedTransaction(tx as TransactionDetail)}
-                  >
-                    <CardContent className="p-3 sm:p-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                          <div className={`rounded-full p-1.5 sm:p-2 flex-shrink-0 ${isIn ? "bg-success/10" : "bg-destructive/10"}`}>
-                            {isIn ? <ArrowDownRight className="h-4 w-4 text-success" /> : <ArrowUpRight className="h-4 w-4 text-destructive" />}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-medium text-sm truncate">{tx.description || tx.type}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {tx.created_at ? new Date(tx.created_at).toLocaleDateString() : "Date unavailable"}
-                              {" · "}{tx.status || "Status unavailable"}
-                              {" · Amount not shown (currency not recorded)"}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })
-            )}
-          </div>
+          <KrePayRecentActivity
+            walletTransactions={recentTransactions}
+            live={live}
+            onOpenTransaction={(id) => {
+              const tx = recentTransactions.find((t) => t.id === id);
+              if (tx) setSelectedTransaction(tx as TransactionDetail);
+            }}
+          />
         </section>
           </TabsContent>
 
@@ -473,8 +423,8 @@ export default function ThrivePay() {
                     </div>
                   ))}
                 </div>
-                <Button onClick={handleConnectAccount} className="w-full" size="lg">
-                  <ExternalLink className="mr-2 h-4 w-4" /> Set up payout account
+                <Button onClick={() => setPayoutDialogOpen(true)} className="min-h-11 w-full gap-2 sm:w-auto">
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" /> Set up payout account
                 </Button>
               </CardContent>
             </Card>
@@ -524,8 +474,8 @@ export default function ThrivePay() {
                     </div>
                   </div>
                 )}
-                <Button onClick={handleConnectAccount} size="lg" className="w-full sm:w-auto">
-                  <ExternalLink className="mr-2 h-4 w-4" /> Complete Setup
+                <Button onClick={() => setPayoutDialogOpen(true)} className="min-h-11 w-full gap-2 sm:w-auto">
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" /> Complete setup
                 </Button>
               </CardContent>
             </Card>
@@ -592,6 +542,14 @@ export default function ThrivePay() {
         </Tabs>
       </StudioFeatureShell>
       </div>
+
+      <PayoutSetupDialog
+        open={payoutDialogOpen}
+        onOpenChange={setPayoutDialogOpen}
+        status={connectStatus}
+        requirements={connectDetails?.requirements}
+        onConnected={() => void fetchAccountStatus()}
+      />
 
       <TransactionDetailDrawer
         transaction={selectedTransaction}
