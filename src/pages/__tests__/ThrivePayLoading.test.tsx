@@ -34,15 +34,12 @@ vi.mock("@/components/FeeStructure", () => ({ FeeStructure: () => null }));
 vi.mock("@/components/FeeCalculator", () => ({ FeeCalculator: () => null }));
 vi.mock("@/components/FreeTierGate", () => ({ FreeTierGate: ({ children }: { children?: unknown }) => <>{children as never}</> }));
 vi.mock("@/components/wallet/WalletTopUpDialog", () => ({ WalletTopUpDialog: () => null }));
-vi.mock("@/components/wallet/ThriveWalletCard", () => ({ ThriveWalletCard: () => null }));
 vi.mock("@/components/wallet/WalletTransferDialog", () => ({ WalletTransferDialog: () => null }));
 vi.mock("@/components/project/AccountingDashboard", () => ({ AccountingDashboard: () => null }));
-vi.mock("@/components/thrivepay/KrePayDashboard", () => ({ KrePayDashboard: () => null }));
 vi.mock("@/components/thrivepay/SnapReceiptFAB", () => ({ SnapReceiptFAB: () => null }));
 vi.mock("@/components/thrivepay/PaymentLinksSection", () => ({ PaymentLinksSection: () => null }));
 vi.mock("@/components/thrivepay/TransactionDetailDrawer", () => ({ TransactionDetailDrawer: () => null }));
 vi.mock("@/components/thrivepay/TrustControlsCard", () => ({ TrustControlsCard: () => null }));
-vi.mock("@/components/thrivepay/SubscriptionBillingCard", () => ({ SubscriptionBillingCard: () => null }));
 vi.mock("@/components/thrivepay/InvoiceSepaBeneficiaryCard", () => ({ InvoiceSepaBeneficiaryCard: () => null }));
 vi.mock("@/components/features/FeaturePageHeader", () => ({ FeaturePageHeader: () => null }));
 vi.mock("@/components/studio-reference/StudioFeatureShell", () => ({ StudioFeatureShell: ({ children }: { children?: unknown }) => <div>{children as never}</div> }));
@@ -58,16 +55,16 @@ const mount = () => render(<MemoryRouter initialEntries={["/thrivepay"]}><Nav />
 
 beforeEach(() => {
   m.rpc.mockReset().mockResolvedValue({ data: [{ stripe_account_id: "acct_1", stripe_account_status: "active", subscription_tier: "free" }] });
-  m.invoke.mockReset().mockReturnValue(new Promise(() => {})); // Stripe's balance never answers: the page must not wait for it
+  m.invoke.mockReset().mockReturnValue(new Promise(() => {})); // no slow service may hold the page back
   m.wallets.mockReset().mockResolvedValue({ data: { user_id: "u1", balance: 5 } });
   m.transactions.mockReset().mockResolvedValue({ data: [] });
 });
 
 describe("KrePay loading", () => {
-  it("draws the page as soon as the account is known, without waiting for Stripe's balance", async () => {
+  it("draws the page as soon as the account is known, without waiting for a slow service", async () => {
     mount();
-    expect(await screen.findByRole("region", { name: "Subscription and billing" })).toBeInTheDocument();
-    expect(m.invoke).toHaveBeenCalledWith("get-connect-balance");
+    expect(await screen.findByRole("tab", { name: /get paid/i })).toBeInTheDocument();
+    expect(m.invoke).not.toHaveBeenCalled();
   });
 
   it("asks for the wallet's balance and its transactions together", async () => {
@@ -82,12 +79,12 @@ describe("KrePay loading", () => {
 
   it("does not read the account or the wallet again when only the address changes", async () => {
     mount();
-    await screen.findByRole("region", { name: "Subscription and billing" });
+    await screen.findByRole("tab", { name: /get paid/i });
     expect(m.rpc).toHaveBeenCalledTimes(1);
     await act(async () => { m.navigate?.("/thrivepay?tab=invoices"); });
     await act(async () => { m.navigate?.("/thrivepay?tab=earnings"); });
     expect(m.rpc).toHaveBeenCalledTimes(1);
     expect(m.wallets).toHaveBeenCalledTimes(1);
-    expect(m.invoke).toHaveBeenCalledTimes(1);
+    expect(m.invoke).not.toHaveBeenCalled();
   });
 });
