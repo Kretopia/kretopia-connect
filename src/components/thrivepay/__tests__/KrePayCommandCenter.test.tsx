@@ -67,19 +67,20 @@ describe("KrePayCommandCenter", () => {
     expect(document.querySelector('img[src*="kretopia"]')).not.toBeNull();
   });
 
-  it("opens the scan flow by event and the bank modal in place, and never navigates away", async () => {
-    const events: string[] = [];
-    const listen = (e: Event) => events.push(`${e.type}:${JSON.stringify((e as CustomEvent).detail ?? null)}`);
-    window.addEventListener("thrivepay:scan-receipt", listen);
+  it("opens the bank modal in place, never navigates away, and keeps scan and drafting off the hero", async () => {
     render(<KrePayCommandCenter {...props} />);
-    fireEvent.click(await screen.findByRole("button", { name: /Scan a receipt/ }));
+    expect(screen.queryByRole("button", { name: /Scan a receipt/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Kreto drafts it/ })).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: /Add bank/ }));
-    window.removeEventListener("thrivepay:scan-receipt", listen);
-    expect(events).toEqual(["thrivepay:scan-receipt:null"]);
     // The bank modal opens right here, with the bank field and the IBAN.
     expect(await screen.findByRole("dialog", { name: /Add your bank/ })).toBeInTheDocument();
     expect(screen.getByLabelText("IBAN")).toBeInTheDocument();
     expect(props.onCreateInvoice).not.toHaveBeenCalled();
+  });
+
+  it("draws the proofs slot even before there is any currency", async () => {
+    render(<KrePayCommandCenter {...props} proofs={<p>proofs slot</p>} />);
+    expect(await screen.findByText("proofs slot")).toBeInTheDocument();
   });
 
   it("totals real records in their own currency", async () => {

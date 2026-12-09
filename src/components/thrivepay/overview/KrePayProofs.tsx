@@ -1,7 +1,11 @@
-import { BadgeCheck, ChevronRight, ReceiptText, ShieldAlert } from "lucide-react";
+import { useState } from "react";
+import { BadgeCheck, Camera, ChevronRight, ReceiptText, ShieldAlert } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { KretopiaLoader } from "@/components/brand/KretopiaLoader";
 import { Button } from "@/components/ui/button";
+import { KretoMark } from "@/components/brand/KretoMark";
+import { KretoInvoicePrefillDialog } from "@/components/thrivepay/KretoInvoicePrefillDialog";
+import type { InvoicePrefill } from "@/lib/invoicePrefill";
 import { fmtMoney } from "@/lib/krePayMoney";
 import type { PaymentProof } from "@/lib/krePayProofs";
 import { KrePayPanel } from "./KrePayPanel";
@@ -13,14 +17,24 @@ interface KrePayProofsProps {
   live: boolean;
   onRetry: () => void;
   onOpen: (proof: PaymentProof) => void;
+  /** Opens the invoice flow with the draft Kreto proposed, for the person to check. */
+  onUseDraft: (prefill: InvoicePrefill) => void;
 }
 
-/** Payments as they land: every paid invoice with a proof behind it. The list refreshes the moment an invoice is paid. */
-export function KrePayProofs({ proofs, loading, failed, live, onRetry, onOpen }: KrePayProofsProps) {
+/**
+ * Payments as they land: every paid invoice with a proof behind it, refreshed the moment an invoice is paid. The two ways to put
+ * a new record in (Kreto drafts an invoice from a description, a receipt is scanned into an expense) sit here, at the head of
+ * the list they feed.
+ */
+export function KrePayProofs({ proofs, loading, failed, live, onRetry, onOpen, onUseDraft }: KrePayProofsProps) {
+  const [draftOpen, setDraftOpen] = useState(false);
+  const scan = () => window.dispatchEvent(new CustomEvent("thrivepay:scan-receipt"));
   return (
+    <>
     <KrePayPanel
       title="Proofs of payment"
       description="Every paid invoice, with a receipt you can share."
+      label="Proofs of payment"
       action={
         <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           <span aria-hidden className={live ? "size-1.5 rounded-full bg-success motion-safe:animate-pulse" : "size-1.5 rounded-full bg-muted-foreground/50"} />
@@ -28,6 +42,14 @@ export function KrePayProofs({ proofs, loading, failed, live, onRetry, onOpen }:
         </span>
       }
     >
+      <div className="mb-4 flex flex-wrap gap-2">
+        <Button variant="outline" className="min-h-11 gap-2 rounded-full" onClick={() => setDraftOpen(true)}>
+          <KretoMark className="h-4 w-4" /> Kreto drafts it
+        </Button>
+        <Button variant="outline" className="min-h-11 gap-2 rounded-full" onClick={scan}>
+          <Camera className="h-4 w-4" aria-hidden="true" /> Scan a receipt
+        </Button>
+      </div>
       {loading ? (
         <div className="flex h-32 items-center justify-center"><KretopiaLoader label="Loading proofs" /></div>
       ) : failed ? (
@@ -62,5 +84,7 @@ export function KrePayProofs({ proofs, loading, failed, live, onRetry, onOpen }:
         </ul>
       )}
     </KrePayPanel>
+    <KretoInvoicePrefillDialog open={draftOpen} onOpenChange={setDraftOpen} onUse={onUseDraft} />
+    </>
   );
 }

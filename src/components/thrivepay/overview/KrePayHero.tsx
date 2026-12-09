@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AlertCircle, Clock } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
-import { KretoScene } from "@/components/brand/KretoScene";
+import { KretoMark } from "@/components/brand/KretoMark";
 import { cn } from "@/lib/utils";
 
 interface KrePayHeroProps {
@@ -20,8 +20,8 @@ interface KrePayHeroProps {
 }
 
 /**
- * KrePay's hero: the Kretopia lockup, one number, and one large action in the middle of the deck, with Kreto's own scenes of
- * paying and getting paid either side. The scenes are decoration and drop away on narrow screens so the action stays central.
+ * KrePay's hero: the Kretopia lockup, one number, and one large action in the middle of the deck. The K mark behind it is
+ * decoration only.
  */
 export function KrePayHero({ kicker, figure, figureLabel, note, primary, secondary, children }: KrePayHeroProps) {
   return (
@@ -30,13 +30,12 @@ export function KrePayHero({ kicker, figure, figureLabel, note, primary, seconda
         <div className="absolute -left-24 -top-24 size-80 rounded-full bg-primary/15 blur-3xl" />
         <div className="absolute -bottom-28 -right-20 size-80 rounded-full bg-accent/15 blur-3xl" />
         <div className="absolute inset-0 bg-grid-quadrille opacity-60" />
+        <KretoMark className="absolute -right-6 -top-6 h-40 w-40 opacity-[0.06]" />
         <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
       </div>
 
-      <div className="grid items-center gap-4 p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)]">
-        <KretoScene scene="celebration" lazy={false} className="hidden aspect-[4/3] w-full rounded-2xl border border-border/60 md:block" />
-
-        <div className="flex flex-col items-center gap-4 text-center">
+      <div className="p-5 sm:p-8">
+        <div className="mx-auto flex max-w-xl flex-col items-center gap-4 text-center">
           <BrandLogo lockup size="md" />
           <p className="rounded-full border border-border/70 bg-background/70 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{kicker}</p>
           {figure !== undefined && (
@@ -55,7 +54,6 @@ export function KrePayHero({ kicker, figure, figureLabel, note, primary, seconda
           {secondary && <div className="flex flex-wrap items-center justify-center gap-2">{secondary}</div>}
         </div>
 
-        <KretoScene scene="announcement" lazy={false} className="hidden aspect-[4/3] w-full rounded-2xl border border-border/60 md:block" />
       </div>
       {children}
     </div>

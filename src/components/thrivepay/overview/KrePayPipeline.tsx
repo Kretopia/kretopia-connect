@@ -15,11 +15,11 @@ const LOOK: Record<PipelineKey, { icon: LucideIcon; bar: string; text: string }>
  * Where every invoice stands, as one segmented bar (a share of the total) and a row per stage with its icon, label, count and
  * amount: status is never carried by colour alone.
  */
-export function KrePayPipeline({ slices, currency }: { slices: PipelineSlice[]; currency: string }) {
+export function KrePayPipeline({ slices, currency, embedded }: { slices: PipelineSlice[]; currency: string; embedded?: boolean }) {
   const total = slices.reduce((sum, s) => sum + s.amount, 0);
   const count = slices.reduce((sum, s) => sum + s.count, 0);
   return (
-    <KrePayPanel title="Invoice pipeline" description="From draft to paid, in this currency.">
+    <KrePayPanel embedded={embedded} title="Invoice pipeline" description="From draft to paid, in this currency.">
       {count === 0 ? (
         <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">No invoices yet. Create one and it appears here, stage by stage.</p>
       ) : (

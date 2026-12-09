@@ -10,10 +10,13 @@ interface KrePayPanelProps {
   className?: string;
   /** The label read by assistive technology when the title alone does not name the panel. */
   label?: string;
+  /** Inside another panel: the content alone, with no card of its own (the title and description are the parent's). */
+  embedded?: boolean;
 }
 
 /** The one surface every KrePay panel wears: a rounded card with a hairline of light on its top edge, on semantic tokens. */
-export function KrePayPanel({ title, description, action, children, className, label }: KrePayPanelProps) {
+export function KrePayPanel({ title, description, action, children, className, label, embedded }: KrePayPanelProps) {
+  if (embedded) return <div className={className}>{children}</div>;
   return (
     <section aria-label={label ?? title} className={cn("relative overflow-hidden rounded-3xl border border-border/70 bg-card p-4 sm:p-6", className)}>
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent" />

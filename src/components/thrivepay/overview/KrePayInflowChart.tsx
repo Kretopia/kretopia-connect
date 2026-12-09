@@ -8,6 +8,7 @@ interface KrePayInflowChartProps {
   undated: { amount: number; count: number };
   total: number;
   currency: string;
+  embedded?: boolean;
 }
 
 const compact = (n: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(n);
@@ -27,10 +28,10 @@ function Tip({ active, payload, currency }: { active?: boolean; payload?: { payl
  * What is due week by week from invoices already sent. It uses the due dates on the invoices, not a guess of when a client will
  * pay, and says so. Overdue money is its own first bar, in the status colour for trouble.
  */
-export function KrePayInflowChart({ buckets, undated, total, currency }: KrePayInflowChartProps) {
+export function KrePayInflowChart({ buckets, undated, total, currency, embedded }: KrePayInflowChartProps) {
   const empty = total === 0;
   return (
-    <KrePayPanel title="Expected inflow" description="Sent invoices by due date, the next 8 weeks. Due dates, not predictions.">
+    <KrePayPanel embedded={embedded} title="Expected inflow" description="Sent invoices by due date, the next 8 weeks. Due dates, not predictions.">
       {empty ? (
         <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">Nothing is waiting on a due date. Sent invoices show up here by the week they are due.</p>
       ) : (
