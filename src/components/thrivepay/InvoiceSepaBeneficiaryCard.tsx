@@ -1,36 +1,65 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Landmark, CheckCircle2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Landmark, CheckCircle2, Plus } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
+import { BankLogo } from "@/components/banks/BankLogo";
 import { useToast } from "@/hooks/use-toast";
-
-interface Beneficiary {
-  beneficiary_name: string;
-  iban: string;
-  bic: string | null;
-}
+import { resolveBank, type BankEntry } from "@/lib/banks/bankRegistry";
+import { ibanCountry, ibanLast4, maskFromParts, normalizeIban } from "@/lib/banks/iban";
 
 /**
- * Sandbox manual-SEPA extension — lets a creator add their own bank details
- * so their invoice payment page can offer "Pay by bank transfer" alongside
- * card. Money never routes through Kretopia here: a client who chooses this
- * option sends a SEPA credit transfer straight to the IBAN below, from their
- * own bank. Distinct from the Stripe Connect payout setup above — that's
- * how Kretopia pays *you* from your wallet; this is how a *client* can pay
- * *you* directly for one invoice.
+ * What the card keeps of a saved account. The full IBAN is read only to name the bank and is dropped
+ * straight away: it is never held in state or drawn on the page.
+ */
+interface ConnectedBank {
+  beneficiaryName: string;
+  bic: string | null;
+  country: string | null;
+  last4: string;
+  bank: BankEntry | null;
+}
+
+const summarize = (name: string, iban: string, bic: string | null): ConnectedBank => ({
+  beneficiaryName: name.trim(),
+  bic: bic?.trim() || null,
+  country: ibanCountry(iban),
+  last4: ibanLast4(iban),
+  bank: resolveBank({ iban, bic }),
+});
+
+const errorText = (e: unknown): string | undefined =>
+  typeof e === "object" && e !== null && "message" in e && typeof e.message === "string" ? e.message : undefined;
+
+/**
+ * The creator's bank for invoice payments: where a client's bank transfer goes. Money never routes through
+ * Kretopia here: a client who chooses this option sends a SEPA credit transfer straight to this account,
+ * from their own bank. Kretopia does not hold or guarantee payments.
  */
 export function InvoiceSepaBeneficiaryCard() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [existing, setExisting] = useState<Beneficiary | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [connected, setConnected] = useState<ConnectedBank | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const [name, setName] = useState("");
   const [iban, setIban] = useState("");
   const [bic, setBic] = useState("");
@@ -43,15 +72,24 @@ export function InvoiceSepaBeneficiaryCard() {
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data }) => {
-        if (data) {
-          setExisting(data);
-          setName(data.beneficiary_name);
-          setIban(data.iban);
-          setBic(data.bic || "");
-        }
+        if (data) setConnected(summarize(data.beneficiary_name, data.iban, data.bic));
         setLoading(false);
       });
   }, [user?.id]);
+
+  const detected = useMemo(() => (normalizeIban(iban).length >= 8 ? resolveBank({ iban, bic }) : null), [iban, bic]);
+
+  const openForm = () => {
+    setName(connected?.beneficiaryName ?? "");
+    setBic(connected?.bic ?? "");
+    setIban("");
+    setFormOpen(true);
+  };
+
+  const closeForm = (open: boolean) => {
+    setFormOpen(open);
+    if (!open) setIban("");
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -62,13 +100,29 @@ export function InvoiceSepaBeneficiaryCard() {
         p_bic: bic || null,
       });
       if (error) throw error;
-      setExisting({ beneficiary_name: name.trim(), iban: iban.replace(/\s/g, "").toUpperCase(), bic: bic.trim() || null });
-      setEditing(false);
+      setConnected(summarize(name, iban, bic || null));
+      setIban("");
+      setFormOpen(false);
       toast({ title: "Bank transfer details saved", description: "Your future invoice payment pages can now offer bank transfer." });
-    } catch (e: any) {
-      toast({ title: "Couldn't save", description: e?.message || "Check the IBAN and try again.", variant: "destructive" });
+    } catch (e) {
+      toast({ title: "Couldn't save", description: errorText(e) || "Check the IBAN and try again.", variant: "destructive" });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleRemove = async () => {
+    setRemoving(true);
+    try {
+      const { error } = await supabase.rpc("remove_invoice_sepa_beneficiary");
+      if (error) throw error;
+      setConnected(null);
+      setConfirmRemove(false);
+      toast({ title: "Bank removed", description: "New invoices won't offer bank transfer until you add an account again." });
+    } catch (e) {
+      toast({ title: "Couldn't remove", description: errorText(e) || "Try again in a moment.", variant: "destructive" });
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -91,48 +145,119 @@ export function InvoiceSepaBeneficiaryCard() {
         </CardTitle>
         <CardDescription>
           EUR/SEPA only. When set, clients can pay your invoices by sending a bank transfer directly
-          to this account — Kretopia never holds or moves that money.
+          to this account. Kretopia does not hold or guarantee payments.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {existing && !editing ? (
-          <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm text-[hsl(var(--energy-lime))] font-medium">
-              <CheckCircle2 className="h-4 w-4" /> Bank transfer is available on your invoices
+        {connected ? (
+          <article
+            aria-label={`Connected bank: ${connected.bank?.name ?? "bank account"}`}
+            className="relative overflow-hidden rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 via-card to-accent/10 p-4 sm:p-5"
+          >
+            <div className="flex items-start gap-4">
+              <BankLogo bank={connected.bank} size="lg" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-base font-semibold text-foreground">{connected.bank?.name ?? "Your bank account"}</p>
+                <p className="truncate text-sm text-muted-foreground">{connected.beneficiaryName}</p>
+                <p className="mt-2 font-mono text-lg tracking-wider text-foreground" aria-label={`Account ending ${connected.last4}`}>
+                  {maskFromParts(connected.country, connected.last4)}
+                </p>
+              </div>
             </div>
-            <div className="rounded-xl border bg-muted/30 p-3 text-sm space-y-1">
-              <p><span className="text-muted-foreground">Beneficiary:</span> {existing.beneficiary_name}</p>
-              <p className="font-mono"><span className="text-muted-foreground font-sans">IBAN:</span> {existing.iban}</p>
-              {existing.bic && <p className="font-mono"><span className="text-muted-foreground font-sans">BIC:</span> {existing.bic}</p>}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[hsl(var(--energy-lime))]">
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Used for bank transfer on all your invoices
+              </span>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" className="min-h-11" onClick={openForm}>Edit details</Button>
+                <Button variant="ghost" size="sm" className="min-h-11 text-destructive hover:text-destructive" onClick={() => setConfirmRemove(true)}>
+                  Remove
+                </Button>
+              </div>
             </div>
-            <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Edit details</Button>
-          </div>
+          </article>
         ) : (
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="sepa-name">Beneficiary name</Label>
-              <Input id="sepa-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="As it appears on your bank account" />
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border/70 bg-muted/20 px-4 py-8 text-center">
+            <BankLogo bank={null} size="lg" />
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-foreground">No bank connected yet</p>
+              <p className="text-sm text-muted-foreground">Add your bank so clients can pay an invoice by transfer.</p>
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sepa-iban">IBAN</Label>
-              <Input id="sepa-iban" value={iban} onChange={(e) => setIban(e.target.value)} placeholder="DE89 3704 0044 0532 0130 00" className="font-mono" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="sepa-bic">BIC / SWIFT (optional)</Label>
-              <Input id="sepa-bic" value={bic} onChange={(e) => setBic(e.target.value)} placeholder="COBADEFFXXX" className="font-mono" />
-            </div>
-            <div className="flex gap-2">
-              <Button onClick={handleSave} disabled={saving || !name.trim() || !iban.trim()} size="sm">
-                {saving && <KretopiaSpinner className="h-3.5 w-3.5 mr-1.5" />}
-                Save
-              </Button>
-              {existing && (
-                <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>Cancel</Button>
-              )}
-            </div>
+            <Button size="sm" className="min-h-11" onClick={openForm}>
+              <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" /> Add bank details
+            </Button>
           </div>
         )}
       </CardContent>
+
+      <Dialog open={formOpen} onOpenChange={closeForm}>
+        <DialogContent brand blurBackdrop className="max-w-sm sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{connected ? "Edit bank details" : "Add your bank"}</DialogTitle>
+            <DialogDescription>
+              Shown to clients on your invoice payment page. Re-enter the IBAN to change it; it is never displayed in full afterwards.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="sepa-name">Beneficiary name</Label>
+              <Input id="sepa-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="As it appears on your bank account" autoComplete="off" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="sepa-iban">IBAN</Label>
+              <Input
+                id="sepa-iban"
+                value={iban}
+                onChange={(e) => setIban(e.target.value)}
+                placeholder={connected ? maskFromParts(connected.country, connected.last4) : "DE00 0000 0000 0000 0000 00"}
+                className="font-mono"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              {detected && (
+                <p className="flex items-center gap-2 pt-1 text-xs text-muted-foreground" role="status">
+                  <BankLogo bank={detected} size="sm" /> {detected.name}
+                </p>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="sepa-bic">BIC / SWIFT (optional)</Label>
+              <Input id="sepa-bic" value={bic} onChange={(e) => setBic(e.target.value)} placeholder="COBADEFFXXX" className="font-mono" autoComplete="off" spellCheck={false} />
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button onClick={handleSave} disabled={saving || !name.trim() || !iban.trim()} className="min-h-11 flex-1">
+              {saving && <KretopiaSpinner className="mr-1.5 h-3.5 w-3.5" />}
+              Save
+            </Button>
+            <Button variant="outline" onClick={() => closeForm(false)} className="min-h-11">Cancel</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={confirmRemove} onOpenChange={setConfirmRemove}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove this bank?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Clients won't be offered bank transfer on new invoice pages until you add an account again. Invoices already paid are not affected.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={removing}>Keep it</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={removing}
+              onClick={(e) => {
+                e.preventDefault();
+                void handleRemove();
+              }}
+            >
+              {removing && <KretopiaSpinner className="mr-1.5 h-3.5 w-3.5" />}
+              Remove bank
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }
