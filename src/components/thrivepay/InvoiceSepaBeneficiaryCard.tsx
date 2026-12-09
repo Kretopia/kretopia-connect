@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
-import { useAuth } from "@/hooks/useAuth";
+import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,28 +19,10 @@ import { Landmark, CheckCircle2, Plus } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { BankLogo } from "@/components/banks/BankLogo";
 import { useToast } from "@/hooks/use-toast";
-import { resolveBank, type BankEntry } from "@/lib/banks/bankRegistry";
-import { ibanCountry, ibanLast4, maskFromParts, normalizeIban } from "@/lib/banks/iban";
-
-/**
- * What the card keeps of a saved account. The full IBAN is read only to name the bank and is dropped
- * straight away: it is never held in state or drawn on the page.
- */
-interface ConnectedBank {
-  beneficiaryName: string;
-  bic: string | null;
-  country: string | null;
-  last4: string;
-  bank: BankEntry | null;
-}
-
-const summarize = (name: string, iban: string, bic: string | null): ConnectedBank => ({
-  beneficiaryName: name.trim(),
-  bic: bic?.trim() || null,
-  country: ibanCountry(iban),
-  last4: ibanLast4(iban),
-  bank: resolveBank({ iban, bic }),
-});
+import { useConnectedBank } from "@/hooks/useConnectedBank";
+import { resolveBank } from "@/lib/banks/bankRegistry";
+import { summarizeConnectedBank } from "@/lib/banks/connectedBank";
+import { maskFromParts, normalizeIban } from "@/lib/banks/iban";
 
 const errorText = (e: unknown): string | undefined =>
   typeof e === "object" && e !== null && "message" in e && typeof e.message === "string" ? e.message : undefined;
@@ -52,30 +33,15 @@ const errorText = (e: unknown): string | undefined =>
  * from their own bank. Kretopia does not hold or guarantee payments.
  */
 export function InvoiceSepaBeneficiaryCard() {
-  const { user } = useAuth();
   const { toast } = useToast();
-  const [loading, setLoading] = useState(true);
+  const { connected, loading, setConnected } = useConnectedBank();
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const [connected, setConnected] = useState<ConnectedBank | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [name, setName] = useState("");
   const [iban, setIban] = useState("");
   const [bic, setBic] = useState("");
-
-  useEffect(() => {
-    if (!user?.id) return;
-    supabase
-      .from("invoice_sepa_beneficiaries")
-      .select("beneficiary_name, iban, bic")
-      .eq("user_id", user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data) setConnected(summarize(data.beneficiary_name, data.iban, data.bic));
-        setLoading(false);
-      });
-  }, [user?.id]);
 
   const detected = useMemo(() => (normalizeIban(iban).length >= 8 ? resolveBank({ iban, bic }) : null), [iban, bic]);
 
@@ -100,7 +66,7 @@ export function InvoiceSepaBeneficiaryCard() {
         p_bic: bic || null,
       });
       if (error) throw error;
-      setConnected(summarize(name, iban, bic || null));
+      setConnected(summarizeConnectedBank(name, iban, bic || null));
       setIban("");
       setFormOpen(false);
       toast({ title: "Bank transfer details saved", description: "Your future invoice payment pages can now offer bank transfer." });
@@ -165,7 +131,7 @@ export function InvoiceSepaBeneficiaryCard() {
               </div>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[hsl(var(--energy-lime))]">
+              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-success">
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Used for bank transfer on all your invoices
               </span>
               <div className="flex gap-2">

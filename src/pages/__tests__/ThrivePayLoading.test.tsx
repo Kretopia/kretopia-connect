@@ -37,6 +37,7 @@ vi.mock("@/components/wallet/WalletTopUpDialog", () => ({ WalletTopUpDialog: () 
 vi.mock("@/components/wallet/WalletTransferDialog", () => ({ WalletTransferDialog: () => null }));
 vi.mock("@/components/project/AccountingDashboard", () => ({ AccountingDashboard: () => null }));
 vi.mock("@/components/thrivepay/SnapReceiptFAB", () => ({ SnapReceiptFAB: () => null }));
+vi.mock("@/components/thrivepay/KrePayCommandCenter", () => ({ KrePayCommandCenter: () => null }));
 vi.mock("@/components/thrivepay/PaymentLinksSection", () => ({ PaymentLinksSection: () => null }));
 vi.mock("@/components/thrivepay/TransactionDetailDrawer", () => ({ TransactionDetailDrawer: () => null }));
 vi.mock("@/components/thrivepay/TrustControlsCard", () => ({ TrustControlsCard: () => null }));

@@ -28,6 +28,7 @@ import { WalletTransferDialog } from "@/components/wallet/WalletTransferDialog";
 import { AccountingDashboard } from "@/components/project/AccountingDashboard";
 import { FreeTierGate } from "@/components/FreeTierGate";
 import { SnapReceiptFAB } from "@/components/thrivepay/SnapReceiptFAB";
+import { KrePayCommandCenter } from "@/components/thrivepay/KrePayCommandCenter";
 import { PaymentLinksSection } from "@/components/thrivepay/PaymentLinksSection";
 import { TransactionDetailDrawer, type TransactionDetail } from "@/components/thrivepay/TransactionDetailDrawer";
 import { TrustControlsCard } from "@/components/thrivepay/TrustControlsCard";
@@ -309,6 +310,14 @@ export default function ThrivePay() {
 
       <div className="accent-pay min-h-screen">
        <StudioFeatureShell wrapped={{ name: isBrand ? "Company Pay" : "KrePay" }}>
+        {/* Creator-only overview and Scan. It sits above the tabs so the scan flow is mounted on every tab (the
+            hero's Scan button and the phone's floating button both open it). Company has no expense scanning. */}
+        {!isBrand && (
+          <>
+            <KrePayCommandCenter onManageBank={() => setCommandTab("payouts")} onOpenActivity={() => setCommandTab("activity")} />
+            <SnapReceiptFAB mobileOnly />
+          </>
+        )}
         <WalletTopUpDialog open={topUpDialogOpen} onOpenChange={setTopUpDialogOpen} />
         <WalletTransferDialog
           open={transferDialogOpen}
@@ -340,9 +349,6 @@ export default function ThrivePay() {
 
           {/* 2. Activity — Invoices & Earnings + Recent Activity */}
           <TabsContent value="activity" className="mt-0 space-y-6">
-        {/* Scan-a-receipt stays in Creator mode only — Company has no
-            expense-scanning workflow. */}
-        {!isBrand && <SnapReceiptFAB />}
         <section className="space-y-3">
           <h2 className="text-lg sm:text-xl font-black tracking-tight flex items-center gap-2">
               <FileText className="h-5 w-5 text-primary" /> {isBrand ? "Invoices & Expenses" : "Invoices & Earnings"}

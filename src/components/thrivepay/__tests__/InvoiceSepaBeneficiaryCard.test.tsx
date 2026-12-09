@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
 
 const m = vi.hoisted(() => ({ row: null as null | Record<string, unknown>, rpc: vi.fn(), toast: vi.fn() }));
 
@@ -13,6 +15,9 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 import { InvoiceSepaBeneficiaryCard } from "../InvoiceSepaBeneficiaryCard";
+
+const render = (ui: ReactElement) =>
+  rtlRender(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 
 // Fictional account: zero digits, no real bank data.
 const FULL_IBAN = "NL00INGB0000000012";
