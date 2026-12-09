@@ -20,7 +20,7 @@ export function ExpenseList({ expenses, onRefresh }: ExpenseListProps) {
     setDeleting(id);
     const { error } = await supabase.from("expenses").delete().eq("id", id);
     if (error) toast.error("Failed to delete");
-    else { toast.success("Expense deleted"); onRefresh(); }
+    else { toast.success("Expense deleted"); onRefresh(); window.dispatchEvent(new CustomEvent("thrivepay:expense-added")); }
     setDeleting(null);
   };
 

@@ -301,6 +301,7 @@ export function ExpenseForm({ projectId, onExpenseAdded }: ExpenseFormProps) {
         is_recurring: false, recurring_interval: "monthly", payment_method: "card",
       });
       onExpenseAdded();
+      window.dispatchEvent(new CustomEvent("thrivepay:expense-added"));
     } catch (err: any) {
       setScanError(err.message || "Failed to add expense");
       addDebug("Save failed", formatErrorDetail(err), "error");
