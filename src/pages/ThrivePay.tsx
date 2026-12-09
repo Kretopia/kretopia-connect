@@ -29,6 +29,7 @@ import { AccountingDashboard } from "@/components/project/AccountingDashboard";
 import { FreeTierGate } from "@/components/FreeTierGate";
 import { SnapReceiptFAB } from "@/components/thrivepay/SnapReceiptFAB";
 import { KrePayCommandCenter } from "@/components/thrivepay/KrePayCommandCenter";
+import { dispatchWhenHandled, type InvoicePrefill } from "@/lib/invoicePrefill";
 import { PaymentLinksSection } from "@/components/thrivepay/PaymentLinksSection";
 import { TransactionDetailDrawer, type TransactionDetail } from "@/components/thrivepay/TransactionDetailDrawer";
 import { TrustControlsCard } from "@/components/thrivepay/TrustControlsCard";
@@ -157,6 +158,12 @@ export default function ThrivePay() {
   useEffect(() => {
     setCommandTab(isBrand ? "activity" : "get-paid");
   }, [isBrand]);
+
+  // The invoice form lives in the Activity tab: open that tab, then hand the form its request (and a Kreto proposal, if there is one).
+  const openInvoiceFlow = (prefill?: InvoicePrefill) => {
+    setCommandTab("activity");
+    dispatchWhenHandled("thrivepay:create-document", { type: "invoice", ...(prefill ? { prefill } : {}) });
+  };
 
   // --- Payment account / Connect logic ---
   const fetchAccountStatus = async () => {
@@ -314,7 +321,7 @@ export default function ThrivePay() {
             hero's Scan button and the phone's floating button both open it). Company has no expense scanning. */}
         {!isBrand && (
           <>
-            <KrePayCommandCenter onManageBank={() => setCommandTab("payouts")} onOpenActivity={() => setCommandTab("activity")} />
+            <KrePayCommandCenter onCreateInvoice={openInvoiceFlow} onManageBank={() => setCommandTab("payouts")} onOpenActivity={() => setCommandTab("activity")} />
             <SnapReceiptFAB mobileOnly />
           </>
         )}

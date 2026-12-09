@@ -34,12 +34,13 @@ const render = (ui: ReactElement) =>
   rtlRender(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 
 const today = new Date().toISOString();
-const props = { onManageBank: vi.fn(), onOpenActivity: vi.fn() };
+const props = { onCreateInvoice: vi.fn(), onManageBank: vi.fn(), onOpenActivity: vi.fn() };
 
 beforeEach(() => {
   m.invoices = [];
   m.expenses = [];
   m.bank = null;
+  props.onCreateInvoice.mockReset();
   props.onManageBank.mockReset();
   props.onOpenActivity.mockReset();
 });
@@ -54,18 +55,17 @@ describe("KrePayCommandCenter", () => {
     expect(screen.queryByText(/Income ·/)).not.toBeInTheDocument();
   });
 
-  it("opens the existing scan flow and invoice flow by event, and the bank manager by callback", async () => {
+  it("opens the scan flow by event, and the invoice form and bank manager by callback", async () => {
     const events: string[] = [];
     const listen = (e: Event) => events.push(`${e.type}:${JSON.stringify((e as CustomEvent).detail ?? null)}`);
     window.addEventListener("thrivepay:scan-receipt", listen);
-    window.addEventListener("thrivepay:create-document", listen);
     render(<KrePayCommandCenter {...props} />);
     fireEvent.click(await screen.findByRole("button", { name: /^Scan$/ }));
     fireEvent.click(screen.getByRole("button", { name: /Create invoice/ }));
     fireEvent.click(await screen.findByRole("button", { name: /^Add$/ }));
     window.removeEventListener("thrivepay:scan-receipt", listen);
-    window.removeEventListener("thrivepay:create-document", listen);
-    expect(events).toEqual(['thrivepay:scan-receipt:null', 'thrivepay:create-document:{"type":"invoice"}']);
+    expect(events).toEqual(["thrivepay:scan-receipt:null"]);
+    expect(props.onCreateInvoice).toHaveBeenCalledWith();
     expect(props.onManageBank).toHaveBeenCalledTimes(1);
   });
 

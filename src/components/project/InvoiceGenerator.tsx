@@ -23,6 +23,7 @@ import { PricingCoPilot } from "./invoice/PricingCoPilot";
 import { useFeatureGate } from "@/hooks/useFeatureGate";
 import { useAutoSaveDraft } from "@/hooks/useAutoSaveDraft";
 import { recordMoneyAction } from "@/lib/moneyStreak";
+import { prefillToFormValues, type InvoicePrefill } from "@/lib/invoicePrefill";
 
 interface InvoiceGeneratorProps {
   projectId?: string;
@@ -68,6 +69,19 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
   const [lineItems, setLineItems] = useState<LineItem[]>([
     { description: "", quantity: 1, rate: 0, amount: 0 }
   ]);
+
+  // Fields Kreto filled but is unsure of: highlighted until the person edits them.
+  const [uncertain, setUncertain] = useState<Set<string>>(new Set());
+  const [editOpen, setEditOpen] = useState(false);
+  const flagged = (key: string) => uncertain.has(key) || (key.startsWith("line_items.") && uncertain.has("line_items"));
+  const flagClass = (key: string) => (flagged(key) ? "border-primary ring-2 ring-primary/40" : "");
+  const settleFlag = (key: string) =>
+    setUncertain((prev) => {
+      if (!prev.has(key)) return prev;
+      const next = new Set(prev);
+      next.delete(key);
+      return next;
+    });
 
   // Branding
   const [branding, setBranding] = useState<InvoiceBranding>({
@@ -166,10 +180,29 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
   // Listen for global open events (from KrePay quick-add menu)
   useEffect(() => {
     const handler = (e: Event) => {
-      const detail = (e as CustomEvent).detail as { type?: DocumentType } | undefined;
+      const detail = (e as CustomEvent).detail as { type?: DocumentType; prefill?: InvoicePrefill; handled?: boolean } | undefined;
+      if (detail) detail.handled = true;
       setDocumentType(detail?.type === "quote" ? "quote" : "invoice");
       setEditingInvoiceId(null);
       setCreateStep("details");
+      // A Kreto prefill only fills the form: it is a draft for the person to check, nothing is saved or sent from here.
+      if (detail?.prefill?.draft_only === true) {
+        const values = prefillToFormValues(detail.prefill);
+        setRecipientName(values.recipientName);
+        setRecipientEmail(values.recipientEmail);
+        setRecipientAddress("");
+        setDueDate(values.dueDate);
+        setNotes(values.notes);
+        setTaxRate(values.taxRate);
+        if (values.currency) setCurrency(values.currency);
+        setDiscountType("");
+        setDiscountValue("0");
+        setLineItems(values.lineItems.length ? values.lineItems : [{ description: "", quantity: 1, rate: 0, amount: 0 }]);
+        setUncertain(new Set(values.uncertain));
+        setEditOpen(true);
+      } else {
+        setUncertain(new Set());
+      }
       setShowCreateDialog(true);
     };
     window.addEventListener("thrivepay:create-document", handler);
@@ -1112,8 +1145,14 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
                   </Card>
                 )}
 
-                {/* Manual edit toggle — hidden by default, expandable */}
-                <details className="group">
+                {uncertain.size > 0 && (
+                  <div role="status" className="rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-xs text-foreground">
+                    Kreto filled this in. The highlighted fields need a check before you save. Nothing is saved or sent until you do it.
+                  </div>
+                )}
+
+                {/* Manual edit toggle — hidden by default, expandable (opened for you when Kreto left fields to check) */}
+                <details className="group" open={editOpen} onToggle={(e) => setEditOpen((e.currentTarget as HTMLDetailsElement).open)}>
                   <summary className="cursor-pointer text-[11px] text-muted-foreground hover:text-foreground flex items-center gap-1 py-1">
                     <Pencil className="h-3 w-3" />
                     Manually edit details & line items
@@ -1122,7 +1161,7 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div>
                         <Label className="text-xs">Client Name *</Label>
-                        <Input className="h-8 text-sm" value={recipientName} onChange={(e) => setRecipientName(e.target.value)} placeholder="Client or company name" />
+                        <Input className={`h-8 text-sm ${flagClass("client_name")}`} value={recipientName} onChange={(e) => { setRecipientName(e.target.value); settleFlag("client_name"); }} placeholder="Client or company name" />
                         {collaborators.length > 0 && (
                           <div className="flex flex-wrap gap-1 mt-1">
                             {collaborators.map((c) => (
@@ -1135,7 +1174,7 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
                       </div>
                       <div>
                         <Label className="text-xs">Client Email</Label>
-                        <Input className="h-8 text-sm" value={recipientEmail} onChange={(e) => setRecipientEmail(e.target.value)} placeholder="client@email.com" />
+                        <Input className={`h-8 text-sm ${flagClass("client_email")}`} value={recipientEmail} onChange={(e) => { setRecipientEmail(e.target.value); settleFlag("client_email"); }} placeholder="client@email.com" />
                       </div>
                       <div>
                         <Label className="text-xs">Client Address</Label>
@@ -1147,7 +1186,7 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
                       {documentType === "invoice" ? (
                         <div>
                           <Label className="text-xs">Due Date</Label>
-                          <Input className="h-8 text-sm" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                          <Input className={`h-8 text-sm ${flagClass("due_date")}`} type="date" value={dueDate} onChange={(e) => { setDueDate(e.target.value); settleFlag("due_date"); }} />
                         </div>
                       ) : (
                         <div>
@@ -1157,8 +1196,8 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
                       )}
                       <div>
                         <Label className="text-xs">Currency</Label>
-                        <Select value={currency} onValueChange={setCurrency}>
-                          <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+                        <Select value={currency} onValueChange={(v) => { setCurrency(v); settleFlag("currency"); }}>
+                          <SelectTrigger className={`h-8 text-sm ${flagClass("currency")}`}><SelectValue /></SelectTrigger>
                           <SelectContent>
                             {["USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "BRL", "ZAR", "INR", "NGN", "IDR", "TTD", "AED", "KES"].map(c => (
                               <SelectItem key={c} value={c}>{c}</SelectItem>
@@ -1188,9 +1227,9 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
                         </div>
                         {lineItems.map((item, index) => (
                           <div key={index} className="grid grid-cols-12 gap-1.5 items-center">
-                            <Input className="col-span-5 h-8 text-sm" placeholder="Service description" value={item.description} onChange={(e) => updateLineItem(index, "description", e.target.value)} />
+                            <Input className={`col-span-5 h-8 text-sm ${flagClass(`line_items.${index}`)}`} placeholder="Service description" value={item.description} onChange={(e) => { updateLineItem(index, "description", e.target.value); settleFlag(`line_items.${index}`); settleFlag("line_items"); }} />
                             <Input className="col-span-2 h-8 text-sm text-center" type="number" value={item.quantity} onChange={(e) => updateLineItem(index, "quantity", parseFloat(e.target.value) || 0)} />
-                            <Input className="col-span-2 h-8 text-sm text-right" type="number" value={item.rate} onChange={(e) => updateLineItem(index, "rate", parseFloat(e.target.value) || 0)} />
+                            <Input className={`col-span-2 h-8 text-sm text-right ${flagClass(`line_items.${index}`)}`} type="number" value={item.rate} onChange={(e) => { updateLineItem(index, "rate", parseFloat(e.target.value) || 0); settleFlag(`line_items.${index}`); settleFlag("line_items"); }} />
                             <span className="col-span-2 text-sm text-right font-medium">{currencySymbol}{item.amount.toFixed(2)}</span>
                             <Button type="button" size="icon" variant="ghost" className="col-span-1 h-7 w-7" onClick={() => removeLineItem(index)} disabled={lineItems.length === 1}>
                               <Trash2 className="h-3 w-3" />
@@ -1224,7 +1263,7 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
 
                     <div>
                       <Label className="text-xs">Notes</Label>
-                      <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={`Additional notes for the ${documentType === "quote" ? "quote" : "client"}...`} rows={2} className="text-sm" />
+                      <Textarea value={notes} onChange={(e) => { setNotes(e.target.value); settleFlag("notes"); }} placeholder={`Additional notes for the ${documentType === "quote" ? "quote" : "client"}...`} rows={2} className={`text-sm ${flagClass("notes")}`} />
                     </div>
                   </div>
                 </details>

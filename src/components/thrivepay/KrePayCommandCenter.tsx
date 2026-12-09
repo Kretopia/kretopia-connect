@@ -5,6 +5,9 @@ import { AlertCircle, Camera, ChevronDown, Clock, FileText, Plus, Receipt, Trend
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { KretopiaLoader, KretopiaSpinner } from "@/components/brand/KretopiaLoader";
+import { KretoMark } from "@/components/brand/KretoMark";
+import { KretoInvoicePrefillDialog } from "@/components/thrivepay/KretoInvoicePrefillDialog";
+import type { InvoicePrefill } from "@/lib/invoicePrefill";
 import { BankLogo } from "@/components/banks/BankLogo";
 import { useAuth } from "@/hooks/useAuth";
 import { useConnectedBank } from "@/hooks/useConnectedBank";
@@ -24,6 +27,8 @@ import {
 const RANGES: CashFlowRange[] = ["7d", "30d", "90d"];
 
 interface KrePayCommandCenterProps {
+  /** Opens the invoice form (in another tab), empty or with a Kreto proposal to check. */
+  onCreateInvoice: (prefill?: InvoicePrefill) => void;
   /** Takes the person to where the bank is added or edited ("Payouts & Fees"). */
   onManageBank: () => void;
   /** Takes the person to the full list of invoices and expenses. */
@@ -35,13 +40,14 @@ interface KrePayCommandCenterProps {
  * security keeps them to the owner); nothing is estimated, and a record without a supported currency is left out
  * of the totals and said so. Kretopia does not hold or guarantee payments, so no balance is shown here.
  */
-export function KrePayCommandCenter({ onManageBank, onOpenActivity }: KrePayCommandCenterProps) {
+export function KrePayCommandCenter({ onCreateInvoice, onManageBank, onOpenActivity }: KrePayCommandCenterProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { connected, loading: bankLoading } = useConnectedBank();
   const [range, setRange] = useState<CashFlowRange>("30d");
   const [currency, setCurrency] = useState<string | null>(null);
   const [view, setView] = useState<"both" | "income" | "outgoing">("both");
+  const [prefillOpen, setPrefillOpen] = useState(false);
   const userId = user?.id;
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -91,7 +97,6 @@ export function KrePayCommandCenter({ onManageBank, onOpenActivity }: KrePayComm
   const net = totals.income - totals.outgoing;
 
   const scan = () => window.dispatchEvent(new CustomEvent("thrivepay:scan-receipt"));
-  const createInvoice = () => window.dispatchEvent(new CustomEvent("thrivepay:create-document", { detail: { type: "invoice" } }));
 
   return (
     <section aria-label="KrePay overview" className="mb-6 space-y-4">
@@ -109,8 +114,11 @@ export function KrePayCommandCenter({ onManageBank, onOpenActivity }: KrePayComm
               <Button size="lg" className="min-h-12 gap-2 rounded-full px-6" onClick={scan}>
                 <Camera className="h-5 w-5" aria-hidden="true" /> Scan
               </Button>
-              <Button size="lg" variant="outline" className="min-h-12 gap-2 rounded-full px-6" onClick={createInvoice}>
+              <Button size="lg" variant="outline" className="min-h-12 gap-2 rounded-full px-6" onClick={() => onCreateInvoice()}>
                 <FileText className="h-5 w-5" aria-hidden="true" /> Create invoice
+              </Button>
+              <Button size="lg" variant="ghost" className="min-h-12 gap-2 rounded-full px-4" onClick={() => setPrefillOpen(true)}>
+                <KretoMark className="h-5 w-5" /> Fill with Kreto
               </Button>
             </div>
           </div>
@@ -300,6 +308,7 @@ export function KrePayCommandCenter({ onManageBank, onOpenActivity }: KrePayComm
           </Card>
         </>
       )}
+      <KretoInvoicePrefillDialog open={prefillOpen} onOpenChange={setPrefillOpen} onUse={(prefill) => onCreateInvoice(prefill)} />
     </section>
   );
 }

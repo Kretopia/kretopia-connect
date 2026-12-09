@@ -101,7 +101,8 @@ export type AiCreditFeature =
   | "kreto_autocomplete"
   | "match_generation"
   | "scout_scan"
-  | "attachment_parse";
+  | "attachment_parse"
+  | "invoice_prefill";
 
 export type AiGateDenialReason = "allowance" | "budget";
 
