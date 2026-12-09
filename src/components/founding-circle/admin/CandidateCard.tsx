@@ -46,9 +46,10 @@ function RoleSelect({ id, label, value, options, onChange, disabled }: { id: str
   );
 }
 
-export function CandidateCard({ c, o, now, busy, isAdmin, loadAudit, onAction }: {
+export function CandidateCard({ c, o, now, busy, isAdmin, loadAudit, loadApplication, onAction }: {
   c: ConsoleCandidate; o: ConsoleOverview; now: Date; busy: boolean; isAdmin: boolean;
-  loadAudit: (id: string) => Promise<AuditEntry[]>; onAction: (c: ConsoleCandidate, a: CardAction) => void;
+  loadAudit: (id: string) => Promise<AuditEntry[]>;
+  loadApplication: (id: string) => Promise<{ application: Record<string, string>; consent_version: string; consent_at: string }>; onAction: (c: ConsoleCandidate, a: CardAction) => void;
 }) {
   const [open, setOpen] = useState(false);
   const rules = o.rules.find((r) => r.version === c.rules_version)?.config;
@@ -58,6 +59,7 @@ export function CandidateCard({ c, o, now, busy, isAdmin, loadAudit, onAction }:
   const reminders = reminderDates(c.accepted_at, rules?.reminder_days ?? []);
   const next = nextReminder(c.accepted_at, rules?.reminder_days ?? [], now);
   const audit = useQuery({ queryKey: ["founding-circle", "audit", c.id, c.last_activity], queryFn: () => loadAudit(c.id), enabled: open });
+  const app = useQuery({ queryKey: ["founding-circle", "application", c.id], queryFn: () => loadApplication(c.id), enabled: open });
   const clock = clockLabel(c, now);
   const blocks = commitmentBlocks(c, rules);
   const byRole = (r: ConsoleStaff["role"]) => o.staff.filter((s) => s.role === r && s.active);
@@ -170,6 +172,13 @@ export function CandidateCard({ c, o, now, busy, isAdmin, loadAudit, onAction }:
               <RoleSelect id={`ap-${c.id}`} label="Appeal contact" value={c.appeal_contact_id} options={byRole("appeal_contact")} disabled={busy} onChange={(v) => assign({ appeal: v })} />
             </div>
           ) : <p className="text-xs text-muted-foreground">Only an administrator assigns reviewers.</p>}
+          {app.data && (
+            <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2" aria-label="Application">
+              {([["discipline", "Does"], ["based_in", "Based in"], ["availability", "Time"], ["work_link", "Work"], ["why", "Why"]] as const).map(([k, label]) =>
+                app.data.application[k] ? <div key={k}><dt className="inline text-muted-foreground">{label}: </dt><dd className="inline text-foreground">{k === "work_link" && /^https:\/\//.test(app.data.application[k]) ? <a className="underline" href={app.data.application[k]} target="_blank" rel="noopener noreferrer">{app.data.application[k]}</a> : app.data.application[k].replace(/_/g, " ")}</dd></div> : null)}
+              <div className="text-muted-foreground">Consent: {app.data.consent_version}, {fmt(app.data.consent_at)}</div>
+            </dl>
+          )}
           {audit.isLoading && <KretopiaSpinner />}
           {audit.error && <p role="alert" className="text-sm text-destructive">The history could not be loaded.</p>}
           {audit.data && (

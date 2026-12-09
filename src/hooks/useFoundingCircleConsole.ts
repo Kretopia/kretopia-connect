@@ -39,8 +39,10 @@ export function useFoundingCircleConsole() {
   const run = useCallback((fn: string, args: Record<string, unknown>) => act.mutateAsync({ fn, args }), [act]);
   const audit = useCallback((candidate: string) => call<AuditEntry[]>("fc_console_audit", { p_candidate: candidate }), []);
 
+  const application = useCallback((candidate: string) => call<{ application: Record<string, string>; consent_version: string; consent_at: string }>("fc_console_application", { p_candidate: candidate }), []);
+
   return {
-    overview, run, audit, busy: act.isPending,
+    overview, run, audit, application, busy: act.isPending,
     notStaff: overview.error?.code === "fc_not_staff",
   };
 }

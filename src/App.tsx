@@ -126,6 +126,10 @@ const ExternalListing = lazy(() => import("./pages/ExternalListing"));
 const ClaimListing = lazy(() => import("./pages/ClaimListing"));
 const AdminExternal = lazy(() => import("./pages/AdminExternal"));
 const AdminFoundingCircle = lazy(() => import("./pages/AdminFoundingCircle"));
+const FoundingCircle = lazy(() => import("./pages/FoundingCircle"));
+const FoundingCircleApply = lazy(() => import("./pages/FoundingCircleApply"));
+const FoundingCircleStatus = lazy(() => import("./pages/FoundingCircleStatus"));
+const FoundingCircleInvitation = lazy(() => import("./pages/FoundingCircleInvitation"));
 
 const NearbyCreators = lazy(() => import("./pages/NearbyCreators"));
 const NotificationsPage = lazy(() => import("./pages/Notifications"));
@@ -438,6 +442,10 @@ const AppContent = () => {
             {/* Paddle's default payment link (subscriptions only): Paddle sends buyers here with ?_ptxn=. Not under /pay, which is creator payment links. */}
             <Route path="/billing/checkout" element={<BillingCheckout />} />
             {/* SEE Events Bali Awards 2026 hub; sends visitors home while FEATURE_SEE_AWARDS is off. */}
+            <Route path="/founding-circle" element={<FoundingCircle />} />
+            <Route path="/founding-circle/apply" element={<FoundingCircleApply />} />
+            <Route path="/founding-circle/status" element={<FoundingCircleStatus />} />
+            <Route path="/founding-circle/invitation" element={<FoundingCircleInvitation />} />
             <Route path="/see-awards" element={<SeeAwards />} />
             <Route path="/see-awards/claim" element={<SeeAwardsClaim />} />
             <Route path="/payment-canceled" element={<PaymentCanceled />} />

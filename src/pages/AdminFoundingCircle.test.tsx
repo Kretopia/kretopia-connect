@@ -120,6 +120,19 @@ describe("AdminFoundingCircle", () => {
     }));
   });
 
+  it("shows what the candidate wrote on the form when the reviewer opens the history", async () => {
+    rpc.mockImplementation(async (fn: string) => {
+      if (fn === "fc_console_overview") return { data: overview([candidate()]), error: null };
+      if (fn === "fc_console_application") return { data: { application: { discipline: "Photographer", based_in: "Canggu", availability: "part_time", work_link: "https://x.test/w" }, consent_version: "privacy-draft-1", consent_at: "2026-12-01T00:00:00Z" }, error: null };
+      return { data: [], error: null };
+    });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Reviewers and history" }));
+    expect(await screen.findByText("Canggu")).toBeTruthy();
+    expect(rpc).toHaveBeenCalledWith("fc_console_application", { p_candidate: "c1" });
+    expect(screen.getByText("part time")).toBeTruthy();
+  });
+
   it("shows the server's sentence when a decision is refused, and keeps the dialog open", async () => {
     rpc.mockImplementation(async (fn: string) => fn === "fc_console_overview" ? { data: overview([candidate()]), error: null } : { data: null, error: { message: "fc_appeal_contact_conflict: the appeal contact cannot make this decision" } });
     mount();

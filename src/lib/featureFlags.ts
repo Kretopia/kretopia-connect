@@ -19,7 +19,13 @@ export type FeatureFlag =
   // Off until the CEO publishes it: the public SEE Events Bali Awards hub (/see-awards). While off the route sends visitors home.
   | "FEATURE_SEE_AWARDS"
   // Off until the Founding Circle review team is ready: the admin review console (/admin/founding-circle). While off the route sends visitors home.
-  | "FEATURE_FOUNDING_CIRCLE_ADMIN";
+  | "FEATURE_FOUNDING_CIRCLE_ADMIN"
+  // Off until the Founding Circle go/no-go (decision log, Bible p.30): the public programme page (/founding-circle), the candidate status
+  // (/founding-circle/status) and the invitation page. While off every one of these routes sends visitors home and nothing is claimed.
+  | "FEATURE_FOUNDING_CIRCLE"
+  // Off until the application destination is live AND the rules are approved: the application form. The page's "Apply now" button also needs the
+  // server to say applications are open; otherwise the only call to action is "Explore the programme".
+  | "FEATURE_FOUNDING_CIRCLE_APPLY";
 
 function readFlag(flag: FeatureFlag): boolean {
   return import.meta.env[`VITE_${flag}`] === "true";

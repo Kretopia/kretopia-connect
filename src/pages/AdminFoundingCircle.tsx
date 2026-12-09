@@ -49,7 +49,7 @@ function Shell({ children, subtitle }: { children: React.ReactNode; subtitle: st
 
 function Console() {
   const { toast } = useToast();
-  const { overview, run, audit, busy, notStaff } = useFoundingCircleConsole();
+  const { overview, run, audit, application, busy, notStaff } = useFoundingCircleConsole();
   const [filter, setFilter] = useState<CandidateState | "live" | "all">("live");
   const [pending, setPending] = useState<Pending | null>(null);
   const [dialogError, setDialogError] = useState<string | null>(null);
@@ -158,7 +158,7 @@ function Console() {
         <section aria-label="Candidates" className="space-y-3">
           {shown.length === 0 ? <p className="text-sm text-muted-foreground">No candidates in this view.</p> : (
             <ul className="space-y-3">
-              {shown.map((c) => <CandidateCard key={c.id} c={c} o={o} now={now} busy={busy} isAdmin={o.me.is_admin} loadAudit={audit} onAction={onAction} />)}
+              {shown.map((c) => <CandidateCard key={c.id} c={c} o={o} now={now} busy={busy} isAdmin={o.me.is_admin} loadAudit={audit} loadApplication={application} onAction={onAction} />)}
             </ul>
           )}
         </section>

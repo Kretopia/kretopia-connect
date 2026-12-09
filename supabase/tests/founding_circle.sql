@@ -1,4 +1,4 @@
--- Behaviour test for supabase/migrations/20261209100000_founding_circle_core.sql, ..110000_founding_circle_review.sql and ..120000_founding_circle_evidence.sql, on a throwaway local Postgres
+-- Behaviour test for supabase/migrations/20261209100000_founding_circle_core.sql, ..110000_founding_circle_review.sql, ..120000_founding_circle_evidence.sql and ..130000_founding_circle_public.sql, on a throwaway local Postgres
 -- (never production). Run through scripts/test-founding-circle-sql.sh (it also runs the parallel races). Every check RAISES on failure; the last line is
 -- "ALL FOUNDING CIRCLE CORE CHECKS PASSED". Fictional users and dummy values only.
 \set ON_ERROR_STOP on
@@ -40,6 +40,8 @@ create table public.milestones (id uuid primary key default gen_random_uuid(), p
 \i supabase/migrations/20261209110000_founding_circle_review.sql
 \i supabase/migrations/20261209120000_founding_circle_evidence.sql
 \i supabase/migrations/20261209120000_founding_circle_evidence.sql
+\i supabase/migrations/20261209130000_founding_circle_public.sql
+\i supabase/migrations/20261209130000_founding_circle_public.sql
 
 create table public.fc_test_ctx (k text primary key, v text);
 
@@ -694,6 +696,97 @@ begin
   perform pg_temp.expect_fail_as(l, 'authenticated', format($q$select public.fc_sync_evidence(%L)$q$, cl), 'fc_illegal_transition');
   perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_manual_evidence(%L, 'pioneer', 'usability_session', 'self_reported', 'too late')$q$, cl), 'fc_illegal_transition');
   update public.fc_candidates set state = 'accepted' where id = cl;
+end $$;
+
+\echo '-- 19. public page, application form, invitation clock and the candidate''s own status'
+do $$
+declare adm uuid := pg_temp.mkuser(900); u uuid := pg_temp.mkuser(300); o uuid := pg_temp.mkuser(301); c uuid; r jsonb; t text; m jsonb;
+        good text := '{"discipline": "  Photographer ", "based_in": "Canggu", "availability": "part_time", "work_link": "https://example.test/work", "why": "To meet peers"}';
+begin
+  -- the one public question: no counts, nothing else
+  r := pg_temp.as_q(null, 'anon', 'select public.fc_public_status()::text')::jsonb;
+  perform pg_temp.assert(r = '{"applications_open": true, "cohort_id": "cohort-001"}'::jsonb, 'anyone may learn only whether applications are open, and the id of the open cohort');
+  insert into public.fc_test_ctx values ('open_cohorts', (select string_agg(id, ',') from public.fc_cohorts where status = 'open'));
+  update public.fc_cohorts set status = 'closed' where status = 'open';
+  perform pg_temp.assert((pg_temp.as_q(null, 'anon', 'select public.fc_public_status()::text')::jsonb ->> 'applications_open') = 'false', 'with no open cohort, applications are not open');
+  perform pg_temp.assert((pg_temp.as_q(null, 'anon', 'select public.fc_public_status()::text')::jsonb -> 'cohort_id') = 'null'::jsonb, 'and no cohort id is given out');
+  update public.fc_cohorts set status = 'open' where id = any (string_to_array((select v from public.fc_test_ctx where k = 'open_cohorts'), ','));
+  perform pg_temp.expect_fail_as(null, 'anon', 'select public.fc_my_status()', 'permission denied');
+  perform pg_temp.expect_fail_as(null, 'anon', format($q$select public.fc_submit_application('cohort-001', 'privacy-draft-1', %L::jsonb)$q$, good), 'permission denied');
+
+  -- the form refuses bad answers BEFORE anything is created
+  perform pg_temp.expect_fail_as(u, 'authenticated', $q$select public.fc_submit_application('cohort-001', 'privacy-draft-1', '{}'::jsonb)$q$, 'fc_bad_answers');
+  perform pg_temp.expect_fail_as(u, 'authenticated', $q$select public.fc_submit_application('cohort-001', 'privacy-draft-1', '{"discipline":"Photographer","based_in":"Ubud","availability":"part_time","admin":"yes"}'::jsonb)$q$, 'fc_bad_answers');
+  perform pg_temp.expect_fail_as(u, 'authenticated', $q$select public.fc_submit_application('cohort-001', 'privacy-draft-1', '{"discipline":"Photographer","based_in":"Ubud","availability":"always"}'::jsonb)$q$, 'fc_bad_answers');
+  perform pg_temp.expect_fail_as(u, 'authenticated', $q$select public.fc_submit_application('cohort-001', 'privacy-draft-1', '{"discipline":"Photographer","based_in":"Ubud","availability":"part_time","work_link":"http://example.test"}'::jsonb)$q$, 'fc_bad_answers');
+  perform pg_temp.expect_fail_as(u, 'authenticated', $q$select public.fc_submit_application('cohort-001', 'privacy-draft-1', '{"discipline":"Photographer","based_in":"Ubud","availability":"part_time","work_link":"javascript:alert(1)"}'::jsonb)$q$, 'fc_bad_answers');
+  perform pg_temp.expect_fail_as(u, 'authenticated', $q$select public.fc_submit_application('cohort-001', 'privacy-draft-1', '{"discipline":7,"based_in":"Ubud","availability":"part_time"}'::jsonb)$q$, 'fc_bad_answers');
+  perform pg_temp.expect_fail_as(u, 'authenticated', format($q$select public.fc_submit_application('cohort-001', 'privacy-draft-1', jsonb_build_object('discipline','Photographer','based_in','Ubud','availability','part_time','why', %L))$q$, repeat('x', 501)), 'fc_bad_answers');
+  perform pg_temp.expect_fail_as(u, 'authenticated', format($q$select public.fc_submit_application('cohort-001', '', %L::jsonb)$q$, good), 'fc_consent_required');
+  perform pg_temp.expect_fail_as(null, 'authenticated', format($q$select public.fc_submit_application('cohort-001', 'privacy-draft-1', %L::jsonb)$q$, good), 'fc_not_authenticated');
+  perform pg_temp.assert(not exists (select 1 from public.fc_candidates where user_id = u), 'a refused form creates no candidate');
+  update public.fc_cohorts set status = 'draft' where id = 'cohort-001';
+  perform pg_temp.expect_fail_as(u, 'authenticated', format($q$select public.fc_submit_application('cohort-001', 'privacy-draft-1', %L::jsonb)$q$, good), 'fc_cohort_closed');
+  update public.fc_cohorts set status = 'open' where id = 'cohort-001';
+  perform pg_temp.assert(not exists (select 1 from public.fc_candidates where user_id = u), 'a closed cohort creates no candidate either');
+
+  -- nobody yet: the status view says so
+  r := pg_temp.as_q(u, 'authenticated', 'select public.fc_my_status()::text')::jsonb;
+  perform pg_temp.assert(r -> 'candidate' = 'null'::jsonb and (r ->> 'applications_open') = 'true', 'no application yet');
+
+  -- a good form: answers trimmed and kept, the candidate stamped with consent and rules, audit written, and only once
+  perform pg_temp.as_run(u, 'authenticated', format($q$select public.fc_submit_application('cohort-001', 'privacy-draft-1', %L::jsonb)$q$, good));
+  c := pg_temp.cand(u);
+  perform pg_temp.assert((select application ->> 'discipline' from public.fc_candidates where id = c) = 'Photographer' and (select application ->> 'work_link' from public.fc_candidates where id = c) = 'https://example.test/work', 'answers are trimmed and stored');
+  perform pg_temp.assert(pg_temp.state(c) = 'applied' and pg_temp.audit_actions(c) = 'apply', 'one candidate, one audit entry');
+  perform pg_temp.expect_fail_as(u, 'authenticated', format($q$select public.fc_submit_application('cohort-001', 'privacy-draft-1', %L::jsonb)$q$, good), 'fc_already_applied');
+  perform pg_temp.expect_fail_as(u, 'authenticated', format($q$update public.fc_candidates set application = '{}' where id = %L$q$, c), 'permission denied|fc_server_managed');
+  perform pg_temp.assert((pg_temp.as_q(adm, 'authenticated', format($q$select public.fc_console_application(%L)::text$q$, c))::jsonb #>> '{application,based_in}') = 'Canggu', 'reviewers read the answers');
+  perform pg_temp.expect_fail_as(u, 'authenticated', format($q$select public.fc_console_application(%L)$q$, c), 'fc_not_staff');
+
+  -- applied: no clock yet
+  r := pg_temp.as_q(u, 'authenticated', 'select public.fc_my_status()::text')::jsonb;
+  perform pg_temp.assert(r #>> '{candidate,state}' = 'applied' and (r #> '{candidate,accept_seconds_left}') = 'null'::jsonb, 'no clock before an invitation');
+
+  -- invited: the 72-hour clock is the server's, in seconds
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_staff_transition(%L, 'invited')$q$, c));
+  r := pg_temp.as_q(u, 'authenticated', 'select public.fc_my_status()::text')::jsonb;
+  perform pg_temp.assert((r #>> '{candidate,accept_seconds_left}')::bigint between 72 * 3600 - 60 and 72 * 3600, 'the invitation shows about 72 hours left, computed by the server');
+  perform pg_temp.assert((r #>> '{rules,accept_window_hours}')::int = 72 and (r #>> '{rules,challenge_days}')::int = 30, 'the numbers shown come from the rules the candidate was stamped with');
+  update public.fc_candidates set accept_by = now() + interval '90 minutes' where id = c;
+  perform pg_temp.assert((pg_temp.as_q(u, 'authenticated', 'select public.fc_my_status()::text')::jsonb #>> '{candidate,accept_seconds_left}')::bigint between 5390 and 5400, 'the clock counts down');
+  update public.fc_candidates set accept_by = now() - interval '1 minute' where id = c;
+  perform pg_temp.assert((pg_temp.as_q(u, 'authenticated', 'select public.fc_my_status()::text')::jsonb #>> '{candidate,accept_seconds_left}')::bigint = 0, 'never negative');
+  r := pg_temp.as_q(u, 'authenticated', format($q$select public.fc_accept_invitation(%L)::text$q$, c))::jsonb;
+  perform pg_temp.assert((r ->> 'ok') = 'false' and (r ->> 'error') = 'invitation_expired' and pg_temp.state(c) = 'expired', 'a late acceptance answers invitation_expired and saves the expiry');
+  perform pg_temp.assert((pg_temp.as_q(u, 'authenticated', 'select public.fc_my_status()::text')::jsonb #>> '{candidate,state}') = 'expired', 'the status shows the expiry');
+
+  -- a second person, through the whole journey: the missions list, what the reviewer wrote for them, and what they must never see
+  perform pg_temp.as_run(o, 'authenticated', format($q$select public.fc_submit_application('cohort-001', 'privacy-draft-1', %L::jsonb)$q$, good));
+  c := pg_temp.cand(o);
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_staff_transition(%L, 'invited')$q$, c));
+  perform pg_temp.as_run(o, 'authenticated', format($q$select public.fc_accept_invitation(%L)$q$, c));
+  r := pg_temp.as_q(o, 'authenticated', 'select public.fc_my_status()::text')::jsonb;
+  perform pg_temp.assert((r #>> '{candidate,challenge_seconds_left}')::bigint between 30 * 86400 - 120 and 30 * 86400, 'the 30-day clock starts at acceptance');
+  m := r #> '{candidate,missions}';
+  perform pg_temp.assert(jsonb_array_length(m) = 9, 'four core and five open impact missions are listed');
+  perform pg_temp.assert(not (m @> '[{"id": "connector"}]'::jsonb) and not (m @> '[{"id": "ambassador"}]'::jsonb) and not (m @> '[{"id": "opportunity_seeker"}]'::jsonb), 'closed missions are not offered');
+  perform pg_temp.assert(m #>> '{0,id}' = 'identity' and m #>> '{0,kind}' = 'core' and (m #> '{0,decision}') = 'null'::jsonb, 'core missions come first and start undecided');
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_decide_mission(%L, 'identity', 'approve')$q$, c));
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_decide_mission(%L, 'credibility', 'reject', 'Add a Co-Sign from someone you worked with')$q$, c));
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_record_manual_evidence(%L, 'connection', 'peer_critique', 'self_reported', 'Seen in the shared thread')$q$, c));
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_record_manual_evidence(%L, 'connection', 'peer_critique', 'self_reported', 'A second one, but rejected below')$q$, c));
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_review_evidence(%L, 'rejected', 'not a critique')$q$, (select id from public.fc_mission_evidence where candidate_id = c and review_reason like 'A second one%')));
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_staff_transition(%L, 'in_review')$q$, c));
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_set_hold(%L, true, 'internal: checking a possible duplicate account')$q$, c));
+  perform pg_temp.assert(pg_temp.as_q(o, 'authenticated', 'select public.fc_my_status()::text') like '%"in_review_paused": true%', 'a paused review says only that it is paused');
+  t := pg_temp.as_q(o, 'authenticated', 'select public.fc_my_status()::text');
+  r := t::jsonb; m := r #> '{candidate,missions}';
+  perform pg_temp.assert(m #>> '{0,decision}' = 'approved' and m #>> '{1,decision}' = 'rejected' and m #>> '{1,missing}' = 'Add a Co-Sign from someone you worked with', 'the candidate sees each decision and the sentence written for them');
+  perform pg_temp.assert((m -> 2 ->> 'evidence_count')::int = 1, 'the evidence count leaves out rejected evidence');
+  perform pg_temp.assert(t not like '%duplicate account%' and t not like '%reviewer%' and t not like '%flags%' and t not like '%decided_by%' and t not like '%appeal%', 'no hold reason, reviewer, flag or appeal-contact detail ever reaches the candidate');
+  -- a stranger gets their own (empty) view, never someone else's
+  perform pg_temp.assert((pg_temp.as_q(pg_temp.mkuser(302), 'authenticated', 'select public.fc_my_status()::text')::jsonb -> 'candidate') = 'null'::jsonb, 'a stranger sees nothing of another candidate');
 end $$;
 
 -- Fixtures for the parallel races in scripts/test-founding-circle-sql.sh: two candidates in review with ONE number left, the same candidate
