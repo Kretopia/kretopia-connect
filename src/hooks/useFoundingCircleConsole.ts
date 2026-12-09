@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { errorCode, friendlyError, type AuditEntry, type ConsoleOverview } from "@/lib/foundingCircle/console";
+import { errorCode, friendlyError, type AuditEntry, type ConsoleOverview, type ReferralList } from "@/lib/foundingCircle/console";
 
 const KEY = ["founding-circle", "console"] as const;
 
@@ -33,7 +33,8 @@ export function useFoundingCircleConsole() {
   const act = useMutation<unknown, ConsoleError, { fn: string; args: Record<string, unknown> }>({
     mutationFn: ({ fn, args }) => call(fn, args),
     // Only refetch once the server has answered; nothing is shown as done until it is.
-    onSettled: () => qc.invalidateQueries({ queryKey: KEY }),
+    // The whole console family, so an open history, application or referral list also reads what the server now holds.
+    onSettled: () => qc.invalidateQueries({ queryKey: ["founding-circle"] }),
   });
 
   const run = useCallback((fn: string, args: Record<string, unknown>) => act.mutateAsync({ fn, args }), [act]);
@@ -41,8 +42,10 @@ export function useFoundingCircleConsole() {
 
   const application = useCallback((candidate: string) => call<{ application: Record<string, string>; consent_version: string; consent_at: string }>("fc_console_application", { p_candidate: candidate }), []);
 
+  const referrals = useCallback((candidate: string) => call<ReferralList>("fc_console_referrals", { p_candidate: candidate }), []);
+
   return {
-    overview, run, audit, application, busy: act.isPending,
+    overview, run, audit, application, referrals, busy: act.isPending,
     notStaff: overview.error?.code === "fc_not_staff",
   };
 }

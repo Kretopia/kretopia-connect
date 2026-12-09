@@ -69,6 +69,15 @@ export interface ConsoleOverview {
   staff: ConsoleStaff[];
   candidates: ConsoleCandidate[];
 }
+export interface ReferralRow {
+  id: string; referred_user_id: string; referred_username: string | null; attributed_at: string;
+  status: "pending" | "qualified" | "rejected"; qualified_at: string | null; qualifying_source: string | null;
+  note: string; rejection: string | null; recorded_by: string | null;
+}
+export interface ReferralList { used: number; max: number; connector_open: boolean; referrals: ReferralRow[] }
+
+export const REFERRAL_STATUS_LABEL: Record<ReferralRow["status"], string> = { pending: "Waiting for a work record", qualified: "Qualified", rejected: "Rejected" };
+
 export interface AuditEntry {
   id: number; at: string; action: string; actor_kind: string; actor_id: string | null; actor_username: string | null;
   from_state: string | null; to_state: string | null; reason: string | null; detail: Record<string, unknown>;

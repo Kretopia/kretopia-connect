@@ -1,4 +1,4 @@
--- Behaviour test for supabase/migrations/20261209100000_founding_circle_core.sql, ..110000_founding_circle_review.sql, ..120000_founding_circle_evidence.sql, ..130000_founding_circle_public.sql and ..140000_founding_circle_badge.sql, on a throwaway local Postgres
+-- Behaviour test for supabase/migrations/20261209100000_founding_circle_core.sql, ..110000_founding_circle_review.sql, ..120000_founding_circle_evidence.sql, ..130000_founding_circle_public.sql, ..140000_founding_circle_badge.sql and ..150000_founding_circle_referrals.sql, on a throwaway local Postgres
 -- (never production). Run through scripts/test-founding-circle-sql.sh (it also runs the parallel races). Every check RAISES on failure; the last line is
 -- "ALL FOUNDING CIRCLE CORE CHECKS PASSED". Fictional users and dummy values only.
 \set ON_ERROR_STOP on
@@ -44,6 +44,8 @@ create table public.milestones (id uuid primary key default gen_random_uuid(), p
 \i supabase/migrations/20261209130000_founding_circle_public.sql
 \i supabase/migrations/20261209140000_founding_circle_badge.sql
 \i supabase/migrations/20261209140000_founding_circle_badge.sql
+\i supabase/migrations/20261209150000_founding_circle_referrals.sql
+\i supabase/migrations/20261209150000_founding_circle_referrals.sql
 
 create table public.fc_test_ctx (k text primary key, v text);
 
@@ -844,6 +846,116 @@ begin
   -- the badge never touches the work record
   perform pg_temp.assert((select count(*) from public.fc_mission_evidence) = ev_before and (select count(*) from public.credits) = cred_before, 'choosing or losing a badge changes no evidence and no work record');
   perform pg_temp.assert(pg_temp.as_q(null, 'anon', 'select public.fc_badge_for(null)::text') is null and pg_temp.as_q(null, 'anon', $q$select public.fc_badge_for('99999999-9999-9999-9999-999999999999')::text$q$) is null, 'unknown and null users show nothing');
+end $$;
+
+\echo '-- 21. referrals: manual, documented, capped, deduplicated, private to staff, and no link or code anywhere'
+create or replace function pg_temp.person(n int, uname text, mail text) returns uuid language plpgsql as $$
+declare u uuid := pg_temp.mkuser(n);
+begin
+  update auth.users set email = mail where id = u;
+  insert into public.profiles (user_id, username) values (u, uname) on conflict (user_id) do update set username = excluded.username;
+  return u;
+end $$;
+do $$
+declare adm uuid := pg_temp.mkuser(900); a uuid; b uuid; d uuid; f uuid; g uuid; h uuid; ca uuid; cb uuid; r jsonb; rb uuid; rd uuid; rf uuid; rg uuid; cr uuid; o uuid; co uuid; cc uuid; rc uuid; ev public.fc_mission_evidence;
+begin
+  a := pg_temp.person(320, 'ref_alee', 'alee@gmail.com');
+  b := pg_temp.person(321, 'ref_bee', 'bee@example.test');
+  perform pg_temp.person(322, 'ref_bee2', 'bee+promo@example.test');
+  d := pg_temp.person(323, 'ref_dee', 'd.ee@gmail.com');
+  perform pg_temp.person(324, 'ref_dee2', 'dee@googlemail.com');
+  perform pg_temp.person(328, 'ref_alee2', 'a.lee+extra@gmail.com');
+  f := pg_temp.person(325, 'ref_eff', 'eff@example.test');
+  g := pg_temp.person(326, 'ref_gee', 'gee@example.test');
+  h := pg_temp.person(327, 'ref_aitch', 'aitch@example.test');
+  ca := pg_temp.accepted(320); cb := pg_temp.accepted(321);
+
+  -- who may record
+  perform pg_temp.expect_fail_as(a, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_bee', 'Met at the Canggu meetup, personal message')$q$, ca), 'fc_not_staff');
+  perform pg_temp.expect_fail_as(null, 'anon', format($q$select public.fc_record_referral(%L, 'ref_bee', 'Met at the Canggu meetup, personal message')$q$, ca), 'permission denied');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_bee', 'short')$q$, ca), 'fc_reason_required');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'nobody_here', 'Met at the Canggu meetup, personal message')$q$, ca), 'fc_user_not_found');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_alee', 'I referred myself, documented here')$q$, ca), 'fc_self_referral');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_alee2', 'Same person under another gmail spelling')$q$, ca), 'fc_referral_duplicate_identity');
+
+  -- record: manual only, no code, the note kept privately, and audited
+  r := pg_temp.as_q(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_bee', 'Met at the Canggu meetup, personal message on 10 Dec')::text$q$, ca))::jsonb;
+  rb := (r ->> 'referral_id')::uuid;
+  perform pg_temp.assert((r ->> 'used')::int = 1 and (r ->> 'max')::int = 3, 'the cap comes from the rules: three');
+  perform pg_temp.assert((select attribution_kind from public.fc_referrals where id = rb) = 'manual' and (select code from public.fc_referrals where id = rb) is null and (select recorded_by from public.fc_referrals where id = rb) = adm, 'a manual attribution with no code, recorded by the reviewer');
+  perform pg_temp.assert((select attribution_note from public.fc_referral_private where referral_id = rb) like 'Met at the Canggu%', 'the note is kept');
+  perform pg_temp.assert(pg_temp.audit_actions(ca) like '%referral_recorded', 'the audit log has it');
+
+  -- duplicates: the same account, the same email under a +tag, and Gmail dots or googlemail
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_bee', 'Documented a second time over again')$q$, ca), 'fc_referral_duplicate');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_bee2', 'Same person using a plus tag address')$q$, ca), 'fc_referral_duplicate_identity');
+  rd := (pg_temp.as_q(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_dee', 'Colleague from the studio, introduced in person')::text$q$, ca))::jsonb ->> 'referral_id')::uuid;
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_dee2', 'Same person, other gmail spelling again')$q$, ca), 'fc_referral_duplicate_identity');
+  -- a swap between two candidates: Bee was referred by Alee, so Bee cannot refer Alee
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_alee', 'Swapping referrals between friends')$q$, cb), 'fc_referral_reciprocal');
+
+  -- the cap: three allowed, the fourth refused, and a rejection frees a place
+  rf := (pg_temp.as_q(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_eff', 'Former client, introduced by email thread')::text$q$, ca))::jsonb ->> 'referral_id')::uuid;
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_gee', 'A fourth person, over the limit')$q$, ca), 'fc_referral_cap');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_reject_referral(%L, '')$q$, rf), 'fc_reason_required');
+  perform pg_temp.expect_fail_as(a, 'authenticated', format($q$select public.fc_reject_referral(%L, 'a reason')$q$, rf), 'fc_not_staff');
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_reject_referral(%L, 'mass outreach, not a personal invitation')$q$, rf));
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_reject_referral(%L, 'rejecting twice')$q$, rf), 'fc_illegal_transition');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_qualify_referral(%L)$q$, rf), 'fc_illegal_transition');
+  rg := (pg_temp.as_q(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_gee', 'Introduced after the salon, in person')::text$q$, ca))::jsonb ->> 'referral_id')::uuid;
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_aitch', 'Over the limit again, no room')$q$, ca), 'fc_referral_cap');
+
+  -- qualifying needs a work record published SINCE the attribution
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_qualify_referral(%L)$q$, rb), 'fc_not_qualified');
+  insert into public.credits (user_id, created_at, project_name) values (b, (select attributed_at from public.fc_referrals where id = rb) - interval '1 day', 'Older work');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_qualify_referral(%L)$q$, rb), 'fc_not_qualified');
+  insert into public.credits (user_id, created_at, project_name) values (b, now() + interval '1 second', 'First work since') returning id into cr;
+  r := pg_temp.as_q(adm, 'authenticated', format($q$select public.fc_qualify_referral(%L)::text$q$, rb))::jsonb;
+  perform pg_temp.assert((r ->> 'recorded_as_evidence') = 'false', 'with Connector closed in the rules, a qualified referral is documented but NOT mission evidence');
+  perform pg_temp.assert((select qualifying_source from public.fc_referrals where id = rb) = 'credits:' || cr::text and (select qualified_at from public.fc_referrals where id = rb) is not null, 'the qualifying record is named');
+  perform pg_temp.assert(not exists (select 1 from public.fc_mission_evidence where candidate_id = ca and mission_id in ('connector', 'ambassador')), 'no Connector or Ambassador evidence exists');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_qualify_referral(%L)$q$, rb), 'fc_illegal_transition');
+
+  -- the console read
+  r := pg_temp.as_q(adm, 'authenticated', format($q$select public.fc_console_referrals(%L)::text$q$, ca))::jsonb;
+  perform pg_temp.assert((r ->> 'used')::int = 3 and (r ->> 'max')::int = 3 and (r ->> 'connector_open') = 'false', 'the read reports the cap and that Connector is closed');
+  perform pg_temp.assert(jsonb_array_length(r -> 'referrals') = 4, 'all four are listed, including the rejected one');
+  perform pg_temp.assert((select count(*) from jsonb_array_elements(r -> 'referrals') x where x ->> 'referred_username' = 'ref_bee' and x ->> 'status' = 'qualified' and x ->> 'note' like 'Met at the Canggu%') = 1, 'status, username and note');
+  perform pg_temp.assert((select count(*) from jsonb_array_elements(r -> 'referrals') x where x ->> 'status' = 'rejected' and x ->> 'rejection' like 'mass outreach%') = 1, 'the rejection and its reason');
+  perform pg_temp.expect_fail_as(a, 'authenticated', format($q$select public.fc_console_referrals(%L)$q$, ca), 'fc_not_staff');
+
+  -- privacy: the referrer may read their own referral rows, never the private notes or hashes; the referred person reads nothing
+  perform pg_temp.assert(pg_temp.as_q(a, 'authenticated', format($q$select count(*) from public.fc_referrals where referrer_candidate_id = %L$q$, ca))::int = 4, 'a referrer reads their own referral rows');
+  perform pg_temp.assert(pg_temp.as_q(a, 'authenticated', 'select count(*) from public.fc_referral_private')::int = 0, 'but none of the private notes or identity hashes');
+  perform pg_temp.assert(pg_temp.as_q(a, 'authenticated', 'select count(*) from public.fc_referrals where identity_key is not null')::int = 0, 'and no identity hash sits on the referral row');
+  perform pg_temp.assert(pg_temp.as_q(b, 'authenticated', 'select count(*) from public.fc_referrals')::int = 0 and pg_temp.as_q(b, 'authenticated', 'select count(*) from public.fc_referral_private')::int = 0, 'the referred person reads nothing');
+  perform pg_temp.assert(pg_temp.as_q(adm, 'authenticated', 'select count(*) from public.fc_referral_private')::int >= 4, 'staff read the private details');
+  perform pg_temp.expect_fail_as(a, 'authenticated', format($q$insert into public.fc_referrals (referrer_candidate_id, attribution_kind, code) values (%L, 'link', 'ABC123')$q$, ca), 'permission denied|fc_server_managed');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$update public.fc_referral_private set attribution_note = 'rewritten' where referral_id = %L$q$, rb), 'permission denied|fc_server_managed');
+  perform pg_temp.assert(not exists (select 1 from public.fc_referrals where code is not null or attribution_kind <> 'manual'), 'there is no referral link or code anywhere');
+
+  -- states: only while the challenge or review is live
+  update public.fc_candidates set state = 'declined' where id = cb;
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_aitch', 'Recorded after the candidate left')$q$, cb), 'fc_illegal_transition');
+  update public.fc_candidates set state = 'accepted' where id = cb;
+end $$;
+
+-- Connector open in a (hypothetical) later rules version: a qualified referral becomes mission evidence, and a rejection takes it back
+do $$
+declare adm uuid := pg_temp.mkuser(900); c uuid; x uuid; y uuid; rid uuid; r jsonb;
+begin
+  x := pg_temp.person(330, 'ref_open_a', 'open.a@example.test'); y := pg_temp.person(331, 'ref_open_b', 'open.b@example.test');
+  c := pg_temp.accepted(330);
+  insert into public.fc_rules_versions (version, status, config)
+    select 'v-connector-open', 'PROPOSED', jsonb_set(config, '{impact_missions,connector,open}', 'true') from public.fc_rules_versions where version = 'v1.1-proposed';
+  update public.fc_candidates set rules_version = 'v-connector-open' where id = c;
+  rid := (pg_temp.as_q(adm, 'authenticated', format($q$select public.fc_record_referral(%L, 'ref_open_b', 'Introduced at the studio open day, in person')::text$q$, c))::jsonb ->> 'referral_id')::uuid;
+  insert into public.credits (user_id, created_at, project_name) values (y, now() + interval '1 second', 'Work since');
+  r := pg_temp.as_q(adm, 'authenticated', format($q$select public.fc_qualify_referral(%L)::text$q$, rid))::jsonb;
+  perform pg_temp.assert((r ->> 'recorded_as_evidence') = 'true' and pg_temp.evn(c, 'connector', 'referral.qualified') = 1, 'with Connector open, a qualified referral is one piece of evidence');
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_reject_referral(%L, 'found to be a duplicate account after all')$q$, rid));
+  perform pg_temp.assert((select evidence_status from public.fc_mission_evidence where candidate_id = c and mission_id = 'connector') = 'rejected', 'rejecting the referral takes its evidence back');
+  perform pg_temp.assert(pg_temp.audit_actions(c) like '%referral_recorded,referral_qualified,referral_rejected', 'recorded, qualified and rejected are all in the audit log');
 end $$;
 
 -- Fixtures for the parallel races in scripts/test-founding-circle-sql.sh: two candidates in review with ONE number left, the same candidate

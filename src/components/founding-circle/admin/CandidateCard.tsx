@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
+import { ReferralsPanel, type ReferralAction } from "./ReferralsPanel";
 import {
   EVIDENCE_STATUS_LABEL, STATE_LABEL, clockLabel, commitmentBlocks, flagLabel, isWarningFlag, missionLabel, missionsFor, nextReminder, reminderDates, sourceHref,
-  type AuditEntry, type ConsoleCandidate, type ConsoleOverview, type ConsoleStaff,
+  type AuditEntry, type ConsoleCandidate, type ConsoleOverview, type ConsoleStaff, type ReferralList,
 } from "@/lib/foundingCircle/console";
 
 export type CardAction =
@@ -20,7 +21,8 @@ export type CardAction =
   | { kind: "sync" }
   | { kind: "manual_evidence" }
   | { kind: "evidence_review"; evidenceId: string; status: "rejected" | "externally_confirmed" | "evidence_linked" }
-  | { kind: "assign"; reviewer: string | null; backup: string | null; appeal: string | null };
+  | { kind: "assign"; reviewer: string | null; backup: string | null; appeal: string | null }
+  | { kind: "referral"; action: ReferralAction };
 
 const MOVES: Record<string, { to: string; label: string; needsReason: boolean }[]> = {
   applied: [{ to: "invited", label: "Invite", needsReason: false }, { to: "waitlisted", label: "Waitlist", needsReason: false }, { to: "declined", label: "Decline", needsReason: true }],
@@ -46,10 +48,11 @@ function RoleSelect({ id, label, value, options, onChange, disabled }: { id: str
   );
 }
 
-export function CandidateCard({ c, o, now, busy, isAdmin, loadAudit, loadApplication, onAction }: {
+export function CandidateCard({ c, o, now, busy, isAdmin, loadAudit, loadApplication, loadReferrals, onAction }: {
   c: ConsoleCandidate; o: ConsoleOverview; now: Date; busy: boolean; isAdmin: boolean;
   loadAudit: (id: string) => Promise<AuditEntry[]>;
-  loadApplication: (id: string) => Promise<{ application: Record<string, string>; consent_version: string; consent_at: string }>; onAction: (c: ConsoleCandidate, a: CardAction) => void;
+  loadApplication: (id: string) => Promise<{ application: Record<string, string>; consent_version: string; consent_at: string }>;
+  loadReferrals: (id: string) => Promise<ReferralList>; onAction: (c: ConsoleCandidate, a: CardAction) => void;
 }) {
   const [open, setOpen] = useState(false);
   const rules = o.rules.find((r) => r.version === c.rules_version)?.config;
@@ -179,6 +182,7 @@ export function CandidateCard({ c, o, now, busy, isAdmin, loadAudit, loadApplica
               <div className="text-muted-foreground">Consent: {app.data.consent_version}, {fmt(app.data.consent_at)}</div>
             </dl>
           )}
+          <ReferralsPanel candidateId={c.id} lastActivity={c.last_activity} live={live} busy={busy} load={loadReferrals} onAction={(a) => onAction(c, { kind: "referral", action: a })} />
           {audit.isLoading && <KretopiaSpinner />}
           {audit.error && <p role="alert" className="text-sm text-destructive">The history could not be loaded.</p>}
           {audit.data && (

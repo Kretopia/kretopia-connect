@@ -10,7 +10,7 @@ import { KretopiaLoader } from "@/components/brand/KretopiaLoader";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CandidateCard, type CardAction } from "@/components/founding-circle/admin/CandidateCard";
-import { ExceptionDialog, ManualEvidenceDialog, ReasonDialog, type ExceptionInput, type ManualEvidenceInput } from "@/components/founding-circle/admin/ConsoleDialogs";
+import { ExceptionDialog, ManualEvidenceDialog, ReasonDialog, ReferralDialog, type ExceptionInput, type ManualEvidenceInput, type ReferralInput } from "@/components/founding-circle/admin/ConsoleDialogs";
 import { StaffPanel } from "@/components/founding-circle/admin/StaffPanel";
 import { STATE_LABEL, STATE_ORDER, candidatesToCsv, missionLabel, missionsFor, type CandidateState, type ConsoleCandidate } from "@/lib/foundingCircle/console";
 
@@ -21,6 +21,8 @@ type Pending =
   | { c: ConsoleCandidate; kind: "mission"; mission: string }
   | { c: ConsoleCandidate; kind: "exception" }
   | { c: ConsoleCandidate; kind: "manual" }
+  | { c: ConsoleCandidate; kind: "referral" }
+  | { c: ConsoleCandidate; kind: "referral_reject"; referralId: string }
   | { c: ConsoleCandidate; kind: "evidence"; evidenceId: string; status: "rejected" | "externally_confirmed" | "evidence_linked" };
 
 const COPY: Record<string, { title: string; description: string; label: string; confirm: string }> = {
@@ -28,6 +30,7 @@ const COPY: Record<string, { title: string; description: string; label: string; 
   revoke: { title: "Revoke membership", description: "The number is retired for good and is not reissued. The reason is kept in the audit log.", label: "Reason", confirm: "Revoke" },
   hold: { title: "Put the review on hold", description: "While a review is on hold it cannot expire and cannot be awarded.", label: "Reason for the hold", confirm: "Put on hold" },
   evidence: { title: "Review this evidence", description: "Your reason is kept with the evidence and in the audit log. The record it points at is never changed.", label: "Reason", confirm: "Save review" },
+  referral_reject: { title: "Reject this referral", description: "Say why: a duplicate, a self-referral, mass outreach, or simply not genuine. Any evidence it made is taken back.", label: "Reason", confirm: "Reject referral" },
   mission: { title: "Reject this mission", description: "List what is missing, so the candidate knows what to add.", label: "What is missing", confirm: "Reject mission" },
 };
 
@@ -49,7 +52,7 @@ function Shell({ children, subtitle }: { children: React.ReactNode; subtitle: st
 
 function Console() {
   const { toast } = useToast();
-  const { overview, run, audit, application, busy, notStaff } = useFoundingCircleConsole();
+  const { overview, run, audit, application, referrals, busy, notStaff } = useFoundingCircleConsole();
   const [filter, setFilter] = useState<CandidateState | "live" | "all">("live");
   const [pending, setPending] = useState<Pending | null>(null);
   const [dialogError, setDialogError] = useState<string | null>(null);
@@ -97,6 +100,11 @@ function Console() {
         if (a.decision === "reject") setPending({ c, kind: "mission", mission: a.mission });
         else void attempt("fc_decide_mission", { p_candidate: c.id, p_mission: a.mission, p_decision: "approve", p_missing: null }, "Mission approved");
         break;
+      case "referral":
+        if (a.action.kind === "record") setPending({ c, kind: "referral" });
+        else if (a.action.kind === "reject") setPending({ c, kind: "referral_reject", referralId: a.action.referralId });
+        else void attempt("fc_qualify_referral", { p_referral: a.action.referralId }, "Referral qualified");
+        break;
       case "assign": void attempt("fc_assign_reviewers", { p_candidate: c.id, p_reviewer: a.reviewer, p_backup: a.backup, p_appeal: a.appeal }, "Reviewers updated"); break;
     }
   };
@@ -108,6 +116,7 @@ function Console() {
     if (pending.kind === "revoke") void attempt("fc_revoke", { p_candidate: id, p_reason: reason }, "Membership revoked", true);
     if (pending.kind === "hold") void attempt("fc_set_hold", { p_candidate: id, p_hold: true, p_reason: reason }, "Review on hold", true);
     if (pending.kind === "evidence") void attempt("fc_review_evidence", { p_evidence: pending.evidenceId, p_status: pending.status, p_reason: reason }, pending.status === "rejected" ? "Evidence rejected" : "Evidence confirmed", true);
+    if (pending.kind === "referral_reject") void attempt("fc_reject_referral", { p_referral: pending.referralId, p_reason: reason }, "Referral rejected", true);
     if (pending.kind === "mission") void attempt("fc_decide_mission", { p_candidate: id, p_mission: pending.mission, p_decision: "reject", p_missing: reason }, "Mission rejected", true);
   };
   const confirmException = (v: ExceptionInput) => {
@@ -120,6 +129,11 @@ function Console() {
     void attempt("fc_record_manual_evidence", { p_candidate: pending.c.id, p_mission: v.mission, p_event_type: v.eventType, p_status: v.status, p_note: v.note, p_source: v.source || null, p_related_party: v.relatedParty }, "Evidence added", true);
   };
 
+  const confirmReferral = (v: ReferralInput) => {
+    if (!pending) return;
+    void attempt("fc_record_referral", { p_referrer: pending.c.id, p_username: v.username, p_note: v.note }, "Referral recorded", true);
+  };
+
   const exportCsv = () => {
     const blob = new Blob([candidatesToCsv(o, new Date())], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -128,7 +142,7 @@ function Console() {
     URL.revokeObjectURL(url);
   };
 
-  const reasonCopy = pending && pending.kind !== "exception" && pending.kind !== "manual" ? COPY[pending.kind] : null;
+  const reasonCopy = pending && pending.kind !== "exception" && pending.kind !== "manual" && pending.kind !== "referral" ? COPY[pending.kind] : null;
   const manualMissions = pending?.kind === "manual" ? missionsFor(o.rules.find((r) => r.version === pending.c.rules_version)?.config).map((m) => ({ id: m.id, label: missionLabel(m.id) })) : [];
 
   return (
@@ -158,7 +172,7 @@ function Console() {
         <section aria-label="Candidates" className="space-y-3">
           {shown.length === 0 ? <p className="text-sm text-muted-foreground">No candidates in this view.</p> : (
             <ul className="space-y-3">
-              {shown.map((c) => <CandidateCard key={c.id} c={c} o={o} now={now} busy={busy} isAdmin={o.me.is_admin} loadAudit={audit} loadApplication={application} onAction={onAction} />)}
+              {shown.map((c) => <CandidateCard key={c.id} c={c} o={o} now={now} busy={busy} isAdmin={o.me.is_admin} loadAudit={audit} loadApplication={application} loadReferrals={referrals} onAction={onAction} />)}
             </ul>
           )}
         </section>
@@ -169,6 +183,7 @@ function Console() {
 
       {reasonCopy && <ReasonDialog open title={reasonCopy.title} description={reasonCopy.description} label={reasonCopy.label} confirmLabel={reasonCopy.confirm} busy={busy} error={dialogError} onCancel={() => { setPending(null); setDialogError(null); }} onConfirm={confirmReason} />}
       {pending?.kind === "manual" && <ManualEvidenceDialog open missions={manualMissions} busy={busy} error={dialogError} onCancel={() => { setPending(null); setDialogError(null); }} onConfirm={confirmManual} />}
+      {pending?.kind === "referral" && <ReferralDialog open busy={busy} error={dialogError} onCancel={() => { setPending(null); setDialogError(null); }} onConfirm={confirmReferral} />}
       {pending?.kind === "exception" && <ExceptionDialog open busy={busy} error={dialogError} onCancel={() => { setPending(null); setDialogError(null); }} onConfirm={confirmException} />}
     </Shell>
   );

@@ -123,6 +123,7 @@ describe("AdminFoundingCircle", () => {
   it("shows what the candidate wrote on the form when the reviewer opens the history", async () => {
     rpc.mockImplementation(async (fn: string) => {
       if (fn === "fc_console_overview") return { data: overview([candidate()]), error: null };
+      if (fn === "fc_console_referrals") return { data: { used: 0, max: 3, connector_open: false, referrals: [] }, error: null };
       if (fn === "fc_console_application") return { data: { application: { discipline: "Photographer", based_in: "Canggu", availability: "part_time", work_link: "https://x.test/w" }, consent_version: "privacy-draft-1", consent_at: "2026-12-01T00:00:00Z" }, error: null };
       return { data: [], error: null };
     });
@@ -141,5 +142,85 @@ describe("AdminFoundingCircle", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(await screen.findByText("the appeal contact cannot make this decision")).toBeTruthy();
     expect(screen.getByLabelText("Reason")).toBeTruthy();
+  });
+  // A console that answers every read the card makes; `other` answers everything else (the actions).
+  const serve = (cs: unknown[], refs: unknown, other: (fn: string) => { data: unknown; error: { message: string } | null }) => rpc.mockImplementation(async (fn: string) => {
+    if (fn === "fc_console_overview") return { data: overview(cs), error: null };
+    if (fn === "fc_console_referrals") return { data: refs, error: null };
+    if (fn === "fc_console_audit") return { data: [], error: null };
+    if (fn === "fc_console_application") return { data: { application: {}, consent_version: "privacy-draft-1", consent_at: "2026-12-01T00:00:00Z" }, error: null };
+    return other(fn);
+  });
+  const ok = () => ({ data: { ok: true }, error: null });
+
+  const referralList = (over: Record<string, unknown> = {}) => ({
+    used: 1, max: 3, connector_open: false,
+    referrals: [{ id: "r1", referred_user_id: "u9", referred_username: "bee", attributed_at: "2026-12-05T00:00:00Z", status: "pending", qualified_at: null, qualifying_source: null, note: "Met at the Canggu meetup", rejection: null, recorded_by: "adm", ...over }],
+  });
+
+  it("lists a candidate's referrals with how each was documented, and says Connector does not count while closed", async () => {
+    serve([candidate()], referralList(), ok);
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Reviewers and history" }));
+    expect(await screen.findByText("@bee")).toBeTruthy();
+    expect(screen.getByText(/Met at the Canggu meetup/)).toBeTruthy();
+    expect(screen.getByText("Referrals (1 of 3)")).toBeTruthy();
+    expect(screen.getByText(/not counted as mission evidence/)).toBeTruthy();
+    expect(rpc).toHaveBeenCalledWith("fc_console_referrals", { p_candidate: "c1" });
+  });
+
+  it("records a referral only with a username and a real note, and sends exactly those", async () => {
+    serve([candidate()], { used: 0, max: 3, connector_open: false, referrals: [] }, ok);
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Reviewers and history" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Record a referral" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const submit = dialog.getByRole("button", { name: "Record referral" }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(dialog.getByLabelText("Their @username"), { target: { value: "@Bee_Studio" } });
+    fireEvent.change(dialog.getByLabelText(/How you know/), { target: { value: "short" } });
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(dialog.getByLabelText(/How you know/), { target: { value: "Introduced at the studio open day" } });
+    expect(submit.disabled).toBe(false);
+    fireEvent.click(submit);
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("fc_record_referral", { p_referrer: "c1", p_username: "bee_studio", p_note: "Introduced at the studio open day" }));
+  });
+
+  it("qualifies through the server, and rejects only with a reason", async () => {
+    serve([candidate()], referralList(), ok);
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Reviewers and history" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Qualify" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("fc_qualify_referral", { p_referral: "r1" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const confirm = dialog.getByRole("button", { name: "Reject referral" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(dialog.getByLabelText("Reason"), { target: { value: "mass outreach, not personal" } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("fc_reject_referral", { p_referral: "r1", p_reason: "mass outreach, not personal" }));
+  });
+
+  it("offers no referral actions once a candidate is no longer in play, and no qualify for a finished referral", async () => {
+    serve([candidate({ state: "awarded", member_no: 7 })], referralList({ status: "qualified", qualified_at: "2026-12-07T00:00:00Z" }), () => ok());
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Everyone" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Reviewers and history" }));
+    expect(await screen.findByText("@bee")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Record a referral" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Qualify" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
+  });
+
+  it("shows the server's sentence when a referral is refused", async () => {
+    serve([candidate()], { used: 0, max: 3, connector_open: false, referrals: [] }, () => ({ data: null, error: { message: "fc_referral_duplicate_identity: this person already has an attribution under another account" } }));
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Reviewers and history" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Record a referral" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    fireEvent.change(dialog.getByLabelText("Their @username"), { target: { value: "bee" } });
+    fireEvent.change(dialog.getByLabelText(/How you know/), { target: { value: "Introduced at the studio open day" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Record referral" }));
+    expect(await screen.findByText("this person already has an attribution under another account")).toBeTruthy();
   });
 });

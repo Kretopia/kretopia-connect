@@ -154,3 +154,40 @@ export function ManualEvidenceDialog({ open, missions, busy, error, onCancel, on
     </Dialog>
   );
 }
+
+export interface ReferralInput { username: string; note: string }
+
+/** A referral is documented, not generated: who was introduced, and how the introduction happened. The server refuses duplicates, self-referrals and anything past the cap. */
+export function ReferralDialog({ open, busy, error, onCancel, onConfirm }: {
+  open: boolean; busy: boolean; error?: string | null; onCancel: () => void; onConfirm: (v: ReferralInput) => void;
+}) {
+  const [username, setUsername] = useState("");
+  const [note, setNote] = useState("");
+  const handle = username.trim().replace(/^@/, "").toLowerCase();
+  const ok = /^[a-z0-9_]{3,30}$/.test(handle) && note.trim().length >= 10;
+  return (
+    <Dialog open={open} onOpenChange={(o) => { if (!o) { setUsername(""); setNote(""); onCancel(); } }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Record a referral</DialogTitle>
+          <DialogDescription>For a person this candidate introduced to Kretopia personally. It counts only once that person publishes a work record.</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="fc-rf-user">Their @username</Label>
+            <Input id="fc-rf-user" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={31} autoCapitalize="none" autoCorrect="off" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="fc-rf-note">How you know this introduction happened (at least 10 characters)</Label>
+            <Textarea id="fc-rf-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={3} />
+          </div>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        </div>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" className="min-h-11" onClick={() => { setUsername(""); setNote(""); onCancel(); }}>Cancel</Button>
+          <Button className="min-h-11" disabled={!ok || busy} onClick={() => onConfirm({ username: handle, note: note.trim() })}>Record referral</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
