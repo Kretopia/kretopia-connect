@@ -5,6 +5,7 @@ import { User, Session } from "@supabase/supabase-js";
 import { attachPendingCreditClaim } from "@/lib/pendingCreditClaim";
 import { validatedSubscriptionToken } from "@/lib/subscriptionSession";
 import { isActivationGrantExpired } from "@/lib/activationCode";
+import { OAUTH_REFUSED_KEY, googleSignInVerdict } from "@/lib/oauthSignIn";
 
 interface SubscriptionInfo {
   tier: string;
@@ -155,6 +156,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           retryCount = 0; // Reset retry count on successful events
         }
         
+        // A Google sign-in is kept only if Google verified the address and it is the address on the account. Checked here, not on one page,
+        // because Google can be started from several places. Nothing runs for a refused session: no profile read, no claim, no streak.
+        if (session?.user && event === 'SIGNED_IN') {
+          const verdict = googleSignInVerdict(session.user);
+          if (verdict.ok === false) {
+            try { sessionStorage.setItem(OAUTH_REFUSED_KEY, verdict.reason); } catch { /* storage blocked: the person is still signed out */ }
+            setSession(null);
+            setUser(null);
+            setLoading(false);
+            setTimeout(() => { supabase.auth.signOut().catch(() => {}); }, 0);
+            return;
+          }
+        }
+
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);

@@ -29,8 +29,7 @@ interface SignInFormProps {
   onForgotPassword: () => void;
   onGoogleSignIn: () => void;
   googleLoading: boolean;
-  // Temporarily hides the Google button while the OAuth secret is missing
-  // on the backend (see OAUTH_TEMPORARILY_DISABLED in Auth.tsx).
+  // Hides the Google button until FEATURE_GOOGLE_SIGNIN is on (see Auth.tsx).
   hideOAuth?: boolean;
 }
 
@@ -76,7 +75,8 @@ export const SignInForm = ({
 
   const hasEmailProvider = !!lookup?.providers.includes("email");
   const hasGoogle = !!lookup?.providers.includes("google");
-  const oauthOnlyProvider = lookup?.exists && !hasEmailProvider
+  // With Google switched off there is no Google button to continue with, so the normal sign-in button must stay.
+  const oauthOnlyProvider = lookup?.exists && !hasEmailProvider && !hideOAuth
     ? (hasGoogle ? "google" : null)
     : null;
 

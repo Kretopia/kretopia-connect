@@ -28,6 +28,8 @@ import { ForgotPasswordDialog } from "@/components/auth/ForgotPasswordDialog";
 import { BrandLogo } from "@/components/BrandLogo";
 import { OAuthQuickButtons } from "@/components/landing/OAuthQuickButtons";
 import { kGlow } from "@/lib/kGradient";
+import { useFeatureFlag } from "@/lib/featureFlags";
+import { OAUTH_REFUSED_KEY, REFUSED_MESSAGE, readOAuthReturn, withoutOAuthReturn } from "@/lib/oauthSignIn";
 import { FunnelStepper } from "@/components/onboarding/FunnelStepper";
 import { computePostAuthRedirect } from "@/lib/eventAuthRedirect";
 import {
@@ -37,10 +39,8 @@ import {
 } from "@/lib/landingMetrics";
 
 type OAuthProvider = "google" | "apple" | "github" | "azure" | "discord" | "facebook";
-// Legacy backend (kwmcocsitwssrtzkdojh) has Google/Apple enabled without their
-// OAuth secrets -> "Unsupported provider: missing OAuth secret" on click.
-// Temporarily hide the buttons until the secrets are configured.
-const OAUTH_TEMPORARILY_DISABLED = true;
+// The legacy backend (kwmcocsitwssrtzkdojh) answers "Unsupported provider: missing OAuth secret" until a provider's client is configured there,
+// so each provider's button is shown only behind its own flag (FEATURE_GOOGLE_SIGNIN, FEATURE_APPLE_SIGNIN), both off by default.
 
 // Canonical host (kretopia.com), not whatever host the person happens to be on: the
 // link in the email must never open a *.lovable.app preview. Query string is kept.
@@ -112,6 +112,25 @@ const Auth = () => {
   const { toast } = useToast();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
+  const googleEnabled = useFeatureFlag("FEATURE_GOOGLE_SIGNIN");
+  const appleEnabled = useFeatureFlag("FEATURE_APPLE_SIGNIN");
+
+  // Coming back from the provider without signing in (they closed or refused the consent screen), or after the app refused a Google
+  // address it could not trust: say so once, plainly, and clear the address so a refresh does not repeat it.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const back = readOAuthReturn(window.location.search, window.location.hash);
+    if (back) {
+      toast({ title: back.kind === "cancelled" ? "Sign-in cancelled" : "Sign-in not completed", description: back.message, variant: back.kind === "cancelled" ? "default" : "destructive" });
+      window.history.replaceState(window.history.state, "", withoutOAuthReturn(new URL(window.location.href)));
+    }
+    let refused: string | null = null;
+    try { refused = sessionStorage.getItem(OAUTH_REFUSED_KEY); sessionStorage.removeItem(OAUTH_REFUSED_KEY); } catch { /* storage blocked: nothing to show */ }
+    if (refused === "email_not_verified" || refused === "email_mismatch") {
+      toast({ title: "Google sign-in refused", description: REFUSED_MESSAGE[refused], variant: "destructive" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const claimParam = searchParams.get("claim");
   const claimProfileId = claimParam && claimParam !== "1" ? claimParam : null;
@@ -439,6 +458,8 @@ const Auth = () => {
   };
 
   const handleOAuthSignIn = async (provider: OAuthProvider) => {
+    // A provider that is not switched on is never started, whatever calls this.
+    if ((provider === "google" && !googleEnabled) || (provider === "apple" && !appleEnabled) || (provider !== "google" && provider !== "apple")) return;
     setOauthLoading(provider);
     if (provider === "google") setGoogleLoading(true);
 
@@ -792,7 +813,7 @@ const Auth = () => {
               </TabsList>
 
               <TabsContent value="signin">
-                  {!OAUTH_TEMPORARILY_DISABLED && (
+                  {appleEnabled && (
                     <div className="mb-5 space-y-2">
                       <div className="grid grid-cols-2 gap-2">
                         <OAuthButton provider="apple" label="Apple" onClick={() => handleOAuthSignIn("apple")} loading={oauthLoading === "apple"} />
@@ -814,7 +835,7 @@ const Auth = () => {
                   onForgotPassword={() => setShowForgotPassword(true)}
                   onGoogleSignIn={() => handleOAuthSignIn("google")}
                   googleLoading={googleLoading}
-                  hideOAuth={OAUTH_TEMPORARILY_DISABLED}
+                  hideOAuth={!googleEnabled}
                 />
 
                 <button
@@ -847,7 +868,7 @@ const Auth = () => {
                   </>
                 ) : (
                   <>
-                    {!OAUTH_TEMPORARILY_DISABLED && (
+                    {appleEnabled && (
                       <div className="mb-5 space-y-2">
                         <div className="grid grid-cols-2 gap-2">
                           <OAuthButton provider="apple" label="Apple" onClick={() => handleOAuthSignIn("apple")} loading={oauthLoading === "apple"} />
@@ -867,7 +888,7 @@ const Auth = () => {
                       loading={loading} onSubmit={handleSignUp}
                       onGoogleSignIn={() => handleOAuthSignIn("google")}
                       googleLoading={googleLoading}
-                      hideOAuth={OAUTH_TEMPORARILY_DISABLED}
+                      hideOAuth={!googleEnabled}
                     />
                     <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
                       <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
