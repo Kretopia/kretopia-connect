@@ -25,7 +25,9 @@ export type FeatureFlag =
   | "FEATURE_FOUNDING_CIRCLE"
   // Off until the application destination is live AND the rules are approved: the application form. The page's "Apply now" button also needs the
   // server to say applications are open; otherwise the only call to action is "Explore the programme".
-  | "FEATURE_FOUNDING_CIRCLE_APPLY";
+  | "FEATURE_FOUNDING_CIRCLE_APPLY"
+  // Off until the first awards and the CEO's go: the "Founding Circle #NNN" badge on the Passport name line. While off the Passport asks the server nothing about it.
+  | "FEATURE_FOUNDING_CIRCLE_BADGE";
 
 function readFlag(flag: FeatureFlag): boolean {
   return import.meta.env[`VITE_${flag}`] === "true";

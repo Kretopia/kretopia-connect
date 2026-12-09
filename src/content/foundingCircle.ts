@@ -168,3 +168,18 @@ export const MISSION_LABEL: Record<string, string> = {
   identity: "Identity", credibility: "Credibility", connection: "Connection", commitment: "Commitment",
   collaborator: "Collaborator", pioneer: "Pioneer", community_builder: "Community Builder", opportunity_maker: "Opportunity Maker", professional: "Professional",
 };
+
+/** The Passport badge. It sits beside the name, never on or inside a work record or a Co-Sign, and never uses a check mark. */
+export const BADGE = {
+  name: "Founding Circle",
+  label: (n: number) => `Founding Circle #${String(n).padStart(3, "0")}`,
+  explainerTitle: "Founding Circle member",
+  explainer: `Awarded after a ${NUMBERS.challengeDays}-day contribution challenge and a fair evidence review. It marks founding contribution. It does not establish professional competence or guarantee work.`,
+  separate: "It is separate from the work records and Co-Signs on this Passport, which keep their own evidence status.",
+  explainerCta: "What this means",
+  ownerOnlyNote: "Only you can see this badge right now.",
+  showLabel: "Show my Founding Circle badge on my public Passport",
+  showHelp: "Your choice. Hide it at any time and it leaves your public Passport straight away.",
+  notActive: "Your Founding Circle membership is not active, so no badge is shown.",
+  saveFailed: "That was not saved. Your choice is unchanged.",
+} as const;

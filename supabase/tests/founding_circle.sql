@@ -1,4 +1,4 @@
--- Behaviour test for supabase/migrations/20261209100000_founding_circle_core.sql, ..110000_founding_circle_review.sql, ..120000_founding_circle_evidence.sql and ..130000_founding_circle_public.sql, on a throwaway local Postgres
+-- Behaviour test for supabase/migrations/20261209100000_founding_circle_core.sql, ..110000_founding_circle_review.sql, ..120000_founding_circle_evidence.sql, ..130000_founding_circle_public.sql and ..140000_founding_circle_badge.sql, on a throwaway local Postgres
 -- (never production). Run through scripts/test-founding-circle-sql.sh (it also runs the parallel races). Every check RAISES on failure; the last line is
 -- "ALL FOUNDING CIRCLE CORE CHECKS PASSED". Fictional users and dummy values only.
 \set ON_ERROR_STOP on
@@ -42,6 +42,8 @@ create table public.milestones (id uuid primary key default gen_random_uuid(), p
 \i supabase/migrations/20261209120000_founding_circle_evidence.sql
 \i supabase/migrations/20261209130000_founding_circle_public.sql
 \i supabase/migrations/20261209130000_founding_circle_public.sql
+\i supabase/migrations/20261209140000_founding_circle_badge.sql
+\i supabase/migrations/20261209140000_founding_circle_badge.sql
 
 create table public.fc_test_ctx (k text primary key, v text);
 
@@ -787,6 +789,61 @@ begin
   perform pg_temp.assert(t not like '%duplicate account%' and t not like '%reviewer%' and t not like '%flags%' and t not like '%decided_by%' and t not like '%appeal%', 'no hold reason, reviewer, flag or appeal-contact detail ever reaches the candidate');
   -- a stranger gets their own (empty) view, never someone else's
   perform pg_temp.assert((pg_temp.as_q(pg_temp.mkuser(302), 'authenticated', 'select public.fc_my_status()::text')::jsonb -> 'candidate') = 'null'::jsonb, 'a stranger sees nothing of another candidate');
+end $$;
+
+\echo '-- 20. the Passport badge: the owner chooses, only an active membership shows, and nothing else is touched'
+do $$
+declare adm uuid := pg_temp.mkuser(900); m uuid := pg_temp.mkuser(310); nm uuid := pg_temp.mkuser(311); c uuid; no int; r jsonb; ev_before int; cred_before int;
+begin
+  c := pg_temp.to_review(310);
+  perform pg_temp.assert(pg_temp.as_q(null, 'anon', format($q$select public.fc_badge_for(%L)::text$q$, m)) is null, 'before the award there is no badge');
+  perform pg_temp.assert(pg_temp.as_q(m, 'authenticated', 'select public.fc_my_badge()::text') is null, 'a candidate has no badge view');
+  perform pg_temp.expect_fail_as(m, 'authenticated', 'select public.fc_set_badge_visibility(true)', 'fc_not_member');
+  select count(*) into ev_before from public.fc_mission_evidence;
+  select count(*) into cred_before from public.credits;
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_award(%L)$q$, c));
+  select member_no into no from public.fc_memberships where candidate_id = c;
+
+  -- awarded, but the owner has not chosen: nobody sees it, and a visitor cannot tell a hidden member from a non-member
+  perform pg_temp.assert(pg_temp.as_q(null, 'anon', format($q$select public.fc_badge_for(%L)::text$q$, m)) is null, 'an award alone shows nothing publicly');
+  perform pg_temp.assert(pg_temp.as_q(null, 'anon', format($q$select public.fc_badge_for(%L)::text$q$, nm)) is null, 'a non-member shows nothing either');
+  r := pg_temp.as_q(m, 'authenticated', 'select public.fc_my_badge()::text')::jsonb;
+  perform pg_temp.assert((r ->> 'member_no')::int = no and (r ->> 'visible') = 'false' and (r ->> 'status') = 'active', 'the owner sees their number, that it is not public, and their standing');
+
+  -- only the owner decides; nobody else can
+  perform pg_temp.expect_fail_as(nm, 'authenticated', 'select public.fc_set_badge_visibility(true)', 'fc_not_member');
+  perform pg_temp.expect_fail_as(null, 'authenticated', 'select public.fc_set_badge_visibility(true)', 'fc_not_authenticated');
+  perform pg_temp.expect_fail_as(m, 'anon', 'select public.fc_set_badge_visibility(true)', 'permission denied');
+  perform pg_temp.expect_fail_as(m, 'authenticated', 'select public.fc_set_badge_visibility(null)', 'fc_bad_choice');
+  perform pg_temp.expect_fail_as(m, 'authenticated', format($q$update public.fc_memberships set visibility_opt_in = true where user_id = %L$q$, m), 'permission denied|fc_server_managed');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', format($q$update public.fc_memberships set visibility_opt_in = true where user_id = %L$q$, m), 'permission denied|fc_server_managed');
+  perform pg_temp.assert(pg_temp.as_q(null, 'anon', format($q$select public.fc_badge_for(%L)::text$q$, m)) is null, 'still hidden after the refused attempts');
+
+  -- the owner opts in: the number shows, to a guest and to a signed-in visitor, and only the number
+  perform pg_temp.as_run(m, 'authenticated', 'select public.fc_set_badge_visibility(true)');
+  perform pg_temp.assert(pg_temp.as_q(null, 'anon', format($q$select public.fc_badge_for(%L)::text$q$, m))::jsonb = jsonb_build_object('member_no', no), 'a guest sees the number and nothing else');
+  perform pg_temp.assert(pg_temp.as_q(nm, 'authenticated', format($q$select public.fc_badge_for(%L)::text$q$, m))::jsonb = jsonb_build_object('member_no', no), 'so does a signed-in visitor');
+  perform pg_temp.assert((select visibility_set_at from public.fc_memberships where user_id = m) is not null, 'the time of the choice is kept');
+  -- and the choice can be taken back
+  perform pg_temp.as_run(m, 'authenticated', 'select public.fc_set_badge_visibility(false)');
+  perform pg_temp.assert(pg_temp.as_q(null, 'anon', format($q$select public.fc_badge_for(%L)::text$q$, m)) is null, 'hiding takes it off the public Passport at once');
+  perform pg_temp.as_run(m, 'authenticated', 'select public.fc_set_badge_visibility(true)');
+  perform pg_temp.assert(pg_temp.audit_actions(c) like '%badge_shown,badge_hidden,badge_shown', 'each choice is in the audit log');
+
+  -- standing: a suspended or revoked membership shows nothing, even though the owner opted in; the number stays retired
+  update public.fc_memberships set status = 'suspended' where user_id = m;
+  perform pg_temp.assert(pg_temp.as_q(null, 'anon', format($q$select public.fc_badge_for(%L)::text$q$, m)) is null, 'a suspended membership shows nothing');
+  perform pg_temp.assert((pg_temp.as_q(m, 'authenticated', 'select public.fc_my_badge()::text')::jsonb ->> 'status') = 'suspended', 'but the owner can see why');
+  perform pg_temp.expect_fail_as(m, 'authenticated', 'select public.fc_set_badge_visibility(false)', 'fc_not_member');
+  update public.fc_memberships set status = 'active' where user_id = m;
+  perform pg_temp.assert(pg_temp.as_q(null, 'anon', format($q$select public.fc_badge_for(%L)::text$q$, m)) is not null, 'reinstated, it shows again');
+  perform pg_temp.as_run(adm, 'authenticated', format($q$select public.fc_revoke(%L, 'integrity breach found in review')$q$, c));
+  perform pg_temp.assert(pg_temp.as_q(null, 'anon', format($q$select public.fc_badge_for(%L)::text$q$, m)) is null, 'a revoked membership shows nothing');
+  perform pg_temp.assert((pg_temp.as_q(m, 'authenticated', 'select public.fc_my_badge()::text')::jsonb ->> 'status') = 'revoked' and (select member_no from public.fc_memberships where candidate_id = c) = no, 'the revoked number stays on the record, retired');
+
+  -- the badge never touches the work record
+  perform pg_temp.assert((select count(*) from public.fc_mission_evidence) = ev_before and (select count(*) from public.credits) = cred_before, 'choosing or losing a badge changes no evidence and no work record');
+  perform pg_temp.assert(pg_temp.as_q(null, 'anon', 'select public.fc_badge_for(null)::text') is null and pg_temp.as_q(null, 'anon', $q$select public.fc_badge_for('99999999-9999-9999-9999-999999999999')::text$q$) is null, 'unknown and null users show nothing');
 end $$;
 
 -- Fixtures for the parallel races in scripts/test-founding-circle-sql.sh: two candidates in review with ONE number left, the same candidate
