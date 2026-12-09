@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +30,7 @@ import { SnapReceiptFAB } from "@/components/thrivepay/SnapReceiptFAB";
 import { KrePayCommandCenter } from "@/components/thrivepay/KrePayCommandCenter";
 import { dispatchWhenHandled, type InvoicePrefill } from "@/lib/invoicePrefill";
 import { KrePayRecentActivity } from "@/components/thrivepay/KrePayRecentActivity";
+import { KrePayTabBar, KrePayTabIntro, type KrePayTabDef } from "@/components/thrivepay/overview/KrePayTabs";
 import { KrePayHero } from "@/components/thrivepay/overview/KrePayHero";
 import { KrePayProofs } from "@/components/thrivepay/overview/KrePayProofs";
 import { PaymentProofDialog } from "@/components/thrivepay/overview/PaymentProofDialog";
@@ -271,6 +272,12 @@ export default function ThrivePay() {
     fetchWallet();
   };
 
+  const tabDefs: KrePayTabDef[] = [
+    { id: "get-paid", label: isBrand ? "Payment links" : "Get Paid", hint: "Links and invoices clients can pay", icon: Send, scene: "announcement" },
+    { id: "activity", label: "Activity", hint: "Invoices, expenses, every movement", icon: FileText, scene: "workspace" },
+    { id: "payouts", label: "Payouts & Fees", hint: "Stripe, your bank and your rate", icon: CreditCard, scene: "krepay" },
+  ];
+
   if (loading) {
     return (
       <StudioFeatureShell>
@@ -318,18 +325,22 @@ export default function ThrivePay() {
             deck's scan button and the phone's floating button both open it). Company has no expense scanning. */}
         {!isBrand && (
           <>
-            <KrePayCommandCenter onCreateInvoice={openInvoiceFlow} onOpenActivity={() => setCommandTab("activity")} />
+            <KrePayCommandCenter
+              onCreateInvoice={openInvoiceFlow}
+              onOpenActivity={() => setCommandTab("activity")}
+              proofs={
+                <KrePayProofs
+                  proofs={proofsQuery.data}
+                  loading={proofsQuery.isLoading}
+                  failed={proofsQuery.isError}
+                  live={live}
+                  onRetry={() => void proofsQuery.refetch()}
+                  onOpen={setOpenProof}
+                  onUseDraft={openInvoiceFlow}
+                />
+              }
+            />
             <SnapReceiptFAB mobileOnly />
-            <div className="mb-6">
-              <KrePayProofs
-                proofs={proofsQuery.data}
-                loading={proofsQuery.isLoading}
-                failed={proofsQuery.isError}
-                live={live}
-                onRetry={() => void proofsQuery.refetch()}
-                onOpen={setOpenProof}
-              />
-            </div>
           </>
         )}
         {isBrand && (
@@ -354,20 +365,11 @@ export default function ThrivePay() {
 
         {/* Existing payment workflows remain available in both modes. */}
         <Tabs value={commandTab} onValueChange={setCommandTab} className="space-y-4">
-          <TabsList className="w-full grid grid-cols-3 h-auto p-1 rounded-xl bg-card/80 border border-border/60 backdrop-blur-sm">
-            <TabsTrigger value="get-paid" className="gap-1.5 py-2 text-xs sm:text-sm">
-              <Send className="h-3.5 w-3.5" /> {isBrand ? "Payment links" : "Get Paid"}
-            </TabsTrigger>
-            <TabsTrigger value="activity" className="gap-1.5 py-2 text-xs sm:text-sm">
-              <FileText className="h-3.5 w-3.5" /> Activity
-            </TabsTrigger>
-            <TabsTrigger value="payouts" className="gap-1.5 py-2 text-xs sm:text-sm">
-              <CreditCard className="h-3.5 w-3.5" /> Payouts & Fees
-            </TabsTrigger>
-          </TabsList>
+          <KrePayTabBar tabs={tabDefs} value={commandTab} />
 
           {/* 1. Get Paid — Payment Links */}
           <TabsContent value="get-paid" className="mt-0">
+            <KrePayTabIntro scene="announcement" title={isBrand ? "Payment links" : "Get paid"} body="Share a link or an invoice and the client pays online. Stripe handles the card; you see the proof here." />
             <section>
               <PaymentLinksSection />
             </section>
@@ -375,10 +377,8 @@ export default function ThrivePay() {
 
           {/* 2. Activity — Invoices & Earnings + Recent Activity */}
           <TabsContent value="activity" className="mt-0 space-y-6">
+        <KrePayTabIntro scene="workspace" title={isBrand ? "Invoices & expenses" : "Invoices & earnings"} body="Every invoice, quote and expense, then the live feed of what just moved." />
         <section className="space-y-3">
-          <h2 className="text-lg sm:text-xl font-black tracking-tight flex items-center gap-2">
-              <FileText className="h-5 w-5 text-primary" /> {isBrand ? "Invoices & Expenses" : "Invoices & Earnings"}
-          </h2>
           <FreeTierGate
             feature="expenses"
             featureLabel="Creative Earnings"
@@ -410,10 +410,8 @@ export default function ThrivePay() {
 
           {/* 3. Payouts & Fees — Stripe Connect + fee rate */}
           <TabsContent value="payouts" className="mt-0 space-y-6">
+        <KrePayTabIntro scene="krepay" title="Payouts & fees" body="How you are paid out, where it lands and what it costs, in one place." />
         <section className="space-y-3">
-          <h2 className="text-lg sm:text-xl font-black tracking-tight flex items-center gap-2">
-            <CreditCard className="h-5 w-5 text-primary" /> Payouts to your bank
-          </h2>
 
           <StripeConnectPanel
             status={connectStatus}

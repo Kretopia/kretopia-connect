@@ -196,3 +196,7 @@ export function spendingByCategory(expenses: OverviewExpense[], currency: string
   const total = Array.from(totals.values()).reduce((a, b) => a + b, 0);
   return Array.from(totals, ([category, amount]) => ({ category, amount, share: total ? amount / total : 0 })).sort((a, b) => b.amount - a.amount);
 }
+
+/** The same range one period earlier, bucket for bucket, for the dashed "before" line under the current one. */
+export const previousFlowSeries = (invoices: OverviewInvoice[], expenses: OverviewExpense[], currency: string, range: FlowRange, now = new Date()): FlowPoint[] =>
+  buildFlowSeries(invoices, expenses, currency, range, subDays(now, daysOf(range)));

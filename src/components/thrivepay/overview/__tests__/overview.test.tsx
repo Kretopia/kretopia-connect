@@ -35,11 +35,24 @@ describe("payment proofs", () => {
   it("lists proofs and opens one on click, and is honest when empty", () => {
     const onOpen = vi.fn();
     const proof = toProof(row() as never)!;
-    const { rerender } = wrap(<KrePayProofs proofs={[proof]} loading={false} failed={false} live onRetry={() => {}} onOpen={onOpen} />);
+    const { rerender } = wrap(<KrePayProofs proofs={[proof]} loading={false} failed={false} live onRetry={() => {}} onOpen={onOpen} onUseDraft={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: /Acme/ }));
     expect(onOpen).toHaveBeenCalledWith(proof);
-    rerender(<MemoryRouter><QueryClientProvider client={new QueryClient()}><KrePayProofs proofs={[]} loading={false} failed={false} live={false} onRetry={() => {}} onOpen={onOpen} /></QueryClientProvider></MemoryRouter>);
+    rerender(<MemoryRouter><QueryClientProvider client={new QueryClient()}><KrePayProofs proofs={[]} loading={false} failed={false} live={false} onRetry={() => {}} onOpen={onOpen} onUseDraft={() => {}} /></QueryClientProvider></MemoryRouter>);
     expect(screen.getByText(/No payments yet/)).toBeInTheDocument();
+  });
+});
+
+describe("proofs actions", () => {
+  it("puts 'Scan a receipt' and 'Kreto drafts it' on the proofs panel", () => {
+    const events: string[] = [];
+    const listen = (e: Event) => events.push(e.type);
+    window.addEventListener("thrivepay:scan-receipt", listen);
+    wrap(<KrePayProofs proofs={[]} loading={false} failed={false} live onRetry={() => {}} onOpen={() => {}} onUseDraft={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: /Scan a receipt/ }));
+    window.removeEventListener("thrivepay:scan-receipt", listen);
+    expect(events).toEqual(["thrivepay:scan-receipt"]);
+    expect(screen.getByRole("button", { name: /Kreto drafts it/ })).toBeInTheDocument();
   });
 });
 

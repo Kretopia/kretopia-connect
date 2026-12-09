@@ -1,21 +1,20 @@
-import { useCallback, useMemo, useState } from "react";
-import { AlertCircle, Camera, FilePlus, Plus } from "lucide-react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { AlertCircle, FilePlus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { KretopiaLoader, KretopiaSpinner } from "@/components/brand/KretopiaLoader";
-import { KretoMark } from "@/components/brand/KretoMark";
-import { KretoInvoicePrefillDialog } from "@/components/thrivepay/KretoInvoicePrefillDialog";
 import type { InvoicePrefill } from "@/lib/invoicePrefill";
 import { BankLogo } from "@/components/banks/BankLogo";
 import { useKrePayOverview } from "@/hooks/useKrePayOverview";
 import { maskFromParts } from "@/lib/banks/iban";
 import { currenciesFor } from "@/lib/krePayCashFlow";
 import { countWithoutCurrency, summarizeOwed } from "@/lib/krePayOverview";
-import { buildFlowSeries, expectedInflow, invoicePipeline, rangeComparison, spendingByCategory, type FlowRange } from "@/lib/krePayAnalytics";
+import { buildFlowSeries, expectedInflow, invoicePipeline, previousFlowSeries, rangeComparison, spendingByCategory, type FlowRange } from "@/lib/krePayAnalytics";
 import { fmtMoney } from "@/lib/krePayMoney";
 import { useBankAccountManager } from "./useBankAccountManager";
 import { KrePayHero } from "./overview/KrePayHero";
 import { KrePayMetricCards } from "./overview/KrePayMetricCards";
 import { KrePayFlowChart } from "./overview/KrePayFlowChart";
+import { KrePayInsights } from "./overview/KrePayInsights";
 import { KrePayPipeline } from "./overview/KrePayPipeline";
 import { KrePayInflowChart } from "./overview/KrePayInflowChart";
 import { KrePaySpendingBars } from "./overview/KrePaySpendingBars";
@@ -25,6 +24,8 @@ interface KrePayCommandCenterProps {
   onCreateInvoice: (prefill?: InvoicePrefill) => void;
   /** Takes the person to the full list of invoices and expenses. */
   onOpenActivity: () => void;
+  /** Drawn between the cash-flow chart and the insights: the proofs of payment, which the page owns. */
+  proofs?: ReactNode;
 }
 
 const RANGE_DAYS: Record<FlowRange, number> = { "7d": 7, "30d": 30, "90d": 90, "12m": 365 };
@@ -35,12 +36,11 @@ const RANGE_DAYS: Record<FlowRange, number> = { "7d": 7, "30d": 30, "90d": 90, "
  * expense rows (row-level security keeps them to the owner); nothing is estimated, and a record without a supported currency is
  * left out of the totals and said so. Kretopia does not hold or guarantee payments.
  */
-export function KrePayCommandCenter({ onCreateInvoice, onOpenActivity }: KrePayCommandCenterProps) {
+export function KrePayCommandCenter({ onCreateInvoice, onOpenActivity, proofs }: KrePayCommandCenterProps) {
   // "Manage" and "Add bank" open the bank modal right here, the same one "Bank transfer for invoices" uses.
   const { connected, loading: bankLoading, openForm: openBankModal, dialogs: bankDialogs } = useBankAccountManager();
   const [currency, setCurrency] = useState<string | null>(null);
   const [range, setRange] = useState<FlowRange>("30d");
-  const [prefillOpen, setPrefillOpen] = useState(false);
   const { data, isLoading, isError, refetch } = useKrePayOverview();
 
   const invoices = data?.invoices;
@@ -54,6 +54,7 @@ export function KrePayCommandCenter({ onCreateInvoice, onOpenActivity }: KrePayC
     const cmp = rangeComparison(invoices, expenses, active, range);
     return {
       series: buildFlowSeries(invoices, expenses, active, range),
+      previous: previousFlowSeries(invoices, expenses, active, range),
       cmp,
       pipeline: invoicePipeline(invoices, active),
       inflow: expectedInflow(invoices, active),
@@ -62,7 +63,6 @@ export function KrePayCommandCenter({ onCreateInvoice, onOpenActivity }: KrePayC
   }, [active, invoices, expenses, range]);
   const owed = useMemo(() => summarizeOwed(invoices ?? [], active), [invoices, active]);
   const withoutCurrency = useMemo(() => countWithoutCurrency(invoices ?? [], expenses ?? []), [invoices, expenses]);
-  const scan = () => window.dispatchEvent(new CustomEvent("thrivepay:scan-receipt"));
 
   return (
     <section aria-label="KrePay overview" className="mb-6 space-y-4">
@@ -81,16 +81,6 @@ export function KrePayCommandCenter({ onCreateInvoice, onOpenActivity }: KrePayC
           <Button size="lg" className="min-h-14 gap-2 rounded-full px-10 text-base font-bold shadow-[var(--shadow-glow)]" onClick={() => onCreateInvoice()}>
             <FilePlus className="h-5 w-5" aria-hidden="true" /> Create invoice
           </Button>
-        }
-        secondary={
-          <>
-            <Button variant="outline" className="min-h-11 gap-2 rounded-full" onClick={() => setPrefillOpen(true)}>
-              <KretoMark className="h-4 w-4" /> Kreto drafts it
-            </Button>
-            <Button variant="outline" className="min-h-11 gap-2 rounded-full" onClick={scan}>
-              <Camera className="h-4 w-4" aria-hidden="true" /> Scan a receipt
-            </Button>
-          </>
         }
       >
         <div className="border-t border-border/60 bg-background/50 px-5 py-3 sm:px-8">
@@ -147,18 +137,24 @@ export function KrePayCommandCenter({ onCreateInvoice, onOpenActivity }: KrePayC
                 owedCount={owed.openCount}
                 overdueCount={owed.overdueCount}
               />
-              <KrePayFlowChart currency={active} currencies={currencies} onCurrencyChange={setCurrency} range={range} onRangeChange={setRange} series={analytics.series} />
-              <div className="grid gap-4 lg:grid-cols-2">
-                <KrePayPipeline slices={analytics.pipeline} currency={active} />
-                <KrePayInflowChart buckets={analytics.inflow.buckets} undated={analytics.inflow.undated} total={analytics.inflow.total} currency={active} />
-              </div>
-              <KrePaySpendingBars slices={analytics.spending} currency={active} />
+              <KrePayFlowChart currency={active} currencies={currencies} onCurrencyChange={setCurrency} range={range} onRangeChange={setRange} series={analytics.series} previous={analytics.previous} />
             </>
           )}
         </>
       )}
+      {proofs}
+      {!isLoading && !isError && analytics && active && (
+        <>
+              <KrePayInsights
+                tabs={[
+                  { id: "pipeline", label: "Pipeline", hint: "Where every invoice stands, from draft to paid.", content: <KrePayPipeline embedded slices={analytics.pipeline} currency={active} /> },
+                  { id: "inflow", label: "Due", hint: "Sent invoices by due week. Due dates, not predictions.", content: <KrePayInflowChart embedded buckets={analytics.inflow.buckets} undated={analytics.inflow.undated} total={analytics.inflow.total} currency={active} /> },
+                  { id: "spending", label: "Spending", hint: "Where the money went, by category.", content: <KrePaySpendingBars embedded slices={analytics.spending} currency={active} /> },
+                ]}
+              />
+        </>
+      )}
       <p className="text-[11px] text-muted-foreground">Kretopia does not hold or guarantee payments.</p>
-      <KretoInvoicePrefillDialog open={prefillOpen} onOpenChange={setPrefillOpen} onUse={(prefill) => onCreateInvoice(prefill)} />
       {bankDialogs}
     </section>
   );
