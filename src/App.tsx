@@ -60,6 +60,7 @@ const CompanyOnboarding = lazy(() => import("./pages/CompanyOnboarding"));
 const TalentFinder = lazy(() => import("./pages/TalentFinder"));
 const SalesDashboard = lazy(() => import("./pages/SalesDashboard"));
 const TalentManager = lazy(() => import("./pages/TalentManager"));
+const Representation = lazy(() => import("./pages/Representation"));
 const EndorseSkill = lazy(() => import("./pages/EndorseSkill"));
 const CreatorEPK = lazy(() => import("./pages/CreatorEPK"));
 const HandleResolver = lazy(() => import("./pages/HandleResolver"));
@@ -465,6 +466,8 @@ const AppContent = () => {
             <Route path="/market" element={<Navigate to="/opportunities" replace />} />
             <Route path="/market/:listingId" element={<Navigate to="/opportunities" replace />} />
             <Route path="/talent-manager" element={<ProtectedRoute><TalentManager /></ProtectedRoute>} />
+            <Route path="/representation" element={<ProtectedRoute><Representation /></ProtectedRoute>} />
+            <Route path="/representation/:token" element={<ProtectedRoute><Representation /></ProtectedRoute>} />
             <Route path="/creative-circle" element={<ProtectedRoute><CreativeCircle /></ProtectedRoute>} />
             <Route path="/ambassadors" element={<Ambassadors />} />
             <Route path="/ambassador" element={<ProtectedRoute><Ambassador /></ProtectedRoute>} />

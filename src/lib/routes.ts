@@ -26,6 +26,8 @@ export const ROUTES = {
   messages: "/messages",
   clients: "/clients",
   talentManager: "/talent-manager",
+  /** The talent's side of Manager Mode v2 (flagged): their representation, and /representation/:token to accept an invitation. */
+  representation: "/representation",
 } as const;
 
 /** Builders for the paths that take an id, so no caller writes the shape by hand. */

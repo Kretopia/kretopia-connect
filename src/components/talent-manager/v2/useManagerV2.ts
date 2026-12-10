@@ -41,6 +41,7 @@ export interface InvitationRow {
   accepted_representation_id: string | null;
   created_at: string;
 }
+export interface LedgerLine extends LedgerRow { manager_id: string; talent_user_id: string; project_id: string; rate_bps: number }
 export interface ClientRow { id: string; name: string; company: string | null; email: string | null; currency: string | null; notes: string | null; created_at: string }
 export interface MyRepresentation {
   representation_id: string; status: "active" | "paused"; manager_name: string | null; organization: string | null; accepted_at: string | null;
@@ -63,26 +64,26 @@ export const mv2Keys = {
 export function useRepresentations(managerId: string | undefined) {
   return useQuery({
     queryKey: mv2Keys.reps(managerId), enabled: !!managerId, retry: false,
-    queryFn: async () => ok(await db.from<RepresentationRow>("manager_representations").select("id, talent_user_id, status, accepted_at, ended_at, end_reason, representation_terms(version, commission_bps, base, bearer, accepted_at)").eq("manager_id", managerId!).order("created_at", { ascending: false }) as never) ?? [],
+    queryFn: async () => ok<RepresentationRow[]>(await db.from<RepresentationRow>("manager_representations").select("id, talent_user_id, status, accepted_at, ended_at, end_reason, representation_terms(version, commission_bps, base, bearer, accepted_at)").eq("manager_id", managerId!).order("created_at", { ascending: false }) as never) ?? [],
   });
 }
 export function useInvitations(managerId: string | undefined) {
   return useQuery({
     queryKey: mv2Keys.invites(managerId), enabled: !!managerId, retry: false,
-    queryFn: async () => ok(await db.from<InvitationRow>("manager_invitations").select("id, invitee_user_id, commission_bps, base, bearer, expires_at, revoked_at, declined_at, accepted_representation_id, created_at").eq("manager_id", managerId!).order("created_at", { ascending: false }).limit(50) as never) ?? [],
+    queryFn: async () => ok<InvitationRow[]>(await db.from<InvitationRow>("manager_invitations").select("id, invitee_user_id, commission_bps, base, bearer, expires_at, revoked_at, declined_at, accepted_representation_id, created_at").eq("manager_id", managerId!).order("created_at", { ascending: false }).limit(50) as never) ?? [],
   });
 }
 export function useManagerClients(managerId: string | undefined) {
   return useQuery({
     queryKey: mv2Keys.clients(managerId), enabled: !!managerId, retry: false,
-    queryFn: async () => ok(await db.from<ClientRow>("manager_clients").select("id, name, company, email, currency, notes, created_at").eq("manager_id", managerId!).order("created_at", { ascending: false }) as never) ?? [],
+    queryFn: async () => ok<ClientRow[]>(await db.from<ClientRow>("manager_clients").select("id, name, company, email, currency, notes, created_at").eq("manager_id", managerId!).order("created_at", { ascending: false }) as never) ?? [],
   });
 }
 /** The ledger lines the signed-in user may see (RLS: their own as manager or as talent). Failure stays a failure, never zero. */
 export function useLedger(userId: string | undefined) {
   return useQuery({
     queryKey: mv2Keys.ledger(userId), enabled: !!userId, retry: false,
-    queryFn: async () => ok(await db.from<LedgerRow>("commission_ledger").select("id, kind, currency, base_minor, commission_minor, livemode, related_id, recorded_at").order("recorded_at", { ascending: false }).limit(500) as never) ?? [],
+    queryFn: async () => ok<LedgerLine[]>(await db.from<LedgerLine>("commission_ledger").select("id, kind, currency, base_minor, commission_minor, livemode, related_id, recorded_at, manager_id, talent_user_id, project_id, rate_bps").order("recorded_at", { ascending: false }).limit(500) as never) ?? [],
   });
 }
 export function useMyRepresentation(userId: string | undefined) {

@@ -81,6 +81,7 @@ describe("route table snapshot", () => {
         "match": "/match",
         "messages": "/messages",
         "profile": "/profile",
+        "representation": "/representation",
         "scout": "/scout",
         "stages": "/stages",
         "studio": "/studio",

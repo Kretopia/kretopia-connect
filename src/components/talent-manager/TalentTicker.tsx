@@ -2,7 +2,7 @@ import { ArrowDownRight, ArrowUpRight, Banknote, Hourglass, Minus, UserCheck, Us
 import { cn } from "@/lib/utils";
 import { FeatureSparkline } from "@/components/features/kit/FeatureSparkline";
 
-export type TalentTab = "roster" | "earnings" | "invite";
+export type TalentTab = "roster" | "earnings" | "invite" | "representation" | "clients" | "commission";
 
 export interface TalentTickerCell {
   key: string;
