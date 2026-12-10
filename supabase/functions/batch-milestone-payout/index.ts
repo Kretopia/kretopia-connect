@@ -243,7 +243,7 @@ async function generateInvoice(supabaseAdmin: any, milestone: any, payeeUserId: 
         rate: milestone.amount,
         amount: milestone.amount,
       }],
-      notes: `Auto-generated invoice for milestone "${milestone.title}" on project "${milestone.projects?.title || 'Project'}". Batch payout via ThrivePay.`,
+      notes: `Auto-generated invoice for milestone "${milestone.title}" on project "${milestone.projects?.title || 'Project'}". Batch payout via KrePay.`,
     });
 
     logStep("Invoice generated for milestone", { milestoneId: milestone.id });

@@ -101,9 +101,9 @@ export const NewMemberStarterCard = ({ className = "" }: { className?: string })
         } else if (userIntent === "fund") {
           built = [
             { id: "profile", label: "Add bio + photo", href: "/profile/edit", done: profileDone },
-            { id: "browse-fund", label: "Explore ThriveFund campaigns", href: "/thrivefund", done: false },
-            { id: "campaign", label: "Draft your first campaign", href: "/thrivefund/new", done: campaignDone },
-            { id: "share", label: "Share your campaign link", href: "/thrivefund", done: false },
+            { id: "browse-fund", label: "Explore ThriveFund campaigns", href: "/fund", done: false },
+            { id: "campaign", label: "Draft your first campaign", href: "/fund/new", done: campaignDone },
+            { id: "share", label: "Share your campaign link", href: "/fund", done: false },
           ];
         } else if (userIntent === "manage") {
           built = [

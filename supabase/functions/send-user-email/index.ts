@@ -84,7 +84,7 @@ const generateEmailContent = (type: EmailType, data: any) => {
               <div style="display: flex; gap: 16px; margin-bottom: 24px; align-items: flex-start;">
                 <div style="flex-shrink: 0; width: 40px; height: 40px; background: #ECFDF5; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px;">💰</div>
                 <div>
-                  <p style="margin: 0 0 4px; color: #111; font-weight: 600; font-size: 15px;">Step 5: Get Paid with ThrivePay</p>
+                  <p style="margin: 0 0 4px; color: #111; font-weight: 600; font-size: 15px;">Step 5: Get Paid with KrePay</p>
                   <p style="margin: 0; color: #6B7280; font-size: 14px; line-height: 1.5;">For paid work, use milestone payments with escrow protection. Both sides are protected — no more getting ghosted after delivering work.</p>
                 </div>
               </div>

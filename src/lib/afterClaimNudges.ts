@@ -128,7 +128,7 @@ export async function seedAfterClaimNudges(userId: string, opts: {
           title: "🚀 Launch your campaign",
           message: "Draft your first ThriveFund campaign — no platform fee on first $1k raised.",
           action_text: "Start a campaign",
-          action_url: "/thrivefund/new",
+          action_url: "/fund/new",
           read: false,
         });
       } else if (intent === "hire") {
