@@ -94,7 +94,7 @@ serve(async (req) => {
         type: "stage_promoted",
         title: "You're up — host pulled you on stage",
         message: "Tap to come on with mic and camera.",
-        action_url: `/circle/stage/${hand.stage_id}`,
+        action_url: `/stages/stage/${hand.stage_id}`,
       });
     } catch (_) { /* non-fatal */ }
 

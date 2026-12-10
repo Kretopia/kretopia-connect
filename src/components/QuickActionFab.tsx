@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { BRAND_GRADIENT, FAB_BOTTOM, FAB_SIZE_PX } from "@/components/nav/bottomNavMetrics";
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -143,7 +144,7 @@ const QuickActionFab = () => {
   // Hide on auth and other full-screen routes
   if (location.pathname === "/auth") return null;
   // Routes that mount their own route-specific FAB — avoid stacking two FABs
-  const ROUTES_WITH_OWN_FAB = ["/thrivepay", "/accounting"];
+  const ROUTES_WITH_OWN_FAB = [ROUTES.krepay, "/accounting"];
   if (ROUTES_WITH_OWN_FAB.some((p) => location.pathname.startsWith(p))) return null;
   if (!user) return null;
   // Note: previously hid when any dialog/sheet was open, but the ＋ is now a
@@ -214,7 +215,7 @@ const QuickActionFab = () => {
       sub: "Open Studios",
       icon: LayoutDashboard,
       tone: "muted",
-      onSelect: () => go("/desk"),
+      onSelect: () => go(ROUTES.studio),
     },
   ];
 
@@ -277,7 +278,7 @@ const QuickActionFab = () => {
       sub: "KrePay",
       icon: Wallet,
       tone: "muted",
-      onSelect: () => go("/thrivepay"),
+      onSelect: () => go(ROUTES.krepay),
     },
   ];
 
@@ -401,7 +402,7 @@ const QuickActionFab = () => {
           <CreateSessionDialog
             open={showCreateEvent}
             onOpenChange={setShowCreateEvent}
-            onCreated={() => navigate("/events/backstage")}
+            onCreated={() => navigate(`${ROUTES.stages}/backstage`)}
           />
         </Suspense>
       )}
@@ -411,7 +412,7 @@ const QuickActionFab = () => {
             open={showCreateProject}
             onOpenChange={setShowCreateProject}
             onCreated={() => setShowCreateProject(false)}
-            onExpand={() => { setShowCreateProject(false); navigate("/desk/new-room"); }}
+            onExpand={() => { setShowCreateProject(false); navigate(`${ROUTES.studio}/new-room`); }}
           />
         </Suspense>
       )}

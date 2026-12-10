@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { createDirectMatch } from "@/lib/createDirectMatch";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
@@ -287,7 +288,7 @@ const Auth = () => {
 
       if (existingConnection) {
         toast({ title: "Already Connected", description: "You're already connected with this user" });
-        navigate('/circle?tab=network');
+        navigate(`${ROUTES.stages}?tab=network`);
         return;
       }
 
@@ -684,7 +685,7 @@ const Auth = () => {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Password Reset Successful", description: "Your password has been updated. Start matching!" });
-      setTimeout(() => navigate("/circle"), 1500);
+      setTimeout(() => navigate(ROUTES.stages), 1500);
     }
     setLoading(false);
   };

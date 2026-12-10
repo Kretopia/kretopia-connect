@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { VoiceFirstCreateModal } from "@/components/project/studio/VoiceFirstCreateModal";
@@ -36,7 +37,7 @@ export function useStudioGlobalModals({ onProjectCreated }: UseStudioGlobalModal
       <VoiceFirstCreateModal
         open={showCreateProject}
         onOpenChange={setShowCreateProject}
-        onExpand={() => { setShowCreateProject(false); navigate("/desk/new-room"); }}
+        onExpand={() => { setShowCreateProject(false); navigate(`${ROUTES.studio}/new-room`); }}
         onCreated={() => {
           setShowCreateProject(false);
           onProjectCreated?.();

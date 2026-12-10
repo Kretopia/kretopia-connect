@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState } from "react";
 import {
   Dialog,
@@ -133,8 +134,8 @@ export const ProjectCreditsDialog = ({
           title: "New Project Credit",
           message: `You've been credited as "${assignment.role}" on "${projectTitle}". Confirm to add it to your profile.`,
           type: "project_credit",
-          link: `/desk/${projectId}`,
-          action_url: `/desk/${projectId}`,
+          link: `${ROUTES.studio}/${projectId}`,
+          action_url: `${ROUTES.studio}/${projectId}`,
           action_text: "Confirm Credit",
           priority: "high",
           category: "project",

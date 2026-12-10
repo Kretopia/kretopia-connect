@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Mail, Phone, ShieldCheck, CreditCard, CheckCircle2, Circle, Upload, X, MessageCircle, MessageSquare } from "lucide-react";
@@ -444,7 +445,7 @@ export function TrustSignals({ emailVerified, phoneVerified, idVerified, payment
             <p className="text-sm text-muted-foreground">
               Your payment verification badge is automatically activated when you set up your wallet or receive your first payment through the platform.
             </p>
-            <Button onClick={() => { setActiveDialog(null); navigate("/thrivepay"); }} className="w-full gap-2">
+            <Button onClick={() => { setActiveDialog(null); navigate(ROUTES.krepay); }} className="w-full gap-2">
               <CreditCard className="h-4 w-4" />
               Go to Wallet Setup
             </Button>

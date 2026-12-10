@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { supabase } from "@/integrations/supabase/client";
 
 /**
@@ -24,7 +25,7 @@ export async function notifyPhaseAdvanced(params: {
           type: "project_phase_advanced",
           title: `${params.phaseLabel} done`,
           message: `${params.projectTitle} moved into ${params.phaseLabel}.`,
-          action_url: `/desk/${params.projectId}`,
+          action_url: `${ROUTES.studio}/${params.projectId}`,
           action_text: "Open project",
           category: "project",
           priority: "normal",

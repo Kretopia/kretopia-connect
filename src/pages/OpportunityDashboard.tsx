@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -312,7 +313,7 @@ Return ONLY valid JSON array:
     try {
       const { APP_URL } = await import('@/lib/constants');
       const gigUrl = `${APP_URL}/opportunity/${gigId}`;
-      const projectUrl = projectId ? `${APP_URL}/desk/${projectId}` : undefined;
+      const projectUrl = projectId ? `${APP_URL}${ROUTES.studio}/${projectId}` : undefined;
 
       // Get applicant profile for personalization
       const { data: applicantProfile } = await supabase
@@ -357,7 +358,7 @@ Return ONLY valid JSON array:
         title: titleMap[newStatus],
         body: bodyMap[newStatus],
         type: 'opportunity',
-        link: newStatus === 'accepted' && projectId ? `/desk/${projectId}` : `/opportunity/${gigId}`,
+        link: newStatus === 'accepted' && projectId ? `${ROUTES.studio}/${projectId}` : `/opportunity/${gigId}`,
         // The in-app row is always written server-side now — accepted via
         // accept_application_and_create_studio, shortlisted/rejected via
         // notify_application_status.
@@ -414,7 +415,7 @@ Return ONLY valid JSON array:
         {
           action: {
             label: 'Open Studio',
-            onClick: () => navigate(`/desk/${result.project_id}`),
+            onClick: () => navigate(`${ROUTES.studio}/${result.project_id}`),
           },
         },
       );

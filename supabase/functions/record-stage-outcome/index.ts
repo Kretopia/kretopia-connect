@@ -131,7 +131,7 @@ serve(async (req) => {
         type: "stage_outcome",
         title: titles[outcome as Outcome],
         message: note ?? "Tap to see what's next.",
-        action_url: `/circle/stage/${stage_id}`,
+        action_url: `/stages/stage/${stage_id}`,
       });
     } catch (_) { /* non-fatal */ }
 

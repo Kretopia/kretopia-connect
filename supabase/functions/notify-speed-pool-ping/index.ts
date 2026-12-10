@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
     // A count that cannot be read is not zero.
     const recent = await countRecentSessionNotifications(supabase, {
       type: "speed_session_ping",
-      actionUrl: `/circle/speed/${session_id}`,
+      actionUrl: `/stages/speed/${session_id}`,
       sinceIso: cooldownCutoffIso(Date.now(), SESSION_PING_COOLDOWN_MS),
     });
     const cooldown = decideCooldown(recent, "You just pinged this room, give people a moment to join");
@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
       type: "speed_session_ping",
       title: `🔔 ${session.title} is starting`,
       message: "The host is on the stage waiting. Hop in now and we'll match you in seconds.",
-      action_url: `/circle/speed/${session_id}`,
+      action_url: `/stages/speed/${session_id}`,
       action_text: "Join the room",
       category: "events",
       priority: "high",

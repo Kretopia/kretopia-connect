@@ -39,7 +39,7 @@ interface FeaturePageHeaderProps {
 
 /**
  * Shared cinematic page header, used by ~17 feature pages (Match, Scout,
- * Studio, Passport, Circle, ThrivePay, Admin...). Used to force the literal
+ * Studio, Passport, Stages, KrePay, Admin...). Used to force the literal
  * `dark` class on itself -- every one of those headers rendered dark no
  * matter what the user picked in Settings, which is the "my headers are
  * still dark" bug: `dark` isn't just a hardcoded background, it overrides

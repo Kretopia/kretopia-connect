@@ -89,7 +89,7 @@ serve(async (req) => {
         type: "stage_application",
         title: "New application to your Scout Stage",
         message: pitch ? String(pitch).slice(0, 140) : "Tap to review.",
-        action_url: `/circle/stage/${stage_id}`,
+        action_url: `/stages/stage/${stage_id}`,
       });
     } catch (_) { /* non-fatal */ }
 

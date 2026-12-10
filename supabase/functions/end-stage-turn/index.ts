@@ -58,7 +58,7 @@ serve(async (req) => {
           type: "stage_outcome",
           title: outcome === "co_sign" ? "You got a co-sign!" : outcome === "credit" ? "Stamp added by host" : "Host wants to follow up",
           message: host_note ? String(host_note).slice(0, 140) : "Tap to see what's next.",
-          action_url: `/circle/stage/${turn.stage_id}`,
+          action_url: `/stages/stage/${turn.stage_id}`,
         });
       } catch (_e) { /* best-effort */ }
     }

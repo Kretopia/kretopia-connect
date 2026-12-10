@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState } from "react";
 import { notifyUser } from "@/lib/notifyUser";
 import { Button } from "@/components/ui/button";
@@ -293,8 +294,8 @@ export function StartProjectDialog({
             type: 'project_invite',
             category: 'collaboration',
             priority: 'high',
-            link: `/desk/${project.id}`,
-            actionUrl: `/desk/${project.id}`,
+            link: `${ROUTES.studio}/${project.id}`,
+            actionUrl: `${ROUTES.studio}/${project.id}`,
             actionText: 'Open Project',
           });
 
@@ -319,7 +320,7 @@ export function StartProjectDialog({
       });
 
       onOpenChange(false);
-      navigate(`/desk/${project.id}`);
+      navigate(`${ROUTES.studio}/${project.id}`);
     } catch (error: any) {
       console.error('Project creation error:', error);
       toast({

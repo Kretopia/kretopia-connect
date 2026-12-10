@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -148,7 +149,7 @@ export const EventProducerDashboard = ({ project, currentUserId }: Props) => {
             </span>
           </div>
           {projectId && (
-            <Link to={`/desk/${projectId}/crew`}>
+            <Link to={`${ROUTES.studio}/${projectId}/crew`}>
               <Button size="sm" variant="outline" className="h-7 text-[11px]">
                 Open crew mode <ArrowRight className="h-3 w-3 ml-1" />
               </Button>

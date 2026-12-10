@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Mail, FileText, Sparkles, Copy, Check, RefreshCcw } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
@@ -129,7 +130,7 @@ export const WrapMyWeekSheet = ({ open, onOpenChange, projectId }: WrapMyWeekShe
       // ignore quota
     }
     onOpenChange(false);
-    navigate("/thrivepay?tab=invoices&prefill=recap");
+    navigate(`${ROUTES.krepay}?tab=invoices&prefill=recap`);
   };
 
   return (

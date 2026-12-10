@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 // Organizer Command Center — /meetup/manage  (mobile-first)
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -57,7 +58,7 @@ const MeetupManage = () => {
 
   useEffect(() => {
     if (!authLoading && !user) {
-      navigate("/auth?redirect=/meetup/manage", { replace: true });
+      navigate(`/auth?redirect=${ROUTES.events}/manage`, { replace: true });
     }
   }, [authLoading, user, navigate]);
 

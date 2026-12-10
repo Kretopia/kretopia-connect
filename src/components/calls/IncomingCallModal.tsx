@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -92,7 +93,7 @@ export const IncomingCallModal = ({ call, onClose }: Props) => {
       if (call.kind === "project" && call.projectId) {
         // Navigate to the project; the project header subscribes to the same
         // room and will auto-open the call.
-        navigate(`/desk/${call.projectId}?joinCall=1`);
+        navigate(`${ROUTES.studio}/${call.projectId}?joinCall=1`);
         onClose();
         return;
       }

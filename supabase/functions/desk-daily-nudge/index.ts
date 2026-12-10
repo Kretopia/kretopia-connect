@@ -152,7 +152,7 @@ Deno.serve(async (req) => {
 
       const title = "Your Desk needs a minute";
       const body = lines.slice(0, 3).join(" · ");
-      const link = sig.any_project_id ? `/desk/${sig.any_project_id}` : "/desk";
+      const link = sig.any_project_id ? `/studio/${sig.any_project_id}` : "/studio";
 
       // In-app notification
       await admin.from("notifications").insert({

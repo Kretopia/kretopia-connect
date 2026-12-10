@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Sparkles, MessageCircle, X, Briefcase } from "lucide-react";
@@ -141,7 +142,7 @@ export const MatchCelebrationDialog = ({
                 className="flex-1"
                 onClick={() => {
                   onOpenChange(false);
-                  navigate('/desk', { state: { collaboratorId: matchedUser.userId, collaboratorName: matchedUser.name } });
+                  navigate(ROUTES.studio, { state: { collaboratorId: matchedUser.userId, collaboratorName: matchedUser.name } });
                 }}
               >
                 <Briefcase className="h-4 w-4 mr-2" />

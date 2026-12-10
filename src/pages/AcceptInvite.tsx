@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -115,7 +116,7 @@ const AcceptInvite = () => {
             description: "Please log in with the account that received the invitation.",
             variant: "destructive",
           });
-          navigate("/circle");
+          navigate(ROUTES.stages);
           return;
         }
 
@@ -129,13 +130,13 @@ const AcceptInvite = () => {
               ? { title: "Welcome to the project!", description: "You've successfully joined the project team." }
               : { title: "Already a member", description: "You're already part of this project." },
           );
-          navigate(`/desk/${projectId}`);
+          navigate(`${ROUTES.studio}/${projectId}`);
           return;
         }
         // ("code" in claim: this project's tsconfig isn't strict, so `ok` alone doesn't narrow the union)
         if ("code" in claim && claim.code === "email_not_confirmed") {
           toast({ title: "Confirm your email first", description: claim.message, variant: "destructive" });
-          navigate("/circle");
+          navigate(ROUTES.stages);
           return;
         }
         // Otherwise (no invitation for this account, or the service isn't reachable yet)
@@ -199,7 +200,7 @@ const AcceptInvite = () => {
                 type: "project_invite_accepted",
                 title: "Invite accepted",
                 message: `${joiner?.full_name || "Your invitee"} joined "${projectRow?.title || "your Studio"}".`,
-                action_url: `/desk/${projectId}`,
+                action_url: `${ROUTES.studio}/${projectId}`,
                 metadata: { project_id: projectId, joined_user_id: user.id },
               } as any).then(() => {}, () => {});
             }
@@ -234,7 +235,7 @@ const AcceptInvite = () => {
         }
 
         // Redirect to project
-        navigate(`/desk/${projectId}`);
+        navigate(`${ROUTES.studio}/${projectId}`);
       } catch (error: any) {
         console.error("Error processing invitation:", error);
         toast({
@@ -242,7 +243,7 @@ const AcceptInvite = () => {
           description: error.message || "Failed to process invitation",
           variant: "destructive",
         });
-        navigate("/circle");
+        navigate(ROUTES.stages);
       } finally {
         setProcessing(false);
       }
@@ -256,7 +257,7 @@ const AcceptInvite = () => {
         description: "Missing required information",
         variant: "destructive",
       });
-      navigate("/circle");
+      navigate(ROUTES.stages);
     }
   }, [user, loading, projectId, email, inviteSecret, navigate, toast, entry.isGuest]);
 

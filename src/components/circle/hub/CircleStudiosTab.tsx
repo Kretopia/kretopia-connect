@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -66,7 +67,7 @@ export function CircleStudiosTab({ circleId, isMember }: Props) {
           description={isMember
             ? "Spin up a Studio to collaborate on a release, shoot, podcast or campaign with your Crew."
             : "Studios are creative workspaces shared with this Crew. Join to start one."}
-          action={isMember ? { label: "New Studio", icon: Plus, onClick: () => navigate(`/desk?circle=${circleId}`) } : undefined}
+          action={isMember ? { label: "New Studio", icon: Plus, onClick: () => navigate(`${ROUTES.studio}?circle=${circleId}`) } : undefined}
         />
       </div>
     );
@@ -75,14 +76,14 @@ export function CircleStudiosTab({ circleId, isMember }: Props) {
   return (
     <div className="px-4 space-y-3">
       {isMember && (
-        <Button variant="outline" className="w-full" onClick={() => navigate(`/desk?circle=${circleId}`)}>
+        <Button variant="outline" className="w-full" onClick={() => navigate(`${ROUTES.studio}?circle=${circleId}`)}>
           <Plus className="h-4 w-4 mr-2" /> New Studio for this Crew
         </Button>
       )}
       {projects.map(p => (
         <button
           key={p.id}
-          onClick={() => navigate(`/desk/${p.id}`)}
+          onClick={() => navigate(`${ROUTES.studio}/${p.id}`)}
           className="w-full text-left rounded-xl border bg-card p-3 hover:bg-accent/5 transition-colors"
         >
           <div className="flex items-start gap-3">

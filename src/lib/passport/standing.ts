@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 /**
  * Standing — the Passport level-up system.
  *
@@ -251,7 +252,7 @@ function suggestNextActions(
       id: "start-studio",
       label: "Start a Studio for your next project",
       points: 6,
-      deeplink: "/desk",
+      deeplink: ROUTES.studio,
     });
   }
 

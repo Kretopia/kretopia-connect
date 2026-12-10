@@ -77,7 +77,7 @@ export const CreatorDashboardSection = () => {
                 <Briefcase className="h-5 w-5 text-energy" />
               </div>
               <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-energy/90">
-                ThriveDesk · The Work Layer
+                Studio · The Work Layer
               </p>
               <h3 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight text-foreground">
                 A workspace that fits your craft

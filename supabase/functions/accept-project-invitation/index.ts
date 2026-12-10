@@ -134,7 +134,7 @@ serve(async (req) => {
           type: "project_invite_accepted",
           title: "Invite accepted",
           message: `${joiner?.full_name || "Your invitee"} joined "${project?.title || "your Studio"}".`,
-          action_url: `/desk/${projectId}`,
+          action_url: `/studio/${projectId}`,
         });
       } catch (e) {
         console.warn("accept-project-invitation: notification failed (non-fatal)", e);

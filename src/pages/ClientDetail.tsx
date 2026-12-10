@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useParams, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useClient, useClientProjects, useClientContacts } from "@/hooks/useClients";
@@ -125,7 +126,7 @@ const ClientDetail = () => {
           <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground flex items-center gap-1.5">
             <FolderKanban className="h-3.5 w-3.5" /> Projects ({projects.length})
           </h2>
-          <Button size="sm" variant="ghost" onClick={() => navigate(`/desk?client=${client.id}`)}>
+          <Button size="sm" variant="ghost" onClick={() => navigate(`${ROUTES.studio}?client=${client.id}`)}>
             <Plus className="h-3.5 w-3.5 mr-1" /> New Studio
           </Button>
         </div>
@@ -136,7 +137,7 @@ const ClientDetail = () => {
               <div key={p.id} className="rounded-xl border border-border/60 bg-card p-3 flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => navigate(`/desk/${p.id}`)}
+                  onClick={() => navigate(`${ROUTES.studio}/${p.id}`)}
                   className="flex-1 min-w-0 text-left"
                 >
                   <p className="text-sm font-semibold truncate">{p.title || "Untitled"}</p>
@@ -166,7 +167,7 @@ const ClientDetail = () => {
         ) : (
           <StudioCardsGrid
             projects={projects as any}
-            onNewProject={() => navigate(`/desk?client=${client.id}`)}
+            onNewProject={() => navigate(`${ROUTES.studio}?client=${client.id}`)}
           />
         )}
       </section>

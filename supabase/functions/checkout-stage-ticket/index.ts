@@ -74,8 +74,8 @@ serve(async (req) => {
         },
         quantity: 1,
       }],
-      success_url: `${origin}/circle/stage/${stage_id}?ticket=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/circle/stage/${stage_id}?ticket=cancel`,
+      success_url: `${origin}/stages/stage/${stage_id}?ticket=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/stages/stage/${stage_id}?ticket=cancel`,
       // entry_checked: the entry rule above was applied when this session was created.
       metadata: { stage_id, user_id: user.id, kind: STAGE_TICKET_KIND, entry_checked: "1" },
     }, { idempotencyKey: `stage-ticket-checkout-${stage_id}-${user.id}` });

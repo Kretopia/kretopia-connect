@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
         for (const p of profs ?? []) nameById.set(p.user_id, p.full_name);
       }
 
-      const link = `${APP_URL}/circle/speed/${s.id}`;
+      const link = `${APP_URL}/stages/speed/${s.id}`;
       const rsvpCount = rsvps?.length ?? 0;
       const startsAt = new Date(s.starts_at);
       const startsWhen = startsWhenText(startsAt, w.key);

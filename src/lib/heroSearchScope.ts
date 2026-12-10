@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 /**
  * The landing hero's search scope. One field, one default (All), and a dropdown that narrows where the words are looked for. The
  * dropdown is not navigation: it says in which context the search runs. The query always travels with its scope, so the same
@@ -74,9 +75,9 @@ export function scopeSearchTarget(scope: SearchScope, query: string): string {
   const q = enc(query);
   switch (scope) {
     case "events":
-      return `/meetup?q=${q}`;
+      return `${ROUTES.events}?q=${q}`;
     case "soundstages":
-      return `/soundstages?q=${q}`;
+      return `${ROUTES.stages}?q=${q}`;
     case "all":
       return `/search?q=${q}`;
     default:

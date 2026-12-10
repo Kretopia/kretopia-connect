@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { RefreshCw } from "lucide-react";
 
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
@@ -53,10 +54,10 @@ export function TodayRadar({ userId, profile }: TodayRadarProps) {
       state: status.stages,
       label: radar.liveCount === 1 ? "Stage live now" : "Stages live now",
       hint: radar.liveCount > 0 ? "Join the room" : "None right now",
-      href: "/circle?tab=stages",
+      href: `${ROUTES.stages}?tab=stages`,
     },
     { id: "gigs", value: radar.newGigs, state: status.gigs, label: radar.newGigs === 1 ? "new gig for you" : "new gigs for you", hint: "in the last 24 h", href: "/scout" },
-    { id: "events", value: radar.weekCount, state: status.events, label: radar.weekCount === 1 ? "event this week" : "events this week", hint: country ? `in ${country}` : "on Kretopia", href: "/meetup" },
+    { id: "events", value: radar.weekCount, state: status.events, label: radar.weekCount === 1 ? "event this week" : "events this week", hint: country ? `in ${country}` : "on Kretopia", href: ROUTES.events },
     { id: "people", value: radar.newMembers, state: status.people, label: radar.newMembers === 1 ? "creative joined" : "creatives joined", hint: "this week", href: "/passport" },
   ];
 

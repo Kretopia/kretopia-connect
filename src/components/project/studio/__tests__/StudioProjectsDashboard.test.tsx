@@ -136,7 +136,7 @@ describe("StudioProjectsDashboard", () => {
   it("navigates to the Project on row click, using its real id", () => {
     renderDash();
     fireEvent.click(screen.getByText("Carnival Film"));
-    expect(mocks.navigate).toHaveBeenCalledWith("/desk/a");
+    expect(mocks.navigate).toHaveBeenCalledWith("/studio/a");
   });
 });
 

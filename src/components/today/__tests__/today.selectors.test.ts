@@ -48,15 +48,15 @@ describe("derivePrimaryCta", () => {
 
   it("pending Kreto proposal outranks a plain approval count -> Review Kreto's suggestion", () => {
     const passport: PassportReadiness = { percentage: 100, missingFields: [], isComplete: true };
-    const priority: PriorityAction = { kind: "approval", approval: { id: "a1", title: "Draft outreach", body: "...", href: "/desk/p1" } };
+    const priority: PriorityAction = { kind: "approval", approval: { id: "a1", title: "Draft outreach", body: "...", href: "/studio/p1" } };
     const cta = derivePrimaryCta({ priority, passport, stamps: NO_STAMPS, momentum: null, approvalCount: 3 });
-    expect(cta).toEqual({ label: "Review Kreto's suggestion", href: "/desk/p1" });
+    expect(cta).toEqual({ label: "Review Kreto's suggestion", href: "/studio/p1" });
   });
 
   it("no priority action but approvals pending -> Review pending approvals", () => {
     const passport: PassportReadiness = { percentage: 100, missingFields: [], isComplete: true };
     const cta = derivePrimaryCta({ priority: NONE, passport, stamps: NO_STAMPS, momentum: null, approvalCount: 1 });
-    expect(cta).toEqual({ label: "Review pending approvals", href: "/desk" });
+    expect(cta).toEqual({ label: "Review pending approvals", href: "/studio" });
   });
 
   it("active Studio project with a task-due signal -> Open Studio, using that signal's own href", () => {
@@ -64,10 +64,10 @@ describe("derivePrimaryCta", () => {
     const momentum: MomentumData = {
       ...NO_MOMENTUM,
       activeProjects: [{ id: "p1", title: "Bali Carnival", status: "active" }],
-      signals: [{ id: "studio-p1", icon: "task", text: "Bali Carnival has 3 tasks due this week", ctaLabel: "Open Studio", href: "/desk/p1" }],
+      signals: [{ id: "studio-p1", icon: "task", text: "Bali Carnival has 3 tasks due this week", ctaLabel: "Open Studio", href: "/studio/p1" }],
     };
     const cta = derivePrimaryCta({ priority: NONE, passport, stamps: NO_STAMPS, momentum, approvalCount: 0 });
-    expect(cta).toEqual({ label: "Open Studio", href: "/desk/p1" });
+    expect(cta).toEqual({ label: "Open Studio", href: "/studio/p1" });
   });
 
   it("fresh Scout gig as the only signal -> Review Calls", () => {

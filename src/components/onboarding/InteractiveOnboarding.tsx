@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -28,7 +29,7 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
     title: "Who's using Kretopia?",
     description: "We'll tune the language and what shows up first. You can switch anytime in Settings.",
     icon: <Sparkles className="h-6 w-6" />,
-    route: "/circle",
+    route: ROUTES.stages,
     position: "center",
     action: "Continue",
   },
@@ -37,7 +38,7 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
     title: "Pick your vibe",
     description: "Choose how the app looks. You can switch anytime in Settings.",
     icon: <Palette className="h-6 w-6" />,
-    route: "/circle",
+    route: ROUTES.stages,
     position: "center",
     action: "Continue",
   },
@@ -46,7 +47,7 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
     title: "Welcome to Kretopia",
     description: "Your creative network awaits. Let's get you set up in under 2 minutes.",
     icon: <Sparkles className="h-6 w-6" />,
-    route: "/circle",
+    route: ROUTES.stages,
     position: "center",
     action: "Let's Go",
   },
@@ -66,7 +67,7 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
     title: "Match with Creators",
     description: "Swipe through creators and opportunities. Right to connect, left to pass. Mutual interest = Match!",
     icon: <Users className="h-6 w-6" />,
-    route: "/circle",
+    route: ROUTES.stages,
     targetSelector: "[data-tour='circle-tab']",
     position: "top",
     action: "Start Matching",
@@ -77,7 +78,7 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
     title: "Collaborate on Projects",
     description: "Manage projects, milestones, and deliverables with your collaborators.",
     icon: <Briefcase className="h-6 w-6" />,
-    route: "/desk",
+    route: ROUTES.studio,
     targetSelector: "[data-tour='projects-tab']",
     position: "top",
     action: "View Projects",
@@ -99,7 +100,7 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
     title: "You're All Set!",
     description: "Start connecting, collaborating, and creating amazing things together.",
     icon: <CheckCircle2 className="h-6 w-6" />,
-    route: "/circle",
+    route: ROUTES.stages,
     position: "center",
     action: "Start Thriving",
   },
@@ -239,7 +240,7 @@ export function InteractiveOnboarding() {
         console.error("[Tour] Failed to save tour completion:", err);
       }
     }
-    navigate("/circle");
+    navigate(ROUTES.stages);
   };
 
   const handleSkip = async () => {

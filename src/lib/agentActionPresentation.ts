@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import type { AgentResultCardData } from "@/components/agent/AgentResultCard";
 import type { OrchAction } from "@/lib/agentOrchestrator";
 
@@ -17,14 +18,14 @@ export const resultCardForAction = (action: OrchAction): AgentResultCardData | n
   const p = (result.result ?? result) as any;
   const args = (action.tool_args ?? {}) as any;
 
-  const projectHref = p.project_id ? `/desk/${p.project_id}` : null;
+  const projectHref = p.project_id ? `${ROUTES.studio}/${p.project_id}` : null;
   const projectTitle = p.project_title || p.title || "your project";
 
   switch (action.tool_name) {
     // ----- Sponsorship & outreach -----
     case "find_sponsors": {
       const count = Array.isArray(p.leads) ? p.leads.length : p.count;
-      const href = p.project_id ? `/desk/${p.project_id}?section=sponsors` : "/intel?tab=sponsors";
+      const href = p.project_id ? `${ROUTES.studio}/${p.project_id}?section=sponsors` : "/intel?tab=sponsors";
       return {
         id: action.id,
         icon: "sponsor",
@@ -106,7 +107,7 @@ export const resultCardForAction = (action: OrchAction): AgentResultCardData | n
         subtitle: projectTitle
           ? `For ${projectTitle} — review before sending.`
           : "Review before sending.",
-        href: p.action_url || (p.invoice_id ? `/thrivepay?invoice=${p.invoice_id}` : "/thrivepay"),
+        href: p.action_url || (p.invoice_id ? `${ROUTES.krepay}?invoice=${p.invoice_id}` : ROUTES.krepay),
         cta: "Open Pay",
       };
     }
@@ -119,7 +120,7 @@ export const resultCardForAction = (action: OrchAction): AgentResultCardData | n
         icon: "quote",
         title: `${amountLabel} quote drafted`,
         subtitle: projectTitle ? `For ${projectTitle} — review and send.` : "Review and send.",
-        href: p.action_url || (p.quote_id ? `/thrivepay?quote=${p.quote_id}` : "/thrivepay"),
+        href: p.action_url || (p.quote_id ? `${ROUTES.krepay}?quote=${p.quote_id}` : ROUTES.krepay),
         cta: "Open Pay",
       };
     }
@@ -133,7 +134,7 @@ export const resultCardForAction = (action: OrchAction): AgentResultCardData | n
           ? `${currency} ${Number(amount).toLocaleString()} charged`
           : "Charge captured",
         subtitle: "Receipt saved to Pay.",
-        href: "/thrivepay",
+        href: ROUTES.krepay,
         cta: "Open Pay",
       };
     }
@@ -143,7 +144,7 @@ export const resultCardForAction = (action: OrchAction): AgentResultCardData | n
         icon: "money",
         title: "Money summary ready",
         subtitle: "Review invoices and payment next steps.",
-        href: "/thrivepay",
+        href: ROUTES.krepay,
         cta: "Open Pay",
       };
     }
@@ -155,7 +156,7 @@ export const resultCardForAction = (action: OrchAction): AgentResultCardData | n
         icon: "project",
         title: p.title ? `Studio created: ${p.title}` : "New Studio created",
         subtitle: "Drop a brief or invite collaborators to get rolling.",
-        href: projectHref || "/desk",
+        href: projectHref || ROUTES.studio,
         cta: "Open Studio",
       };
     }
@@ -208,7 +209,7 @@ export const resultCardForAction = (action: OrchAction): AgentResultCardData | n
         icon: "project",
         title: `${projectTitle} archived`,
         subtitle: "You can restore it from your Studios list.",
-        href: "/desk",
+        href: ROUTES.studio,
         cta: "Open Studios",
       };
     }
@@ -254,7 +255,7 @@ export const resultCardForAction = (action: OrchAction): AgentResultCardData | n
         icon: "event",
         title: p.event_title ? `Event created: ${p.event_title}` : "Event created",
         subtitle: "Add cover art, ticket tiers, and invite guests.",
-        href: p.action_url || (p.event_id ? `/event/${p.event_id}` : "/events"),
+        href: p.action_url || (p.event_id ? `/event/${p.event_id}` : ROUTES.events),
         cta: "Open event",
       };
     }

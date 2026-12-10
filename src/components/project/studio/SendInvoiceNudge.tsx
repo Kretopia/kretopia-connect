@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { DollarSign, ArrowRight, X } from "lucide-react";
@@ -59,7 +60,7 @@ export const SendInvoiceNudge = ({ project }: Props) => {
       <Button
         size="sm"
         className="h-8"
-        onClick={() => navigate(`/thrivepay?tab=invoices&new=1&project=${project.id}`)}
+        onClick={() => navigate(`${ROUTES.krepay}?tab=invoices&new=1&project=${project.id}`)}
       >
         Draft <ArrowRight className="h-3 w-3 ml-1" />
       </Button>

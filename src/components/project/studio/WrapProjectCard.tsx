@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -151,8 +152,8 @@ export function WrapProjectCard({
               type: "project",
               category: "project",
               priority: "normal",
-              link: `/desk/${project.id}`,
-              action_url: `/desk/${project.id}`,
+              link: `${ROUTES.studio}/${project.id}`,
+              action_url: `${ROUTES.studio}/${project.id}`,
               action_text: "Open project",
             })
             .then(({ error: e }) => {

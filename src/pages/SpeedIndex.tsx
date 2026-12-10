@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -127,7 +128,7 @@ export default function SpeedIndex({ embedded = false }: { embedded?: boolean })
               Check back soon — we run themed nights weekly.
             </p>
             <Button asChild className="mt-4">
-              <Link to="/circle">Explore Circles</Link>
+              <Link to={ROUTES.stages}>Explore Circles</Link>
             </Button>
           </Card>
         )}
@@ -140,7 +141,7 @@ export default function SpeedIndex({ embedded = false }: { embedded?: boolean })
           });
           const live = r.status === "live";
           return (
-            <Link key={r.id} to={`/circle/speed/${r.id}`} className="block group" onClick={() => trackDeckEvent("speed_index_card_click", "speed", { session_id: r.id, vertical: r.vertical, status: r.status })}>
+            <Link key={r.id} to={`${ROUTES.stages}/speed/${r.id}`} className="block group" onClick={() => trackDeckEvent("speed_index_card_click", "speed", { session_id: r.id, vertical: r.vertical, status: r.status })}>
               <Card className="p-4 sm:p-5 hover:border-primary/60 transition-colors">
                 <div className="flex items-start gap-4">
                   <div className="text-3xl shrink-0" aria-hidden>{meta.emoji}</div>

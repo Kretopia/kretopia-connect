@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect, useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -109,7 +110,7 @@ export function GetStartedChecklist() {
         description: "Start building your creative network",
         icon: Users,
         completed: connectionCount >= 1,
-        action: () => navigate("/circle"),
+        action: () => navigate(ROUTES.stages),
         xp: 5,
       },
     ];

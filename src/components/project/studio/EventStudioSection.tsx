@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Calendar, Plus, Sparkles, GripVertical, Clock } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
@@ -146,7 +147,7 @@ export function EventStudioSection({ project, currentUserId }: Props) {
         </div>
         <div className="flex gap-1.5">
           <a
-            href={`/desk/${project.id}/crew`}
+            href={`${ROUTES.studio}/${project.id}/crew`}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1 rounded-md border border-[hsl(var(--energy)/0.4)] bg-[hsl(var(--energy)/0.1)] px-2 py-1 text-[11px] font-bold text-[hsl(var(--energy))] hover:bg-[hsl(var(--energy)/0.18)]"

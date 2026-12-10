@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { Helmet } from "react-helmet-async";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -26,7 +27,7 @@ const items = [
     label: "My Events",
     description: "Sessions, RSVPs, and the backstage check-in.",
     icon: CalendarDays,
-    path: "/events/backstage",
+    path: `${ROUTES.stages}/backstage`,
   },
   {
     label: "My Campaigns",

@@ -198,7 +198,7 @@ Deno.serve(async (req) => {
           body:
             "Let Kreto draft a warm chase email so cash keeps moving without the awkward.",
           action_intent: {
-            href: "/thrivepay?tab=invoices&filter=overdue",
+            href: "/krepay?tab=invoices&filter=overdue",
             cta: "Open Pay",
             count,
             total: totalAmt,

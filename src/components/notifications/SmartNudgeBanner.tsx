@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect, useMemo } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -79,7 +80,7 @@ export function SmartNudgeBanner() {
         icon: Users,
         title: `${pendingConnections} connection ${pendingConnections === 1 ? "request" : "requests"}`,
         subtitle: "Someone wants to connect with you",
-        action: () => navigate("/circle?tab=network"),
+        action: () => navigate(`${ROUTES.stages}?tab=network`),
         actionLabel: "View",
         color: "text-primary",
         priority: 1,

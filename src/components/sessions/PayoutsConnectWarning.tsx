@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AlertCircle } from "lucide-react";
@@ -42,7 +43,7 @@ export const PayoutsConnectWarning = ({ visible }: { visible: boolean }) => {
           Buyers can't check out until you have a payout method.
         </p>
         <Button asChild size="sm" variant="outline" className="h-7 text-xs">
-          <Link to="/thrivepay">Set up payouts in KrePay</Link>
+          <Link to={ROUTES.krepay}>Set up payouts in KrePay</Link>
         </Button>
       </div>
     </div>

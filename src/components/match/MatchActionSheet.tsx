@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -73,7 +74,7 @@ export const MatchActionSheet = ({ isOpen, onClose, matchedUser, currentUserId }
 
   const handleStartProject = () => {
     onClose();
-    navigate('/desk', { state: { collaboratorId: matchedUser.user_id, collaboratorName: matchedUser.full_name } });
+    navigate(ROUTES.studio, { state: { collaboratorId: matchedUser.user_id, collaboratorName: matchedUser.full_name } });
   };
 
   return (

@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -61,7 +62,7 @@ export const WalletCard = () => {
   };
 
   return (
-    <Card className="cursor-pointer hover:shadow-glow transition-smooth" onClick={() => navigate('/thrivepay')}>
+    <Card className="cursor-pointer hover:shadow-glow transition-smooth" onClick={() => navigate(ROUTES.krepay)}>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="flex items-center gap-2 text-base">
           <Wallet className="h-5 w-5" />
@@ -81,7 +82,7 @@ export const WalletCard = () => {
               className="h-7 text-xs"
               onClick={(e) => {
                 e.stopPropagation();
-                navigate('/thrivepay?tab=payments');
+                navigate(`${ROUTES.krepay}?tab=payments`);
               }}
             >
               Setup Payments

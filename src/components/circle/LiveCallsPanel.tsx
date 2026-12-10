@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -194,7 +195,7 @@ export function LiveCallsPanel({ joinStageId }: LiveCallsPanelProps) {
   const requestGoLive = () => {
     if (!user) {
       toast({ title: "Sign in to open a stage" });
-      navigate(`/auth?redirect=${encodeURIComponent("/circle")}`);
+      navigate(`/auth?redirect=${encodeURIComponent(ROUTES.stages)}`);
       return;
     }
     setGoLiveOpen(true);
@@ -247,7 +248,7 @@ export function LiveCallsPanel({ joinStageId }: LiveCallsPanelProps) {
         onClick={() => {
           if (!user) {
             toast({ title: "Sign in to schedule a Speed Session" });
-            navigate(`/auth?redirect=${encodeURIComponent("/circle")}`);
+            navigate(`/auth?redirect=${encodeURIComponent(ROUTES.stages)}`);
             return;
           }
           setScheduleOpen(true);
@@ -283,7 +284,7 @@ export function LiveCallsPanel({ joinStageId }: LiveCallsPanelProps) {
           <h3 className="text-xs font-black uppercase tracking-[0.14em] text-muted-foreground flex items-center gap-1.5">
             <Calendar className="h-3 w-3" /> Call sheet — Speed Sessions
           </h3>
-          <Link to="/circle/speed" className="text-xs font-semibold text-muted-foreground underline hover:text-foreground">
+          <Link to={`${ROUTES.stages}/speed`} className="text-xs font-semibold text-muted-foreground underline hover:text-foreground">
             All nights
           </Link>
         </div>
@@ -318,7 +319,7 @@ export function LiveCallsPanel({ joinStageId }: LiveCallsPanelProps) {
 
       <p className="text-[11px] text-center text-muted-foreground">
         Audience &amp; Scout Stages are coming. Scheduled IRL meetups live in{" "}
-        <Link to="/events" className="underline font-medium">
+        <Link to={ROUTES.events} className="underline font-medium">
           Events
         </Link>
         .
@@ -332,7 +333,7 @@ export function LiveCallsPanel({ joinStageId }: LiveCallsPanelProps) {
       <CreateStageSheet
         open={scheduleOpen}
         onOpenChange={setScheduleOpen}
-        onCreated={(id) => id && navigate(`/circle/stage/${id}`)}
+        onCreated={(id) => id && navigate(`${ROUTES.stages}/stage/${id}`)}
       />
 
       {activeRoom && activeRoom.kind === "stage" && (

@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -118,15 +119,15 @@ export const DeskCommandPalette = ({
         <CommandSeparator />
 
         <CommandGroup heading="Jump to">
-          <CommandItem onSelect={() => go("/desk")}>
+          <CommandItem onSelect={() => go(ROUTES.studio)}>
             <FolderKanban className="h-4 w-4 mr-2" />
             All studio rooms
           </CommandItem>
-          <CommandItem onSelect={() => go("/thrivepay")}>
+          <CommandItem onSelect={() => go(ROUTES.krepay)}>
             <Wallet className="h-4 w-4 mr-2" />
             KrePay — money home
           </CommandItem>
-          <CommandItem onSelect={() => go("/thrivepay?tab=invoices")}>
+          <CommandItem onSelect={() => go(`${ROUTES.krepay}?tab=invoices`)}>
             <DollarSign className="h-4 w-4 mr-2" />
             Invoices to collect
           </CommandItem>
@@ -160,7 +161,7 @@ export const DeskCommandPalette = ({
                 <CommandItem
                   key={p.id}
                   value={`project ${p.title}`}
-                  onSelect={() => go(`/desk/${p.id}`)}
+                  onSelect={() => go(`${ROUTES.studio}/${p.id}`)}
                 >
                   <FolderKanban className="h-4 w-4 mr-2 opacity-60" />
                   <span className="truncate">{p.title}</span>

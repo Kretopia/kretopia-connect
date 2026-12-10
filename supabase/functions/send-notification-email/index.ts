@@ -199,7 +199,7 @@ const generateEmailContent = (type: string, data: any, unsubscribeToken?: string
             </table>
 
             <div style="text-align: center; margin: 24px 0 8px;">
-              <a href="${baseUrl}/circle" style="display: inline-block; padding: 14px 28px; background: #4338CA; color: white; text-decoration: none; border-radius: 12px; font-weight: 600; font-size: 15px;">Get Started</a>
+              <a href="${baseUrl}/stages" style="display: inline-block; padding: 14px 28px; background: #4338CA; color: white; text-decoration: none; border-radius: 12px; font-weight: 600; font-size: 15px;">Get Started</a>
             </div>
             <p style="color: #9CA3AF; font-size: 13px; text-align: center; margin-top: 20px;">Questions? Just reply to this email.</p>
           </div>
@@ -243,7 +243,7 @@ const generateEmailContent = (type: string, data: any, unsubscribeToken?: string
           <div style="padding: 0 28px 28px;">
             <h1 style="font-size: 24px; font-weight: bold; color: #0a0a0f; margin: 0 0 16px;">Been a while, ${data.userName}</h1>
             <p style="font-size: 15px; color: #606068; line-height: 1.6; margin: 0 0 20px;">While you were away, new creatives joined, gigs were posted, and people have been viewing your profile. Don't let opportunities slip by.</p>
-            <a href="${baseUrl}/circle" style="display: inline-block; padding: 14px 28px; background: #4338CA; color: white; text-decoration: none; border-radius: 12px; font-weight: 600; font-size: 15px;">See What's New</a>
+            <a href="${baseUrl}/stages" style="display: inline-block; padding: 14px 28px; background: #4338CA; color: white; text-decoration: none; border-radius: 12px; font-weight: 600; font-size: 15px;">See What's New</a>
           </div>
         `)
       };
@@ -255,7 +255,7 @@ const generateEmailContent = (type: string, data: any, unsubscribeToken?: string
           <div style="padding: 0 28px 28px;">
             <h1 style="font-size: 24px; font-weight: bold; color: #0a0a0f; margin: 0 0 16px;">Application update</h1>
             <p style="font-size: 15px; color: #606068; line-height: 1.6; margin: 0 0 20px;">Hey ${data.userName}, your application for <strong>"${data.projectName}"</strong> has moved to: <strong style="color: #4338CA;">${data.applicationStatus}</strong></p>
-            <a href="${baseUrl}/circle" style="display: inline-block; padding: 14px 28px; background: #4338CA; color: white; text-decoration: none; border-radius: 12px; font-weight: 600; font-size: 15px;">View Details</a>
+            <a href="${baseUrl}/stages" style="display: inline-block; padding: 14px 28px; background: #4338CA; color: white; text-decoration: none; border-radius: 12px; font-weight: 600; font-size: 15px;">View Details</a>
           </div>
         `)
       };
@@ -276,7 +276,7 @@ const generateEmailContent = (type: string, data: any, unsubscribeToken?: string
             <h1 style="font-size: 24px; font-weight: bold; color: #0a0a0f; margin: 0 0 16px;">This week on Kretopia</h1>
             <p style="font-size: 15px; color: #606068; line-height: 1.6; margin: 0 0 20px;">Hey ${data.userName}, here's what's been happening:</p>
             ${opportunitiesList ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 24px;">${opportunitiesList}</table>` : '<p style="color: #606068; font-size: 14px;">Check out new creators and gigs this week.</p>'}
-            <a href="${baseUrl}/circle" style="display: inline-block; padding: 14px 28px; background: #4338CA; color: white; text-decoration: none; border-radius: 12px; font-weight: 600; font-size: 15px;">Explore</a>
+            <a href="${baseUrl}/stages" style="display: inline-block; padding: 14px 28px; background: #4338CA; color: white; text-decoration: none; border-radius: 12px; font-weight: 600; font-size: 15px;">Explore</a>
           </div>
         `)
       };
@@ -305,7 +305,7 @@ const generateEmailContent = (type: string, data: any, unsubscribeToken?: string
             <ul style="line-height: 1.8; margin: 0 0 24px; color: #0a0a0f; font-size: 15px; padding-left: 20px;">
               ${activityItems.join('')}
             </ul>
-            <a href="${baseUrl}/circle" style="display: inline-block; padding: 14px 28px; background: #4338CA; color: white; text-decoration: none; border-radius: 12px; font-weight: 600; font-size: 15px;">Catch Up</a>
+            <a href="${baseUrl}/stages" style="display: inline-block; padding: 14px 28px; background: #4338CA; color: white; text-decoration: none; border-radius: 12px; font-weight: 600; font-size: 15px;">Catch Up</a>
           </div>
         `)
       };
@@ -321,7 +321,7 @@ const generateEmailContent = (type: string, data: any, unsubscribeToken?: string
           <div style="padding: 0 28px 28px;">
             <h1 style="font-size: 24px; font-weight: bold; color: #0a0a0f; margin: 0 0 16px;">Don't lose your streak</h1>
             <p style="font-size: 15px; color: #606068; line-height: 1.6; margin: 0 0 20px;">Hey ${data.userName}, you've built a <strong>${data.streakCount}-day streak</strong>. ${freezeMessage}</p>
-            <a href="${baseUrl}/circle" style="display: inline-block; padding: 14px 28px; background: #4338CA; color: white; text-decoration: none; border-radius: 12px; font-weight: 600; font-size: 15px;">Keep It Going</a>
+            <a href="${baseUrl}/stages" style="display: inline-block; padding: 14px 28px; background: #4338CA; color: white; text-decoration: none; border-radius: 12px; font-weight: 600; font-size: 15px;">Keep It Going</a>
           </div>
         `)
       };
@@ -334,7 +334,7 @@ const generateEmailContent = (type: string, data: any, unsubscribeToken?: string
             <h1 style="font-size: 24px; font-weight: bold; color: #0a0a0f; margin: 0 0 16px;">Someone's interested</h1>
             ${safeHttpsUrl(data.swiperAvatar) ? `<img src="${safeHttpsUrl(data.swiperAvatar)}" alt="Profile" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; margin-bottom: 16px;">` : ''}
             <p style="font-size: 15px; color: #606068; line-height: 1.6; margin: 0 0 20px;"><strong style="color: #0a0a0f;">${escapeHtmlText(data.swiperName)}</strong> (${escapeHtmlText(data.swiperRole)}) wants to connect. Swipe right to match.</p>
-            <a href="${baseUrl}/circle" style="display: inline-block; padding: 14px 28px; background: #4338CA; color: white; text-decoration: none; border-radius: 12px; font-weight: 600; font-size: 15px;">See Who</a>
+            <a href="${baseUrl}/stages" style="display: inline-block; padding: 14px 28px; background: #4338CA; color: white; text-decoration: none; border-radius: 12px; font-weight: 600; font-size: 15px;">See Who</a>
           </div>
         `)
       };

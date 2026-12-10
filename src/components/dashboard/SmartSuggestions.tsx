@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -138,7 +139,7 @@ Return ONLY valid JSON array:
       case 'connection': return '/discover';
       case 'opportunity': return '/discover?tab=opportunities';
       case 'profile': return '/profile';
-      default: return '/circle';
+      default: return ROUTES.stages;
     }
   };
 

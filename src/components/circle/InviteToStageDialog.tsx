@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -33,8 +34,8 @@ export function InviteToStageDialog({
   const [sending, setSending] = useState(false);
 
   const shareUrl = useMemo(() => {
-    if (!inviteToken) return `${APP_URL}/circle/stage/${stageId}`;
-    return `${APP_URL}/circle/stage/${stageId}?invite=${inviteToken}`;
+    if (!inviteToken) return `${APP_URL}${ROUTES.stages}/stage/${stageId}`;
+    return `${APP_URL}${ROUTES.stages}/stage/${stageId}?invite=${inviteToken}`;
   }, [stageId, inviteToken]);
 
   const emails = useMemo(

@@ -163,7 +163,7 @@ export function unattributedPaymentNotice(args: {
   projectId: string;
   amount?: number | null;
 }) {
-  const link = `/desk/${args.projectId}?tab=finance`;
+  const link = `/studio/${args.projectId}?tab=finance`;
   const amount = typeof args.amount === "number" && Number.isFinite(args.amount) ? `$${args.amount.toFixed(2)} ` : "";
   return {
     user_id: args.payerUserId,

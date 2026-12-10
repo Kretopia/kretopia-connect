@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useReducer, useRef, useState, useCallback } from "react";
+import { ROUTES } from "@/lib/routes";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -944,10 +945,10 @@ export function SoundStageRoom({
   const [shareOpen, setShareOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const stageShareUrl = stageId
-    ? `${window.location.origin}/circle?tab=stages&join=${stageId}`
+    ? `${window.location.origin}${ROUTES.stages}?tab=stages&join=${stageId}`
     : null;
   // The public https link the QR carries (a code never carries the preview or local origin).
-  const stageQrUrl = stageId ? `https://www.kretopia.com/circle?tab=stages&join=${stageId}` : null;
+  const stageQrUrl = stageId ? `https://www.kretopia.com/stages?tab=stages&join=${stageId}` : null;
   const isAwardsStage = isAwardsStageFor(stageId, title, seeAwardsConfig().stageId);
   // Our own join/leave record (fail-safe: does nothing where the backend function is not installed).
   useStageAttendance({ stageId, active: open && phase === "in", role: isHost ? "host" : viewerOnly ? "viewer" : "audience" });

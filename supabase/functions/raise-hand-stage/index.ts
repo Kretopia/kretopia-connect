@@ -46,7 +46,7 @@ serve(async (req) => {
         type: "stage_hand_raised",
         title: "🖐 Hand raised on your stage",
         message: "Tap to pull them up.",
-        action_url: `/circle/stage/${stage_id}`,
+        action_url: `/stages/stage/${stage_id}`,
       });
     } catch (_) { /* non-fatal */ }
 

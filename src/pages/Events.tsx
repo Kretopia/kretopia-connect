@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { lazy, Suspense, useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -357,7 +358,7 @@ const Events = ({ embedded }: { embedded?: boolean }) => {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => navigate("/events/backstage")}
+                  onClick={() => navigate(`${ROUTES.stages}/backstage`)}
                   className="gap-1.5 rounded-full"
                   title="Manage your events"
                 >
