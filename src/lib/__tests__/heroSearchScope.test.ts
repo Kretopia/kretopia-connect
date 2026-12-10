@@ -56,8 +56,8 @@ describe("where a scoped search lands", () => {
   });
 
   it("Events and SoundStages are not families of the Search Page: they open their own pages", () => {
-    expect(scopeSearchTarget("events", "electronic music")).toBe("/meetup?q=electronic%20music");
-    expect(scopeSearchTarget("soundstages", "electronic music")).toBe("/soundstages?q=electronic%20music");
+    expect(scopeSearchTarget("events", "electronic music")).toBe("/events?q=electronic%20music");
+    expect(scopeSearchTarget("soundstages", "electronic music")).toBe("/stages?q=electronic%20music");
   });
 
   it("trims the words and encodes what would break a URL", () => {
@@ -67,7 +67,7 @@ describe("where a scoped search lands", () => {
   it("only points at routes the app already has", () => {
     for (const scope of SEARCH_SCOPES) {
       const target = scopeSearchTarget(scope.id, "x");
-      const declared = pathOf(target) === SCOUT_PATH ? "path={SCOUT_PATH}" : `path="${pathOf(target)}"`;
+      const declared = pathOf(target) === SCOUT_PATH ? "path={SCOUT_PATH}" : pathOf(target) === "/events" ? "path={ROUTES.events}" : pathOf(target) === "/stages" ? "path={ROUTES.stages}" : `path="${pathOf(target)}"`;
       expect(app, `${target} must be a route in App.tsx`).toContain(declared);
     }
   });

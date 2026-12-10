@@ -68,7 +68,7 @@ describe("StudioOutcomeComposer", () => {
     renderComposer();
     fireEvent.click(screen.getByText("Sponsor deck"));
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(1));
-    expect(mocks.navigate.mock.calls[0][0]).toMatch(/^\/desk\/p1\/thrive\/generate\?intent=sponsor_deck&brief=/);
+    expect(mocks.navigate.mock.calls[0][0]).toMatch(/^\/studio\/p1\/thrive\/generate\?intent=sponsor_deck&brief=/);
     expect(mocks.invoke).not.toHaveBeenCalled();
     expect(mocks.toast).not.toHaveBeenCalled();
   });

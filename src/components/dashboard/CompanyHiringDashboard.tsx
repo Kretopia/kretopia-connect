@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -77,7 +78,7 @@ export function CompanyHiringDashboard() {
         <Button variant="outline" onClick={() => navigate('/manage-opportunities')} className="gap-2">
           <Briefcase className="h-4 w-4" /> Manage Jobs
         </Button>
-        <Button variant="outline" onClick={() => navigate('/thrivepay?tab=earnings')} className="gap-2">
+        <Button variant="outline" onClick={() => navigate(`${ROUTES.krepay}?tab=earnings`)} className="gap-2">
           <DollarSign className="h-4 w-4" /> Payments
         </Button>
       </div>

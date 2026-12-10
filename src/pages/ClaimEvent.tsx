@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { CreativeLoader } from "@/components/ui/creative-loader";
 import { useParams, useNavigate } from "react-router-dom";
@@ -116,7 +117,7 @@ const ClaimEvent = () => {
               This claim link is invalid or has been removed. If you're an event host expecting one,
               ask the person who scouted it to send a fresh link.
             </p>
-            <Button variant="outline" onClick={() => navigate("/events")}>
+            <Button variant="outline" onClick={() => navigate(ROUTES.events)}>
               Browse events
             </Button>
           </CardContent>

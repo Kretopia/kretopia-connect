@@ -58,7 +58,7 @@ describe("CompanyWorkspaceActions: ordered for what the company said it is here 
     expect(labels()).toEqual(["Find talent", "Sourced creatives", "Post a Gig", "Review applicants", "Sourced events", "Pay creators"]);
     expect(screen.getByRole("link", { name: "Post a Gig" })).toHaveAttribute("href", "/post-opportunity");
     expect(screen.getByRole("link", { name: "Find talent" })).toHaveAttribute("href", "/talent-finder");
-    expect(screen.getByRole("link", { name: "Pay creators" })).toHaveAttribute("href", "/thrivepay");
+    expect(screen.getByRole("link", { name: "Pay creators" })).toHaveAttribute("href", "/krepay");
   });
 
   it("the two Sourced links open Discover's Sourced lanes, which only a company account has", () => {

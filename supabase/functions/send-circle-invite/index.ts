@@ -59,7 +59,7 @@ serve(async (req) => {
       .single();
 
     const senderName = senderProfile?.full_name || "Someone";
-    const inviteLink = `https://www.kretopia.com/circle/${circleId}`;
+    const inviteLink = `https://www.kretopia.com/crew/${circleId}`;
 
     // For now, log the invites. In production, integrate with email service.
     console.log(`[SEND-CIRCLE-INVITE] recording ${emails.length} invite(s)`);

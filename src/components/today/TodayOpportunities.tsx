@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -89,7 +90,7 @@ export function TodayOpportunities({ signals, onSignalsChanged, peopleForYou, sh
         <Button size="sm" variant="ghost" disabled={busyId === d.id} onClick={() => handleSnoozeDeadline(d.id)} aria-label={`Snooze ${d.title}`} className="h-8 w-8 p-0">
           <Bell className="h-4 w-4" />
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => navigate(`/desk/${d.projectId}`)} aria-label={`Open ${d.projectTitle}`} className="h-8 w-8 p-0">
+        <Button size="sm" variant="ghost" onClick={() => navigate(`${ROUTES.studio}/${d.projectId}`)} aria-label={`Open ${d.projectTitle}`} className="h-8 w-8 p-0">
           <ArrowRight className="h-4 w-4" />
         </Button>
       </div>

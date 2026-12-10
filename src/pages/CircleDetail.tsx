@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { CreativeLoader } from "@/components/ui/creative-loader";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
@@ -156,7 +157,7 @@ const CircleDetail = () => {
 
   const shareCircle = async () => {
     if (!circle) return;
-    const url = `https://www.kretopia.com/circle/${circle.id}`;
+    const url = `https://www.kretopia.com/crew/${circle.id}`;
     const shareText = `Join "${circle.title}" on Kretopia — your creative circle.\n\n${url}`;
     try {
       await navigator.clipboard.writeText(shareText);
@@ -172,7 +173,7 @@ const CircleDetail = () => {
     }
   };
 
-  const goToChat = () => navigate(`/circle/${circleId}/chat`);
+  const goToChat = () => navigate(`${ROUTES.crew}/${circleId}/chat`);
 
   if (loading) {
     return (

@@ -61,7 +61,7 @@ export const template = {
     hostName: 'Maya from Kretopia',
     stageTitle: 'Late Night Listening Session',
     startsAt: new Date(Date.now() + 86400000).toISOString(),
-    joinUrl: 'https://www.kretopia.com/circle/stage/sample',
+    joinUrl: 'https://www.kretopia.com/stages/stage/sample',
     personalNote: 'Would love to have you in the room.',
   },
 } satisfies TemplateEntry

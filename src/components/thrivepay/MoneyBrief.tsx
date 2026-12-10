@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -103,7 +104,7 @@ export function MoneyBrief({ variant = "hero", className }: Props) {
           "p-4 cursor-pointer hover:border-primary/40 transition-all",
           className
         )}
-        onClick={() => navigate("/thrivepay")}
+        onClick={() => navigate(ROUTES.krepay)}
       >
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-2">

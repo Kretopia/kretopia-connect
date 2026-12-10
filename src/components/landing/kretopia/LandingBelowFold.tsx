@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 /**
  * LandingBelowFold — everything on the landing page after the hero.
  *
@@ -201,7 +202,7 @@ export const LandingBelowFold = () => {
         video={studioVideo}
         videoWebm={studioWebm.url}
         accent="hsl(var(--energy))"
-        href="/auth?next=/desk"
+        href={`/auth?next=${ROUTES.studio}`}
         ctaLabel="Create a Project"
         closingLine="When the project is finished, the outcome strengthens the Creative Passports of the people who made it happen."
         reverse
@@ -233,7 +234,7 @@ export const LandingBelowFold = () => {
         video={soundstagesVideo}
         videoWebm={communityWebm.url}
         accent="hsl(var(--energy))"
-        href="/soundstages"
+        href={ROUTES.stages}
         ctaLabel="Explore SoundStages"
         tutorialSteps={SOUNDSTAGES_TUTORIAL}
         discreetTutorial

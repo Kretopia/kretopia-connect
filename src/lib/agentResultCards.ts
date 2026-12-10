@@ -1,6 +1,7 @@
 // Derive tappable AgentResultCards from completed plan steps.
 // Each tool returns slightly different shapes, so we map per tool_name and fall
 // back to common fields (action_url, count, title) when present.
+import { ROUTES } from "@/lib/routes";
 import type { AgentResultCardData } from "@/components/agent/AgentResultCard";
 
 interface PlanStepLike {
@@ -41,7 +42,7 @@ export function deriveResultCards(steps: PlanStepLike[]): AgentResultCardData[] 
             id, icon: "project",
             title: `Workspace ready: ${title}`,
             subtitle: "Open the Studio Room to keep going.",
-            href: `/desk/${projectId}`,
+            href: `${ROUTES.studio}/${projectId}`,
           });
         }
         break;
@@ -100,7 +101,7 @@ export function deriveResultCards(steps: PlanStepLike[]): AgentResultCardData[] 
           id, icon: "invoice",
           title: amount ? `Invoice drafted · ${currency} ${amount}` : "Invoice drafted",
           subtitle: "Review and send from KrePay.",
-          href: r.action_url ?? "/thrivepay",
+          href: r.action_url ?? ROUTES.krepay,
         });
         break;
       }
@@ -109,7 +110,7 @@ export function deriveResultCards(steps: PlanStepLike[]): AgentResultCardData[] 
           id, icon: "quote",
           title: "Quote drafted",
           subtitle: "Review pricing before sending.",
-          href: r.action_url ?? "/thrivepay",
+          href: r.action_url ?? ROUTES.krepay,
         });
         break;
       }

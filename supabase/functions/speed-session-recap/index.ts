@@ -143,7 +143,7 @@ Deno.serve(async (req) => {
                 connected: connected.map(toCard),
                 savedYou: savedYou.map(toCard),
                 met: met.map(toCard),
-                browseUrl: `${APP_URL}/circle/speed`,
+                browseUrl: `${APP_URL}/stages/speed`,
               },
             },
           });

@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Copy, Link2, Trash2, Users, Share2, Check } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
@@ -125,7 +126,7 @@ export const GuestStudioShareDialog = ({
     }
   };
 
-  const buildUrl = (token: string) => `${APP_URL}/desk/join/${token}`;
+  const buildUrl = (token: string) => `${APP_URL}${ROUTES.studio}/join/${token}`;
 
   const copy = async (link: GuestLink) => {
     const url = buildUrl(link.token);

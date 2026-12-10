@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState } from "react";
 import { notifyUser } from "@/lib/notifyUser";
 import { Button } from "@/components/ui/button";
@@ -296,7 +297,7 @@ export function StartProjectFromMatchDialog({
       if (inviteError) {
         toast({ title: "Project saved — invitation not sent", description: "Your project is available in Studio. Try inviting them again from the project.", variant: "destructive" });
         onOpenChange(false);
-        navigate(`/desk/${project.id}`);
+        navigate(`${ROUTES.studio}/${project.id}`);
         return;
       }
       if (!inviteError) {
@@ -309,8 +310,8 @@ export function StartProjectFromMatchDialog({
           type: 'project_invite',
           category: 'collaboration',
           priority: 'high',
-          link: `/desk/${project.id}`,
-          actionUrl: `/desk/${project.id}`,
+          link: `${ROUTES.studio}/${project.id}`,
+          actionUrl: `${ROUTES.studio}/${project.id}`,
           actionText: 'Review invitation',
         });
 
@@ -356,7 +357,7 @@ export function StartProjectFromMatchDialog({
       });
 
       onOpenChange(false);
-      navigate(`/desk/${project.id}`);
+      navigate(`${ROUTES.studio}/${project.id}`);
     } catch (error: any) {
       console.error('Project creation error:', error);
       toast({

@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -213,7 +214,7 @@ export const VoiceCommandSheet = ({ open, onOpenChange }: VoiceCommandSheetProps
           if (!parsed.project_id) throw new Error("Which project?");
           onOpenChange(false);
           setTimeout(() => {
-            navigate(`/desk/${parsed.project_id}`);
+            navigate(`${ROUTES.studio}/${parsed.project_id}`);
             setTimeout(() => {
               window.dispatchEvent(new CustomEvent("thrivedesk:set-tab", { detail: "finance" }));
               window.dispatchEvent(
@@ -230,7 +231,7 @@ export const VoiceCommandSheet = ({ open, onOpenChange }: VoiceCommandSheetProps
           if (!parsed.project_id) throw new Error("Which project?");
           onOpenChange(false);
           setTimeout(() => {
-            navigate(`/desk/${parsed.project_id}`);
+            navigate(`${ROUTES.studio}/${parsed.project_id}`);
             setTimeout(() => {
               window.dispatchEvent(new CustomEvent("thrivedesk:start-video-call"));
             }, 400);
@@ -253,7 +254,7 @@ export const VoiceCommandSheet = ({ open, onOpenChange }: VoiceCommandSheetProps
         case "jump_project": {
           if (!parsed.project_id) throw new Error("Which project?");
           onOpenChange(false);
-          setTimeout(() => navigate(`/desk/${parsed.project_id}`), 80);
+          setTimeout(() => navigate(`${ROUTES.studio}/${parsed.project_id}`), 80);
           return;
         }
 

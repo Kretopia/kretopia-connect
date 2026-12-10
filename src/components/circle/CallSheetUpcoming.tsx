@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -126,7 +127,7 @@ export function CallSheetUpcoming() {
         <SpeedSessionCreateDialog
           open={createOpen}
           onOpenChange={setCreateOpen}
-          onCreated={(id) => navigate(`/circle/speed/${id}`)}
+          onCreated={(id) => navigate(`${ROUTES.stages}/speed/${id}`)}
         />
       </>
     );
@@ -146,7 +147,7 @@ export function CallSheetUpcoming() {
                 <span className="text-base font-black leading-none">{fmt(date, "d")}</span>
               </div>
               <div className="flex-1 min-w-0">
-                <Link to={`/circle/speed/${s.id}`} className="block">
+                <Link to={`${ROUTES.stages}/speed/${s.id}`} className="block">
                   <p className="font-bold text-sm leading-tight truncate">{s.title}</p>
                   <p className="text-[11px] text-muted-foreground mt-0.5 flex items-center gap-2">
                     <span>{fmt(date, "EEE p")}</span>
@@ -173,7 +174,7 @@ export function CallSheetUpcoming() {
       <SpeedSessionCreateDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
-        onCreated={(id) => navigate(`/circle/speed/${id}`)}
+        onCreated={(id) => navigate(`${ROUTES.stages}/speed/${id}`)}
       />
     </div>
   );

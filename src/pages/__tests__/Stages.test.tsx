@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 /**
  * Stages is one component. Sound Stages is its default view; curated stages, the speed nights and the event backstage
- * are views of the same component, picked by prop or by URL. It has no tabs, and the old /circle tab links lead on to
+ * are views of the same component, picked by prop or by URL. It has no tabs, and the old /stages tab links lead on to
  * Match. The pieces around it are stubbed so this tests the surface itself.
  */
 vi.mock("@/components/SEO", () => ({ SEO: () => null }));
@@ -62,12 +62,12 @@ const renderAt = (url: string, element = <Stages />) =>
   render(
     <MemoryRouter initialEntries={[url]}>
       <Routes>
-        <Route path="/circle" element={element} />
-        <Route path="/circle/stage/:id" element={element} />
-        <Route path="/circle/speed" element={element} />
-        <Route path="/circle/speed/:id" element={element} />
-        <Route path="/circle/speed/:id/recap" element={element} />
-        <Route path="/events/backstage" element={element} />
+        <Route path="/stages" element={element} />
+        <Route path="/stages/stage/:id" element={element} />
+        <Route path="/stages/speed" element={element} />
+        <Route path="/stages/speed/:id" element={element} />
+        <Route path="/stages/speed/:id/recap" element={element} />
+        <Route path="/stages/backstage" element={element} />
         <Route path="/match" element={<Where />} />
       </Routes>
     </MemoryRouter>,
@@ -82,7 +82,7 @@ beforeEach(() => {
 
 describe("Stages default view", () => {
   it("carries the exact title, gradient phrase, subtitle and tutorial label from the wireframe", () => {
-    renderAt("/circle");
+    renderAt("/stages");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Stages. Where creators meet, live.");
     expect(document.querySelector("h1 .k-gradient-text")).toHaveTextContent("Where creators meet, live.");
     expect(screen.getByText("Open a room or join a live creative session.")).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe("Stages default view", () => {
   });
 
   it("is Sound Stages, with no tabs and none of the old switch or Kreto card", () => {
-    renderAt("/circle");
+    renderAt("/stages");
     expect(screen.getByTestId("live-calls")).toBeInTheDocument();
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
@@ -100,20 +100,20 @@ describe("Stages default view", () => {
   });
 
   it("passes a shared ?join= link to the live panel", () => {
-    renderAt("/circle?join=stage-1");
+    renderAt("/stages?join=stage-1");
     expect(panel).toHaveBeenCalledWith(expect.objectContaining({ joinStageId: "stage-1" }));
   });
 
   it("shows the AI Passport card above the live panel while the profile is incomplete, without blocking it", async () => {
     profile = { avatar_url: null, bio: null };
     creditCount = 0;
-    renderAt("/circle");
+    renderAt("/stages");
     expect(await screen.findByRole("heading", { name: "Strengthen your Passport for Stage" })).toBeInTheDocument();
     expect(screen.getByTestId("live-calls")).toBeInTheDocument();
   });
 
   it("shows no Passport card once the profile meets the requirements", async () => {
-    renderAt("/circle");
+    renderAt("/stages");
     await waitFor(() => expect(screen.getByTestId("live-calls")).toBeInTheDocument());
     expect(screen.queryByRole("heading", { name: /strengthen your passport/i })).not.toBeInTheDocument();
   });
@@ -121,11 +121,11 @@ describe("Stages default view", () => {
 
 describe("Stages views", () => {
   it.each([
-    ["/circle/stage/abc", "curated"],
-    ["/circle/speed", "speed"],
-    ["/circle/speed/s1", "speed-session"],
-    ["/circle/speed/s1/recap", "speed-recap"],
-    ["/events/backstage", "backstage"],
+    ["/stages/stage/abc", "curated"],
+    ["/stages/speed", "speed"],
+    ["/stages/speed/s1", "speed-session"],
+    ["/stages/speed/s1/recap", "speed-recap"],
+    ["/stages/backstage", "backstage"],
   ])("%s is the %s view of the same component, embedded under the same header", async (url, testId) => {
     renderAt(url);
     const view = await screen.findByTestId(testId);
@@ -136,23 +136,23 @@ describe("Stages views", () => {
   });
 
   it("the view can also be chosen by prop", async () => {
-    renderAt("/circle", <Stages view="speed" />);
+    renderAt("/stages", <Stages view="speed" />);
     expect(await screen.findByTestId("speed")).toBeInTheDocument();
   });
 });
 
-describe("the old /circle tab links", () => {
+describe("the old /stages tab links", () => {
   it.each([
-    ["/circle?tab=network", "/match?tab=connected"],
-    ["/circle?tab=browse", "/match?tab=browse&view=grid"],
-    ["/circle?tab=match", "/match?tab=discover"],
+    ["/stages?tab=network", "/match?tab=connected"],
+    ["/stages?tab=browse", "/match?tab=browse&view=grid"],
+    ["/stages?tab=match", "/match?tab=discover"],
   ])("%s lands on %s", async (from, to) => {
     renderAt(from);
     expect(await screen.findByTestId("where")).toHaveTextContent(to);
   });
 
   it("?tab=live and ?tab=stages stay on Stages", () => {
-    renderAt("/circle?tab=live");
+    renderAt("/stages?tab=live");
     expect(screen.getByTestId("live-calls")).toBeInTheDocument();
   });
 });

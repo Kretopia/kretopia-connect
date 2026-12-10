@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -173,7 +174,7 @@ export default function SearchPage() {
             <Group title="Opportunities" caption="Jobs, projects, collaborations" rows={data.opportunities} badgeFor={badgeFor} onOpen={clicked("opportunities")} seeAll={{ label: `Open Scout for “${query}”`, to: searchIntentTarget("opportunities", query) }} />
             <Group title="People" caption="Creators and professionals" rows={data.people} badgeFor={badgeFor} onOpen={clicked("people")} seeAll={{ label: `See everyone for “${query}”`, to: searchIntentTarget("people", query) }} />
             <Group title="Work" caption="Projects and credits on Kretopia" rows={data.work} badgeFor={badgeFor} onOpen={clicked("work")} />
-            <Group title="Events" caption="Coming up on Kretopia" rows={data.events} badgeFor={badgeFor} onOpen={clicked("events")} seeAll={{ label: `Search events for “${query}”`, to: `/meetup?q=${encodeURIComponent(query)}` }} />
+            <Group title="Events" caption="Coming up on Kretopia" rows={data.events} badgeFor={badgeFor} onOpen={clicked("events")} seeAll={{ label: `Search events for “${query}”`, to: `${ROUTES.events}?q=${encodeURIComponent(query)}` }} />
             {roles.length > 0 ? (
               <GroupShell title="Roles & skills" caption="Meet the professionals in them">
                 {roles.map(({ category, item }) => (

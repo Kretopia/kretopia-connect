@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { Link, useLocation } from "react-router-dom";
 import { Home, BadgeCheck, Briefcase, Heart, LayoutGrid, UserSearch, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -19,15 +20,15 @@ const CREATIVE_ITEMS = [
   { path: "/match", icon: Heart, label: "Match", hint: "People to work with, matched to you" },
   { path: "/profile", icon: BadgeCheck, label: "Passport", hint: "Your verified creative identity" },
   { path: SCOUT_PATH, icon: Briefcase, label: "Scout", name: "Scout", hint: "Find work: gigs matched to your Passport" },
-  { path: "/desk", icon: LayoutGrid, label: "Studio", hint: "Projects, files, and collaborators" },
+  { path: ROUTES.studio, icon: LayoutGrid, label: "Studio", hint: "Projects, files, and collaborators" },
 ];
 
 const COMPANY_ITEMS = [
-  { path: "/desk", icon: LayoutGrid, label: "Studios", hint: "Your briefs & active projects" },
+  { path: ROUTES.studio, icon: LayoutGrid, label: "Studios", hint: "Your briefs & active projects" },
   { path: "/opportunities", icon: Briefcase, label: "Gigs", hint: "Roles you've posted & talent pool" },
   { path: "/talent-finder", icon: UserSearch, label: "Hire", name: "Hire talent", hint: "Find creatives to hire" },
   { path: "/match", icon: Heart, label: "Match", hint: "Swipe to meet creatives, matched to your brief" },
-  { path: "/thrivepay", icon: Wallet, label: "Pay", hint: "Pay creators & manage invoices" },
+  { path: ROUTES.krepay, icon: Wallet, label: "Pay", hint: "Pay creators & manage invoices" },
 ];
 
 type NavItem = (typeof CREATIVE_ITEMS)[number];
@@ -72,12 +73,12 @@ const KretopiaBottomNav = memo(() => {
       return (
         location.pathname.startsWith("/profile") ||
         location.pathname.startsWith("/passport") ||
-        location.pathname.startsWith("/thrivepay") ||
+        location.pathname.startsWith(ROUTES.krepay) ||
         location.pathname.startsWith("/accounting") ||
         location.pathname.startsWith("/credits")
       );
     }
-    if (path === "/desk") return location.pathname.startsWith("/desk");
+    if (path === ROUTES.studio) return location.pathname.startsWith(ROUTES.studio);
     return location.pathname === path;
   };
 

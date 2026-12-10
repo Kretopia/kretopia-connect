@@ -565,13 +565,13 @@ async function distributeBrief(admin: any, transcriptId: string, parsed: ParsedB
 
   // ── 4. Per-attendee notification (their own items if we can match by name) ──
   const recapUrl = t.call_kind === "curated_stage" && stageId
-    ? `/circle/stage/${stageId}`
+    ? `/stages/stage/${stageId}`
     : t.call_kind === "sound_stage" && stageId
-      ? `/circle?tab=live`
+      ? `/stages?tab=live`
       : t.circle_id
-        ? `/circle/${t.circle_id}/chat`
+        ? `/crew/${t.circle_id}/chat`
         : eventId
-          ? `/events/${eventId}`
+          ? `/event/${eventId}`
           : `/inbox`;
 
 
@@ -627,7 +627,7 @@ async function distributeBrief(admin: any, transcriptId: string, parsed: ParsedB
       type: "studio_suggestion",
       title: "Spin up a Studio from this call?",
       message: `Kreto detected ${collaboratorNames.length} collaborators: ${collaboratorNames.slice(0, 4).join(", ")}${collaboratorNames.length > 4 ? "…" : ""}`,
-      action_url: `/desk/new?${studioParams.toString()}`,
+      action_url: `/studio/new?${studioParams.toString()}`,
       action_text: "Create Studio",
       category: "agent",
       priority: "high",
@@ -665,7 +665,7 @@ async function distributeBrief(admin: any, transcriptId: string, parsed: ParsedB
       type: "clip_suggestion",
       title: "🎬 Save the best moments?",
       message: `Kreto pulled ${parsed.highlights!.length} clippable moments from "${stageTitle}". Share as a Showcase clip?`,
-      action_url: `/circle?tab=live&stage=${stageId}&clips=1`,
+      action_url: `/stages?tab=live&stage=${stageId}&clips=1`,
       action_text: "Review clips",
       category: "agent",
       priority: "normal",

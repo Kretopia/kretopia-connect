@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDeskIntent } from "@/hooks/useDeskIntent";
 import { supabase } from "@/integrations/supabase/client";
@@ -208,7 +209,7 @@ export function FinanceHub({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => navigate("/thrivepay")}
+            onClick={() => navigate(ROUTES.krepay)}
             className="gap-2 shrink-0"
           >
             <Wallet className="h-3.5 w-3.5" />

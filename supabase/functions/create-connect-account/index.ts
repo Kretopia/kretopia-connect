@@ -144,8 +144,8 @@ serve(async (req) => {
     const origin = trustedReturnOrigin(req);
     const accountLink = await stripe.accountLinks.create({
       account: accountId,
-      refresh_url: `${origin}/thrivepay`,
-      return_url: `${origin}/thrivepay?success=true`,
+      refresh_url: `${origin}/krepay`,
+      return_url: `${origin}/krepay?success=true`,
       type: 'account_onboarding',
     });
 

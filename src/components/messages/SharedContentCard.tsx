@@ -1,3 +1,4 @@
+import { ROUTES as APP_ROUTES } from "@/lib/routes";
 import { useNavigate } from "react-router-dom";
 import { Briefcase, Folder, Calendar, User, Award, Heart, Radio } from "lucide-react";
 
@@ -44,7 +45,7 @@ const ROUTES: Record<SharedContentType, (id: string) => string> = {
   // Sound Stages have no dedicated per-stage route (confirmed in the On
   // Stage audit) -- the same ?join= deep link the Share dialog's copy-link
   // action produces, handled by LiveCallsPanel's joinStageId prop.
-  stage: (id) => `/circle?tab=stages&join=${id}`,
+  stage: (id) => `${APP_ROUTES.stages}?tab=stages&join=${id}`,
 };
 
 export const SharedContentCard = ({ type, id, meta, isOwn }: SharedContentCardProps) => {

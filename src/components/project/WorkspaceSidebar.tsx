@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -153,7 +154,7 @@ export function WorkspaceSidebar({ projects, activeProjectId, onClose, onProject
                 <button
                   key={project.id}
                   onClick={() => {
-                    navigate(`/desk/${project.id}`);
+                    navigate(`${ROUTES.studio}/${project.id}`);
                     onClose();
                   }}
                   className={cn(
@@ -211,7 +212,7 @@ export function WorkspaceSidebar({ projects, activeProjectId, onClose, onProject
       <VoiceFirstCreateModal
         open={showCreate}
         onOpenChange={setShowCreate}
-        onExpand={() => { setShowCreate(false); navigate("/desk/new-room"); }}
+        onExpand={() => { setShowCreate(false); navigate(`${ROUTES.studio}/new-room`); }}
         onCreated={() => {
           setShowCreate(false);
           onProjectCreated?.();

@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, type ReactNode } from "react";
 import { AlarmClock, ArrowRight, Check, Clock, Sparkles } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -288,7 +289,7 @@ function TodayActivityCard({ signals }: { signals: TodaySignals }) {
       scene="match" sceneLabel="Activity"
       actions={
         <>
-          <GlassCta to={signals.unreadMessages > 0 ? "/messages" : "/desk"} className="w-full">{signals.unreadMessages > 0 ? "Read messages" : "Open Studio"}</GlassCta>
+          <GlassCta to={signals.unreadMessages > 0 ? "/messages" : ROUTES.studio} className="w-full">{signals.unreadMessages > 0 ? "Read messages" : "Open Studio"}</GlassCta>
           <OutlineCtaButton onClick={openKretoChat} className="w-full">Ask Kreto</OutlineCtaButton>
         </>
       }
@@ -433,7 +434,7 @@ function TodayPriorityCard({ signals, reducedMotion, onSignalsChanged }: TodayPr
         <PriorityLabel overdue={task.overdue} />
         <h3 className="mt-2 break-words text-base font-bold leading-snug text-foreground sm:mt-3 sm:text-lg">{task.title}</h3>
         <p className="mt-1 break-words text-sm text-muted-foreground">
-          <Link to={`/desk/${task.projectId}`} title="Open project" className="underline-offset-2 transition-colors hover:text-foreground hover:underline">
+          <Link to={`${ROUTES.studio}/${task.projectId}`} title="Open project" className="underline-offset-2 transition-colors hover:text-foreground hover:underline">
             {task.projectTitle}
           </Link>
         </p>
@@ -508,7 +509,7 @@ function TodayPriorityCard({ signals, reducedMotion, onSignalsChanged }: TodayPr
           {primaryCta.label}
         </GlassCtaButton>
         {opensKreto ? (
-          <OutlineCta to="/desk" className="w-full">Open Studio</OutlineCta>
+          <OutlineCta to={ROUTES.studio} className="w-full">Open Studio</OutlineCta>
         ) : (
           <OutlineCtaButton onClick={openKretoChat} className="w-full">Ask Kreto</OutlineCtaButton>
         )}

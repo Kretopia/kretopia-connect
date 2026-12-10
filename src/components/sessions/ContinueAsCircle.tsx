@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sparkles, ArrowRight } from "lucide-react";
@@ -102,7 +103,7 @@ export const ContinueAsCircle = ({
         return;
       }
     }
-    navigate(`/circle/${resolvedCircleId}`);
+    navigate(`${ROUTES.crew}/${resolvedCircleId}`);
   };
 
   // Already exists: show "Open Circle"

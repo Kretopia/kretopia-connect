@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useNavigate } from "react-router-dom";
 import { Check, ArrowRight, Crown } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -18,7 +19,7 @@ const TIERS = [
     ],
     cta: "Get Started Free",
     guestLink: "/auth?tab=signup",
-    authedLink: "/circle",
+    authedLink: ROUTES.stages,
   },
   {
     name: "Creator",

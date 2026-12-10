@@ -121,11 +121,11 @@ serve(async (req) => {
     const senderName = cleanFreeText(senderProfile?.full_name, GET_PAID_NAME_MAX) || 'A client';
     const origin = "https://www.thrivein.io";
     
-    // The "Get Paid" link takes them to ThrivePay setup page
+    // The "Get Paid" link takes them to KrePay setup page
     // If they don't have an account, they'll sign up first
     const getPaidUrl = projectId
-      ? `${origin}/thrivepay?tab=payments&from=invite&project=${projectId}`
-      : `${origin}/thrivepay?tab=payments&from=invite`;
+      ? `${origin}/krepay?tab=payments&from=invite&project=${projectId}`
+      : `${origin}/krepay?tab=payments&from=invite`;
 
     // Check if recipient already has an account
     const { data: existingUsers } = await supabaseAdmin.auth.admin.listUsers();
@@ -150,8 +150,8 @@ serve(async (req) => {
           ? `${senderName} wants to pay you for work on "${projectTitle || 'a project'}". Payment will be sent to your connected account.`
           : `${senderName} wants to pay you! Set up your payment account to receive funds.`,
         type: 'payment',
-        link: '/thrivepay?tab=payments',
-        action_url: '/thrivepay?tab=payments',
+        link: '/krepay?tab=payments',
+        action_url: '/krepay?tab=payments',
         action_text: hasConnect ? 'View Payments' : 'Set Up Payments',
         priority: 'high',
         category: 'payment'

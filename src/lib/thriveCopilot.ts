@@ -6,6 +6,7 @@
 // client only needs to send the latest user message — server hydrates the
 // rest from ai_messages.
 
+import { ROUTES } from "@/lib/routes";
 import type { OrchAction } from "@/lib/agentOrchestrator";
 import { supabase } from "@/integrations/supabase/client";
 import { describeKretoNetworkFailure } from "@/lib/importFailure";
@@ -517,9 +518,9 @@ export async function loadCopilotHistory(): Promise<CopilotMessage[]> {
 
 /** Best-effort surface inference from current pathname. */
 export function inferSurface(pathname: string): CopilotSurface {
-  if (pathname.startsWith("/desk")) return "desk";
-  if (pathname.startsWith("/thrivepay") || pathname.startsWith("/pay") || pathname.startsWith("/accounting")) return "pay";
-  if (pathname.startsWith("/circle") || pathname.startsWith("/match")) return "match";
+  if (pathname.startsWith(ROUTES.studio)) return "desk";
+  if (pathname.startsWith(ROUTES.krepay) || pathname.startsWith("/pay") || pathname.startsWith("/accounting")) return "pay";
+  if (pathname.startsWith(ROUTES.stages) || pathname.startsWith("/match")) return "match";
   if (pathname.startsWith("/opportunities") || pathname.startsWith("/gigs")) return "gigs";
   if (pathname.startsWith("/profile")) return "profile";
   if (pathname.startsWith("/event") || pathname.startsWith("/sessions")) return "event";

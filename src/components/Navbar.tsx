@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { KretopiaIcon } from "@/components/pricing/KretopiaIcon";
 import { HamburgerIcon } from "@/components/nav/HamburgerIcon";
 import { NAV_ICON, NAV_ICON_BUTTON, SEARCH_ICON } from "@/components/nav/navIcon";
@@ -156,11 +157,11 @@ const Navbar = memo(({ user }: NavbarProps) => {
   // Kretopia 2.0 Daily Driver — desktop nav mirrors mobile bottom nav
   const desktopNavItems = isCompany
     ? [
-        { path: "/desk", icon: LayoutDashboard, label: "Studios" },
+        { path: ROUTES.studio, icon: LayoutDashboard, label: "Studios" },
         { path: "/opportunities", icon: Briefcase, label: "Gigs" },
         { path: "/talent-finder", icon: Search, label: "Hire talent", hint: "Find creatives to hire" },
         { path: "/match", icon: Heart, label: "Match", hint: "Swipe to meet creatives" },
-        { path: "/thrivepay", icon: Wallet, label: "KrePay" },
+        { path: ROUTES.krepay, icon: Wallet, label: "KrePay" },
       ]
     : [
         // Prioritized set — Today/Studio/Opportunities/Passport stay in the primary
@@ -173,7 +174,7 @@ const Navbar = memo(({ user }: NavbarProps) => {
         { path: "/", icon: Sun, label: "Today" },
         // Match sits right after Today, here and in the mobile bottom nav (and so is not repeated in the Menu below).
         { path: "/match", icon: Heart, label: "Match" },
-        { path: "/desk", icon: LayoutGrid, label: "Studio" },
+        { path: ROUTES.studio, icon: LayoutGrid, label: "Studio" },
         { path: SCOUT_PATH, icon: Compass, label: "Scout", hint: "Find work: gigs matched to your Passport" },
         { path: "/profile", icon: BadgeCheck, label: "Passport" },
       ];
@@ -308,16 +309,16 @@ const Navbar = memo(({ user }: NavbarProps) => {
             {desktopNavItems.map(({ path, label, hint }: { path: string; label: string; hint?: string }) => {
               const isActive =
                 location.pathname === path ||
-                (path === "/desk" && location.pathname.startsWith("/desk")) ||
+                (path === ROUTES.studio && location.pathname.startsWith(ROUTES.studio)) ||
                 (path === "/messages" &&
                   (location.pathname.startsWith("/messages") || location.pathname.startsWith("/inbox"))) ||
-                (path === "/circle" &&
-                  location.pathname.startsWith("/circle") &&
+                (path === ROUTES.stages &&
+                  location.pathname.startsWith(ROUTES.stages) &&
                   !location.pathname.startsWith("/circles")) ||
                 ((path === SCOUT_PATH || path === OPPORTUNITIES_PATH) && isOpportunitySpace(location.pathname)) ||
                 (path === "/profile" &&
                   (location.pathname.startsWith("/profile") ||
-                    location.pathname.startsWith("/thrivepay") ||
+                    location.pathname.startsWith(ROUTES.krepay) ||
                     location.pathname.startsWith("/accounting") ||
                     location.pathname.startsWith("/credits")));
               return (

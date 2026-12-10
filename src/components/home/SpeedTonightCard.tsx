@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -71,7 +72,7 @@ export const SpeedTonightCard = ({ compact = false }: { compact?: boolean }) => 
   const isGroupMode = sess.fallback_mode === "group";
 
   if (compact) return (
-    <Link to={`/circle/speed/${sess.id}`} className="flex min-w-0 items-center gap-2 py-2 text-sm hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+    <Link to={`${ROUTES.stages}/speed/${sess.id}`} className="flex min-w-0 items-center gap-2 py-2 text-sm hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
       {isLive ? <Radio className="h-4 w-4 shrink-0 text-primary" aria-hidden /> : <CalendarDays className="h-4 w-4 shrink-0 text-primary" aria-hidden />}
       <span className="shrink-0 font-semibold">Speed Session</span>
       <span className="min-w-0 flex-1 truncate text-muted-foreground">{sess.title}</span>
@@ -81,7 +82,7 @@ export const SpeedTonightCard = ({ compact = false }: { compact?: boolean }) => 
   );
 
   return (
-    <Link to={`/circle/speed/${sess.id}`} className="block">
+    <Link to={`${ROUTES.stages}/speed/${sess.id}`} className="block">
       <div className={cn("rounded-2xl glass-surface p-4 flex items-center gap-3 transition-colors hover:border-[hsl(var(--color-accent)_/_0.4)]")}>
         <div className="h-11 w-11 shrink-0 rounded-xl bg-[hsl(var(--color-accent)_/_0.15)] text-[hsl(var(--color-accent))] flex items-center justify-center">
           {isLive ? <Radio className="h-5 w-5 animate-pulse" /> : <CalendarDays className="h-5 w-5" />}

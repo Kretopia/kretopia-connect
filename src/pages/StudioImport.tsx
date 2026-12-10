@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
@@ -265,7 +266,7 @@ export default function StudioImport() {
           {finished && (
             <>
               <KretoSuggestions jobId={jobId} />
-              <Button className="w-full" onClick={() => navigate(finished.project_id ? `/desk/${finished.project_id}` : "/desk")}>
+              <Button className="w-full" onClick={() => navigate(finished.project_id ? `${ROUTES.studio}/${finished.project_id}` : ROUTES.studio)}>
                 Open the Studio <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </>

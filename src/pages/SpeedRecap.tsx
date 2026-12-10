@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -94,7 +95,7 @@ export default function SpeedRecap({ embedded = false }: { embedded?: boolean })
     return (
       <div className={`${embedded ? "min-h-[40vh]" : "min-h-screen"} flex flex-col items-center justify-center p-6 text-center gap-3`}>
         <p className="font-semibold">Sign in to see your recap</p>
-        <Link to={`/auth?redirect=/circle/speed/${id}/recap`}>
+        <Link to={`/auth?redirect=${ROUTES.stages}/speed/${id}/recap`}>
           <Button>Sign in</Button>
         </Link>
       </div>
@@ -122,7 +123,7 @@ export default function SpeedRecap({ embedded = false }: { embedded?: boolean })
               <p className="text-xs text-muted-foreground">
                 Either the session was group-style, or you didn't get matched. Catch the next night.
               </p>
-              <Link to="/circle/speed"><Button variant="outline" className="mt-2">Browse nights</Button></Link>
+              <Link to={`${ROUTES.stages}/speed`}><Button variant="outline" className="mt-2">Browse nights</Button></Link>
             </CardContent>
           </Card>
         ) : (

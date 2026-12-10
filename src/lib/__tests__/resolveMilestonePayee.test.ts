@@ -165,7 +165,7 @@ describe("unattributedPaymentNotice", () => {
     expect(n.user_id).toBe(BRAND);
     expect(n.message).toContain("$250.00");
     expect(n.message).toContain("no one has been credited");
-    expect(n.link).toBe("/desk/p1?tab=finance");
+    expect(n.link).toBe("/studio/p1?tab=finance");
   });
 
   it("omits the amount when it is not a finite number", () => {

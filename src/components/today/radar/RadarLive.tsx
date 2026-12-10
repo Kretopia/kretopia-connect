@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { Link } from "react-router-dom";
 import { ArrowRight, Radio } from "lucide-react";
 
@@ -29,7 +30,7 @@ export function RadarLive({ stages, total }: { stages: LiveStage[]; total: numbe
         {stages.slice(0, 2).map((s) => (
           <li key={s.id}>
             <Link
-              to={`/circle?tab=stages&join=${s.id}`}
+              to={`${ROUTES.stages}?tab=stages&join=${s.id}`}
               className="group flex min-h-11 items-center gap-3 rounded-xl border border-border bg-card px-3 py-2 transition-colors hover:border-[hsl(var(--energy)/0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--energy)/0.6)]"
             >
               <Radio className="h-4 w-4 shrink-0 text-[hsl(var(--energy))]" aria-hidden />

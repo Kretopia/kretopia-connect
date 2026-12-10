@@ -66,12 +66,12 @@ async function createProjectForPlan(
       project_id: project.id,
       id: project.id,
       title: project.title,
-      action_url: `/desk/${project.id}`,
+      action_url: `/studio/${project.id}`,
       card: {
         icon: "project",
         title: `Studio ready: ${project.title}`,
         subtitle: "Open the Studio Room to keep going.",
-        href: `/desk/${project.id}`,
+        href: `/studio/${project.id}`,
       },
     },
   };

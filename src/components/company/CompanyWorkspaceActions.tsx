@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Briefcase, Calendar, Globe, UserSearch, Wallet, Users } from "lucide-react";
@@ -13,7 +14,7 @@ const ACTIONS = [
   // Found outside Kretopia and checked by a curator: Discover's Sourced lanes, which only a company account has.
   { label: "Sourced creatives", path: "/discover?tab=people&mode=sourced", icon: Globe },
   { label: "Sourced events", path: "/discover?tab=events&mode=sourced", icon: Calendar },
-  { label: "Pay creators", path: "/thrivepay", icon: Wallet },
+  { label: "Pay creators", path: ROUTES.krepay, icon: Wallet },
 ];
 
 export function CompanyWorkspaceActions() {

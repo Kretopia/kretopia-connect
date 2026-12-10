@@ -19,6 +19,7 @@ import { FeaturePageHeader } from "@/components/features/FeaturePageHeader";
 import { KretoTip } from "@/components/agent/KretoTip";
 import type { TutorialStep } from "@/components/landing/kretopia/FeatureTutorial";
 import { StudioSectionTabs } from "@/components/studio-reference/StudioSectionTabs";
+import { StageReports } from "@/components/circle/StageReports";
 
 const RECORDINGS_TUTORIAL: TutorialStep[] = [
   { icon: Video, title: "Every call gets recorded", body: "Tap Record during any Kretopia call. The replay lands here a few minutes after it ends: longer calls take a little longer." },
@@ -223,6 +224,7 @@ export default function Recordings() {
           />
         )}
       </div>
+      <div className="mx-auto mt-8 w-full max-w-3xl px-4"><StageReports /></div>
       </StudioFeatureShell>
 
       <CallRecapSheet

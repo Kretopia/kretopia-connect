@@ -110,7 +110,7 @@ export function renderInvoiceEmail(invoice: InvoiceForEmail, recipientEmail: str
                  style="display: inline-block; background-color: #111827; color: #ffffff; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 16px;">
                 Pay ${escapeHtmlText(total)} securely
               </a>
-              <p style="margin: 10px 0 0 0; color: #9ca3af; font-size: 12px;">Card, Apple Pay, Google Pay · Powered by ThrivePay</p>
+              <p style="margin: 10px 0 0 0; color: #9ca3af; font-size: 12px;">Card, Apple Pay, Google Pay · Powered by KrePay</p>
             </div>`
     : "";
 

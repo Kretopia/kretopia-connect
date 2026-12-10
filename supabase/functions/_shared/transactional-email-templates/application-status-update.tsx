@@ -70,5 +70,5 @@ export const template = {
     return `Update on your application: ${data.gigTitle || 'New Gig'}`
   },
   displayName: 'Application status update',
-  previewData: { applicantName: 'Dee', gigTitle: 'AI Image Creator for Fashion E-commerce', gigUrl: 'https://www.kretopia.com/opportunity/123', status: 'accepted', projectUrl: 'https://www.kretopia.com/desk/abc' },
+  previewData: { applicantName: 'Dee', gigTitle: 'AI Image Creator for Fashion E-commerce', gigUrl: 'https://www.kretopia.com/opportunity/123', status: 'accepted', projectUrl: 'https://www.kretopia.com/studio/abc' },
 } satisfies TemplateEntry

@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SwipeCard } from './SwipeCard';
@@ -356,7 +357,7 @@ function EmptyDeck({ canUndo, onUndo }: { canUndo?: boolean; onUndo?: () => void
         action={{
           label: pick(pickVoice("Browse network", "Link up"), "Find talent"),
           icon: isBusiness ? Search : Eye,
-          onClick: () => navigate(isBusiness ? "/talent-finder" : "/circle"),
+          onClick: () => navigate(isBusiness ? "/talent-finder" : ROUTES.stages),
         }}
         secondaryAction={{
           label: pick(pickVoice("Invite a collaborator", "Pull in a collab"), "Invite to apply"),

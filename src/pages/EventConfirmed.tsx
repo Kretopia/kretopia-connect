@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { formatEventTime } from "@/lib/eventTime";
 import { CreativeLoader } from "@/components/ui/creative-loader";
@@ -227,7 +228,7 @@ const EventConfirmed = () => {
             </Link>
           )}
           {user && event.created_by === user.id && (
-            <Link to="/events/backstage" className="block">
+            <Link to={`${ROUTES.stages}/backstage`} className="block">
               <Button variant="secondary" className="w-full py-6">
                 Manage event (Backstage)
               </Button>

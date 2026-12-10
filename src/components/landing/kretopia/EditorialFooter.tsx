@@ -16,6 +16,7 @@
  * background was reading as a bright glowing band rather than a quiet
  * seam; same gradient, just dialed back.
  */
+import { ROUTES } from "@/lib/routes";
 import { Link } from "react-router-dom";
 import { SCOUT_PATH } from "@/lib/opportunityRoutes";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -37,9 +38,9 @@ const COLUMNS: FooterColumn[] = [
     links: [
       { label: "Creative Passport", to: "/profile" },
       { label: "Scout", to: SCOUT_PATH },
-      { label: "Studio", to: "/desk" },
+      { label: "Studio", to: ROUTES.studio },
       { label: "Kreto", to: "/kreto" },
-      { label: "KrePay", to: "/thrivepay" },
+      { label: "KrePay", to: ROUTES.krepay },
     ],
   },
   {
@@ -55,8 +56,8 @@ const COLUMNS: FooterColumn[] = [
     links: [
       { label: "Match", to: "/match" },
       { label: "Talent Search", to: "/search" },
-      { label: "Events", to: "/events" },
-      { label: "SoundStages", to: "/circle?tab=live" },
+      { label: "Events", to: ROUTES.events },
+      { label: "SoundStages", to: `${ROUTES.stages}?tab=live` },
     ],
   },
   {

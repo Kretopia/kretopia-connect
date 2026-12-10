@@ -432,7 +432,7 @@ describe("VoiceFirstCreateModal", () => {
 
       await waitFor(() => expect(mocks.navigate).toHaveBeenCalled(), { timeout: 1000 });
       const [to, opts] = mocks.navigate.mock.calls[0];
-      expect(to).toBe("/desk/new-project-id");
+      expect(to).toBe("/studio/new-project-id");
       expect(opts).toEqual({ state: { kretoJustCreated: true } });
     });
   });

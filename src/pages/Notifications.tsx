@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { SEO } from "@/components/SEO";
 import { useNotifications } from "@/hooks/useNotifications";
 import { useAccountTone } from "@/hooks/useAccountTone";
@@ -108,7 +109,7 @@ const Notifications = () => {
                 variant="ghost"
                 size="sm"
                 className="gap-2 rounded-full text-muted-foreground hover:text-foreground"
-                onClick={() => navigate(isBusiness ? "/gigs/new" : "/desk")}
+                onClick={() => navigate(isBusiness ? "/gigs/new" : ROUTES.studio)}
               >
                 {pick("Open Studios", "Post a gig")}
               </Button>

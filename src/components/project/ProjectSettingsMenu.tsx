@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MoreVertical, Settings, Trash2, StickyNote, FolderLock, Clapperboard, ListChecks, UserCheck, Music2, History, Crown, LayoutTemplate, Plus, Pause, Archive, RotateCcw, CheckCircle2 } from "lucide-react";
@@ -148,7 +149,7 @@ export function ProjectSettingsMenu({
       if (error) throw error;
 
       toast({ title: "Project deleted", description: "The project has been permanently deleted" });
-      navigate("/desk");
+      navigate(ROUTES.studio);
     } catch (error: any) {
       toast({ title: "Error deleting project", description: error.message, variant: "destructive" });
     } finally {
@@ -283,7 +284,7 @@ export function ProjectSettingsMenu({
             </DropdownMenuItem>
           )}
 
-          <DropdownMenuItem onClick={() => navigate("/desk/new-room")} className="gap-2">
+          <DropdownMenuItem onClick={() => navigate(`${ROUTES.studio}/new-room`)} className="gap-2">
             <Plus className="h-4 w-4" />
             New project in 30s
           </DropdownMenuItem>

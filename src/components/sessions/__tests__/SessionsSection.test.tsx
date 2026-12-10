@@ -39,7 +39,7 @@ describe("SessionsSection", () => {
     renderSection();
     expect(screen.getByText("Sign in to see events near you")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /sign in/i })).toHaveAttribute("href", "/auth?next=%2Fdiscover%3Ftab%3Devents");
-    expect(screen.getByRole("link", { name: "Browse events" })).toHaveAttribute("href", "/meetup");
+    expect(screen.getByRole("link", { name: "Browse events" })).toHaveAttribute("href", "/events");
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /host event/i })).not.toBeInTheDocument();
   });

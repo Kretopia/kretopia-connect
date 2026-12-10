@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -161,8 +162,8 @@ export const InviteToProjectDialog = ({
         type: "project_invite",
         category: "collaboration",
         priority: "high",
-        link: `/desk/${selectedProjectId}`,
-        actionUrl: `/desk/${selectedProjectId}`,
+        link: `${ROUTES.studio}/${selectedProjectId}`,
+        actionUrl: `${ROUTES.studio}/${selectedProjectId}`,
         actionText: "Review invitation",
       });
 

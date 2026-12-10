@@ -43,7 +43,7 @@ function CurrentPath() {
 }
 
 const renderPanel = () => render(
-  <MemoryRouter initialEntries={["/circle"]}>
+  <MemoryRouter initialEntries={["/stages"]}>
     <LiveCallsPanel />
     <CurrentPath />
   </MemoryRouter>,
@@ -105,7 +105,7 @@ describe("LiveCallsPanel stage joins", () => {
     renderPanel();
 
     fireEvent.click(screen.getByRole("button", { name: "Join live Stage" }));
-    expect(screen.getByTestId("current-path")).toHaveTextContent("/auth?redirect=%2Fcircle%3Fjoin%3Dstage-1");
+    expect(screen.getByTestId("current-path")).toHaveTextContent("/auth?redirect=%2Fstages%3Fjoin%3Dstage-1");
     expect(mocks.invoke).not.toHaveBeenCalled();
     expect(screen.queryByTestId("authorized-stage-room")).not.toBeInTheDocument();
   });
