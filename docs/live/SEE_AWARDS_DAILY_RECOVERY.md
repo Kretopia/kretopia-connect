@@ -45,7 +45,7 @@ For each meeting `id`, the participants (join_time, duration, user_id, user_name
 ```bash
 curl -s -H "Authorization: Bearer $DAILY_API_KEY" "https://api.daily.co/v1/meetings/MEETING_ID/participants?limit=100" | python3 -m json.tool > participants-MEETING_ID.json
 ```
-Page with `starting_after` until the list is empty. Daily's docs say participant records appear after ~10 s in the room and have ~15 s granularity.
+If there are more than 100, page with the `joined_after` parameter (pass the `joined_at`/join time of the last row you got) until the list is empty; the parameter names are from Daily's current docs, check the response if one is rejected. Daily's docs say participant records appear after ~10 s in the room and have ~15 s granularity.
 
 **Important caveat**: audience tokens were minted with `hasPresence: false`. Daily's docs say such users do not appear in `participants()`; they do **not** say whether those users appear in `/meetings/…/participants`. So the numbers may count only the host, speakers and any non-viewer joiners. Treat a low number as "possibly incomplete", not as the audience size. Dashboard route for a second opinion: Daily → **Meetings**/**Logs** (per session, peak participants).
 
