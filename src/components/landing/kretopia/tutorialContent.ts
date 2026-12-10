@@ -14,7 +14,7 @@ import {
   DoorOpen, Video, UploadCloud, Share2,
   Lightbulb, ThumbsUp, CheckCircle2,
   Briefcase, UserPlus, LineChart, Wallet, CreditCard, PiggyBank,
-  Radio, CalendarDays,
+  Radio, CalendarDays, Link2,
 } from "lucide-react";
 import type { TutorialStep } from "./FeatureTutorial";
 
@@ -87,6 +87,13 @@ export const MESSAGES_TUTORIAL: TutorialStep[] = [
   { icon: MessageCircle, title: "Choose a conversation", body: "Select a thread — the person's Passport context is right there alongside it." },
   { icon: Send, title: "Send a message", body: "Type and send — delivery and read state update in the thread." },
   { icon: Video, title: "Start a call safely", body: "When you're ready, start a call with one click — camera and mic access is requested only then." },
+];
+
+export const TALENT_MANAGER_TUTORIAL: TutorialStep[] = [
+  { icon: Link2, title: "Activate your manager profile", body: "Pick a referral code. It becomes your permanent invite link on Kretopia." },
+  { icon: Share2, title: "Invite new talent", body: "Share the link or its QR code. Talent who sign up through it are attributed to you." },
+  { icon: Users, title: "Follow your roster", body: "See who joined, when, and who is active. The numbers come from real sign-ups, nothing is estimated." },
+  { icon: Banknote, title: "Track your commission", body: "Commissions on bookings your talent completes appear here as pending, then paid." },
 ];
 
 export const TALENT_FINDER_TUTORIAL: TutorialStep[] = [
