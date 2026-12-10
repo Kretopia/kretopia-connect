@@ -1,6 +1,6 @@
 -- MANAGER MODE V2, SLICE 1: representations, versioned terms, invitations, clients, management links, commission ledger (DRAFT, NOT APPLIED).
 -- Paste into the legacy production backend SQL editor only after Noé's explicit go. Design: docs/ux/MANAGER_MODE_V2.md.
--- Additive and non-destructive: creates 8 tables, 3 triggers' functions and RPCs. Renames, alters or drops NOTHING that exists.
+-- Additive and non-destructive: creates 7 tables, 3 guard functions, helpers and RPCs. Renames, alters or drops NOTHING that exists.
 -- It does not touch talent_managers, talent_referrals, referral_commissions, milestone_commission_transfers or any payment function:
 -- v1 keeps running unchanged, and NOTHING here moves or charges money. The ledger only RECORDS what the terms say.
 --
