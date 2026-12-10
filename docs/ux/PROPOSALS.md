@@ -1,0 +1,20 @@
+# Proposals (ranked by impact, effort, risk). Nothing here is applied unless marked.
+
+Format: **ID. Title**: evidence, recommendation, impact / effort / risk. Anything touching money, auth, RLS or data deletion waits for a "go".
+
+## P1. `/profile` vs `/passport` naming (decision needed)
+Evidence: `App.tsx` `/profile` = own Passport editor, `/profile/:userId` = public EPK; `/passport` is a redirect to `/match?tab=browse&view=grid` (the Passport *directory*), `/passport/:passportId` resolves a handle, `/passport/comp-card` is the builder; the sitemap lists `/passport` (a redirect). Renaming `/profile` to `/passport` would collide with the directory.
+Options: **A (recommended, no change):** keep `/profile`; drop `/passport` from the sitemap. **B:** `/passport` becomes the own-Passport page and the directory moves to `/match/browse` (or `/directory`), then `/passport/:id` stays a handle resolver: three moves, collides with shared links in the wild. **C:** `/me` for own Passport (new, no collision), `/profile/:userId` unchanged.
+Impact medium / effort B 2 days, A 0 / risk B high (every shared `/passport/...` link).
+
+## P2. Capacitor production config points at the preview URL
+Evidence: `capacitor.config.ts` `server.url` = the `lovableproject.com` preview with `cleartext: true`; no native projects in the repo. If a native build ships with this, the app loads the preview host. Recommendation: confirm how the store build is produced; remove `server.url` and `cleartext` for production builds. Impact high (if shipped) / effort small / risk low.
+
+## P3. Dead links to routes that never existed
+Evidence: `/events/<id>` (`CirclesTab.tsx`, `EventHeroCard.tsx`) now redirects to `/event/<id>` through the legacy map (WS1); `/thrivefund` in `NewMemberStarterCard.tsx:103` (route is `/fund`): fix to `/fund` (tiny, safe, to do in WS6).
+
+## P4. Sitemap lists a redirect and 20 individual profiles
+Evidence: `public/sitemap.xml` has `/passport` (redirect) and ~20 `/epk/<uuid>`. Recommendation: drop `/passport`; generate profile entries from public profiles instead of a hard-coded list. Which profiles are public is a privacy decision, so it waits for your go.
+
+## P5. Username reservations apply to new handles only
+WS1 reserves `studio, krepay, events, event, meetup, meetups, thrivepay, soundstages, crew, crews, purchases, accounting, thrivemoney` (repo and `username-auth`). An existing profile already holding one of these stays unreachable at `/:username` (a static route wins). Run the read-only username query from the audit (decision 3) before the paste.
