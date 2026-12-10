@@ -8,7 +8,9 @@ import { OpportunitiesFeed } from "@/components/circle/OpportunitiesFeed";
 import { ScoutedGigsSection } from "@/components/opportunity/ScoutedGigsSection";
 import { ShortlistedGigs } from "@/components/opportunity/ShortlistedGigs";
 import { Radar, Bookmark, Layers } from "lucide-react";
-import { FeatureSectionNav } from "@/components/features/FeatureSectionNav";
+import { Tabs } from "@/components/ui/tabs";
+import { FeatureTabBar, FeatureTabIntro, type FeatureTabDef } from "@/components/features/kit/FeatureTabs";
+import { ScoutInsightsSection, ScoutMarket } from "@/components/scout/overview/ScoutOverview";
 import { FeaturePageHeader } from "@/components/features/FeaturePageHeader";
 import { StudioFeatureShell } from "@/components/studio-reference/StudioFeatureShell";
 import { ScoutKretoAssist } from "@/components/scout/ScoutKretoAssist";
@@ -34,10 +36,10 @@ const PostOpportunityDialog = lazyWithRetry(() =>
 
 type Tab = ScoutTab;
 
-const TABS: { id: Tab; label: string; icon: typeof Radar; hint: string }[] = [
-  { id: "all", label: "All Sources", icon: Layers, hint: "Every opportunity from every source, sorted into fields" },
-  { id: "scouted", label: "For You", icon: Radar, hint: "Real gigs scouted from across the web" },
-  { id: "shortlist", label: "Shortlist", icon: Bookmark, hint: "Gigs you saved for later" },
+const TABS: (FeatureTabDef & { id: Tab; body: string })[] = [
+  { id: "all", label: "All Sources", icon: Layers, scene: "talent-search", hint: "Every source, sorted into fields", body: "Every opportunity from every source, sorted into fields. Search it, filter it, save what fits." },
+  { id: "scouted", label: "For You", icon: Radar, scene: "scout", hint: "Gigs scouted from the web", body: "Real gigs Scout found on public job boards, matched to your Passport. Each shows where it came from and how old it is." },
+  { id: "shortlist", label: "Shortlist", icon: Bookmark, scene: "office", hint: "Gigs you saved for later", body: "The gigs you saved, and the open gigs posted on Kretopia, in one place." },
 ];
 
 /**
@@ -100,6 +102,7 @@ const Scout = () => {
           white first line, a gradient second line, a subtitle -- and nothing
           else. The section switcher lives in the body, right under it. */}
       <FeaturePageHeader
+        scene="scout"
         eyebrow="Scout"
         title="Find the gigs"
         accentTitle="that fit your work."
@@ -112,7 +115,7 @@ const Scout = () => {
           switcher, the list, Kreto's panel once there is something to act on).
           One scan state is shared by both. */}
       <ScoutScanProvider>
-      <StudioFeatureShell>
+      <StudioFeatureShell wrapped={{ name: "Scout" }}>
         <ScoutWrapped onSelectTab={switchTab} onPostOpportunity={() => { setPostMounted(true); setPostOpen(true); }}
           // Admins only: the server checks the role too; this just keeps the button away from everyone else.
           extraActions={isAdmin ? (
@@ -123,10 +126,15 @@ const Scout = () => {
           ) : undefined}
         />
 
+        <ScoutMarket onSelectTab={switchTab} />
+
         <ScoutResultsWrapped
           status={tab === "all" ? { label: catalogCount === 0 ? "Every source, sorted" : `${catalogCount} opportunit${catalogCount === 1 ? "y" : "ies"} from every source`, active: catalogCount > 0 } : undefined}
         >
-        <FeatureSectionNav items={TABS} value={tab} onChange={(id) => switchTab(id as Tab)} label="Scout sections" />
+        <Tabs value={tab} onValueChange={(id) => switchTab(id as Tab)} className="min-w-0">
+          <FeatureTabBar tabs={TABS} label="Scout sections" />
+        </Tabs>
+        <FeatureTabIntro eyebrow="Scout" scene={TABS.find((t) => t.id === tab)?.scene ?? "scout"} title={TABS.find((t) => t.id === tab)?.label ?? "Scout"} body={TABS.find((t) => t.id === tab)?.body ?? ""} />
 
         {contextQuery && (
           <div className="rounded-xl border border-border bg-card p-3 text-xs flex items-start gap-2">
@@ -141,13 +149,15 @@ const Scout = () => {
         {tab === "scouted" && <ScoutedGigsSection scanSurface="wrapped" />}
         {tab === "all" && <ScoutAllSources initialQuery={contextQuery} />}
         {tab === "shortlist" && <div className="space-y-4">
-          <div role="group" aria-label="Shortlist lists" className="flex items-center gap-2 border-b border-border pb-3">
-            {([ ["saved", "Saved gigs"], ["open", "Open gigs"] ] as const).map(([id, label]) => <Button key={id} variant={shortlistView === id ? "secondary" : "ghost"} size="sm" aria-pressed={shortlistView === id} onClick={() => setShortlistView(id)}>{label}</Button>)}
+          <div role="group" aria-label="Shortlist lists" className="flex w-fit items-center gap-1 rounded-full bg-muted p-1">
+            {([ ["saved", "Saved gigs"], ["open", "Open gigs"] ] as const).map(([id, label]) => <Button key={id} variant="ghost" size="sm" aria-pressed={shortlistView === id} onClick={() => setShortlistView(id)} className={`min-h-9 rounded-full px-4 text-xs font-semibold ${shortlistView === id ? "bg-primary text-primary-foreground shadow-[var(--shadow-glow)] hover:bg-primary" : "text-muted-foreground"}`}>{label}</Button>)}
           </div>
           {shortlistView === "saved" ? <ShortlistedGigs onOpenForYou={() => switchTab("scouted")} /> : <OpportunitiesFeed onOpenForYou={() => switchTab("scouted")} scoutCards />}
         </div>}
-        {showKreto && <ScoutKretoAssist getPromptContext={describeScoutedGigs} />}
         </ScoutResultsWrapped>
+
+        <ScoutInsightsSection />
+        {showKreto && <ScoutKretoAssist getPromptContext={describeScoutedGigs} />}
       </StudioFeatureShell>
       </ScoutScanProvider>
 

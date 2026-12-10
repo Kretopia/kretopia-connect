@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -101,10 +101,8 @@ describe("ScoutWrapped", () => {
   it("always points a lasting connection to Match, and offers the one-project action only when the page can open the form", async () => {
     renderWrapped();
     await screen.findByText(/Checked/);
-    const ways = screen.getByTestId("scout-two-ways");
-    expect(within(ways).getByRole("link", { name: /Go to Match/ })).toHaveAttribute("href", "/match");
-    expect(within(ways).getByText(/lasting connection/i)).toBeInTheDocument();
-    expect(within(ways).queryByRole("button")).toBeNull();
+    expect(screen.getByRole("link", { name: /Go to Match/ })).toHaveAttribute("href", "/match");
+    expect(screen.queryByRole("button", { name: /Post an opportunity/ })).toBeNull();
   });
 
   it("offers Post an opportunity only when the page can open the form, and asks it to open on click", async () => {
@@ -126,17 +124,14 @@ describe("ScoutWrapped", () => {
     await screen.findByText(/Checked/);
     fireEvent.click(screen.getByRole("button", { name: /Post an opportunity/ }));
     expect(onPost).toHaveBeenCalledTimes(1);
-    // One project goes here; a lasting connection goes to Match.
-    expect(screen.getByText(/for one project/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Go to Match/ })).toHaveAttribute("href", "/match");
     // Scan now stays the dominant action.
     expect(scanButton()).toHaveTextContent("Scan now");
   });
 
-  it("is Scout's Wrapped frame: eyebrow, title, a truthful sentence and when Scout last checked", async () => {
+  it("is Scout's hero: the lockup, one number, a truthful sentence and when Scout last checked", async () => {
     renderWrapped();
-    expect(screen.getByRole("region", { name: /Find your next opportunity/ })).toBeInTheDocument();
-    expect(screen.getByText("Scout")).toBeInTheDocument();
+    expect(screen.getByText(/Scout · Find your next opportunity/)).toBeInTheDocument();
     expect(screen.getByText(/Scout checks public job boards for roles that match your Passport\. It never applies for you\./)).toBeInTheDocument();
     expect(await screen.findByText(/Checked .*ago/)).toBeInTheDocument();
   });
@@ -185,30 +180,11 @@ describe("ScoutWrapped", () => {
     expect(scanButton()).toBeEnabled();
   });
 
-  it("shows only counts of rows that exist, at most four, each switching to its tab", async () => {
-    db.gigs = [gigRow("a", { scouted_at: hoursAgo(2) }), gigRow("b"), gigRow("c")];
-    db.actions = [
-      { scouted_gig_id: "a", action: "apply_clicked", outcome: null },
-      { scouted_gig_id: "b", action: "saved", outcome: null },
-      { scouted_gig_id: "x", action: "applied", outcome: "pending" },
-    ];
+  it("shows the number of gigs on the list as its one figure, counted from rows that exist", async () => {
+    db.gigs = [gigRow("a"), gigRow("b"), gigRow("c")];
     renderWrapped();
-    const list = await screen.findByRole("list", { name: "Scout priority signals" });
-    const tiles = within(list).getAllByRole("button");
-    expect(tiles).toHaveLength(4);
-    expect(tiles[0]).toHaveTextContent("1application started");
-    expect(tiles[1]).toHaveTextContent("1gig saved to review");
-    expect(tiles[2]).toHaveTextContent("1application awaiting an outcome");
-    expect(tiles[3]).toHaveTextContent("1gig found in the last 24 h");
-    fireEvent.click(tiles[1]);
-    expect(onSelectTab).toHaveBeenCalledWith("shortlist");
-  });
-
-  it("has no signal row at all when there is nothing to count", async () => {
-    db.gigs = [];
-    renderWrapped();
-    await screen.findByText(/Checked/);
-    expect(screen.queryByRole("list", { name: "Scout priority signals" })).not.toBeInTheDocument();
+    const label = await screen.findByText("Gigs on your list");
+    expect(label.nextElementSibling).toHaveTextContent("3");
   });
 
   it("Scan now is the only action: no saved-opportunities button, even when something is saved", async () => {

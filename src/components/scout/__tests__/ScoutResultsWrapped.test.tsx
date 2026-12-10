@@ -6,9 +6,8 @@ import { ScoutScanContext, type ScoutScanValue } from "../scoutScanContext";
 import { ScoutResultsWrapped } from "../ScoutResultsWrapped";
 
 /**
- * The bottom of Scout is one Wrapped panel: what holds the section switcher,
- * the list and Kreto's panel. It states what it can count and carries the
- * Kretopia lockup.
+ * The bottom of Scout: the region that holds the tab cards and the list. It
+ * states what it can count (the hero above carries the Kretopia lockup now).
  */
 
 vi.mock("@/hooks/useReducedMotion", () => ({ useReducedMotion: () => true }));
@@ -53,7 +52,6 @@ describe("ScoutResultsWrapped", () => {
     const region = screen.getByRole("region", { name: /Your opportunities/ });
     expect(within(region).getByRole("tablist", { name: "Scout sections" })).toBeInTheDocument();
     expect(within(region).getByTestId("list")).toBeInTheDocument();
-    expect(within(region).getByText("Kretopia · Scout")).toBeInTheDocument();
   });
 
   it("states the real counts", () => {
@@ -81,11 +79,5 @@ describe("ScoutResultsWrapped", () => {
   it("says so when the list could not be read, instead of counting zero", () => {
     renderIt(value({ gigs: [], listError: true }));
     expect(screen.getByText("Couldn't load your list")).toBeInTheDocument();
-  });
-
-  it("carries the Kretopia lockup at its foot", () => {
-    const { container } = renderIt(value());
-    const footer = container.querySelector("footer")!;
-    expect(footer.querySelector('img[alt="Kretopia"]')).toBeInTheDocument();
   });
 });
