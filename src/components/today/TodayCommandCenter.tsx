@@ -301,7 +301,8 @@ function TodayActivityCard({ signals }: { signals: TodaySignals }) {
           <div className="k-stat-tile rounded-xl border border-border px-3 py-2"><strong className="k-gradient-text block text-xl font-extrabold tabular-nums sm:text-2xl">{completedThisWeek}</strong><span>completed this week</span></div>
           <div className="k-stat-tile rounded-xl border border-border px-3 py-2"><strong className="k-gradient-text block text-xl font-extrabold tabular-nums sm:text-2xl">{signals.unreadMessages}</strong><span>unread message{signals.unreadMessages === 1 ? "" : "s"}</span></div>
         </div>
-      ) : <p className="mt-4 text-sm text-muted-foreground">No recent activity yet.</p>}
+      ) : (signals.degraded?.length ?? 0) > 0 ? <p role="status" className="mt-4 text-sm text-muted-foreground">Some of your activity could not load, so this is not zero. Refresh to try again.</p> : <p className="mt-4 text-sm text-muted-foreground">No recent activity yet.</p>}
+      {hasActivity && (signals.degraded?.length ?? 0) > 0 && <p role="status" className="mt-2 text-[11px] text-muted-foreground">Some numbers could not load and may be higher.</p>}
       <div className="mt-3 space-y-2 text-xs leading-relaxed text-muted-foreground">
         {signals.approvalCount > 0 && <p><span className="font-bold text-foreground">{signals.approvalCount}</span> Kreto suggestion{signals.approvalCount === 1 ? "" : "s"} to review</p>}
         {(signals.stamps?.waitingForCoSign ?? 0) > 0 && <p><span className="font-bold text-foreground">{signals.stamps?.waitingForCoSign}</span> credit{signals.stamps?.waitingForCoSign === 1 ? "" : "s"} awaiting co-sign</p>}

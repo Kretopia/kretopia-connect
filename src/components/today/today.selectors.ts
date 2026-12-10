@@ -62,6 +62,7 @@ export function useTodaySignals(
   const [deadlines, setDeadlines] = useState<TodayTask[]>([]);
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const [degraded, setDegraded] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -72,6 +73,8 @@ export function useTodaySignals(
     const weekOut = new Date();
     weekOut.setDate(weekOut.getDate() + 7);
 
+    // A query that fails must not read as "nothing there": every failure is recorded and surfaced as `degraded`.
+    const failed: string[] = [];
     try {
       const [
         upcomingTasksRes,
@@ -95,14 +98,14 @@ export function useTodaySignals(
           .lte("due_date", weekOut.toISOString().slice(0, 10))
           .order("due_date", { ascending: true })
           .limit(8)
-          .then((r) => (r.data as unknown as RawTaskRow[]) ?? [], () => [] as RawTaskRow[]),
+          .then((r) => { if (r.error) failed.push("tasks"); return (r.data as unknown as RawTaskRow[]) ?? []; }, () => { failed.push("tasks"); return [] as RawTaskRow[]; }),
         supabase
           .from("project_tasks")
           .select("id", { count: "exact", head: true })
           .or(`assigned_to.eq.${userId},created_by.eq.${userId}`)
           .eq("status", "done")
           .gte("updated_at", weekAgo.toISOString())
-          .then((r) => r.count ?? 0, () => 0),
+          .then((r) => { if (r.error) failed.push("completed"); return r.count ?? 0; }, () => { failed.push("completed"); return 0; }),
         supabase
           .from("projects")
           .select("id, title, status, mood, workspace_type")
@@ -110,13 +113,13 @@ export function useTodaySignals(
           .neq("status", "archived")
           .order("updated_at", { ascending: false })
           .limit(3)
-          .then((r) => r.data ?? [], () => []),
+          .then((r) => { if (r.error) failed.push("projects"); return r.data ?? []; }, () => { failed.push("projects"); return []; }),
         supabase
           .from("agent_proposals")
           .select("id", { count: "exact", head: true })
           .eq("owner_user_id", userId)
           .eq("status", "pending")
-          .then((r) => r.count ?? 0, () => 0),
+          .then((r) => { if (r.error) failed.push("approvals"); return r.count ?? 0; }, () => { failed.push("approvals"); return 0; }),
         supabase
           .from("agent_proposals")
           .select("id, title, body, action_intent, created_at")
@@ -124,23 +127,24 @@ export function useTodaySignals(
           .eq("status", "pending")
           .order("created_at", { ascending: false })
           .limit(1)
-          .then((r) => (r.data?.[0] as unknown as RawApprovalRow) ?? null, () => null),
+          .then((r) => { if (r.error) failed.push("approvals"); return (r.data?.[0] as unknown as RawApprovalRow) ?? null; }, () => { failed.push("approvals"); return null; }),
         supabase
           .from("scouted_gigs")
           .select("id, title, company, location, remote, source_name, compensation, posted_at, scouted_at")
           .eq("target_user_id", userId)
           .order("fit_score", { ascending: false })
           .limit(1)
-          .then((r) => r.data?.[0] ?? null, () => null),
+          .then((r) => { if (r.error) failed.push("gigs"); return r.data?.[0] ?? null; }, () => { failed.push("gigs"); return null; }),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- RPC not in generated types yet, matches the existing call site this replaces
-        supabase.rpc("get_unread_message_count" as any).then((r: { data: unknown }) => Number(r?.data) || 0, () => 0),
+        supabase.rpc("get_unread_message_count" as any).then((r: { data: unknown; error?: unknown }) => { if (r?.error) failed.push("messages"); return Number(r?.data) || 0; }, () => { failed.push("messages"); return 0; }),
         supabase
           .from("credits")
           .select("verification_status, verification_url, endorsement_count, verified_by_name, verified_by_user_id")
           .eq("user_id", userId)
-          .then((r) => (r.data as unknown as RawCreditRow[]) ?? [], () => [] as RawCreditRow[]),
+          .then((r) => { if (r.error) failed.push("credits"); return (r.data as unknown as RawCreditRow[]) ?? []; }, () => { failed.push("credits"); return [] as RawCreditRow[]; }),
       ]);
 
+      setDegraded(Array.from(new Set(failed)));
       const allDeadlines: TodayTask[] = upcomingTasksRes.map((t) => ({
         id: t.id,
         title: t.title,
@@ -277,6 +281,7 @@ export function useTodaySignals(
     deadlines,
     unreadMessages,
     updatedAt,
+    degraded,
     reload: load,
   };
 }
