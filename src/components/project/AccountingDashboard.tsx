@@ -2,17 +2,10 @@ import { useState, useEffect, useMemo } from "react";
 import { csvCell } from "@/lib/csvCell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import {
-  TrendingUp, TrendingDown, DollarSign, FileText, Clock,
-  CheckCircle2, AlertCircle, Download, ArrowUpRight, ArrowDownLeft,
-  PieChart, BarChart3, Calendar, Receipt, ShoppingBag, Store, Users
-} from "lucide-react";
+import { Download, BarChart3, Calendar } from "lucide-react";
 import { format, startOfMonth, endOfMonth, subMonths, isWithinInterval } from "date-fns";
 import { toast } from "sonner";
 import { ExpenseForm } from "./expense/ExpenseForm";
@@ -24,6 +17,8 @@ import { useCurrencyConversion } from "@/hooks/useCurrencyConversion";
 import { CurrencySelector } from "@/components/CurrencySelector";
 import { EarningsBreakdownChart } from "@/components/earnings/EarningsBreakdownChart";
 import { IncomeGoalTracker } from "@/components/earnings/IncomeGoalTracker";
+import { EarningsKpiStrip } from "./earnings/EarningsKpiStrip";
+import { EarningsWorkspace, type LedgerRow } from "./earnings/EarningsWorkspace";
 
 interface AccountingDashboardProps {
   projectId?: string;
@@ -268,6 +263,14 @@ export function AccountingDashboard({ projectId }: AccountingDashboardProps) {
     toast.success("Report exported as CSV");
   };
 
+  const ledgerRows = useMemo<LedgerRow[]>(() => [
+    ...filteredInvoices.map(inv => ({ date: inv.created_at, type: "invoice", desc: `${inv.invoice_number} — ${inv.recipient_name || "Client"}`, status: inv.status, amount: Number(inv.total_amount || inv.amount || 0), currency: inv.currency || "USD", isIncome: true })),
+    ...filteredPayments.map(p => ({ date: p.created_at, type: p.type as string, desc: p.description || p.type.replace(/_/g, " "), status: p.status, amount: Number(p.amount), currency: p.currency, isIncome: p.type === "payment_received" })),
+    ...filteredExpenses.map(e => ({ date: e.date, type: "expense", desc: e.title + (e.vendor ? ` (${e.vendor})` : ""), status: e.status, amount: Number(e.amount), currency: e.currency, isIncome: false })),
+    ...filteredMarketSales.map(o => ({ date: o.created_at, type: "market sale", desc: o.listing?.title || "Marketplace Sale", status: "completed", amount: Number(o.amount) - Number(o.platform_fee || 0), currency: "USD", isIncome: true })),
+    ...filteredMarketPurchases.map(o => ({ date: o.created_at, type: "market purchase", desc: o.listing?.title || "Marketplace Purchase", status: "completed", amount: Number(o.amount), currency: "USD", isIncome: false })),
+  ], [filteredInvoices, filteredPayments, filteredExpenses, filteredMarketSales, filteredMarketPurchases]);
+
   if (loading) {
     return (
       <div className="space-y-4">
@@ -315,110 +318,26 @@ export function AccountingDashboard({ projectId }: AccountingDashboardProps) {
         </div>
       </div>
 
-      {/* Primary KPI Row — 4 key metrics */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Card className="border border-[hsl(var(--energy)/0.22)] bg-card">
-          <CardHeader className="pb-1 pt-3 px-3 sm:px-4">
-            <CardDescription className="text-[10px] uppercase tracking-wider flex items-center gap-1">
-              <TrendingUp className="h-3 w-3 text-[hsl(var(--energy))]" /> Total Earned
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="px-3 sm:px-4 pb-3">
-            <p className="text-xl sm:text-2xl font-bold truncate k-gradient-text">{sym}{stats.totalIncome.toFixed(2)}</p>
-            <p className="text-[10px] text-muted-foreground">Invoices + marketplace + circles ({preferredCurrency})</p>
-          </CardContent>
-        </Card>
-        <Card className="border border-[hsl(var(--energy)/0.22)] bg-card">
-          <CardHeader className="pb-1 pt-3 px-3 sm:px-4">
-            <CardDescription className="text-[10px] uppercase tracking-wider flex items-center gap-1">
-              <Clock className="h-3 w-3 text-[hsl(var(--energy))]" /> Pending
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="px-3 sm:px-4 pb-3">
-            <p className="text-xl sm:text-2xl font-bold truncate k-gradient-text">{sym}{stats.pendingAmount.toFixed(2)}</p>
-            <p className="text-[10px] text-muted-foreground">{stats.pendingCount} awaiting payment</p>
-          </CardContent>
-        </Card>
-        <Card className="border border-[hsl(var(--energy)/0.22)] bg-card">
-          <CardHeader className="pb-1 pt-3 px-3 sm:px-4">
-            <CardDescription className="text-[10px] uppercase tracking-wider flex items-center gap-1">
-              <AlertCircle className="h-3 w-3 text-[hsl(var(--energy))]" /> Outstanding
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="px-3 sm:px-4 pb-3">
-            <p className="text-xl sm:text-2xl font-bold truncate k-gradient-text">{sym}{stats.overdueAmount.toFixed(2)}</p>
-            <p className="text-[10px] text-muted-foreground">{stats.overdueCount} overdue</p>
-          </CardContent>
-        </Card>
-        <Card className="border border-[hsl(var(--energy)/0.22)] bg-card">
-          <CardHeader className="pb-1 pt-3 px-3 sm:px-4">
-            <CardDescription className="text-[10px] uppercase tracking-wider flex items-center gap-1">
-              <DollarSign className="h-3 w-3 text-[hsl(var(--energy))]" /> Net Profit
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="px-3 sm:px-4 pb-3">
-            <p className={`text-xl sm:text-2xl font-bold truncate k-gradient-text ${(stats.totalIncome - stats.totalSpend) >= 0 ? "text-green-600" : "text-destructive"}`}>
-              {sym}{(stats.totalIncome - stats.totalSpend).toFixed(2)}
-            </p>
-            <p className="text-[10px] text-muted-foreground">Income − expenses</p>
-          </CardContent>
-        </Card>
-      </div>
+      <EarningsKpiStrip sym={sym} stats={stats} currency={preferredCurrency} />
 
-      {/* Secondary stats — compact row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/50 border">
-          <Store className="h-4 w-4 text-primary shrink-0" />
-          <div className="min-w-0">
-            <p className="text-xs font-semibold truncate">{sym}{stats.marketplaceIncome.toFixed(0)}</p>
-            <p className="text-[10px] text-muted-foreground">{stats.marketSalesCount} market sales</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/50 border">
-          <Users className="h-4 w-4 text-primary shrink-0" />
-          <div className="min-w-0">
-            <p className="text-xs font-semibold truncate">{sym}{stats.circleIncome.toFixed(0)}</p>
-            <p className="text-[10px] text-muted-foreground">{stats.circleSubCount} circle subs</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/50 border">
-          <FileText className="h-4 w-4 text-primary shrink-0" />
-          <div className="min-w-0">
-            <p className="text-xs font-semibold truncate">{sym}{stats.totalInvoiced.toFixed(0)}</p>
-            <p className="text-[10px] text-muted-foreground">{stats.totalInvoiceCount} invoiced</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/50 border">
-          <TrendingDown className="h-4 w-4 text-destructive shrink-0" />
-          <div className="min-w-0">
-            <p className="text-xs font-semibold truncate">{sym}{stats.totalSpend.toFixed(0)}</p>
-            <p className="text-[10px] text-muted-foreground">Total spend</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Tabs: Overview / Expenses / Analytics */}
-      <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList className="h-9 w-full overflow-x-auto justify-start sm:justify-center">
-          <TabsTrigger value="overview" className="text-xs gap-1"><FileText className="h-3 w-3" /> Overview</TabsTrigger>
-          <TabsTrigger value="expenses" className="text-xs gap-1"><Receipt className="h-3 w-3" /> Expenses</TabsTrigger>
-          <TabsTrigger value="analytics" className="text-xs gap-1"><PieChart className="h-3 w-3" /> Analytics</TabsTrigger>
-        </TabsList>
-
-        {/* Overview Tab */}
-        <TabsContent value="overview" className="space-y-4">
-          {/* Earnings Breakdown + Goal Tracker */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <EarningsBreakdownChart
-              invoiceIncome={stats.totalCollected}
-              marketplaceIncome={stats.marketplaceIncome}
-              paymentIncome={stats.received}
-              circleIncome={stats.circleIncome}
-              currency={sym}
-            />
-            <IncomeGoalTracker currentIncome={stats.totalIncome} currencySymbol={sym} />
-          </div>
-
+      {/* One workspace instead of three tabs: the ledger, then expenses and insights one tap below. */}
+      <EarningsWorkspace
+        rows={ledgerRows}
+        formatAmount={formatAmount}
+        expenseCount={filteredExpenses.length}
+        expenses={<ExpenseList expenses={filteredExpenses} onRefresh={fetchAccountingData} />}
+        insights={
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <EarningsBreakdownChart
+                invoiceIncome={stats.totalCollected}
+                marketplaceIncome={stats.marketplaceIncome}
+                paymentIncome={stats.received}
+                circleIncome={stats.circleIncome}
+                currency={sym}
+              />
+              <IncomeGoalTracker currentIncome={stats.totalIncome} currencySymbol={sym} />
+            </div>
           {/* Monthly Revenue */}
           {monthlyRevenue.length > 0 && (
             <Card>
@@ -460,132 +379,11 @@ export function AccountingDashboard({ projectId }: AccountingDashboardProps) {
             </Card>
           )}
 
-          {/* Recent Transactions */}
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm flex items-center gap-2">
-                <DollarSign className="h-4 w-4 text-primary" /> Recent Transactions
-              </CardTitle>
-              <CardDescription className="text-xs">Invoices, payments, expenses & marketplace</CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              {filteredInvoices.length === 0 && filteredPayments.length === 0 && filteredExpenses.length === 0 && filteredMarketSales.length === 0 && filteredMarketPurchases.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <FileText className="h-10 w-10 mx-auto mb-2 opacity-40" />
-                  <p className="text-sm">No transactions for this period</p>
-                </div>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="text-xs">Date</TableHead>
-                      <TableHead className="text-xs">Type</TableHead>
-                      <TableHead className="text-xs">Description</TableHead>
-                      <TableHead className="text-xs">Status</TableHead>
-                      <TableHead className="text-xs text-right">Amount</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {[
-                      ...filteredInvoices.map(inv => ({
-                        date: inv.created_at, type: "invoice" as const,
-                        desc: `${inv.invoice_number} — ${inv.recipient_name || "Client"}`,
-                        status: inv.status, amount: Number(inv.total_amount || inv.amount || 0),
-                        currency: inv.currency || "USD", isIncome: true,
-                      })),
-                      ...filteredPayments.map(p => ({
-                        date: p.created_at, type: p.type as string,
-                        desc: p.description || p.type.replace(/_/g, " "),
-                        status: p.status, amount: Number(p.amount),
-                        currency: p.currency, isIncome: p.type === "payment_received",
-                      })),
-                      ...filteredExpenses.map(e => ({
-                        date: e.date, type: "expense" as const,
-                        desc: e.title + (e.vendor ? ` (${e.vendor})` : ""),
-                        status: e.status, amount: Number(e.amount),
-                        currency: e.currency, isIncome: false,
-                      })),
-                      ...filteredMarketSales.map(o => ({
-                        date: o.created_at, type: "market sale" as const,
-                        desc: o.listing?.title || "Marketplace Sale",
-                        status: "completed", amount: Number(o.amount) - Number(o.platform_fee || 0),
-                        currency: "USD", isIncome: true,
-                      })),
-                      ...filteredMarketPurchases.map(o => ({
-                        date: o.created_at, type: "market purchase" as const,
-                        desc: o.listing?.title || "Marketplace Purchase",
-                        status: "completed", amount: Number(o.amount),
-                        currency: "USD", isIncome: false,
-                      }))
-                    ]
-                      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-                      .slice(0, 25)
-                      .map((tx, i) => (
-                        <TableRow key={i}>
-                          <TableCell className="text-xs text-muted-foreground">
-                            {format(new Date(tx.date), "MMM d")}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-1.5">
-                              {tx.type === "invoice" ? (
-                                <FileText className="h-3 w-3 text-primary" />
-                              ) : tx.type === "expense" ? (
-                                <Receipt className="h-3 w-3 text-destructive" />
-                              ) : tx.type === "market sale" ? (
-                                <Store className="h-3 w-3 text-green-500" />
-                              ) : tx.type === "market purchase" ? (
-                                <ShoppingBag className="h-3 w-3 text-destructive" />
-                              ) : tx.isIncome ? (
-                                <ArrowDownLeft className="h-3 w-3 text-green-500" />
-                              ) : (
-                                <ArrowUpRight className="h-3 w-3 text-destructive" />
-                              )}
-                              <span className="text-xs capitalize">{tx.type.replace(/_/g, " ")}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-xs max-w-[200px] truncate">{tx.desc}</TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className={`text-[9px] ${
-                              tx.status === "paid" || tx.status === "completed" || tx.status === "confirmed" ? "text-green-600" :
-                              tx.status === "overdue" || tx.status === "failed" ? "text-red-600" :
-                              "text-muted-foreground"
-                            }`}>
-                              {tx.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className={`text-xs text-right font-medium ${tx.isIncome ? "text-green-600" : "text-red-600"}`}>
-                            {tx.isIncome ? "+" : "-"}{formatAmount(tx.amount, tx.currency)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Expenses Tab */}
-        <TabsContent value="expenses">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm flex items-center gap-2">
-                <Receipt className="h-4 w-4 text-primary" /> All Expenses
-              </CardTitle>
-              <CardDescription className="text-xs">{filteredExpenses.length} expenses in selected period</CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              <ExpenseList expenses={filteredExpenses} onRefresh={fetchAccountingData} />
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Analytics Tab */}
-        <TabsContent value="analytics" className="space-y-4">
-          <AIFinanceInsights expenses={filteredExpenses} invoices={filteredInvoices} />
-          <SpendingAnalytics expenses={filteredExpenses} income={stats.totalIncome} />
-        </TabsContent>
-      </Tabs>
+            <AIFinanceInsights expenses={filteredExpenses} invoices={filteredInvoices} />
+            <SpendingAnalytics expenses={filteredExpenses} income={stats.totalIncome} />
+          </>
+        }
+      />
     </div>
   );
 }

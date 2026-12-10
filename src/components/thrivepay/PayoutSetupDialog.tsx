@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, ExternalLink, Landmark, ShieldCheck, UserChe
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
+import { KREPAY_CTA, KREPAY_CTA_QUIET } from "@/lib/krePayCta";
 import { BrandLogo } from "@/components/BrandLogo";
 import { supabase } from "@/integrations/supabase/client";
 import { describePayoutError, type PayoutSetupProblem } from "@/lib/payoutSetupError";
@@ -139,9 +140,9 @@ export function PayoutSetupDialog({ open, onOpenChange, status, requirements = [
         )}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" className="min-h-11" onClick={() => onOpenChange(false)} disabled={starting}>{already ? "Close" : "Not now"}</Button>
+          <Button variant="outline" className={KREPAY_CTA_QUIET} onClick={() => onOpenChange(false)} disabled={starting}>{already ? "Close" : "Not now"}</Button>
           {!already && (
-            <Button className="min-h-11 gap-2" onClick={() => void start()} disabled={starting}>
+            <Button className={KREPAY_CTA} onClick={() => void start()} disabled={starting}>
               {starting ? <KretopiaSpinner className="h-4 w-4" /> : <ExternalLink className="h-4 w-4" aria-hidden="true" />}
               {starting ? "Opening Stripe…" : problem ? "Try again" : "Continue to Stripe"}
             </Button>

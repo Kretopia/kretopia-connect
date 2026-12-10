@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { fmtMoney } from "@/lib/krePayMoney";
 import { KrePayPanel } from "./KrePayPanel";
+import { KREPAY_CTA_BLOCK, KREPAY_CTA_QUIET } from "@/lib/krePayCta";
 
 export interface StripeConnectDetails {
   chargesEnabled?: boolean;
@@ -110,11 +111,11 @@ export function StripeConnectPanel({ status, details, checking, onSetup, onRefre
         <div className="mb-4 grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-success/30 bg-success/5 p-4">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-success"><BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Available at Stripe</p>
-            {balance.isLoading ? <KretopiaSpinner className="mt-2 h-5 w-5" /> : balance.data ? <p className="mt-1 text-2xl font-black">{fmtMoney(balance.data.available, balance.data.currency)}</p> : <p className="mt-1 text-xs text-muted-foreground">Stripe's balance couldn't be read right now.</p>}
+            {balance.isLoading ? <KretopiaSpinner className="mt-2 h-5 w-5" /> : balance.data ? <p className="k-gradient-text mt-1 text-2xl font-black">{fmtMoney(balance.data.available, balance.data.currency)}</p> : <p className="mt-1 text-xs text-muted-foreground">Stripe's balance couldn't be read right now.</p>}
           </div>
           <div className="rounded-2xl border border-border/70 bg-background/60 p-4">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground"><Wallet className="h-3.5 w-3.5" aria-hidden="true" /> Pending at Stripe</p>
-            {balance.isLoading ? <KretopiaSpinner className="mt-2 h-5 w-5" /> : balance.data ? <p className="mt-1 text-2xl font-black">{fmtMoney(balance.data.pending, balance.data.currency)}</p> : <p className="mt-1 text-xs text-muted-foreground">Unavailable.</p>}
+            {balance.isLoading ? <KretopiaSpinner className="mt-2 h-5 w-5" /> : balance.data ? <p className="k-gradient-text mt-1 text-2xl font-black">{fmtMoney(balance.data.pending, balance.data.currency)}</p> : <p className="mt-1 text-xs text-muted-foreground">Unavailable.</p>}
           </div>
         </div>
       ) : (
@@ -132,9 +133,9 @@ export function StripeConnectPanel({ status, details, checking, onSetup, onRefre
 
       <div className="flex flex-col gap-2 sm:flex-row">
         {active ? (
-          <Button variant="outline" className="min-h-11 gap-2" onClick={onManage}><ExternalLink className="h-4 w-4" aria-hidden="true" /> Open Stripe dashboard</Button>
+          <Button variant="outline" className={KREPAY_CTA_QUIET} onClick={onManage}><ExternalLink className="h-4 w-4" aria-hidden="true" /> Open Stripe dashboard</Button>
         ) : (
-          <Button className="min-h-11 gap-2" onClick={onSetup}>
+          <Button className={KREPAY_CTA_BLOCK} onClick={onSetup}>
             <ExternalLink className="h-4 w-4" aria-hidden="true" /> {connected ? "Complete setup" : "Set up payout account"}
           </Button>
         )}

@@ -61,7 +61,7 @@ export function KrePayMetricCards({ currency, range, series, received, spent, ne
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Owed to you</p>
           <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-bold text-muted-foreground">OWED</span>
         </div>
-        <p className="mt-2 truncate font-mono text-2xl font-black tabular-nums tracking-tight">{fmtMoney(owed, currency)}</p>
+        <p className="k-gradient-text mt-2 truncate font-mono text-2xl font-black tabular-nums tracking-tight">{fmtMoney(owed, currency)}</p>
         <p className={cn("mt-1 flex items-center gap-1 text-[11px]", overdueCount ? "font-semibold text-destructive" : "text-muted-foreground")}>
           {overdueCount ? <AlertCircle className="h-3 w-3" aria-hidden="true" /> : null}
           {overdueCount ? `${overdueCount} overdue · ` : ""}{owedCount} awaiting payment
@@ -73,7 +73,7 @@ export function KrePayMetricCards({ currency, range, series, received, spent, ne
             <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{m.label}</p>
             <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-bold text-muted-foreground">{m.symbol}</span>
           </div>
-          <p className="mt-2 truncate font-mono text-2xl font-black tabular-nums tracking-tight">{fmtMoney(m.value, currency)}</p>
+          <p className="k-gradient-text mt-2 truncate font-mono text-2xl font-black tabular-nums tracking-tight">{fmtMoney(m.value, currency)}</p>
           <div className="mt-1"><Delta change={m.change} upIsGood={m.upIsGood} /></div>
           <div className="mt-2"><KrePaySparkline values={m.trend} color={m.color} /></div>
         </div>

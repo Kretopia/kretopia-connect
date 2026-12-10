@@ -5,6 +5,7 @@ import { KretopiaLoader, KretopiaSpinner } from "@/components/brand/KretopiaLoad
 import type { InvoicePrefill } from "@/lib/invoicePrefill";
 import { BankLogo } from "@/components/banks/BankLogo";
 import { useKrePayOverview } from "@/hooks/useKrePayOverview";
+import { KREPAY_CTA } from "@/lib/krePayCta";
 import { maskFromParts } from "@/lib/banks/iban";
 import { currenciesFor } from "@/lib/krePayCashFlow";
 import { countWithoutCurrency, summarizeOwed } from "@/lib/krePayOverview";
@@ -78,7 +79,7 @@ export function KrePayCommandCenter({ onCreateInvoice, onOpenActivity, proofs }:
               : { text: active ? "Nothing overdue" : "Your first invoice or receipt sets your currency." }
         }
         primary={
-          <Button size="lg" className="min-h-14 gap-2 rounded-full px-10 text-base font-bold shadow-[var(--shadow-glow)]" onClick={() => onCreateInvoice()}>
+          <Button size="lg" className={`${KREPAY_CTA} min-h-14 px-10 text-base`} onClick={() => onCreateInvoice()}>
             <FilePlus className="h-5 w-5" aria-hidden="true" /> Create invoice
           </Button>
         }
@@ -100,7 +101,7 @@ export function KrePayCommandCenter({ onCreateInvoice, onOpenActivity, proofs }:
               <>
                 <BankLogo bank={null} size="md" />
                 <p className="min-w-0 flex-1 text-xs text-muted-foreground">Add your bank so clients can pay you by transfer.</p>
-                <Button size="sm" className="min-h-11 shrink-0 gap-1.5" onClick={openBankModal}><Plus className="h-4 w-4" aria-hidden="true" /> Add bank</Button>
+                <Button size="sm" className="min-h-11 shrink-0 gap-1.5 rounded-full font-bold shadow-[var(--shadow-glow)]" onClick={openBankModal}><Plus className="h-4 w-4" aria-hidden="true" /> Add bank</Button>
               </>
             )}
           </div>

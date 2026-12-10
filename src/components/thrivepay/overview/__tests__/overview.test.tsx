@@ -75,3 +75,20 @@ describe("StripeConnectPanel", () => {
     expect(screen.getByRole("button", { name: /Open Stripe dashboard/ })).toBeInTheDocument();
   });
 });
+
+import { Tabs } from "@/components/ui/tabs";
+import { CreditCard } from "lucide-react";
+import { KrePayTabBar } from "../KrePayTabs";
+
+describe("KrePayTabBar", () => {
+  it("marks the tab that is on, and draws no bar under any tab", () => {
+    const defs = [
+      { id: "a", label: "One", hint: "first", icon: CreditCard, scene: "krepay" as const },
+      { id: "b", label: "Two", hint: "second", icon: CreditCard, scene: "workspace" as const },
+    ];
+    const { container } = render(<Tabs value="b"><KrePayTabBar tabs={defs} /></Tabs>);
+    expect(screen.getByRole("tab", { name: /Two/ })).toHaveAttribute("data-state", "active");
+    expect(screen.getByRole("tab", { name: /One/ })).toHaveAttribute("data-state", "inactive");
+    expect(container.querySelector(".bg-gradient-to-r, .bg-gradient-to-t")).toBeNull();
+  });
+});

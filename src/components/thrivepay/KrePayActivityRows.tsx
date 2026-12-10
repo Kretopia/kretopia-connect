@@ -30,7 +30,7 @@ export function TimelineRow({ item }: { item: TimelineItem }) {
       </div>
       <div className="shrink-0 text-right">
         {amount ? (
-          <p className={cn("text-sm font-semibold", income && "text-success")}>{item.kind === "expense" ? "−" : ""}{amount}</p>
+          <p className="k-gradient-text text-sm font-black">{item.kind === "expense" ? "−" : ""}{amount}</p>
         ) : (
           <p className="text-xs text-muted-foreground">No currency</p>
         )}
@@ -90,7 +90,7 @@ export function SampleRow({ sample }: { sample: SampleFlow }) {
         <p className="truncate text-xs text-muted-foreground">{sample.detail}</p>
       </div>
       <div className="shrink-0 text-right">
-        <p className={cn("text-sm font-semibold", income ? "text-success" : "text-destructive")}>
+        <p className="k-gradient-text text-sm font-black">
           {income ? "+" : "−"}{fmtMoney(sample.amount, sample.currency)}
         </p>
         <time className="text-[11px] text-muted-foreground" dateTime={at.toISOString()}>
