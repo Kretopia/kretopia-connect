@@ -1,5 +1,5 @@
 import { ROUTES } from "@/lib/routes";
-import { Bot, Building2, CalendarDays, Database, DollarSign, Plus, Sparkles, Sun, Theater, UserPlus, Users, Video } from "lucide-react";
+import { Bot, Building2, CalendarDays, Database, DollarSign, Plus, Sun, Theater, UserPlus, Users, Video } from "lucide-react";
 
 export function getMenuSections(isCompany: boolean, isManager: boolean) {
   return [
@@ -19,7 +19,6 @@ export function getMenuSections(isCompany: boolean, isManager: boolean) {
       { icon: Video, label: "Recordings", path: "/recordings" },
     ] },
     { title: "More", items: [
-      { icon: Sparkles, label: "Spotlight", path: "/spotlight" },
       { icon: Database, label: "Credits", path: "/credits" },
       { icon: UserPlus, label: "Creative Circle", path: "/creative-circle" },
     ] },

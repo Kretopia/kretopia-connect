@@ -194,7 +194,7 @@ export const MagazineWall = () => {
             size="default"
             className="h-11 shrink-0 gap-2 px-5"
             onClick={() => {
-              if (!user) { window.location.href = "/auth?next=/spotlight"; return; }
+              if (!user) { window.location.href = `/auth?redirect=${encodeURIComponent("/scene?tab=magazine")}`; return; }
               setEditingId(null);
               setShowEditor(true);
             }}

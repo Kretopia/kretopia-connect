@@ -79,7 +79,7 @@ interface LegalDocumentPageProps {
 }
 
 /**
- * A legal document on the frame every public Kretopia page wears (About, Spotlight, Events): the shared
+ * A legal document on the frame every public Kretopia page wears (About, Events): the shared
  * cinematic header, the Studio body width and one Wrapped panel. The text comes from `doc` untouched; this
  * only lays it out: an index of its sections, then each section as a numbered row, then the three legal pages.
  */

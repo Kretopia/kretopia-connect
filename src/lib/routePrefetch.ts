@@ -52,7 +52,6 @@ const ROUTE_IMPORTS: Array<[string, () => Promise<unknown>]> = [
   [ROUTES.krepay, () => import("../pages/ThrivePay")],
   ["/wallet", () => import("../pages/ThrivePay")],
   ["/about", () => import("../pages/About")],
-  ["/spotlight", () => import("../pages/Spotlight")],
   ["/magazine", () => import("../pages/Magazine")],
   [ROUTES.events, () => import("../pages/Meetup")],
   ["/shortlists", () => import("../pages/Shortlists")],

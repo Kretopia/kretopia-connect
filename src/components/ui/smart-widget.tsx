@@ -2,7 +2,7 @@
  * SmartWidget — theme-aware card wrapper carrying the same "AI-vibe"
  * treatment as the landing page's tutorial cards: a glass panel, a
  * breathing ambient glow, a scanning top-edge sweep, and a hover lift.
- * Built for wrapping existing cards (VerifiedCredits, Spotlight, ...)
+ * Built for wrapping existing cards (VerifiedCredits, ...)
  * without forcing the landing page's dark-only color scheme onto pages
  * that respect the app's light/dark theme toggle.
  */
