@@ -56,6 +56,9 @@ import { StageLayoutMenu } from "@/components/circle/StageLayoutMenu";
 import { audioGridClass, effectiveLayout, readStagePrefs, videoGridClass, writeStagePrefs, type StageLayoutPrefs } from "@/lib/stageLayout";
 import { detailNotices, welcomeNotice, type StageDetails, type StageNotice } from "@/lib/stageNotices";
 import { isAwardsStage as isAwardsStageFor, seeAwardsConfig } from "@/config/seeAwards";
+import { LivePreflightPanel, RecordingStatusBanner } from "@/components/circle/LivePreflightPanel";
+import { INITIAL_RECORDING, evaluatePreflight, reduceRecording, type RecordingEvent } from "@/lib/liveReadiness";
+import { useStageAttendance } from "@/hooks/useStageAttendance";
 
 /**
  * Clubhouse / Twitter-Spaces style Sound Stage room.
@@ -211,6 +214,10 @@ export function SoundStageRoom({
   // to ALL participants so the indicator stays in sync.
   const [recording, setRecording] = useState(false);
   const [recordingBusy, setRecordingBusy] = useState(false);
+  // What the recording service has confirmed (the boolean above drives the REC badge; this adds "requested" and "failed", which the badge cannot show).
+  const [recState, dispatchRecording] = useReducer(reduceRecording, INITIAL_RECORDING);
+  const recDispatchRef = useRef<(e: RecordingEvent) => void>(() => undefined);
+  recDispatchRef.current = dispatchRecording;
   // "unknown" until Daily's first network-quality-change event lands --
   // never shown to the user as a state, since we have no real reading yet.
   const [networkState, setNetworkState] = useState<"good" | "warning" | "bad" | "unknown">("unknown");
@@ -580,14 +587,17 @@ export function SoundStageRoom({
         call.on("recording-started" as any, () => {
           setRecording(true);
           setRecordingBusy(false);
+          recDispatchRef.current({ type: "provider-started" });
         });
         call.on("recording-stopped" as any, () => {
           setRecording(false);
           setRecordingBusy(false);
+          recDispatchRef.current({ type: "provider-stopped" });
         });
         call.on("recording-error" as any, (ev: any) => {
           setRecording(false);
           setRecordingBusy(false);
+          recDispatchRef.current({ type: "provider-error", message: ev?.errorMsg });
           toast({
             title: "Recording unavailable",
             description: ev?.errorMsg || "Daily cloud recording isn't enabled on this workspace.",
@@ -940,6 +950,8 @@ export function SoundStageRoom({
   // The public https link the QR carries (a code never carries the preview or local origin).
   const stageQrUrl = stageId ? `https://www.kretopia.com/stages?tab=stages&join=${stageId}` : null;
   const isAwardsStage = isAwardsStageFor(stageId, title, seeAwardsConfig().stageId);
+  // Our own join/leave record (fail-safe: does nothing where the backend function is not installed).
+  useStageAttendance({ stageId, active: open && phase === "in", role: isHost ? "host" : viewerOnly ? "viewer" : "audience" });
 
   // The viewer's own view options (layout, tile size), remembered in this browser.
   const [prefs, setPrefs] = useState<StageLayoutPrefs>(() => readStagePrefs(typeof window === "undefined" ? null : window.localStorage));
@@ -1007,16 +1019,19 @@ export function SoundStageRoom({
     setRecordingBusy(true);
     try {
       if (recording) {
+        dispatchRecording({ type: "request-stop" });
         await (call as any).stopRecording?.();
       } else {
+        dispatchRecording({ type: "request-start" });
         await (call as any).startRecording?.({ layout: { preset: "default" } });
         toast({
-          title: "Recording started",
-          description: "Everyone in the room is notified. Recording uploads to your Daily workspace after the stage ends.",
+          title: "Starting the recording",
+          description: "Recording is on once the red REC badge shows. Everyone in the room sees it. The replay appears in Recordings after the stage ends.",
         });
       }
     } catch (e: any) {
       setRecordingBusy(false);
+      dispatchRecording({ type: "provider-error", message: e?.message });
       toast({
         title: "Couldn't toggle recording",
         description: e?.message || "Cloud recording may not be enabled on this workspace.",
@@ -1245,6 +1260,7 @@ export function SoundStageRoom({
             video/audience grids inside still use the full column width. */}
         <div className="flex-1 overflow-y-auto px-4 py-5">
           <div className="max-w-3xl mx-auto space-y-7">
+          {isHost && phase === "in" && !(isBackstage) && <RecordingStatusBanner phase={recState.phase} error={recState.error} />}
           {phase === "miccheck" ? (
             <MicCheckScreen
               level={localLevel}
@@ -1259,6 +1275,7 @@ export function SoundStageRoom({
               }}
               onCancel={leave}
               backstage={isBackstage && isHost}
+              isAwards={isAwardsStage}
             />
           ) : joining ? (
             <div className="flex flex-col items-center justify-center py-16 text-muted-foreground gap-3">
@@ -2154,6 +2171,7 @@ function MicCheckScreen({
   onJoin,
   onCancel,
   backstage = false,
+  isAwards = false,
 }: {
   level: number;
   userName: string;
@@ -2164,8 +2182,24 @@ function MicCheckScreen({
   onJoin: () => void;
   onCancel: () => void;
   backstage?: boolean;
+  isAwards?: boolean;
 }) {
   const detected = level > 0.04;
+  // The host's pre-live check. "heard" stays true once the microphone was heard at all during the check.
+  const [heard, setHeard] = useState(false);
+  useEffect(() => { if (detected) setHeard(true); }, [detected]);
+  const conn = typeof navigator !== "undefined" ? (navigator as Navigator & { connection?: { effectiveType?: string; downlink?: number } }).connection : undefined;
+  const preflight = evaluatePreflight({
+    mode,
+    micHeard: heard,
+    micPermission: "unknown",
+    cameraReady: !!camStream,
+    online: typeof navigator !== "undefined" ? navigator.onLine : null,
+    effectiveType: conn?.effectiveType ?? null,
+    downlinkMbps: typeof conn?.downlink === "number" ? conn.downlink : null,
+    recording: INITIAL_RECORDING,
+    isAwards,
+  });
   const bars = 12;
   const lit = Math.round(level * bars * 1.4);
   return (
@@ -2255,6 +2289,14 @@ function MicCheckScreen({
       >
         {detected ? "Mic is hot ✓" : "No sound detected — try speaking"}
       </p>
+
+      {isHost ? (
+        <LivePreflightPanel items={preflight.items} />
+      ) : (
+        <p className="max-w-xs text-[11px] leading-snug text-muted-foreground">
+          The host may record this stage. A red REC badge shows to everyone while recording is on.
+        </p>
+      )}
 
       <div className="flex flex-col gap-2 w-full max-w-xs">
         <Button

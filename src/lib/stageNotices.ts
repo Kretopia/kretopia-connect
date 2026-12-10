@@ -15,8 +15,8 @@ const FORMAT_WORDS: Record<string, string> = { open_1to1: "a one-to-one Stage", 
 
 export function welcomeNotice(input: { title: string; viewerOnly: boolean; isHost: boolean }): StageNotice {
   if (input.isHost) return { key: "welcome", title: "Your Stage is live", description: `“${input.title}” is open. People can walk on from the Stage list and from the link.` };
-  if (input.viewerOnly) return { key: "welcome", title: "You're in. Enjoy the show", description: `Congratulations on joining “${input.title}”. You're watching live: sit back, the host and performers can be heard and seen.` };
-  return { key: "welcome", title: "You're in!", description: `Congratulations on walking on to “${input.title}”. You start muted: raise your hand if you'd like to speak.` };
+  if (input.viewerOnly) return { key: "welcome", title: "You're in. Enjoy the show", description: `Congratulations on joining “${input.title}”. You're watching live: sit back, the host and performers can be heard and seen. If the host records, a red REC badge shows while it is on.` };
+  return { key: "welcome", title: "You're in!", description: `Congratulations on walking on to “${input.title}”. You start muted: raise your hand if you'd like to speak. If the host records, a red REC badge shows while it is on.` };
 }
 
 /** What changed between two reads of the Stage's row, one notice per change, host first. `hostName` is who the new host is, when known. */
