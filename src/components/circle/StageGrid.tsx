@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -117,7 +118,7 @@ export function StageGrid({ onJoinSoundStage, onOpenStage, query }: StageGridPro
       if (original) onJoinSoundStage(original);
       return;
     }
-    navigate(`/circle/stage/${stage.id}`);
+    navigate(`${ROUTES.stages}/stage/${stage.id}`);
   };
 
   // A visitor who is not signed in can't read the live list: say so and offer the way in, instead of a load error with a Retry
@@ -130,13 +131,13 @@ export function StageGrid({ onJoinSoundStage, onOpenStage, query }: StageGridPro
         <p className="text-sm text-muted-foreground">Live Stages are shown to members. Sign in or join Kretopia to see who's on air and step into a room.</p>
         <div className="flex flex-col justify-center gap-2 pt-1 sm:flex-row">
           <Link
-            to="/auth?tab=signin&redirect=%2Fcircle%3Ftab%3Dlive"
+            to="/auth?tab=signin&redirect=%2Fstages%3Ftab%3Dlive"
             className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-4 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Sign in
           </Link>
           <Link
-            to="/start?next=%2Fcircle%3Ftab%3Dlive&src=stages"
+            to="/start?next=%2Fstages%3Ftab%3Dlive&src=stages"
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             Join Kretopia

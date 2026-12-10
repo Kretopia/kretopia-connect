@@ -173,8 +173,8 @@ serve(async (req) => {
           type: 'circle_subscription',
         },
       },
-      success_url: `${origin}/circle?tab=circles&joined=${circleId}&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/circle?tab=circles`,
+      success_url: `${origin}/stages?tab=circles&joined=${circleId}&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/stages?tab=circles`,
       metadata: {
         circle_id: circleId,
         buyer_id: user.id,

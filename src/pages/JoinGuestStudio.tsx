@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { Users, ArrowRight } from "lucide-react";
@@ -28,7 +29,7 @@ const JoinGuestStudio = () => {
       const projectId = (data as any)?.project_id as string | undefined;
       if (!projectId) throw new Error("No project returned");
       setStatus("joined");
-      setTimeout(() => navigate(`/desk/${projectId}`), 600);
+      setTimeout(() => navigate(`${ROUTES.studio}/${projectId}`), 600);
     } catch (e: any) {
       setStatus("error");
       setError(e?.message || "Couldn't join Studio");
@@ -40,7 +41,7 @@ const JoinGuestStudio = () => {
     if (!user) {
       // Stash so both post-auth AND post-onboarding flows route back here
       // to redeem the token (new sign-ups go through /onboarding first).
-      const next = `/desk/join/${token}`;
+      const next = `${ROUTES.studio}/join/${token}`;
       try { sessionStorage.setItem("thrivein_post_auth_redirect", next); } catch {}
       navigate(`/auth?redirect=${encodeURIComponent(next)}`);
       return;

@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { nativeGigJobPosting, nativeGigRobots } from "../../supabase/functions/_shared/discovery/seo";
 import { useParams, Link, useNavigate } from "react-router-dom";
@@ -192,7 +193,7 @@ const OpportunityDetail = () => {
         .eq('id', opportunity.id);
       if (error) throw error;
       toast({ title: "Deleted", description: "Gig removed permanently" });
-      navigate('/desk');
+      navigate(ROUTES.studio);
     } catch (err: any) {
       toast({ title: "Failed", description: err.message, variant: "destructive" });
     } finally {

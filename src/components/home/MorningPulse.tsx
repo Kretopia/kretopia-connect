@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, FolderKanban, MessageSquare } from "lucide-react";
@@ -124,7 +125,7 @@ export const MorningPulse = ({ firstName, greeting }: { firstName: string; greet
               Active Studios
             </h2>
             <Link
-              to="/desk"
+              to={ROUTES.studio}
               className="text-xs text-[hsl(var(--signal-teal))] font-medium flex items-center gap-1 hover:underline"
             >
               All studios <ArrowRight className="h-3 w-3" />
@@ -136,7 +137,7 @@ export const MorningPulse = ({ firstName, greeting }: { firstName: string; greet
               return (
                 <button
                   key={p.id}
-                  onClick={() => navigate(`/desk/${p.id}`)}
+                  onClick={() => navigate(`${ROUTES.studio}/${p.id}`)}
                   className="group relative shrink-0 w-[220px] sm:w-auto snap-start rounded-2xl border border-border/60 bg-card hover:border-primary/40 transition-all overflow-hidden text-left"
                 >
                   <div

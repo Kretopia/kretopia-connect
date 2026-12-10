@@ -1,15 +1,17 @@
-// Which view of the one Stages component a URL asks for, and where the old /circle tab links now land.
+import { ROUTES } from "@/lib/routes";
+
+// Which view of the one Stages component a URL asks for, and where the old /circle (now /stages) tab links land.
 // Every route that used to be its own page (/circle, /soundstages, a curated stage, the speed nights, the event
 // backstage) still exists and still resolves here, so no saved or shared link stops working.
 
 export type StagesView = "sound" | "curated" | "speed" | "speed-session" | "speed-recap" | "backstage";
 
 export function stagesViewFor(pathname: string): StagesView {
-  if (pathname === "/events/backstage" || pathname.startsWith("/events/backstage/")) return "backstage";
-  if (/^\/circle\/speed\/[^/]+\/recap\/?$/.test(pathname)) return "speed-recap";
-  if (/^\/circle\/speed\/[^/]+\/?$/.test(pathname)) return "speed-session";
-  if (pathname === "/circle/speed" || pathname === "/circle/speed/") return "speed";
-  if (pathname.startsWith("/circle/stage/")) return "curated";
+  if (pathname === `${ROUTES.stages}/backstage` || pathname.startsWith(`${ROUTES.stages}/backstage/`)) return "backstage";
+  if (/^\/stages\/speed\/[^/]+\/recap\/?$/.test(pathname)) return "speed-recap";
+  if (/^\/stages\/speed\/[^/]+\/?$/.test(pathname)) return "speed-session";
+  if (pathname === `${ROUTES.stages}/speed` || pathname === `${ROUTES.stages}/speed/`) return "speed";
+  if (pathname.startsWith(`${ROUTES.stages}/stage/`)) return "curated";
   return "sound";
 }
 

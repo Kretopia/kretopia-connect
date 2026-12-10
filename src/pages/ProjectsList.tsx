@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect, useMemo } from "react";
 import { CreativeLoader } from "@/components/ui/creative-loader";
 import { useNavigate } from "react-router-dom";
@@ -352,7 +353,7 @@ const ProjectsList = () => {
         open={showVoiceCreate}
         onOpenChange={setShowVoiceCreate}
         onCreated={fetchProjects}
-        onExpand={() => { setShowVoiceCreate(false); navigate("/desk/new-room"); }}
+        onExpand={() => { setShowVoiceCreate(false); navigate(`${ROUTES.studio}/new-room`); }}
       />
     </div>
   );

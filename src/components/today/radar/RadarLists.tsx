@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { Link } from "react-router-dom";
 import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import { formatDistance } from "date-fns";
@@ -40,13 +41,13 @@ const rowClass =
 export function RadarEvents({ events, state, total }: { events: NearbyEvent[]; state: SignalState; total: number }) {
   return (
     <section aria-label="Events near you">
-      <ListHeader title="Events near you" href="/meetup" linkLabel="All events" />
+      <ListHeader title="Events near you" href={ROUTES.events} linkLabel="All events" />
       {state === "loading" ? (
         <RowSkeleton />
       ) : state === "error" ? (
         <p className="rounded-xl border border-dashed border-border p-3 text-xs text-muted-foreground">Couldn't load events right now.</p>
       ) : events.length === 0 ? (
-        <KretoEmpty scene="event" body={`No public events in the next two weeks${total === 0 ? "" : " besides yours"}. Hosting one puts you on everyone's radar.`} to="/meetup" cta="Browse" />
+        <KretoEmpty scene="event" body={`No public events in the next two weeks${total === 0 ? "" : " besides yours"}. Hosting one puts you on everyone's radar.`} to={ROUTES.events} cta="Browse" />
       ) : (
         <ul className="space-y-2">
           {events.map((e) => {

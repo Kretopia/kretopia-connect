@@ -25,6 +25,8 @@ export const RESERVED_USERNAMES: ReadonlySet<string> = new Set([
   // Brief-mandated
   "auth", "admin", "api", "settings", "profile", "passport", "desk",
   "scout", "stages", "match", "circle", "site", "www", "support",
+  // Feature paths (the renames: each path carries its own feature's name) and every retired address, reserved forever so a handle never shadows a route.
+  "studio", "krepay", "events", "event", "meetup", "meetups", "thrivepay", "soundstages", "crew", "crews", "purchases", "accounting", "thrivemoney",
   // App routes / brand safety
   "login", "signup", "website-builder", "notifications", "messages",
   "discover", "wallet", "subscription", "spotlight", "magazine", "podcast",

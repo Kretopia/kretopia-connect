@@ -60,7 +60,7 @@ export function stageRegistrationTemplateData(input: {
 }) {
   const { stage, status } = input;
   const invite = stage.visibility === "private" && input.inviteToken ? `?invite=${encodeURIComponent(input.inviteToken)}` : "";
-  const stageUrl = `${SITE}/circle/stage/${encodeURIComponent(stage.id)}${invite}`;
+  const stageUrl = `${SITE}/stages/stage/${encodeURIComponent(stage.id)}${invite}`;
   const start = new Date(stage.starts_at);
   const end = stage.ends_at ? new Date(stage.ends_at) : new Date(start.getTime() + 60 * 60_000);
   const googleCalendarUrl = Number.isNaN(start.getTime())

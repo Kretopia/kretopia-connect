@@ -76,7 +76,7 @@ async function createProject(onOpenChange = vi.fn()) {
 describe("creating a project with a collaborator", () => {
   it("takes the member into the project without waiting for the notification or the invitation email", async () => {
     const onOpenChange = await createProject();
-    await waitFor(() => expect(world.navigate).toHaveBeenCalledWith("/desk/project-1"));
+    await waitFor(() => expect(world.navigate).toHaveBeenCalledWith("/studio/project-1"));
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(world.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Project created!" }));
     // What is stored before the member moves on: the project, its engagement and the accepted collaborator.
@@ -85,7 +85,7 @@ describe("creating a project with a collaborator", () => {
 
   it("still tells the collaborator, from the background, with the name the profile read gave", async () => {
     await createProject();
-    await waitFor(() => expect(world.notifyUser).toHaveBeenCalledWith(expect.objectContaining({ userId: "member-2", actionUrl: "/desk/project-1", message: expect.stringContaining("Alex Rivera") })));
+    await waitFor(() => expect(world.notifyUser).toHaveBeenCalledWith(expect.objectContaining({ userId: "member-2", actionUrl: "/studio/project-1", message: expect.stringContaining("Alex Rivera") })));
   });
 
   it("sends the invitation email once the notification is out, and a failure in either never reaches the member", async () => {
@@ -93,7 +93,7 @@ describe("creating a project with a collaborator", () => {
     world.invoke.mockRejectedValue(new Error("email function down"));
     await createProject();
     await waitFor(() => expect(world.invoke).toHaveBeenCalledWith("send-project-invitation", expect.objectContaining({ body: expect.objectContaining({ projectId: "project-1", inviteeUserId: "member-2", inviterName: "Alex Rivera" }) })));
-    await waitFor(() => expect(world.navigate).toHaveBeenCalledWith("/desk/project-1"));
+    await waitFor(() => expect(world.navigate).toHaveBeenCalledWith("/studio/project-1"));
     expect(world.toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: "Failed to create project" }));
   });
 });

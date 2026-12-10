@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -88,10 +89,10 @@ export default function SpeedSession({ embedded = false }: { embedded?: boolean 
   const stashReturnAndGoAuth = useCallback((tab: "signup" | "signin" = "signup") => {
     if (!id) return;
     try {
-      sessionStorage.setItem("thrivein_post_auth_redirect", `/circle/speed/${id}`);
+      sessionStorage.setItem("thrivein_post_auth_redirect", `${ROUTES.stages}/speed/${id}`);
       sessionStorage.setItem("pending_speed_session", id);
     } catch {}
-    navigate(`/auth?tab=${tab}&redirect=${encodeURIComponent(`/circle/speed/${id}`)}`);
+    navigate(`/auth?tab=${tab}&redirect=${encodeURIComponent(`${ROUTES.stages}/speed/${id}`)}`);
   }, [id, navigate]);
 
   const refresh = useCallback(async () => {
@@ -417,8 +418,8 @@ export default function SpeedSession({ embedded = false }: { embedded?: boolean 
 
   // Warm, intentional share copy — not the bare URL.
   const buildShareText = useCallback(() => {
-    if (!session) return { title: "Speed Session", text: "", url: `${APP_URL}/circle/speed/${id}` };
-    const url = `${APP_URL}/circle/speed/${id}`;
+    if (!session) return { title: "Speed Session", text: "", url: `${APP_URL}${ROUTES.stages}/speed/${id}` };
+    const url = `${APP_URL}${ROUTES.stages}/speed/${id}`;
     const startsAt = new Date(session.starts_at);
     const dateStr = startsAt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
     const timeStr = startsAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
@@ -467,9 +468,9 @@ export default function SpeedSession({ embedded = false }: { embedded?: boolean 
       description: [
         session.theme,
         "Speed networking for creators on Kretopia. Show up 2 min early.",
-        `${APP_URL}/circle/speed/${id}`,
+        `${APP_URL}${ROUTES.stages}/speed/${id}`,
       ].filter(Boolean).join("\n\n"),
-      location: `${APP_URL}/circle/speed/${id}`,
+      location: `${APP_URL}${ROUTES.stages}/speed/${id}`,
       startISO: session.starts_at,
       durationMinutes: session.duration_min,
     };
@@ -568,7 +569,7 @@ export default function SpeedSession({ embedded = false }: { embedded?: boolean 
     return (
       <div className={`${embedded ? "min-h-[40vh]" : "min-h-screen"} flex flex-col items-center justify-center p-6 text-center gap-3`}>
         <p className="font-semibold">Session not found</p>
-        <Link to="/circle?tab=live"><Button variant="outline">Back to Sound Stages</Button></Link>
+        <Link to={`${ROUTES.stages}?tab=live`}><Button variant="outline">Back to Sound Stages</Button></Link>
       </div>
     );
   }
@@ -837,7 +838,7 @@ export default function SpeedSession({ embedded = false }: { embedded?: boolean 
                 <p className="text-xs text-muted-foreground">You didn't get paired this round.</p>
               )}
               <Button asChild variant="lime" className="w-full rounded-full mt-2">
-                <Link to="/circle?tab=live">See the next session</Link>
+                <Link to={`${ROUTES.stages}?tab=live`}>See the next session</Link>
               </Button>
             </CardContent>
           </Card>
@@ -870,7 +871,7 @@ export default function SpeedSession({ embedded = false }: { embedded?: boolean 
                       Pool's closed for this round so we don't disrupt mid-call matches. Catch the next open night.
                     </p>
                     <Button asChild variant="outline" className="w-full rounded-full">
-                      <Link to="/circle?tab=live">See next session</Link>
+                      <Link to={`${ROUTES.stages}?tab=live`}>See next session</Link>
                     </Button>
                   </>
                 )
@@ -889,7 +890,7 @@ export default function SpeedSession({ embedded = false }: { embedded?: boolean 
                     This round's pool is closed. We'll have another open night soon.
                   </p>
                   <Button asChild variant="outline" className="w-full rounded-full">
-                    <Link to="/circle?tab=live">See next session</Link>
+                    <Link to={`${ROUTES.stages}?tab=live`}>See next session</Link>
                   </Button>
                 </>
               )}

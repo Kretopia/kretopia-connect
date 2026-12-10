@@ -3,21 +3,21 @@ import { legacyTabTarget, stagesViewFor } from "../stagesRoutes";
 
 describe("stagesViewFor", () => {
   it.each([
-    ["/circle", "sound"],
+    ["/stages", "sound"],
     ["/soundstages", "sound"],
     ["/sound-stages", "sound"],
-    ["/circle/stage/abc", "curated"],
-    ["/circle/speed", "speed"],
-    ["/circle/speed/", "speed"],
-    ["/circle/speed/s1", "speed-session"],
-    ["/circle/speed/s1/recap", "speed-recap"],
-    ["/events/backstage", "backstage"],
+    ["/stages/stage/abc", "curated"],
+    ["/stages/speed", "speed"],
+    ["/stages/speed/", "speed"],
+    ["/stages/speed/s1", "speed-session"],
+    ["/stages/speed/s1/recap", "speed-recap"],
+    ["/stages/backstage", "backstage"],
   ])("%s is the %s view", (path, view) => {
     expect(stagesViewFor(path)).toBe(view);
   });
 });
 
-describe("legacyTabTarget: the old /circle tab links keep leading somewhere real", () => {
+describe("legacyTabTarget: the old /stages tab links keep leading somewhere real", () => {
   it("Stages values stay on Stages", () => {
     expect(legacyTabTarget("")).toBeNull();
     expect(legacyTabTarget("?tab=stages")).toBeNull();

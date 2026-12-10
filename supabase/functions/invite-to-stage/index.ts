@@ -87,7 +87,7 @@ serve(async (req) => {
     const hostName = hostProfile?.full_name || "A host on Kretopia";
 
     // Best-effort transactional email per invitee
-    const stageLink = `${APP_URL}/circle/stage/${stage_id}?invite=${inviteToken}`;
+    const stageLink = `${APP_URL}/stages/stage/${stage_id}?invite=${inviteToken}`;
     await Promise.all(
       (inserted || []).map((row) =>
         admin.functions.invoke("send-transactional-email", {

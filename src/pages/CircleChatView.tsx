@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -345,7 +346,7 @@ const CircleDetail = () => {
   };
 
   const shareCircle = async () => {
-    const url = `https://www.kretopia.com/circle/${circle.id}`;
+    const url = `https://www.kretopia.com/crew/${circle.id}`;
     const shareText = `Join "${circle.title}" on Kretopia — where creatives connect, collaborate, and grow together \n\n${url}`;
     try {
       await navigator.clipboard.writeText(shareText);
@@ -419,7 +420,7 @@ const CircleDetail = () => {
       <div className="flex flex-col items-center justify-center h-screen gap-4 bg-background">
         <MessageSquare className="h-12 w-12 text-muted-foreground/30" />
         <p className="text-muted-foreground">Circle not found</p>
-        <Button onClick={() => navigate("/circle?tab=circles")}>Go back</Button>
+        <Button onClick={() => navigate(`${ROUTES.stages}?tab=circles`)}>Go back</Button>
       </div>
     );
   }

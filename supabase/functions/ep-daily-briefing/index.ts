@@ -158,7 +158,7 @@ Deno.serve(async (req) => {
         id: t.id,
         label: t.title,
         detail: overdue ? "Overdue" : t.due_date ? "Due " + t.due_date : "Today",
-        href: "/desk/" + t.project_id,
+        href: "/studio/" + t.project_id,
         due: t.due_date,
       });
     });
@@ -168,7 +168,7 @@ Deno.serve(async (req) => {
         id: d.id,
         label: d.title,
         detail: "Deliverable overdue",
-        href: "/desk/" + d.project_id,
+        href: "/studio/" + d.project_id,
         due: d.due_date,
       });
     });
@@ -181,7 +181,7 @@ Deno.serve(async (req) => {
           id: c.id,
           label: c.title ?? "Contract",
           detail: c.status === "draft" ? "Unsigned draft" : "Awaiting signature",
-          href: "/desk/" + c.project_id,
+          href: "/studio/" + c.project_id,
         });
       }
     });
@@ -192,7 +192,7 @@ Deno.serve(async (req) => {
         id: i.id,
         label: "Invoice " + (i.invoice_number ?? i.id.slice(0, 8)),
         detail: overdue ? "Overdue" : "Awaiting payment",
-        href: "/thrivepay",
+        href: "/krepay",
       });
     });
 

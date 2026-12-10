@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -269,8 +270,8 @@ export function TodayMetricsDashboard({ profile, onProfileUpdate }: TodayMetrics
         <Card
           role="button"
           tabIndex={0}
-          onClick={() => navigate("/thrivepay")}
-          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && navigate("/thrivepay")}
+          onClick={() => navigate(ROUTES.krepay)}
+          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && navigate(ROUTES.krepay)}
           className="group p-4 cursor-pointer hover:border-primary/40 hover:shadow-md transition-all"
         >
           <div className="flex items-center gap-3">

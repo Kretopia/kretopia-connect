@@ -77,8 +77,8 @@ describe("KretoTip — Kreto presence rollout scope", () => {
     expect(screen.getAllByText(/Kreto · Events/i)).toHaveLength(1);
   });
 
-  it("/meetup route also resolves to the Events group with the same K-mark card", () => {
-    const { container } = renderTipAtRoute("/meetup");
+  it("/events route also resolves to the Events group with the same K-mark card", () => {
+    const { container } = renderTipAtRoute("/events");
     expect(container.querySelector('img[src*="kretopia-k-mark"]')).toBeInTheDocument();
     expect(cardPresence(container)).toHaveLength(0);
     expect(labelRobots(container)).toHaveLength(0);
@@ -99,8 +99,8 @@ describe("KretoTip — Kreto presence rollout scope", () => {
     expect(screen.getByRole("button", { name: /Dismiss tip/i })).toBeInTheDocument();
   });
 
-  it("Stages (/circle and /stages) has no Circle tip: the surface carries its own Kreto actions", () => {
-    for (const route of ["/circle", "/stages"]) {
+  it("Stages (/stages) has no Circle tip: the surface carries its own Kreto actions", () => {
+    for (const route of ["/stages"]) {
       const { container, unmount } = renderTipAtRoute(route);
       expect(screen.queryByText(/who's worth adding to your circle/i)).not.toBeInTheDocument();
       expect(screen.queryByText(/Suggest people/i)).not.toBeInTheDocument();

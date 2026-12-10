@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useCallback, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -120,9 +121,9 @@ export function StudioActivitySummary({ recentCollaborators }: StudioActivitySum
             : "nothing on air"
         }
         action="Open Stage"
-        onAction={() => navigate("/soundstages")}
+        onAction={() => navigate(ROUTES.stages)}
       >
-        <SoundStagesRail onJoin={(_stage: SoundStage) => navigate("/soundstages")} onLoad={setLiveSessionCount} />
+        <SoundStagesRail onJoin={(_stage: SoundStage) => navigate(ROUTES.stages)} onLoad={setLiveSessionCount} />
       </Row>
 
       <Row

@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -119,7 +120,7 @@ export const EventsNearYouSection = ({ limit = 8 }: { limit?: number }) => {
           <Calendar className="h-4 w-4 text-primary" />
           What's on
         </h2>
-        <Link to="/events" className="text-xs text-primary font-medium flex items-center gap-1 hover:underline">
+        <Link to={ROUTES.events} className="text-xs text-primary font-medium flex items-center gap-1 hover:underline">
           See all <ArrowRight className="h-3 w-3" />
         </Link>
       </div>

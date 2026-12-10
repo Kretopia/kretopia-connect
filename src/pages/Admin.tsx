@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useCallback, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -357,7 +358,7 @@ export default function Admin() {
           description: "Failed to verify admin access",
           variant: "destructive",
         });
-        navigate("/circle");
+        navigate(ROUTES.stages);
         return;
       }
 
@@ -367,7 +368,7 @@ export default function Admin() {
           description: "You don't have admin permissions",
           variant: "destructive",
         });
-        navigate("/circle");
+        navigate(ROUTES.stages);
         return;
       }
 
@@ -378,7 +379,7 @@ export default function Admin() {
         description: "An error occurred while checking permissions",
         variant: "destructive",
       });
-      navigate("/circle");
+      navigate(ROUTES.stages);
     } finally {
       setLoading(false);
     }

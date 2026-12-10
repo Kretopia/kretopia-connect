@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -90,7 +91,7 @@ export function TransactionDetailDrawer({ transaction, onOpenChange }: Props) {
                 variant="outline"
                 size="sm"
                 className="w-full gap-1.5"
-                onClick={() => navigate(`/desk/${transaction.related_project_id}`)}
+                onClick={() => navigate(`${ROUTES.studio}/${transaction.related_project_id}`)}
               >
                 <ExternalLink className="h-3.5 w-3.5" /> View project
               </Button>

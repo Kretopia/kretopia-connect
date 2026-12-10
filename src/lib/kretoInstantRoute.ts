@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 /**
  * Instant routing for Kreto's input. A request that asks for a search, or names a page, opens that page at once: no model call, no
  * plan to approve and no server round trip that can be slow or fail. Anything that is not clearly such a command returns null and goes
@@ -62,8 +63,8 @@ const PAGES: { words: Set<string>; path: string; label: string }[] = [
   { words: words("match matches matching"), path: "/match", label: "Match" },
   { words: words("discover discovery"), path: "/discover", label: "Discover" },
   { words: words("crew crews"), path: "/crews", label: "Crews" },
-  { words: words("meetup meetups event events evenement evenements"), path: "/meetup", label: "Meetups" },
-  { words: words("wallet thrivepay krepay payments payment invoices invoice portefeuille paiements paiement factures facture"), path: "/thrivepay", label: "KrePay" },
+  { words: words("meetup meetups event events evenement evenements"), path: ROUTES.events, label: "Meetups" },
+  { words: words("wallet thrivepay krepay payments payment invoices invoice portefeuille paiements paiement factures facture"), path: ROUTES.krepay, label: "KrePay" },
 ];
 
 const has = (tokens: Token[], set: Set<string>) => tokens.some((t) => set.has(t.fold));

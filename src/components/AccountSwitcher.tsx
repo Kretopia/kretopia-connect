@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Building2, User, ArrowRightLeft, Users } from "lucide-react";
@@ -98,7 +99,7 @@ export const AccountSwitcher = ({ currentAccountType, onSwitch, onManagerModeCha
       });
 
       onSwitch?.();
-      navigate("/desk");
+      navigate(ROUTES.studio);
     } catch (error: any) {
       toast({
         title: "Switch failed",

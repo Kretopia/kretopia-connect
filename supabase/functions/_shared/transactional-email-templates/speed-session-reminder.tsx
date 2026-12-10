@@ -38,7 +38,7 @@ const SpeedReminder = ({
   slotMinutes = 5,
   mode = 'video',
   theme,
-  sessionUrl = 'https://www.kretopia.com/circle/speed',
+  sessionUrl = 'https://www.kretopia.com/stages/speed',
   rsvpCount,
   isGroupMode,
 }: Props) => (
@@ -106,7 +106,7 @@ export const template = {
     slotMinutes: 5,
     mode: 'video' as const,
     theme: 'Anyone with a creative bone',
-    sessionUrl: 'https://www.kretopia.com/circle/speed/123',
+    sessionUrl: 'https://www.kretopia.com/stages/speed/123',
     rsvpCount: 8,
     isGroupMode: false,
   },

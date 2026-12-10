@@ -29,7 +29,7 @@ const StageRegistrationConfirmation = ({
   status = 'rsvp',
   startsWhen = 'Soon',
   hostName,
-  stageUrl = 'https://www.kretopia.com/circle',
+  stageUrl = 'https://www.kretopia.com/stages',
   googleCalendarUrl,
   ticket = false,
   paidAmount,
@@ -95,7 +95,7 @@ export const template = {
     status: 'rsvp',
     startsWhen: 'Thu 17 Dec 2026, 20:00 UTC',
     hostName: 'Ana Lima',
-    stageUrl: 'https://www.kretopia.com/circle/stage/123',
+    stageUrl: 'https://www.kretopia.com/stages/stage/123',
     googleCalendarUrl: 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=Night',
   },
 } satisfies TemplateEntry

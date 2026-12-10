@@ -426,7 +426,7 @@ serve(async (req) => {
     // Notifications: notify creator + client of capture/cancel outcome
     try {
       const projectTitle = milestone.projects?.title || 'Project';
-      const link = `/desk/${milestone.project_id}?tab=finance`;
+      const link = `/studio/${milestone.project_id}?tab=finance`;
       if (action === 'capture') {
         await supabaseAdmin.from('notifications').insert([
           // Told "released to you" only when we know it is them; otherwise the

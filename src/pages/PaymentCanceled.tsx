@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -29,7 +30,7 @@ export default function PaymentCanceled() {
             <Button onClick={() => navigate("/subscription")} className="w-full">
               View Plans Again
             </Button>
-            <Button onClick={() => navigate("/circle")} variant="outline" className="w-full">
+            <Button onClick={() => navigate(ROUTES.stages)} variant="outline" className="w-full">
               Back to Match
             </Button>
           </div>

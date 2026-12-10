@@ -174,7 +174,7 @@ Deno.serve(async (req) => {
         type: "project_guest_joined",
         title: "Guest joined your Studio",
         message: `${joiner?.full_name || "A guest"} joined "${project?.title || "your Studio"}" as ${guestRole}.`,
-        action_url: `/desk/${link.project_id}`,
+        action_url: `/studio/${link.project_id}`,
         metadata: { project_id: link.project_id, joined_user_id: user.id, guest_role: guestRole },
       }).then(() => {}, () => {});
     }

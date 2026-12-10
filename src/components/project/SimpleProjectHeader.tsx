@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -157,7 +158,7 @@ export const SimpleProjectHeader = ({ project, collaborators, onCollaboratorsCha
             title: "Live call started",
             body: `${myName} started a call on ${project.title}. Join now →`,
             type: "general",
-            link: `/desk/${project.id}?joinCall=1`,
+            link: `${ROUTES.studio}/${project.id}?joinCall=1`,
             data: { project_id: project.id, kind: "video_call" },
           }).catch((e) => console.error("[startCall] notify failed", e));
         });

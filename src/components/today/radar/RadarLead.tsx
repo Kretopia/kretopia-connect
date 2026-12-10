@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { CalendarClock, MapPin, Video } from "lucide-react";
 
 import { MediaImage } from "@/components/media/MediaImage";
@@ -21,7 +22,7 @@ export function RadarLead({ event }: { event: NextEvent | null }) {
   if (!event) {
     return (
       <section aria-label="Your next event">
-        <KretoEmpty scene="event" large title="Your next event" body="Nothing on your calendar yet." detail="Pick one below, or host your own." to="/meetup" cta="Browse events" />
+        <KretoEmpty scene="event" large title="Your next event" body="Nothing on your calendar yet." detail="Pick one below, or host your own." to={ROUTES.events} cta="Browse events" />
       </section>
     );
   }

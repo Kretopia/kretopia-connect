@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
 
       const { data: rsvps } = await admin
         .from("speed_session_rsvps").select("user_id").eq("session_id", s.id);
-      const link = `${APP_URL}/circle/speed/${s.id}`;
+      const link = `${APP_URL}/stages/speed/${s.id}`;
       const rows = (rsvps ?? []).map((r: { user_id: string }) => ({
         user_id: r.user_id,
         type: "speed_session_updated",

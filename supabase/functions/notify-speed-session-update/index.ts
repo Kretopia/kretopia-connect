@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
     const type = kind === "canceled" ? "speed_session_canceled" : "speed_session_updated";
     const recent = await countRecentSessionNotifications(supabase, {
       type,
-      actionUrl: `/circle/speed/${session_id}`,
+      actionUrl: `/stages/speed/${session_id}`,
       sinceIso: cooldownCutoffIso(
         Date.now(),
         kind === "canceled" ? SESSION_CANCEL_COOLDOWN_MS : SESSION_UPDATE_COOLDOWN_MS,
@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
       type,
       title,
       message,
-      action_url: `/circle/speed/${session_id}`,
+      action_url: `/stages/speed/${session_id}`,
       action_text: kind === "canceled" ? "See details" : "Review changes",
       category: "events",
       priority: "high",

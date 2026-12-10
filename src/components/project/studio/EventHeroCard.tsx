@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Calendar, Clock, MapPin, Users, ExternalLink, Share2 } from "lucide-react";
@@ -175,7 +176,7 @@ export function EventHeroCard({ project }: Props) {
 
         <div className="relative mt-3 flex items-center gap-2">
           <Button asChild size="sm" variant="outline" className="h-8 text-[11px]">
-            <Link to={`/events/${event.id}`}>
+            <Link to={`${ROUTES.event}/${event.id}`}>
               <ExternalLink className="h-3 w-3 mr-1" /> Public page
             </Link>
           </Button>

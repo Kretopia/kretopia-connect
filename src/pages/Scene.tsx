@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect, useCallback } from "react";
 import { Helmet } from "react-helmet-async";
 import { useLocation, Link } from "react-router-dom";
@@ -28,7 +29,7 @@ const Scene = () => {
   const { t } = useTranslation();
   const { pick: pickTone } = useAccountTone();
   const { pick: pickVoice } = useTrinidadVoice();
-  const isEventsRoute = location.pathname === "/events";
+  const isEventsRoute = location.pathname === ROUTES.events;
   const searchParams = new URLSearchParams(location.search);
   const tabParam = searchParams.get("tab");
   const [activeTab, setActiveTab] = useState(tabParam || (isEventsRoute ? "events" : "magazine"));
@@ -89,7 +90,7 @@ const Scene = () => {
           {/* Match CTA */}
           {user && (
             <Link
-              to="/circle"
+              to={ROUTES.stages}
               className="flex items-center gap-3 p-3 mb-4 rounded-xl border border-primary/20 bg-gradient-to-r from-primary/5 to-accent/5 hover:border-primary/40 transition-all group"
             >
               <div className="h-9 w-9 rounded-lg bg-energy/15 flex items-center justify-center shrink-0">

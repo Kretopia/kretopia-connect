@@ -157,9 +157,9 @@ describe("TodayRadar", () => {
     await waitFor(() => expect(within(signal(/new gigs for you/)).getByText("4")).toBeInTheDocument());
     await waitFor(() => expect(within(signal(/events this week/)).getByText("3")).toBeInTheDocument());
     await waitFor(() => expect(within(signal(/creatives joined/)).getByText("9")).toBeInTheDocument());
-    expect(signal(/Stages live now/)).toHaveAttribute("href", "/circle?tab=stages");
+    expect(signal(/Stages live now/)).toHaveAttribute("href", "/stages?tab=stages");
     expect(signal(/new gigs for you/)).toHaveAttribute("href", "/scout");
-    expect(signal(/events this week/)).toHaveAttribute("href", "/meetup");
+    expect(signal(/events this week/)).toHaveAttribute("href", "/events");
     expect(signal(/in France/)).toBeInTheDocument();
     expect(signal(/creatives joined/)).toHaveAttribute("href", "/passport");
   });
@@ -168,7 +168,7 @@ describe("TodayRadar", () => {
     Object.assign(db, { stageCount: 1, stages: [{ id: "s1", title: "Colour grading office hours", vibe_tag: "learn", participant_count: 7, started_at: past(1) }] });
     renderRadar();
     const banner = await screen.findByRole("region", { name: "Live now" });
-    expect(within(banner).getByRole("link", { name: /Colour grading office hours/ })).toHaveAttribute("href", "/circle?tab=stages&join=s1");
+    expect(within(banner).getByRole("link", { name: /Colour grading office hours/ })).toHaveAttribute("href", "/stages?tab=stages&join=s1");
     expect(within(banner).getByText(/7 in the room/)).toBeInTheDocument();
   });
 
@@ -193,7 +193,7 @@ describe("TodayRadar", () => {
     renderRadar();
     const lead = await screen.findByRole("region", { name: "Your next event" });
     expect(await within(lead).findByText("Nothing on your calendar yet.")).toBeInTheDocument();
-    expect(within(lead).getByRole("link", { name: "Browse events" })).toHaveAttribute("href", "/meetup");
+    expect(within(lead).getByRole("link", { name: "Browse events" })).toHaveAttribute("href", "/events");
   });
 
   it("lists events near me, soonest first, without mine and without cancelled ones", async () => {
@@ -209,7 +209,7 @@ describe("TodayRadar", () => {
     const rows = await within(list).findAllByRole("link", { name: /one/ });
     expect(rows.map((r) => r.getAttribute("href"))).toEqual(["/event/a", "/event/b"]);
     expect(within(list).queryByText("Cancelled one")).not.toBeInTheDocument();
-    expect(within(list).getByRole("link", { name: /All events/ })).toHaveAttribute("href", "/meetup");
+    expect(within(list).getByRole("link", { name: /All events/ })).toHaveAttribute("href", "/events");
   });
 
   it("lists the gigs Scout found, hides empty shells and dismissed ones, and links to Scout", async () => {

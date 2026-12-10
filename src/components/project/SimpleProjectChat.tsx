@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -375,7 +376,7 @@ export const SimpleProjectChat = ({ projectId, messages, currentUserId, onMessag
         const senderName = senderProfile?.full_name || 'Someone';
         const projectTitle = project?.title || 'Project';
         const preview = newMessage.trim().length > 50 ? newMessage.trim().substring(0, 50) + '...' : newMessage.trim();
-        const link = `/desk/${projectId}?tab=messages`;
+        const link = `${ROUTES.studio}/${projectId}?tab=messages`;
 
         await Promise.all(
           Array.from(usersToNotify).map((userId) => {

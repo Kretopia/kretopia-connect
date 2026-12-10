@@ -89,7 +89,7 @@ serve(async (req) => {
         type: "stage_recap",
         title: `Wrap on "${stage.title}"`,
         message: `Thanks for showing up.${recordingNote} Tap to see follow-ups.`,
-        action_url: `/circle/stage/${stage_id}`,
+        action_url: `/stages/stage/${stage_id}`,
       }));
       try { await admin.from("notifications").insert(notifs); } catch (_e) { /* best-effort */ }
     }

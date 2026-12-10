@@ -1,3 +1,5 @@
+import { ROUTES } from "@/lib/routes";
+import { getShareUrl } from "@/lib/constants";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
@@ -195,7 +197,7 @@ const Meetup = () => {
       <Helmet>
         <title>Events — Meetups, Workshops & Creative Gatherings | Kretopia</title>
         <meta name="description" content="Discover creative events, meetups, workshops and gatherings near you. Host your own event and reach thousands of creators." />
-        <link rel="canonical" href="https://kretopia.com/meetup" />
+        <link rel="canonical" href={getShareUrl(ROUTES.events)} />
       </Helmet>
 
       <FeaturePageHeader
@@ -347,7 +349,7 @@ const Meetup = () => {
         <div className="pt-2">
           <AIHostEventCard
             hostingCount={hostingCount}
-            onManage={() => navigate("/meetup/manage")}
+            onManage={() => navigate(`${ROUTES.events}/manage`)}
             onPrefilled={(details) => {
               setPrefill(details);
               setShowCreate(true);

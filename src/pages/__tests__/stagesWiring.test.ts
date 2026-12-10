@@ -9,12 +9,13 @@ describe("Stages wiring", () => {
   const app = read("src/App.tsx");
 
   it("every live-room route mounts the one Stages component, and none was dropped", () => {
-    for (const path of ["/circle", "/circle/speed", "/circle/speed/:id", "/circle/speed/:id/recap", "/circle/stage/:id", "/events/backstage", "/soundstages"]) {
+    for (const path of ["/stages/speed", "/stages/speed/:id", "/stages/speed/:id/recap", "/stages/stage/:id", "/stages/backstage"]) {
       expect(app).toMatch(new RegExp(`<Route path="${path.replace(/[/:]/g, (c) => `\\${c}`)}" element=\\{<Stages />\\}\\s*/>`));
     }
-    expect(app).toContain('<Route path="/sound-stages" element={<Navigate to="/soundstages" replace />} />');
-    // the routes that still point elsewhere keep doing so
-    expect(app).toContain('<Route path="/circle/:circleId" element={<ProtectedRoute><CircleToCrewRedirect /></ProtectedRoute>} />');
+    expect(app).toMatch(/<Route path=\{ROUTES\.stages\} element=\{<Stages \/>\} \/>/);
+    // Every retired address (/circle, /soundstages, /events/backstage, crew links under /circle/:id) goes through the one legacy map.
+    expect(app).toContain("LEGACY_ROUTE_PATTERNS.map");
+    expect(app).not.toContain("CircleToCrewRedirect");
     expect(app).toContain('<Route path="/match" element={<Match />} />');
   });
 

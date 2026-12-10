@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -101,7 +102,7 @@ export const CircleActivityDigest = ({ className }: { className?: string }) => {
       {digest.slice(0, 5).map(item => (
         <button
           key={item.circleId}
-          onClick={() => navigate(`/circle/${item.circleId}`)}
+          onClick={() => navigate(`${ROUTES.crew}/${item.circleId}`)}
           className="w-full flex items-center gap-3 p-2.5 rounded-lg border border-border/50 bg-card hover:bg-accent/5 transition-all text-left group"
         >
           <span className="text-lg shrink-0">{item.circleEmoji}</span>

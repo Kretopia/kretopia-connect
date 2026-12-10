@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -81,7 +82,7 @@ export function UpcomingSessionsCard() {
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
           Your upcoming sessions
         </p>
-        <Link to="/circle/speed" className="text-[11px] font-semibold text-primary hover:underline">
+        <Link to={`${ROUTES.stages}/speed`} className="text-[11px] font-semibold text-primary hover:underline">
           Browse all
         </Link>
       </div>
@@ -96,7 +97,7 @@ export function UpcomingSessionsCard() {
           return (
             <Link
               key={it.id}
-              to={`/circle/speed/${it.id}`}
+              to={`${ROUTES.stages}/speed/${it.id}`}
               className={cn(
                 "block rounded-2xl border border-border bg-card px-4 py-3",
                 "hover:border-primary/40 transition-colors",

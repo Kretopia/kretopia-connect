@@ -10,7 +10,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { HelmetProvider } from 'react-helmet-async';
 
 
@@ -88,10 +88,11 @@ const Match = lazy(() => import("./pages/Match"));
 const CircleDetailPage = lazy(() => import("./pages/CircleDetail"));
 const CircleChatView = lazy(() => import("./pages/CircleChatView"));
 const Circles = lazy(() => import("./pages/Circles"));
-import { CircleToCrewRedirect } from "./components/CircleToCrewRedirect";
 import { RedirectKeepingSearch } from "./components/RedirectKeepingSearch";
 import { StartMyPassport } from "./components/auth/StartMyPassport";
 import { SCOUT_PATH } from "@/lib/opportunityRoutes";
+import { LEGACY_ROUTE_PATTERNS, ROUTES } from "@/lib/routes";
+import { LegacyRedirect } from "./components/LegacyRedirect";
 import { FOUNDING_STATUS_PATH } from "@/lib/foundingMember";
 const Messages = lazy(() => import("./pages/Messages"));
 const ThriveDesk = lazy(() => import("./pages/ThriveDesk"));
@@ -256,7 +257,15 @@ const CatchAllRedirect = () => {
   if (!user) return <Navigate to="/" replace />;
   let mode = "create";
   try { mode = localStorage.getItem("thrivein-nav-mode") || "create"; } catch {}
-  return <Navigate to={mode === "work" ? "/desk" : "/"} replace />;
+  return <Navigate to={mode === "work" ? ROUTES.studio : "/"} replace />;
+};
+
+// /studio/:projectId is one address for two things. A project id (a UUID) opens the signed-in project workspace; anything else is the token of a
+// shared recap, which lived at /studio/:token before /desk became /studio and must keep opening for people who are not signed in.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const StudioProjectOrRecap = () => {
+  const { projectId = "" } = useParams();
+  return UUID_RE.test(projectId) ? <ProtectedRoute><ThriveDesk /></ProtectedRoute> : <StudioRecap />;
 };
 
 // Track page views
@@ -292,7 +301,7 @@ const AppContent = () => {
 
   // Don't add bottom padding when on individual project pages or desk list. Under a footer, the footer keeps that room (at its own foot,
   // see footerBottomReserve) so the page does not end in an empty band above it.
-  const shouldAddBottomPadding = showBottomNav && !location.pathname.startsWith('/desk') && !footer;
+  const shouldAddBottomPadding = showBottomNav && !location.pathname.startsWith(ROUTES.studio) && !footer;
 
   // overscroll-y-contain: this is the app's one scroller. Reaching its end must never hand the scroll to the document (html and body also
   // contain it), or any stray absolutely positioned element that stretches the document drags the whole app up and leaves an empty band.
@@ -349,21 +358,20 @@ const AppContent = () => {
             <Route path="/company-onboarding" element={<ProtectedRoute><CompanyOnboarding /></ProtectedRoute>} />
 
             {/* Core Feature Pages - Public browsable, actions gated */}
-            <Route path="/circle" element={<Stages />} />
+            <Route path={ROUTES.stages} element={<Stages />} />
           {/* Speed Networking — public index of upcoming themed nights */}
-          <Route path="/circle/speed" element={<Stages />} />
+          <Route path="/stages/speed" element={<Stages />} />
           {/* Speed Session = public landing for share links; sign-up gating happens inside the page */}
-          <Route path="/circle/speed/:id" element={<Stages />} />
-          <Route path="/circle/speed/:id/recap" element={<Stages />} />
-           <Route path="/circle/stage/:id" element={<Stages />}/>
+          <Route path="/stages/speed/:id" element={<Stages />} />
+          <Route path="/stages/speed/:id/recap" element={<Stages />} />
+          <Route path="/stages/stage/:id" element={<Stages />} />
+          <Route path="/stages/backstage" element={<Stages />} />
             {/* Crews — canonical surfaces (private, invite-only). */}
             <Route path="/crews" element={<Circles />} />
             <Route path="/crew/:circleId" element={<ProtectedRoute><CircleDetailPage /></ProtectedRoute>} />
             <Route path="/crew/:circleId/chat" element={<ProtectedRoute><CircleChatView /></ProtectedRoute>} />
             {/* Legacy /circle/:id deep links redirect to /crew/:id (Phase 1 lexicon swap). */}
             <Route path="/circles" element={<Navigate to="/crews" replace />} />
-            <Route path="/circle/:circleId" element={<ProtectedRoute><CircleToCrewRedirect /></ProtectedRoute>} />
-            <Route path="/circle/:circleId/chat" element={<ProtectedRoute><CircleToCrewRedirect suffix="/chat" /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
             {/* Older links ("Edit", "Add bio + photo", claim nudges) point here; it opens the edit dialog on /profile. */}
             <Route path="/profile/edit" element={<Navigate to="/profile?edit=true" replace />} />
@@ -403,17 +411,16 @@ const AppContent = () => {
             <Route path="/guide" element={<Navigate to="/" replace />} />
 
             {/* ThriveDesk - Lightweight Project Workspace */}
-            <Route path="/desk" element={<ProtectedRoute><WorkHome /></ProtectedRoute>} />
-            <Route path="/desk/new-room" element={<ProtectedRoute><NewRoomPage /></ProtectedRoute>} />
-            <Route path="/desk/projects" element={<Navigate to="/desk" replace />} />
+            <Route path={ROUTES.studio} element={<ProtectedRoute><WorkHome /></ProtectedRoute>} />
+            <Route path="/studio/new-room" element={<ProtectedRoute><NewRoomPage /></ProtectedRoute>} />
             <Route path="/studio/import" element={<ProtectedRoute><StudioImport /></ProtectedRoute>} />
             <Route path="/shortlists" element={<ProtectedRoute><Shortlists /></ProtectedRoute>} />
-            <Route path="/desk/:projectId" element={<ProtectedRoute><ThriveDesk /></ProtectedRoute>} />
-            <Route path="/desk/:id/thrive/generate" element={<ProtectedRoute><ThriveGenerate /></ProtectedRoute>} />
+            {/* One address, two things: a project id opens the project; a shared recap token opens the public recap (the recap lived at /studio/:token before the rename). */}
+            <Route path="/studio/:projectId" element={<StudioProjectOrRecap />} />
+            <Route path="/studio/:id/thrive/generate" element={<ProtectedRoute><ThriveGenerate /></ProtectedRoute>} />
             <Route path="/thrive/generate" element={<ProtectedRoute><ThriveGenerate /></ProtectedRoute>} />
             <Route path="/brand-vault" element={<ProtectedRoute><BrandVault /></ProtectedRoute>} />
             <Route path="/deck/:token" element={<SharedDeck />} />
-            <Route path="/studio/:token" element={<StudioRecap />} />
 
             {/* Client Hub — group projects per client */}
             <Route path="/manage" element={<ProtectedRoute><ManageHub /></ProtectedRoute>} />
@@ -431,12 +438,8 @@ const AppContent = () => {
             {/* Subscription & Payment Routes */}
             <Route path="/pricing" element={<Subscription publicPricing />} />
             <Route path="/subscription" element={<ProtectedRoute redirectTo="/auth?tab=signin&next=%2Fsubscription"><Subscription /></ProtectedRoute>} />
-            <Route path="/thrivepay" element={<ProtectedRoute><ThrivePay /></ProtectedRoute>} />
+            <Route path={ROUTES.krepay} element={<ProtectedRoute><ThrivePay /></ProtectedRoute>} />
             <Route path="/guest-pay" element={<GuestPay />} />
-            <Route path="/wallet" element={<Navigate to="/thrivepay" replace />} />
-            <Route path="/purchases" element={<Navigate to="/thrivepay" replace />} />
-            <Route path="/accounting" element={<Navigate to="/thrivepay?tab=earnings" replace />} />
-            <Route path="/thrivemoney" element={<Navigate to="/thrivepay?tab=earnings" replace />} />
             <Route path="/purchase-success" element={<PaymentSuccess />} />
             <Route path="/payment-success" element={<PaymentSuccess />} />
             {/* Paddle's default payment link (subscriptions only): Paddle sends buyers here with ?_ptxn=. Not under /pay, which is creator payment links. */}
@@ -453,12 +456,10 @@ const AppContent = () => {
             <Route path="/pay/:slug" element={<PayLink />} />
 
             {/* Legacy redirects for removed features */}
-            <Route path="/agent" element={<Navigate to="/circle" replace />} />
             <Route path="/sales" element={<ProtectedRoute><SalesDashboard /></ProtectedRoute>} />
             <Route path="/leads" element={<ProtectedRoute><SalesDashboard /></ProtectedRoute>} />
             <Route path="/rolodex" element={<ProtectedRoute><SalesDashboard /></ProtectedRoute>} />
             <Route path="/outreach" element={<ProtectedRoute><SalesDashboard /></ProtectedRoute>} />
-            <Route path="/thrive-ai" element={<Navigate to="/circle" replace />} />
             <Route path="/challenges" element={<Navigate to="/" replace />} />
             <Route path="/challenges/:id" element={<Navigate to="/" replace />} />
             <Route path="/market" element={<Navigate to="/opportunities" replace />} />
@@ -471,9 +472,7 @@ const AppContent = () => {
 
             {/* Public Browsable Routes */}
             <Route path="/nearby" element={<NearbyCreators />} />
-            <Route path="/events/backstage" element={<Stages />} />
-            <Route path="/events" element={<Navigate to="/meetup" replace />} />
-            <Route path="/desk/:projectId/crew" element={<EventCrewMode />} />
+            <Route path="/studio/:projectId/crew" element={<EventCrewMode />} />
             <Route path="/scene" element={<Scene />} />
             <Route path="/explore" element={<Navigate to="/nearby" replace />} />
 
@@ -497,7 +496,7 @@ const AppContent = () => {
 
             {/* Project Invitation Accept */}
             <Route path="/accept-invite/:projectId" element={<AcceptInvite />} />
-            <Route path="/desk/join/:token" element={<JoinGuestStudio />} />
+            <Route path="/studio/join/:token" element={<JoinGuestStudio />} />
 
             {/* Admin Routes */}
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
@@ -558,8 +557,8 @@ const AppContent = () => {
 
             <Route path="/discover" element={<Discover />} />
             <Route path="/match" element={<Match />} />
-            <Route path="/soundstages" element={<Stages />} />
-            <Route path="/sound-stages" element={<Navigate to="/soundstages" replace />} />
+            {/* Retired addresses (/desk, /thrivepay, /circle, /meetup, ...): one redirector, derived from LEGACY_REDIRECTS. */}
+            {LEGACY_ROUTE_PATTERNS.map((pattern) => <Route key={pattern} path={pattern} element={<LegacyRedirect />} />)}
             <Route path="/opportunities" element={<Opportunities />} />
             {/* Scout owns work discovery; preserve the former nested address and its search. */}
             <Route path={SCOUT_PATH} element={<ProtectedRoute><Scout /></ProtectedRoute>} />
@@ -571,9 +570,8 @@ const AppContent = () => {
             <Route path="/event/:eventId/pass" element={<GuestPass />} />
 
             {/* Meetup Hub — dedicated events discovery */}
-            <Route path="/meetup" element={<Meetup />} />
-            <Route path="/meetup/manage" element={<MeetupManage />} />
-            <Route path="/meetups" element={<Navigate to="/meetup" replace />} />
+            <Route path={ROUTES.events} element={<Meetup />} />
+            <Route path="/events/manage" element={<MeetupManage />} />
 
             {/* Public Access Pages (No Auth Required) */}
             <Route path="/endorse" element={<EndorseSkill />} />

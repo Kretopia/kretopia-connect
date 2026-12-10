@@ -83,7 +83,9 @@ const firstThumb = (moodboard: any): string | null => {
 };
 
 const StudioRecap = () => {
-  const { token } = useParams();
+  // Mounted at /studio/:projectId, where a non-UUID segment is a recap token (see StudioProjectOrRecap in App.tsx).
+  const { token: tokenParam, projectId } = useParams();
+  const token = tokenParam ?? projectId;
   const [loading, setLoading] = useState(true);
   const [recap, setRecap] = useState<Recap | null>(null);
 

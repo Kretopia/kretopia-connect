@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { Calendar } from "lucide-react";
 
 import { GlassCta, OutlineCta } from "@/components/ui/glass-cta";
@@ -23,7 +24,7 @@ export function SessionsGuestGate() {
         <GlassCta to={`/auth?next=${next}`} size="sm" className="min-h-11 w-full justify-center sm:min-h-0">
           Sign in
         </GlassCta>
-        <OutlineCta to="/meetup" size="sm" className="min-h-11 w-full sm:min-h-0">
+        <OutlineCta to={ROUTES.events} size="sm" className="min-h-11 w-full sm:min-h-0">
           Browse events
         </OutlineCta>
       </div>

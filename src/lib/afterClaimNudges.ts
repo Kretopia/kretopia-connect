@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { supabase } from "@/integrations/supabase/client";
 import type { PrimaryIntent } from "./intents";
 import { escapePostgrestValue } from "./postgrestFilter";
@@ -87,7 +88,7 @@ export async function seedAfterClaimNudges(userId: string, opts: {
           ? `Including ${nearby[0].full_name}. Tap to introduce yourself.`
           : "Connect, message, and start collaborating today.",
         action_text: "Discover creators",
-        action_url: "/circle",
+        action_url: ROUTES.stages,
         read: false,
       });
     }
@@ -115,7 +116,7 @@ export async function seedAfterClaimNudges(userId: string, opts: {
           title: "🤝 Find your circle",
           message: "Message 3 creators this week — collaborations start with hello.",
           action_text: "Browse Match",
-          action_url: "/circle",
+          action_url: ROUTES.stages,
           read: false,
         });
       } else if (intent === "fund") {

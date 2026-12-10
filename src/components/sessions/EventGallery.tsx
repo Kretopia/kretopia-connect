@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useRef, useState } from "react";
 import { ImagePlus, X as XIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,7 +38,7 @@ export function EventGallery({ eventId, urls, isCreator, onChange }: EventGaller
       for (const file of Array.from(files).slice(0, room)) {
         if (!file.type.startsWith("image/")) continue;
         const ext = file.name.split(".").pop() || "jpg";
-        const path = `${user.id}/events/${eventId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const path = `${user.id}${ROUTES.event}/${eventId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
         const { error: upErr } = await supabase.storage.from("portfolio").upload(path, file);
         if (upErr) {
           console.error(upErr);

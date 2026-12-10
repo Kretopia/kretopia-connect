@@ -28,7 +28,7 @@ describe("mobile navigation", () => {
     isBusiness = false;
     renderAt("/");
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/match", "/profile", "/scout", "/desk"]);
+    expect(hrefs).toEqual(["/", "/match", "/profile", "/scout", "/studio"]);
     for (const gone of ["/opportunities", "/perks", "/founding-member"]) expect(hrefs).not.toContain(gone);
   });
 
@@ -42,7 +42,7 @@ describe("mobile navigation", () => {
 
   it("Company accounts keep Gigs at /opportunities", () => {
     isBusiness = true;
-    renderAt("/desk");
+    renderAt("/studio");
     expect(screen.getByRole("link", { name: /^Gigs/ })).toHaveAttribute("href", "/opportunities");
   });
 
@@ -52,7 +52,7 @@ describe("mobile navigation", () => {
     expect(screen.getByRole("link", { name: /^Scout/ })).toHaveAttribute("aria-label", expect.stringMatching(/Find work/));
     unmount();
     isBusiness = true;
-    renderAt("/desk");
+    renderAt("/studio");
     const hire = screen.getByRole("link", { name: /^Hire talent/ });
     expect(hire).toHaveAttribute("href", "/talent-finder");
     expect(hire.textContent).toBe("Hire");
@@ -91,7 +91,7 @@ describe("mobile navigation", () => {
 
   it("Company accounts get five entries, Match among them", () => {
     isBusiness = true;
-    renderAt("/desk");
+    renderAt("/studio");
     expect(Array.from(screen.getByTestId("nav-grid").children)).toHaveLength(5);
     expect(screen.getByRole("link", { name: /^Match/ })).toHaveAttribute("href", "/match");
   });

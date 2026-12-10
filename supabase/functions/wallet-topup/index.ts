@@ -105,8 +105,8 @@ serve(async (req) => {
           },
         ],
         mode: "payment",
-        success_url: `${origin}/thrivepay?topup=success&topup_id=${topup.id}`,
-        cancel_url: `${origin}/thrivepay?topup=cancelled`,
+        success_url: `${origin}/krepay?topup=success&topup_id=${topup.id}`,
+        cancel_url: `${origin}/krepay?topup=cancelled`,
         metadata: {
           topup_id: topup.id,
           user_id: user.id,

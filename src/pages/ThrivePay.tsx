@@ -1,3 +1,5 @@
+import { ROUTES } from "@/lib/routes";
+import { getShareUrl } from "@/lib/constants";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
@@ -125,7 +127,7 @@ export default function ThrivePay() {
         title: "Account Connected!",
         description: "Your Stripe account has been successfully connected.",
       });
-      navigate("/thrivepay", { replace: true });
+      navigate(ROUTES.krepay, { replace: true });
     }
 
     // Handle top-up success
@@ -145,7 +147,7 @@ export default function ThrivePay() {
           }
         });
       }
-      navigate("/thrivepay", { replace: true });
+      navigate(ROUTES.krepay, { replace: true });
     }
 
     const tabParam = searchParams.get("tab");
@@ -297,6 +299,7 @@ export default function ThrivePay() {
       <SEO
         title="KrePay — Wallet & Payments"
         description="Manage your wallet, earnings, status, and payment account"
+        url={getShareUrl(ROUTES.krepay)}
       />
 
       <div className="relative">

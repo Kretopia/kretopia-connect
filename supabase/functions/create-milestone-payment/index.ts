@@ -280,8 +280,8 @@ serve(async (req) => {
       customer_email: customerId ? undefined : user.email,
       line_items: lineItems,
       mode: "payment",
-      success_url: `${origin}/desk/${projectId}?payment=success&milestone=${milestoneId}&escrow=${useEscrow ? 'true' : 'false'}`,
-      cancel_url: `${origin}/desk/${projectId}?payment=cancelled`,
+      success_url: `${origin}/studio/${projectId}?payment=success&milestone=${milestoneId}&escrow=${useEscrow ? 'true' : 'false'}`,
+      cancel_url: `${origin}/studio/${projectId}?payment=cancelled`,
       metadata: {
         kind: 'milestone',
         milestoneId,

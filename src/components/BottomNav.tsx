@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { Link, useLocation } from "react-router-dom";
 import { Compass, LayoutGrid, Sun, BadgeCheck, Briefcase, UserSearch, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -8,17 +9,17 @@ import { useAccountTone } from "@/hooks/useAccountTone";
 // Today · Desk · [＋] · Discover · Passport. Discover hub = People · Opportunities · Live.
 const NAV_ITEMS = [
   { path: "/", icon: Sun, label: "Today", hint: "Today — what to move forward" },
-  { path: "/desk", icon: LayoutGrid, label: "Desk", hint: "Projects, rooms, files, tasks" },
+  { path: ROUTES.studio, icon: LayoutGrid, label: "Desk", hint: "Projects, rooms, files, tasks" },
   { path: "/discover", icon: Compass, label: "Discover", hint: "People · Opportunities · Live" },
   { path: "/profile", icon: BadgeCheck, label: "Passport", hint: "Stamps, Co-signs, Wallet" },
 ];
 
 // Company accounts get a B2B-focused nav (unchanged).
 const COMPANY_ITEMS = [
-  { path: "/desk", icon: LayoutGrid, label: "Studios", hint: "Your briefs & active projects" },
+  { path: ROUTES.studio, icon: LayoutGrid, label: "Studios", hint: "Your briefs & active projects" },
   { path: "/opportunities", icon: Briefcase, label: "Gigs", hint: "Roles you've posted & talent pool" },
   { path: "/talent-finder", icon: UserSearch, label: "Talent", hint: "Find creators to hire" },
-  { path: "/thrivepay", icon: Wallet, label: "Pay", hint: "Pay creators & manage invoices" },
+  { path: ROUTES.krepay, icon: Wallet, label: "Pay", hint: "Pay creators & manage invoices" },
 ];
 
 const BottomNav = memo(() => {
@@ -65,19 +66,19 @@ const BottomNav = memo(() => {
         location.pathname.startsWith("/scout") ||
         location.pathname === "/opportunities" ||
         location.pathname === "/opportunity-dashboard" ||
-        (location.pathname.startsWith("/circle") && !location.pathname.startsWith("/circles"))
+        (location.pathname.startsWith(ROUTES.stages) && !location.pathname.startsWith("/circles"))
       );
     }
-    if (path === "/desk") return location.pathname.startsWith("/desk");
+    if (path === ROUTES.studio) return location.pathname.startsWith(ROUTES.studio);
     if (path === "/profile")
       return (
         location.pathname.startsWith("/profile") ||
-        location.pathname.startsWith("/thrivepay") ||
+        location.pathname.startsWith(ROUTES.krepay) ||
         location.pathname.startsWith("/accounting") ||
         location.pathname.startsWith("/credits")
       );
-    if (path === "/thrivepay")
-      return location.pathname.startsWith("/thrivepay") || location.pathname.startsWith("/accounting");
+    if (path === ROUTES.krepay)
+      return location.pathname.startsWith(ROUTES.krepay) || location.pathname.startsWith("/accounting");
     if (path === "/opportunities")
       return location.pathname === "/opportunities" || location.pathname === "/opportunity-dashboard";
     return location.pathname === path;
