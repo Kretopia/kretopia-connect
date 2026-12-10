@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { Briefcase, Copy, Link2, Share2, UserPlus, Users, Wallet } from "lucide-react";
+import { Briefcase, Contact, Copy, FileSignature, Link2, Share2, UserPlus, Users, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { APP_URL } from "@/lib/constants";
@@ -22,6 +22,10 @@ import { TalentEarnings } from "@/components/talent-manager/TalentEarnings";
 import { TalentInvite } from "@/components/talent-manager/TalentInvite";
 import { TalentInsightsSection, TalentMarket, useTalentNumbers } from "@/components/talent-manager/TalentOverview";
 import type { TalentTab } from "@/components/talent-manager/TalentTicker";
+import { useFeatureFlag } from "@/lib/featureFlags";
+import { RepresentationTab } from "@/components/talent-manager/v2/RepresentationTab";
+import { ClientsTab } from "@/components/talent-manager/v2/ClientsTab";
+import { CommissionTab } from "@/components/talent-manager/v2/CommissionTab";
 import { useActivateManager, useLinkVisits, useManagerBundle, useTalentProfiles } from "@/components/talent-manager/useTalentManager";
 import type { Commission, Referral } from "@/lib/talentManagerAnalytics";
 
@@ -29,6 +33,13 @@ const TABS: (FeatureTabDef & { id: TalentTab; body: string })[] = [
   { id: "roster", label: "Roster", icon: Users, scene: "talent-search", hint: "Every talent who joined by your link", body: "The talents who signed up through your link, with when they joined, their status and what you earn on their work." },
   { id: "earnings", label: "Earnings", icon: Wallet, scene: "krepay", hint: "Your commission, pending and paid", body: "The commission booked on your talents' jobs, and whether each one has been paid." },
   { id: "invite", label: "Invite", icon: UserPlus, scene: "social", hint: "Your link, QR code and tools", body: "Your permanent invite link and its QR code, to share wherever your next talent is." },
+];
+
+// Manager Mode v2 (FEATURE_MANAGER_V2): three more sections next to v1's, which stay exactly as they are. v2 lines are never merged into v1's Earnings.
+const V2_TABS: (FeatureTabDef & { id: TalentTab; body: string })[] = [
+  { id: "representation", label: "Representation", icon: FileSignature, scene: "talent-search", hint: "Invitations, terms and who you represent", body: "Invite a creative with exact terms. They see the split, with an example, before they accept, and can leave at any time." },
+  { id: "clients", label: "Clients", icon: Contact, scene: "social", hint: "Your own clients, private to you", body: "The clients you bring. Only you can see them." },
+  { id: "commission", label: "Commission ledger", icon: Wallet, scene: "krepay", hint: "What the agreed terms say you are owed", body: "A record of the commission on managed jobs, per currency. It is a record, not a payment." },
 ];
 
 const EMPTY_REFERRALS: Referral[] = [];
@@ -49,8 +60,10 @@ const BENEFITS: { icon: typeof Users; title: string; body: string }[] = [
 export default function TalentManager() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
+  const v2 = useFeatureFlag("FEATURE_MANAGER_V2");
+  const tabs = v2 ? [...TABS, ...V2_TABS] : TABS;
   const requested = params.get("tab");
-  const tab: TalentTab = TABS.some((t) => t.id === requested) ? (requested as TalentTab) : "roster";
+  const tab: TalentTab = tabs.some((t) => t.id === requested) ? (requested as TalentTab) : "roster";
   const [activateOpen, setActivateOpen] = useState(false);
 
   const bundle = useManagerBundle(user?.id);
@@ -84,7 +97,7 @@ export default function TalentManager() {
     : undefined;
 
   const rate = manager?.commission_rate || 10;
-  const current = TABS.find((t) => t.id === tab) ?? TABS[0];
+  const current = tabs.find((t) => t.id === tab) ?? tabs[0];
   const describe = () => (manager ? `My roster: ${numbers.talents} talent${numbers.talents === 1 ? "" : "s"}, ${numbers.active} active. My invite link: ${link}` : undefined);
 
   return (
@@ -157,13 +170,16 @@ export default function TalentManager() {
             <section aria-labelledby="talent-sections-title" className="space-y-4">
               <h2 id="talent-sections-title" className="sr-only">Your talents</h2>
               <Tabs value={tab} onValueChange={(id) => switchTab(id as TalentTab)} className="min-w-0">
-                <FeatureTabBar tabs={TABS} label="Talent Manager sections" />
+                <FeatureTabBar tabs={tabs} label="Talent Manager sections" />
               </Tabs>
               <FeatureTabIntro eyebrow="Talent Manager" scene={current.scene} title={current.label} body={current.body} />
               {tab === "roster" && (
                 <TalentRoster referrals={referrals} profiles={profiles.data ?? {}} profilesLoading={profiles.isLoading} earnings={numbers.earnings} formatAmount={numbers.formatAmount} onCopyLink={() => void copyLink()} />
               )}
               {tab === "earnings" && <TalentEarnings commissions={commissions} totals={numbers.totals} rate={rate} formatAmount={numbers.formatAmount} />}
+              {v2 && tab === "representation" && <RepresentationTab managerId={manager.id} />}
+              {v2 && tab === "clients" && <ClientsTab managerId={manager.id} />}
+              {v2 && tab === "commission" && <CommissionTab userId={user.id} viewer="manager" />}
               {tab === "invite" && <TalentInvite link={link} code={manager.referral_code} rate={rate} visits={visits.data} onCopy={() => void copyLink()} onShare={share} />}
             </section>
 

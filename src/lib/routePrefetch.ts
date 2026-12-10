@@ -18,6 +18,7 @@ const ROUTE_IMPORTS: Array<[string, () => Promise<unknown>]> = [
   // warm the feed's chunk for a link to Scout. "/scout" is its old address; a link to it redirects to the same page.
   ["/opportunities/scout", () => import("../pages/Scout")],
   ["/scout", () => import("../pages/Scout")],
+  ["/representation", () => import("../pages/Representation")],
   ["/perks", () => import("../pages/PerksTab")],
   ["/manage/bookings", () => import("../pages/ManageBookings")],
   ["/creative-circle", () => import("../pages/CreativeCircle")],
