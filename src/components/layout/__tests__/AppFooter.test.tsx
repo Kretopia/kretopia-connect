@@ -95,7 +95,7 @@ describe("App.tsx draws the footer once, from the route policy", () => {
   });
 
   it("keeps the room under the bottom nav in the footer, not as an empty band above it", () => {
-    expect(app).toMatch(/shouldAddBottomPadding = showBottomNav && !location\.pathname\.startsWith\('\/desk'\) && !footer/);
+    expect(app).toMatch(/shouldAddBottomPadding = showBottomNav && !location\.pathname\.startsWith\(ROUTES\.studio\) && !footer/);
     expect(app).toMatch(/footerBottomReserve\(location\.pathname, showBottomNav\)/);
   });
 });

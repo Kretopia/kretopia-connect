@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect } from "react";
 
 /**
@@ -27,9 +28,9 @@ const ROUTE_IMPORTS: Array<[string, () => Promise<unknown>]> = [
   ["/passport", () => import("../pages/Match")],
   ["/profile", () => import("../pages/Profile")],
   ["/credits", () => import("../pages/CreditsDashboard")],
-  ["/desk", () => import("../pages/WorkHome")],
+  [ROUTES.studio, () => import("../pages/WorkHome")],
   ["/circles", () => import("../pages/Circles")],
-  ["/circle", () => import("../pages/Stages")],
+  [ROUTES.stages, () => import("../pages/Stages")],
   ["/crews", () => import("../pages/Circles")],
   ["/opportunities", () => import("../pages/Opportunities")],
   ["/settings", () => import("../pages/Settings")],
@@ -47,14 +48,12 @@ const ROUTE_IMPORTS: Array<[string, () => Promise<unknown>]> = [
   ["/founding-circle/invitation", () => import("../pages/FoundingCircleInvitation")],
   ["/founding-circle", () => import("../pages/FoundingCircle")],
   ["/nearby", () => import("../pages/NearbyCreators")],
-  ["/soundstages", () => import("../pages/Stages")],
-  ["/sound-stages", () => import("../pages/Stages")],
-  ["/thrivepay", () => import("../pages/ThrivePay")],
+  [ROUTES.krepay, () => import("../pages/ThrivePay")],
   ["/wallet", () => import("../pages/ThrivePay")],
   ["/about", () => import("../pages/About")],
   ["/spotlight", () => import("../pages/Spotlight")],
   ["/magazine", () => import("../pages/Magazine")],
-  ["/meetup", () => import("../pages/Meetup")],
+  [ROUTES.events, () => import("../pages/Meetup")],
   ["/shortlists", () => import("../pages/Shortlists")],
   ["/clients", () => import("../pages/Clients")],
   ["/subscription", () => import("../pages/Subscription")],
