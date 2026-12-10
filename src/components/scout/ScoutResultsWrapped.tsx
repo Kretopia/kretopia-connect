@@ -1,23 +1,17 @@
 import type { ReactNode } from "react";
 
-import { KretoScene } from "@/components/brand/KretoScene";
-import { WrappedShell } from "@/components/wrapped/WrappedShell";
-import { WrappedStatus } from "@/components/wrapped/WrappedStatus";
 import { useScoutScan } from "./scoutScanContext";
 
 interface ScoutResultsWrappedProps {
-  /** The section switcher, the results and Kreto's panel: everything under the top section. */
+  /** The tab cards, the results and Kreto's panel: everything under the top section. */
   children: ReactNode;
   /** What the status line says when the section is not the personal list (the "All sources" catalog counts its own rows). */
   status?: { label: string; active: boolean };
 }
 
 /**
- * The bottom of Scout on one Wrapped surface, the same frame as the top
- * section above it and as Today's Radar and Studio: the section switcher,
- * the list and Kreto's panel live inside it instead of loose on the page.
- * It states two numbers it can count (gigs on the list, gigs saved) and
- * carries the Kretopia lockup at its foot.
+ * The bottom of Scout: the list's own status line, then the results. No second frame of its own now that the page wears one
+ * (the hero, the ticker and the charts are the panels); it states two numbers it can count (gigs on the list, gigs saved).
  */
 export function ScoutResultsWrapped({ children, status }: ScoutResultsWrappedProps) {
   const { gigs, progress, loading, listError } = useScoutScan();
@@ -26,33 +20,24 @@ export function ScoutResultsWrapped({ children, status }: ScoutResultsWrappedPro
   const label = status
     ? status.label
     : listError
-    ? "Couldn't load your list"
-    : loading
-      ? "Loading your list…"
-      : gigs.length === 0
-        ? "Nothing on your list yet"
-        : `${gigs.length} gig${gigs.length === 1 ? "" : "s"} on your list`;
+      ? "Couldn't load your list"
+      : loading
+        ? "Loading your list…"
+        : gigs.length === 0
+          ? "Nothing on your list yet"
+          : `${gigs.length} gig${gigs.length === 1 ? "" : "s"} on your list`;
+  const active = status ? status.active : !listError && gigs.length > 0;
 
   return (
-    <WrappedShell
-      titleId="scout-results-title"
-      eyebrow="Kretopia · Scout"
-      title={
-        <>
-          Your <span className="k-gradient-text">opportunities</span>
-        </>
-      }
-      status={
-        <WrappedStatus
-          active={status ? status.active : !listError && gigs.length > 0}
-          label={label}
-          detail={!status && saved > 0 ? <>· {saved} saved</> : null}
-        />
-      }
-      aside={<KretoScene scene="talent-search" size="thumb" className="hidden h-16 w-32 shrink-0 rounded-xl border border-border sm:block" />}
-    >
+    <section aria-labelledby="scout-results-title" className="space-y-4">
+      <h2 id="scout-results-title" className="sr-only">Your opportunities</h2>
+      <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
+        <span aria-hidden className={active ? "size-1.5 rounded-full bg-success motion-safe:animate-pulse" : "size-1.5 rounded-full bg-muted-foreground/50"} />
+        {label}
+        {!status && saved > 0 ? <span>· {saved} saved</span> : null}
+      </p>
       {children}
-    </WrappedShell>
+    </section>
   );
 }
 

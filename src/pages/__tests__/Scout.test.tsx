@@ -36,6 +36,10 @@ vi.mock("@/components/scout/ScoutResultsWrapped", () => ({
     <section aria-label="Scout results" data-testid="results-wrapped" data-status={status ? status.label : ""}>{children}</section>
   ),
 }));
+vi.mock("@/components/scout/overview/ScoutOverview", () => ({
+  ScoutMarket: () => <section aria-label="Scout market" data-testid="market" />,
+  ScoutInsightsSection: () => <section aria-label="Scout insights" data-testid="insights" />,
+}));
 vi.mock("@/components/scout/ScoutAllSources", () => ({ ScoutAllSources: () => <div data-testid="all-sources" /> }));
 vi.mock("@/components/circle/OpportunitiesFeed", () => ({ OpportunitiesFeed: () => <div data-testid="marketplace" /> }));
 vi.mock("@/components/opportunity/ScoutedGigsSection", () => ({ ScoutedGigsSection: () => <div data-testid="scouted" /> }));
@@ -108,22 +112,23 @@ describe("Scout page", () => {
     expect(String(props.subtitle)).toMatch(/just chat with Kreto/i);
   });
 
-  it("order: header, then Scout's Wrapped surface, then the tabs right under it, then the results, then Kreto", () => {
+  it("order: header, then the hero, the market, the results with the tab cards, the insights, then Kreto", () => {
     renderScout();
-    const wrapped = screen.getByTestId("wrapped");
+    const hero = screen.getByTestId("wrapped");
+    const market = screen.getByTestId("market");
     const tabs = screen.getByRole("tablist", { name: "Scout sections" });
     const results = screen.getByTestId("scouted");
-    const kreto = assist()!;
-    expect(before(screen.getByTestId("header"), wrapped)).toBe(true);
-    expect(before(wrapped, tabs)).toBe(true);
-    // the bottom of the page is one Wrapped panel, right after the top one, and the tabs open it
     const bottom = screen.getByTestId("results-wrapped");
-    expect(wrapped.nextElementSibling).toBe(bottom);
-    expect(bottom.firstElementChild?.contains(tabs)).toBe(true);
+    const insights = screen.getByTestId("insights");
+    const kreto = assist()!;
+    expect(before(screen.getByTestId("header"), hero)).toBe(true);
+    expect(before(hero, market)).toBe(true);
+    expect(before(market, tabs)).toBe(true);
+    expect(bottom.contains(tabs)).toBe(true);
     expect(bottom.contains(results)).toBe(true);
-    expect(bottom.contains(kreto)).toBe(true);
     expect(before(tabs, results)).toBe(true);
-    expect(before(results, kreto)).toBe(true);
+    expect(before(bottom, insights)).toBe(true);
+    expect(before(insights, kreto)).toBe(true);
     expect(screen.getAllByRole("complementary", { name: "Kreto can help" })).toHaveLength(1);
   });
 
@@ -161,7 +166,8 @@ describe("Scout page", () => {
   it("has an All Sources tab right after For You, which opens the catalog inside the results panel", () => {
     renderScout();
     const tabs = within(screen.getByRole("tablist", { name: "Scout sections" })).getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["All Sources", "For You", "Shortlist"]);
+    expect(tabs).toHaveLength(3);
+    ["All Sources", "For You", "Shortlist"].forEach((name, i) => expect(tabs[i]).toHaveAccessibleName(name));
     expect(screen.queryByTestId("all-sources")).not.toBeInTheDocument();
     fireEvent.mouseDown(screen.getByRole("tab", { name: "All Sources" }), { button: 0 });
     expect(screen.getByTestId("all-sources")).toBeInTheDocument();

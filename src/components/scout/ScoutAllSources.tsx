@@ -54,7 +54,7 @@ function Chips<T extends string>({ label, options, isOn, onPick }: { label: stri
       <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
       <div role="group" aria-label={label} className={CHIP_ROW}>
         {options.map((o) => (
-          <Button variant="ghost" key={o.id} type="button" aria-pressed={isOn(o.id)} onClick={() => onPick(o.id)} className={cn(CHIP, isOn(o.id) && "border-transparent bg-background text-foreground shadow-sm ring-1 ring-border")}>
+          <Button variant="ghost" key={o.id} type="button" aria-pressed={isOn(o.id)} onClick={() => onPick(o.id)} className={cn(CHIP, isOn(o.id) && "border-transparent bg-primary text-primary-foreground shadow-[var(--shadow-glow)] hover:bg-primary hover:text-primary-foreground")}>
             {o.label}
             {o.count != null && <span className="tabular-nums text-[10px] opacity-70">{o.count}</span>}
           </Button>
@@ -71,7 +71,7 @@ function Pills<T extends string | number>({ label, options, isOn, onPick }: { la
       <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</span>
       <div role="group" aria-label={label} className={RAIL}>
         {options.map((o) => (
-          <Button variant="ghost" key={String(o.id)} type="button" aria-pressed={isOn(o.id)} onClick={() => onPick(o.id)} className={cn(PILL_ITEM, isOn(o.id) && PILL_ITEM_ACTIVE)}>
+          <Button variant="ghost" key={String(o.id)} type="button" aria-pressed={isOn(o.id)} onClick={() => onPick(o.id)} className={cn(PILL_ITEM, isOn(o.id) && PILL_ITEM_ACTIVE, isOn(o.id) && "shadow-[var(--shadow-glow)]")}>
             {o.label}
             {o.count != null && <span className="tabular-nums text-[10px] opacity-70">{o.count}</span>}
           </Button>

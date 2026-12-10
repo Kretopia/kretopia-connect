@@ -1,32 +1,15 @@
-import { useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { Link } from "react-router-dom";
-import { Bookmark, Briefcase, CalendarCheck, CalendarClock, ClipboardCheck, Clock, Hourglass, MapPin, Plus, UserSearch, Users, type LucideIcon } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 
-import { KretoScene } from "@/components/brand/KretoScene";
+import { FeatureHero } from "@/components/features/kit/FeatureHero";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { WrappedShell } from "@/components/wrapped/WrappedShell";
-import { WrappedSignals, type WrappedSignal } from "@/components/wrapped/WrappedSignals";
-import { WrappedStatus } from "@/components/wrapped/WrappedStatus";
-import { useNow } from "@/hooks/useNow";
+import { KREPAY_CTA_QUIET } from "@/lib/krePayCta";
 import { LIVE_INTERVAL_MS } from "@/lib/scoutScan";
 import { ScoutScanButton } from "./ScoutScanButton";
 import { useScoutScan } from "./scoutScanContext";
 import type { ScoutTab } from "./scout.types";
-import { selectScoutWrappedSignals, type ScoutSignalId } from "./scoutWrapped.signals";
-
-const ICON: Record<ScoutSignalId, LucideIcon> = {
-  closing: CalendarClock,
-  started: ClipboardCheck,
-  saved: Bookmark,
-  awaiting: Hourglass,
-  posted: CalendarCheck,
-  role: UserSearch,
-  place: MapPin,
-  fresh: Clock,
-  listed: Briefcase,
-};
 
 /** How long what the last scan said stays on the line under the button. */
 const RESULT_VISIBLE_MS = 10 * 60_000;
@@ -34,8 +17,8 @@ const RESULT_VISIBLE_MS = 10 * 60_000;
 const ago = (iso: string) => formatDistanceToNow(new Date(iso), { addSuffix: true }).replace("about ", "");
 
 interface ScoutWrappedProps {
-  /** Switch the page to a tab (the page owns the tab state and the URL). */
-  onSelectTab: (tab: ScoutTab) => void;
+  /** Switch the page to a tab. Kept for the page's call; the hero itself no longer lists signals (the ticker below it does). */
+  onSelectTab?: (tab: ScoutTab) => void;
   /** Opens the post form. The page owns it, so this card stays free of the form's dependencies; no button without it. */
   onPostOpportunity?: () => void;
   /** Actions only some members get (the page decides who); rendered after the post button. */
@@ -43,53 +26,22 @@ interface ScoutWrappedProps {
 }
 
 /**
- * Scout's top section: the same Wrapped frame as Today's Radar, with Scout's
- * own facts in it.
+ * Scout's hero, built like KrePay's: the Kretopia lockup, one number (the gigs on your list), and one large action in the middle,
+ * Scan now, with the two other ways in (Match for a lasting connection, posting your own opportunity) as quiet pills beneath.
  *
- *   header      what this is and when Scout last checked, from `last_run_at`
- *   Scan now    the one big action, first so it is the primary thing on the card; it calls the same scan
- *               the For You list used to own, and cannot be fired twice
- *   signals     at most three counts of the person's own list, each a way in
- *   one line    what the last scan did, or why it could not
- *
- * It claims only what Scout does today: public job boards, matched against the
- * Passport, re-checked every ten minutes while the page is open. It never says
- * it applies for anyone.
+ * It claims only what Scout does today: public job boards, matched against the Passport, re-checked every ten minutes while the
+ * page is open. It never says it applies for anyone.
  */
-export function ScoutWrapped({ onSelectTab, onPostOpportunity, extraActions }: ScoutWrappedProps) {
+export function ScoutWrapped({ onPostOpportunity, extraActions }: ScoutWrappedProps) {
   const scan = useScoutScan();
-  const now = useNow(30_000);
-  const { gigs, actions, actionsReady, profile, loading, listError, lastRunAt, busy, scanning, liveRefreshing, scanElapsed, scanUnavailable, scanNote, lastResult } = scan;
-
-  const signals: WrappedSignal[] = useMemo(
-    () =>
-      selectScoutWrappedSignals({ gigs, actions, profile, now: new Date(now) }, 4).map((s) => ({
-        id: s.id,
-        icon: ICON[s.id],
-        value: s.value,
-        state: "ready" as const,
-        label: s.label,
-        hint: s.hint,
-        onSelect: () => onSelectTab(s.tab),
-      })),
-    [gigs, actions, profile, now, onSelectTab],
-  );
-  const signalsLoading = loading || !actionsReady;
-
-  const recentResult = lastResult && now - lastResult.at < RESULT_VISIBLE_MS ? lastResult : null;
+  const { gigs, loading, listError, lastRunAt, busy, scanning, liveRefreshing, scanElapsed, scanUnavailable, scanNote, lastResult } = scan;
+  // Read at render: the result stays on the line for ten minutes after the scan that produced it.
+  const recentResult = lastResult && Date.now() - lastResult.at < RESULT_VISIBLE_MS ? lastResult : null;
   const failed = !busy && !!scanUnavailable;
 
   const buttonLabel = scanning ? "Scanning job boards…" : liveRefreshing ? "Checking job boards…" : failed ? "Try again" : "Scan now";
 
-  const statusLabel = busy ? (
-    "Checking the job boards…"
-  ) : listError ? (
-    "Couldn't load your list"
-  ) : lastRunAt ? (
-    `Checked ${ago(lastRunAt)}`
-  ) : (
-    "Not checked yet"
-  );
+  const statusLabel = busy ? "Checking the job boards…" : listError ? "Couldn't load your list" : lastRunAt ? `Checked ${ago(lastRunAt)}` : "Not checked yet";
 
   const line = busy
     ? scanning
@@ -102,89 +54,36 @@ export function ScoutWrapped({ onSelectTab, onPostOpportunity, extraActions }: S
         : scanNote;
 
   return (
-    <WrappedShell
-      titleId="scout-wrapped-title"
-      eyebrow="Scout"
-      title={
+    <FeatureHero
+      kicker="Scout · Find your next opportunity"
+      figure={loading ? undefined : String(gigs.length)}
+      figureLabel="Gigs on your list"
+      note={{ text: statusLabel, warn: listError || failed }}
+      primary={<ScoutScanButton label={buttonLabel} busy={busy} onClick={() => void scan.scanNow()} />}
+      secondary={
         <>
-          Find your <span className="k-gradient-text">next opportunity</span>
+          <Button asChild variant="outline" className={KREPAY_CTA_QUIET}>
+            <Link to="/match"><Users className="h-4 w-4" aria-hidden />Go to Match</Link>
+          </Button>
+          {onPostOpportunity && (
+            <Button type="button" variant="outline" className={KREPAY_CTA_QUIET} onClick={onPostOpportunity}>
+              <Plus className="h-4 w-4" aria-hidden />Post an opportunity
+            </Button>
+          )}
+          {extraActions}
         </>
       }
-      subtitle={
-        <p className="mt-1 text-sm text-muted-foreground">
-          Scout checks public job boards for roles that match your Passport. It never applies for you.
-        </p>
-      }
-      status={
-        <WrappedStatus
-          active={!listError && (busy || !!lastRunAt)}
-          pinging={busy}
-          label={statusLabel}
-        />
-      }
-      brandFooter={false}
-      aside={<KretoScene scene="scout" size="thumb" className="hidden h-16 w-32 shrink-0 rounded-xl border border-border sm:block" />}
     >
-      <div className="flex flex-col items-stretch gap-3 sm:items-center">
-        <ScoutScanButton label={buttonLabel} busy={busy} onClick={() => void scan.scanNow()} />
-
-        <p role="status" aria-live="polite" className="min-h-[1.25rem] text-center text-xs text-muted-foreground">
-          {line}
+      <div className="border-t border-border/60 bg-background/50 px-5 py-3 text-center sm:px-8">
+        <p role="status" aria-live="polite" className="min-h-[1.25rem] text-xs text-muted-foreground">{line}</p>
+        {listError && (
+          <p role="alert" className="mt-1 text-xs text-destructive">Couldn't load your opportunities. Check your connection, then scan again.</p>
+        )}
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Scout checks public job boards for roles that match your Passport. It never applies for you. Every gig shows where it came from and how old it is; while this page is open, Scout checks again every {Math.round(LIVE_INTERVAL_MS / 60_000)} minutes.
         </p>
-
-        {/* Two different needs, said plainly: a lasting connection is Match, one project is an opportunity. One action each. */}
-        <div className="grid w-full gap-3 sm:grid-cols-2" data-testid="scout-two-ways">
-          <section aria-labelledby="scout-way-match" className="flex flex-col gap-2 rounded-2xl border border-border bg-card/60 p-4">
-            <h3 id="scout-way-match" className="text-sm font-bold text-foreground">Looking for a lasting connection?</h3>
-            <p className="flex-1 text-xs text-muted-foreground">Meet people whose work fits yours and build a long-term creative network.</p>
-            <Button asChild variant="outline" className="w-full gap-2">
-              <Link to="/match"><Users className="h-4 w-4" aria-hidden />Go to Match</Link>
-            </Button>
-          </section>
-          {onPostOpportunity && (
-            <section aria-labelledby="scout-way-project" className="flex flex-col gap-2 rounded-2xl border border-border bg-card/60 p-4">
-              <h3 id="scout-way-project" className="text-sm font-bold text-foreground">Starting a project?</h3>
-              <p className="flex-1 text-xs text-muted-foreground">Offer a collaboration or paid gig for one project, then review who replies.</p>
-              <Button type="button" variant="outline" className="w-full gap-2" onClick={onPostOpportunity}>
-                <Plus className="h-4 w-4" aria-hidden />
-                Post an opportunity
-              </Button>
-            </section>
-          )}
-        </div>
-
-        {extraActions}
       </div>
-
-      {signalsLoading ? (
-        <div className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="bg-card p-4">
-              <Skeleton className="h-8 w-12" />
-              <Skeleton className="mt-3 h-3 w-28" />
-            </div>
-          ))}
-        </div>
-      ) : signals.length > 0 ? (
-        <WrappedSignals
-          label="Scout priority signals"
-          compactOnMobile
-          signals={signals}
-          columnsClassName={signals.length === 1 ? "grid-cols-1" : signals.length === 2 ? "grid-cols-1 sm:grid-cols-2" : signals.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"}
-        />
-      ) : null}
-
-      {listError && (
-        <p role="alert" className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-          Couldn't load your opportunities. Check your connection, then scan again.
-        </p>
-      )}
-
-
-      <p className="text-center text-[11px] text-muted-foreground">
-        Every gig shows where it came from and how old it is. While this page is open, Scout checks again every {Math.round(LIVE_INTERVAL_MS / 60_000)} minutes.
-      </p>
-    </WrappedShell>
+    </FeatureHero>
   );
 }
 

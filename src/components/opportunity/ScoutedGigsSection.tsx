@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { KREPAY_CTA, KREPAY_CTA_QUIET } from "@/lib/krePayCta";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -374,8 +375,8 @@ function ScoutedGigsBody({ limit, scanSurface = "inline" }: ScoutedGigsSectionPr
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-energy" />
+          <h2 className="k-gradient-text inline-flex items-center gap-2 text-base font-black tracking-tight">
+            <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
             Scouted for you
           </h2>
           <p className="text-[11px] text-muted-foreground mt-0.5">Gigs from job boards, matched to your Passport</p>
@@ -704,19 +705,19 @@ function ScoutedGigsBody({ limit, scanSurface = "inline" }: ScoutedGigsSectionPr
               <div className="p-4 pt-0 space-y-2">
                 <div className="grid grid-cols-2 gap-2">
                   {openGig.contact_email ? (
-                    <Button asChild size="sm" variant="default" className="min-h-11" onClick={trackApplyClick}>
+                    <Button asChild size="sm" variant="default" className={KREPAY_CTA} onClick={trackApplyClick}>
                       <a href={`mailto:${openGig.contact_email}?subject=${encodeURIComponent(`RE: ${openGig.title}`)}&body=${encodeURIComponent(coverLetter)}`}>
                         <Mail className="h-3.5 w-3.5 mr-1.5" />Email apply
                       </a>
                     </Button>
                   ) : (
-                    <Button asChild size="sm" variant="default" className="min-h-11" onClick={trackApplyClick}>
+                    <Button asChild size="sm" variant="default" className={KREPAY_CTA} onClick={trackApplyClick}>
                       <a href={openGig.apply_url || openGig.source_url} target="_blank" rel="noopener noreferrer">
                         <Send className="h-3.5 w-3.5 mr-1.5" />Apply on site
                       </a>
                     </Button>
                   )}
-                  <Button size="sm" onClick={markApplied} variant="outline" className="min-h-11">
+                  <Button size="sm" onClick={markApplied} variant="outline" className={KREPAY_CTA_QUIET}>
                     <ShieldCheck className="h-3.5 w-3.5 mr-1.5" />I applied
                   </Button>
                 </div>
