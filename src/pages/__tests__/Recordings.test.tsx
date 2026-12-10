@@ -10,6 +10,7 @@ const world = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
 }));
 
+vi.mock("@/components/circle/StageReports", () => ({ StageReports: () => null }));
 vi.mock("sonner", () => ({ toast: { error: (...a: unknown[]) => world.toastError(...a), success: (...a: unknown[]) => world.toastSuccess(...a) } }));
 
 vi.mock("react-helmet-async", () => ({ Helmet: () => null }));
