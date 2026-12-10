@@ -121,7 +121,7 @@ serve(async (req) => {
     const senderName = cleanFreeText(senderProfile?.full_name, GET_PAID_NAME_MAX) || 'A client';
     const origin = "https://www.thrivein.io";
     
-    // The "Get Paid" link takes them to ThrivePay setup page
+    // The "Get Paid" link takes them to KrePay setup page
     // If they don't have an account, they'll sign up first
     const getPaidUrl = projectId
       ? `${origin}/thrivepay?tab=payments&from=invite&project=${projectId}`

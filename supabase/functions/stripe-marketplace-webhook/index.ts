@@ -133,7 +133,7 @@ serve(async (req) => {
             await supabaseAdmin.from("notifications").insert({
               user_id: recipientUserId,
               title: "Invoice paid 💰",
-              message: `Invoice payment received via ThrivePay`,
+              message: `Invoice payment received via KrePay`,
               type: "payment",
               category: "payment",
               priority: "high",
@@ -186,7 +186,7 @@ serve(async (req) => {
             await supabaseAdmin.from("notifications").insert({
               user_id: recipientUserId,
               title: "Payment received 💰",
-              message: `${link?.title || "Payment link"} — paid via ThrivePay`,
+              message: `${link?.title || "Payment link"} — paid via KrePay`,
               type: "payment",
               category: "payment",
               priority: "high",

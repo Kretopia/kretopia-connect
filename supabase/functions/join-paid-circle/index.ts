@@ -104,7 +104,7 @@ serve(async (req) => {
       .single();
 
     if (!ownerProfile?.stripe_account_id) {
-      throw new Error("Circle owner has not set up payment receiving. They need to connect their ThrivePay account first.");
+      throw new Error("Circle owner has not set up payment receiving. They need to connect their KrePay account first.");
     }
 
     const stripe = new Stripe(resolveStripeSecretKey(), {

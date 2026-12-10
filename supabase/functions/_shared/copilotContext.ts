@@ -1,6 +1,6 @@
 // Shared Copilot Context loader.
 // One canonical snapshot used by every AI surface (Thrive Copilot chat,
-// Desk agent, ThrivePay nudges, etc.) so the assistant always speaks to
+// Desk agent, KrePay nudges, etc.) so the assistant always speaks to
 // the user with the same identity + live state — no matter where they
 // invoke it from.
 //
