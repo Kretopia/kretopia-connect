@@ -166,14 +166,14 @@ export function HotLeadsStrip() {
       sender_id: lead.sender_id, matched: lead.matched.toLowerCase(), length: text.length,
     });
     toast({ title: 'Draft copied', description: 'Paste it in the chat to send.' });
-    navigate(lead.conversation_id ? `/messages?c=${lead.conversation_id}` : `/messages?user=${lead.sender_id}`);
+    navigate(`/messages?user=${lead.sender_id}`);
   };
 
   const openThread = (lead: Lead) => {
     trackDeckEvent("hot_lead_opened", "opportunity", {
       sender_id: lead.sender_id, matched: lead.matched.toLowerCase(),
     });
-    navigate(lead.conversation_id ? `/messages?c=${lead.conversation_id}` : `/messages?user=${lead.sender_id}`);
+    navigate(`/messages?user=${lead.sender_id}`);
   };
 
   if (loading || leads.length === 0) return null;
