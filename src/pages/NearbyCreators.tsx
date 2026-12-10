@@ -147,7 +147,7 @@ const NearbyCreators = () => {
     const { data } = await supabase.from('matches').select('id')
       .or(`user1_id.eq.${user?.id},user2_id.eq.${user?.id}`)
       .or(`user1_id.eq.${userId},user2_id.eq.${userId}`).single();
-    navigate(data ? `/messages?match=${data.id}` : `/profile/${userId}`);
+    navigate(data ? `/messages?user=${userId}` : `/profile/${userId}`);
   };
 
   // Simplified filtering — exclude blocked users

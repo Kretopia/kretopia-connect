@@ -87,7 +87,7 @@ export default defineConfig(({ mode }) => {
         devOptions: {
           enabled: false,
         },
-        includeAssets: ["favicon.png", "apple-touch-icon.png"],
+        includeAssets: ["favicon.png", "favicon-64.png", "apple-touch-icon.png"],
         // Push handlers live in public/push-handlers.js and are imported below. Never name that file sw.js: the generated worker
         // is written to /sw.js and overwrites it, which is how push never reached production.
         injectManifest: undefined,

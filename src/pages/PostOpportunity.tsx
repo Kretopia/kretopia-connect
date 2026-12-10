@@ -29,10 +29,11 @@ import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/
 import { SectionHeading } from "@/components/typography/Heading";
 import { extractInvokeError } from "@/lib/extractInvokeError";
 import { useDefaultOpportunityType } from "@/hooks/useDefaultOpportunityType";
+import { OPPORTUNITY_DRAFT_KEY } from "@/lib/opportunityDraft";
 
 const ACCENT = "hsl(var(--energy))";
 
-const STORAGE_KEY = "thrivein_draft_opportunity";
+const STORAGE_KEY = OPPORTUNITY_DRAFT_KEY;
 
 function loadDraft() {
   try {

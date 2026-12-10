@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { peerIdFromSearch } from "@/lib/messagesDeepLink";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -36,7 +37,7 @@ const Messages = () => {
 
   const navigationState = location.state as { receiverId?: string; receiverName?: string } | null;
   const [selectedConversation, setSelectedConversation] = useState<string | null>(
-    navigationState?.receiverId || searchParams.get("user") || searchParams.get("userId")
+    navigationState?.receiverId || peerIdFromSearch(searchParams)
   );
   const [newMessage, setNewMessage] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -75,7 +76,7 @@ const Messages = () => {
 
   // Sync URL params
   useEffect(() => {
-    const userIdFromUrl = navigationState?.receiverId || searchParams.get("user") || searchParams.get("userId");
+    const userIdFromUrl = navigationState?.receiverId || peerIdFromSearch(searchParams);
     if (userIdFromUrl && userIdFromUrl !== selectedConversation) {
       setSelectedConversation(userIdFromUrl);
     }

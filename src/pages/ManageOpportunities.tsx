@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { stashOpportunityDraft } from "@/lib/opportunityDraft";
 import { CreativeLoader } from "@/components/ui/creative-loader";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -181,18 +182,16 @@ const ManageOpportunities = ({ company: companyOverride }: { company?: boolean }
   const duplicateGig = async (gigId: string) => {
     const { data: orig } = await supabase.from("opportunities").select(OPPORTUNITY_PUBLIC_COLUMNS).eq("id", gigId).maybeSingle();
     if (!orig || !user) return;
-    const { id, created_at, updated_at, ...rest } = orig as any;
-    const { data: created, error } = await supabase
-      .from("opportunities")
-      .insert({ ...rest, title: `${orig.title} (copy)`, status: "draft", created_by: user.id })
-      .select("id")
-      .single();
-    if (error) {
-      toast({ title: "Couldn't duplicate", description: error.message, variant: "destructive" });
+    // Open the form pre-filled with a copy. (The old version inserted a hidden draft row and sent you to
+    // /post-opportunity?edit=<id>, which the form never read: a blank page and an orphan row.)
+    const o = orig as Record<string, unknown>;
+    const ok = stashOpportunityDraft({ ...o, title: `${String(o.title ?? "")} (copy)` } as never);
+    if (!ok) {
+      toast({ title: "Couldn't duplicate", description: "Your browser blocked temporary storage.", variant: "destructive" });
       return;
     }
-    toast({ title: "Duplicated as draft" });
-    if (created?.id) navigate(`/post-opportunity?edit=${created.id}`);
+    toast({ title: "Copy ready", description: "Review it, then post." });
+    navigate("/post-opportunity");
   };
 
   const shareGig = async (gigId: string, title: string) => {

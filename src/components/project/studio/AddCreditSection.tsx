@@ -25,22 +25,16 @@ export const AddCreditSection = ({ project, collaborators }: AddCreditSectionPro
           <Award className="h-5 w-5 mx-auto text-muted-foreground" aria-hidden />
           <p className="text-sm font-semibold">No credit yet</p>
           <p className="text-xs text-muted-foreground leading-snug">
-            Credits unlock once "{project.title}" is wrapped — collaborators get tagged
-            automatically when you add it.
+            Credits unlock once "{project.title}" is wrapped. You can then add it to your credits.
           </p>
         </div>
       </section>
     );
   }
 
+  // /credits/new never existed (the click landed on a profile lookup). The credit form lives on the Passport and opens with ?add=credit.
   const handleAdd = () => {
-    const tagged = collaborators.map((c) => c.id).join(",");
-    const params = new URLSearchParams({
-      project_id: project.id,
-      title: project.title,
-      ...(tagged && { collaborators: tagged }),
-    });
-    navigate(`/credits/new?${params.toString()}`);
+    navigate("/profile?add=credit");
   };
 
   return (
@@ -59,7 +53,7 @@ export const AddCreditSection = ({ project, collaborators }: AddCreditSectionPro
         <div className="relative">
           <p className="text-base font-black tracking-tight">This project is complete.</p>
           <p className="text-xs text-muted-foreground mt-1 leading-snug">
-            Add it to your verified credits — collaborators get tagged automatically.
+            Add it to your credits on your Passport.
           </p>
         </div>
         <Button

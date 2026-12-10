@@ -546,6 +546,7 @@ const AppContent = () => {
 
             {/* Credits — personal dashboard (auth-gated); public discovery lives at /discover */}
             <Route path="/credits" element={<CreditsDashboard />} />
+            <Route path="/credits/new" element={<Navigate to="/profile?add=credit" replace />} />
             <Route path="/credits/mine" element={<Navigate to="/credits" replace />} />
             <Route path="/credits/hub" element={<Navigate to="/credits" replace />} />
             <Route path="/credits/project/:projectId" element={<ICDBProjectPage />} />

@@ -94,4 +94,6 @@ export interface TodaySignals {
   unreadMessages: number;
   /** When these signals were actually loaded (ms since epoch). */
   updatedAt?: number | null;
+  /** Signals whose query failed. Their numbers are unknown, not zero. */
+  degraded?: string[];
 }
