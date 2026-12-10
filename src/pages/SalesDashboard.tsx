@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,10 +13,21 @@ import OutreachTab from "@/components/thrive-ai/OutreachTab";
 import { LeadPipelineKanban } from "@/components/sales/LeadPipelineKanban";
 import { ConversionFunnel } from "@/components/sales/ConversionFunnel";
 
+const SALES_TABS = ["leads", "pipeline", "outreach", "analytics"] as const;
+
 const SalesDashboard = () => {
   const { user, loading, subscriptionInfo } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("leads");
+  // One page, one address: /sales?tab=leads|pipeline|outreach|analytics. /leads, /outreach and /rolodex used to render this
+  // same page with no way to land on their tab.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const activeTab = SALES_TABS.includes(tabParam as (typeof SALES_TABS)[number]) ? (tabParam as string) : "leads";
+  const setActiveTab = (next: string) => {
+    const params = new URLSearchParams(searchParams);
+    params.set("tab", next);
+    setSearchParams(params, { replace: true });
+  };
   const isPro = subscriptionInfo.subscribed;
 
   // Fetch lead stats

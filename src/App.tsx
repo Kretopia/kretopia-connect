@@ -455,9 +455,9 @@ const AppContent = () => {
             {/* Legacy redirects for removed features */}
             <Route path="/agent" element={<Navigate to="/circle" replace />} />
             <Route path="/sales" element={<ProtectedRoute><SalesDashboard /></ProtectedRoute>} />
-            <Route path="/leads" element={<ProtectedRoute><SalesDashboard /></ProtectedRoute>} />
-            <Route path="/rolodex" element={<ProtectedRoute><SalesDashboard /></ProtectedRoute>} />
-            <Route path="/outreach" element={<ProtectedRoute><SalesDashboard /></ProtectedRoute>} />
+            <Route path="/leads" element={<Navigate to="/sales?tab=leads" replace />} />
+            <Route path="/rolodex" element={<Navigate to="/sales?tab=leads" replace />} />
+            <Route path="/outreach" element={<Navigate to="/sales?tab=outreach" replace />} />
             <Route path="/thrive-ai" element={<Navigate to="/circle" replace />} />
             <Route path="/challenges" element={<Navigate to="/" replace />} />
             <Route path="/challenges/:id" element={<Navigate to="/" replace />} />
