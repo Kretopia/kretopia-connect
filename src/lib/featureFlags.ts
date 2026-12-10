@@ -32,7 +32,11 @@ export type FeatureFlag =
   // buttons on /auth and in the claim flow. While off, nothing offers Google. Turn on with VITE_FEATURE_GOOGLE_SIGNIN=true.
   | "FEATURE_GOOGLE_SIGNIN"
   // Off, and stays off until an Apple client exists: nothing in the app offers Apple sign-in while this is off.
-  | "FEATURE_APPLE_SIGNIN";
+  | "FEATURE_APPLE_SIGNIN"
+  // Off until docs/security/MANAGER_V2_PASTE.sql is applied on the production backend AND Ethan answers the open decisions (docs/ux/MANAGER_MODE_V2.md, D1/D3/D7):
+  // Manager Mode v2 (representation with versioned terms, invitations, clients, commission ledger). While off, Talent Manager is exactly v1 and nothing asks the server
+  // about v2. The ledger RECORDS commission; nothing here charges, holds or pays out money. Turn on with VITE_FEATURE_MANAGER_V2=true.
+  | "FEATURE_MANAGER_V2";
 
 function readFlag(flag: FeatureFlag): boolean {
   return import.meta.env[`VITE_${flag}`] === "true";
