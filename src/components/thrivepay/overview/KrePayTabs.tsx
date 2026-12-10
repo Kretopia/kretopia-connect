@@ -14,8 +14,12 @@ export interface KrePayTabDef {
   scene: KretoSceneId;
 }
 
-/** The three sections as illustrated cards: a Kreto scene, the name and one line each. It sits inside a Radix `Tabs`. */
-export function KrePayTabBar({ tabs, value }: { tabs: KrePayTabDef[]; value: string }) {
+/**
+ * The three sections as illustrated cards: a Kreto scene thumbnail, the name and one line each. The one that is on is lifted
+ * by a Kretopia-gradient outline, a soft glow, a gradient icon chip and a live dot; the others stay quiet. Nothing is drawn
+ * under a tab (no bar, no dark wash), so the cards read the same on Daylight and Midnight.
+ */
+export function KrePayTabBar({ tabs }: { tabs: KrePayTabDef[]; value?: string }) {
   return (
     <TabsList className="grid h-auto w-full grid-cols-3 gap-2 bg-transparent p-0">
       {tabs.map((t) => (
@@ -23,18 +27,26 @@ export function KrePayTabBar({ tabs, value }: { tabs: KrePayTabDef[]; value: str
           key={t.id}
           value={t.id}
           className={cn(
-            "group relative min-h-20 flex-col items-start justify-end gap-0.5 overflow-hidden rounded-2xl border border-border/70 bg-card p-3 text-left shadow-none transition-all",
-            "data-[state=active]:border-primary/60 data-[state=active]:bg-card data-[state=active]:shadow-[var(--shadow-glow)]",
+            "group relative min-h-16 justify-start gap-3 rounded-2xl border border-border/70 bg-card p-2.5 text-left font-normal text-foreground shadow-none transition-all sm:p-3",
+            "hover:border-primary/40 hover:bg-card",
+            "data-[state=active]:border-transparent data-[state=active]:bg-card data-[state=active]:shadow-[var(--shadow-glow)]",
+            "data-[state=active]:[background:linear-gradient(hsl(var(--card)),hsl(var(--card)))_padding-box,var(--k-text-gradient)_border-box]",
           )}
         >
-          <KretoScene scene={t.scene} size="thumb" className="absolute inset-0 h-full w-full opacity-25 transition-opacity group-data-[state=active]:opacity-45" />
-          <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-card via-card/70 to-transparent" />
-          <span className="relative flex items-center gap-1.5 text-xs font-bold sm:text-sm">
-            <t.icon className="h-4 w-4 text-primary" aria-hidden="true" />
-            {t.label}
+          <span className="relative hidden size-11 shrink-0 overflow-hidden rounded-xl border border-border/60 sm:block">
+            <KretoScene scene={t.scene} size="thumb" className="h-full w-full opacity-70 transition-opacity group-data-[state=active]:opacity-100" />
           </span>
-          <span className="relative hidden text-[11px] font-normal text-muted-foreground sm:block">{t.hint}</span>
-          {value === t.id && <span aria-hidden className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-gradient-to-r from-primary to-accent" />}
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground transition-colors group-data-[state=active]:bg-primary group-data-[state=active]:text-primary-foreground sm:hidden">
+            <t.icon className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5 text-xs font-bold group-data-[state=active]:[background-image:var(--k-text-gradient)] group-data-[state=active]:[-webkit-background-clip:text] group-data-[state=active]:[background-clip:text] group-data-[state=active]:[-webkit-text-fill-color:transparent] sm:text-sm">
+              <t.icon className="hidden h-4 w-4 shrink-0 text-primary sm:block" aria-hidden="true" />
+              <span className="truncate">{t.label}</span>
+            </span>
+            <span className="hidden truncate text-[11px] text-muted-foreground sm:block">{t.hint}</span>
+          </span>
+          <span aria-hidden className="absolute right-2.5 top-2.5 hidden size-2 rounded-full bg-primary motion-safe:animate-pulse group-data-[state=active]:block" />
         </TabsTrigger>
       ))}
     </TabsList>

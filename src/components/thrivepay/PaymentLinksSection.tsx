@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { KREPAY_CTA } from "@/lib/krePayCta";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -106,8 +107,8 @@ export function PaymentLinksSection() {
             Share a link. Clients pay you — fixed amount, open, or "pay what you want."
           </p>
         </div>
-        <Button size="sm" variant="lime" onClick={() => setOpen(true)}>
-          <Plus className="h-4 w-4 mr-1" /> New Link
+        <Button className={KREPAY_CTA} onClick={() => setOpen(true)}>
+          <Plus className="h-4 w-4" aria-hidden="true" /> New link
         </Button>
       </CardHeader>
       <CardContent>
@@ -199,7 +200,7 @@ export function PaymentLinksSection() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button onClick={create} disabled={saving}>{saving ? "Creating…" : "Create Link"}</Button>
+            <Button className={KREPAY_CTA} onClick={create} disabled={saving}>{saving ? "Creating…" : "Create Link"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

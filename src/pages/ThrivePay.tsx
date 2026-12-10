@@ -31,6 +31,7 @@ import { KrePayCommandCenter } from "@/components/thrivepay/KrePayCommandCenter"
 import { dispatchWhenHandled, type InvoicePrefill } from "@/lib/invoicePrefill";
 import { KrePayRecentActivity } from "@/components/thrivepay/KrePayRecentActivity";
 import { KrePayTabBar, KrePayTabIntro, type KrePayTabDef } from "@/components/thrivepay/overview/KrePayTabs";
+import { KREPAY_CTA } from "@/lib/krePayCta";
 import { KrePayHero } from "@/components/thrivepay/overview/KrePayHero";
 import { KrePayProofs } from "@/components/thrivepay/overview/KrePayProofs";
 import { PaymentProofDialog } from "@/components/thrivepay/overview/PaymentProofDialog";
@@ -348,7 +349,7 @@ export default function ThrivePay() {
             <KrePayHero
               kicker="Pay your team"
               primary={
-                <Button size="lg" className="min-h-14 gap-2 rounded-full px-10 text-base font-bold shadow-[var(--shadow-glow)]" onClick={() => setTransferDialogOpen(true)}>
+                <Button size="lg" className={`${KREPAY_CTA} min-h-14 px-10 text-base`} onClick={() => setTransferDialogOpen(true)}>
                   <Send className="h-5 w-5" aria-hidden="true" /> Pay a creator
                 </Button>
               }
@@ -365,7 +366,7 @@ export default function ThrivePay() {
 
         {/* Existing payment workflows remain available in both modes. */}
         <Tabs value={commandTab} onValueChange={setCommandTab} className="space-y-4">
-          <KrePayTabBar tabs={tabDefs} value={commandTab} />
+          <KrePayTabBar tabs={tabDefs} />
 
           {/* 1. Get Paid — Payment Links */}
           <TabsContent value="get-paid" className="mt-0">
@@ -449,11 +450,11 @@ export default function ThrivePay() {
           <Card className="rounded-2xl border-border/60 shadow-none">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <div className="text-3xl font-bold text-primary">{getFeeDisplayText(subscriptionTier)}</div>
+                <div className="k-gradient-text inline-block text-4xl font-black tracking-tight">{getFeeDisplayText(subscriptionTier)}</div>
                 <p className="text-xs text-muted-foreground">per transaction · Stripe fees (~2.9% + 30¢) separate</p>
               </div>
               {subscriptionTier === "free" && (
-                <Button variant="outline" size="sm" onClick={() => navigate("/subscription")}>
+                <Button className={KREPAY_CTA} onClick={() => navigate("/subscription")}>
                   Upgrade to Save
                 </Button>
               )}

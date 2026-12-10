@@ -47,4 +47,28 @@ describe("KretoInvoicePrefillDialog", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Nothing was changed"));
     expect(screen.queryByRole("button", { name: "Use in invoice" })).not.toBeInTheDocument();
   });
+
+  it("keeps one size and one footer through the source, reading and review states", async () => {
+    let resolve: (v: unknown) => void = () => {};
+    m.invoke.mockReturnValue(new Promise((r) => { resolve = r; }));
+    render(<KretoInvoicePrefillDialog open onOpenChange={() => {}} onUse={vi.fn()} />);
+    const size = () => screen.getByRole("dialog").className.split(" ").filter((c) => /^(h-|max-w-|w-)/.test(c)).sort().join(" ");
+    const before = size();
+    fireEvent.change(screen.getByLabelText(/Paste an email/), { target: { value: "Photo shoot for Acme, 2 days at 400 EUR" } });
+    fireEvent.click(screen.getByRole("button", { name: /Read it/ }));
+    expect(await screen.findByText("Kreto is reading…")).toBeInTheDocument();
+    expect(size()).toBe(before);
+    resolve({ data: { prefill }, error: null });
+    expect(await screen.findByText(/Draft only/)).toBeInTheDocument();
+    expect(size()).toBe(before);
+    expect(screen.getByText(/fields sure/)).toBeInTheDocument();
+    expect(screen.getByText("Proposed total")).toBeInTheDocument();
+  });
+
+  it("offers examples that only fill the box, and never read anything by themselves", () => {
+    render(<KretoInvoicePrefillDialog open onOpenChange={() => {}} onUse={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Photo shoot" }));
+    expect((screen.getByLabelText(/Paste an email/) as HTMLTextAreaElement).value).toMatch(/Acme Studio/);
+    expect(m.invoke).not.toHaveBeenCalled();
+  });
 });

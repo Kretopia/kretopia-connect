@@ -3,6 +3,7 @@ import { BadgeCheck, Camera, ChevronRight, ReceiptText, ShieldAlert } from "luci
 import { formatDistanceToNow } from "date-fns";
 import { KretopiaLoader } from "@/components/brand/KretopiaLoader";
 import { Button } from "@/components/ui/button";
+import { KREPAY_CTA, KREPAY_CTA_QUIET } from "@/lib/krePayCta";
 import { KretoMark } from "@/components/brand/KretoMark";
 import { KretoInvoicePrefillDialog } from "@/components/thrivepay/KretoInvoicePrefillDialog";
 import type { InvoicePrefill } from "@/lib/invoicePrefill";
@@ -43,10 +44,10 @@ export function KrePayProofs({ proofs, loading, failed, live, onRetry, onOpen, o
       }
     >
       <div className="mb-4 flex flex-wrap gap-2">
-        <Button variant="outline" className="min-h-11 gap-2 rounded-full" onClick={() => setDraftOpen(true)}>
+        <Button className={KREPAY_CTA} onClick={() => setDraftOpen(true)}>
           <KretoMark className="h-4 w-4" /> Kreto drafts it
         </Button>
-        <Button variant="outline" className="min-h-11 gap-2 rounded-full" onClick={scan}>
+        <Button variant="outline" className={KREPAY_CTA_QUIET} onClick={scan}>
           <Camera className="h-4 w-4" aria-hidden="true" /> Scan a receipt
         </Button>
       </div>
@@ -76,7 +77,7 @@ export function KrePayProofs({ proofs, loading, failed, live, onRetry, onOpen, o
                     {p.providerConfirmed ? "Confirmed by Stripe" : "Recorded by you"} · {formatDistanceToNow(new Date(p.paidAt), { addSuffix: true })}
                   </span>
                 </span>
-                <span className="shrink-0 text-sm font-bold text-success">{fmtMoney(p.amount, p.currency)}</span>
+                <span className="k-gradient-text shrink-0 text-sm font-black">{fmtMoney(p.amount, p.currency)}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </button>
             </li>

@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { BrandLogo } from "@/components/BrandLogo";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { fmtMoney } from "@/lib/krePayMoney";
+import { KREPAY_CTA, KREPAY_CTA_QUIET } from "@/lib/krePayCta";
 import { maskProviderRef, METHOD_LABEL, proofText, type PaymentProof } from "@/lib/krePayProofs";
 
 interface PaymentProofDialogProps {
@@ -125,8 +126,8 @@ export function PaymentProofDialog({ proof, onOpenChange }: PaymentProofDialogPr
             </dl>
 
             <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-              <Button variant="outline" className="min-h-11 gap-2" onClick={() => void copy()}><Copy className="h-4 w-4" aria-hidden="true" /> Copy</Button>
-              <Button className="min-h-11 gap-2" onClick={() => void pdf()} disabled={busy}>
+              <Button variant="outline" className={KREPAY_CTA_QUIET} onClick={() => void copy()}><Copy className="h-4 w-4" aria-hidden="true" /> Copy</Button>
+              <Button className={KREPAY_CTA} onClick={() => void pdf()} disabled={busy}>
                 {busy ? <KretopiaSpinner className="h-4 w-4" /> : <Download className="h-4 w-4" aria-hidden="true" />} Download PDF
               </Button>
             </div>

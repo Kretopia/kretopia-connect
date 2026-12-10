@@ -39,7 +39,7 @@ export function KrePayPipeline({ slices, currency, embedded }: { slices: Pipelin
                     <p className="truncate text-xs font-semibold">{s.label}</p>
                     <p className="text-[11px] text-muted-foreground">{s.count} invoice{s.count === 1 ? "" : "s"}</p>
                   </div>
-                  <p className="shrink-0 text-sm font-bold">{fmtMoney(s.amount, currency)}</p>
+                  <p className="k-gradient-text shrink-0 text-sm font-black">{fmtMoney(s.amount, currency)}</p>
                 </li>
               );
             })}

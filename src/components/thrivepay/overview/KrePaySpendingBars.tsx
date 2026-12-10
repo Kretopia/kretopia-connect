@@ -20,7 +20,7 @@ export function KrePaySpendingBars({ slices, currency, embedded }: { slices: Spe
             <li key={r.category}>
               <div className="mb-1 flex items-baseline justify-between gap-3 text-xs">
                 <span className="truncate font-medium">{titleCase(r.category)}</span>
-                <span className="shrink-0 font-semibold">{fmtMoney(r.amount, currency)} <span className="font-normal text-muted-foreground">· {Math.round(r.share * 100)}%</span></span>
+                <span className="k-gradient-text shrink-0 font-black">{fmtMoney(r.amount, currency)} <span className="font-normal text-muted-foreground">· {Math.round(r.share * 100)}%</span></span>
               </div>
               <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${titleCase(r.category)} ${fmtMoney(r.amount, currency)}, ${Math.round(r.share * 100)} percent`}>
                 <div className="h-full rounded-full bg-primary" style={{ width: `${max ? Math.max(2, (r.amount / max) * 100) : 0}%` }} />

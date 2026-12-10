@@ -36,7 +36,7 @@ export function KrePayInflowChart({ buckets, undated, total, currency, embedded 
         <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">Nothing is waiting on a due date. Sent invoices show up here by the week they are due.</p>
       ) : (
         <>
-          <p className="mb-2 text-2xl font-black tracking-tight">{fmtMoney(total, currency)} <span className="text-xs font-medium text-muted-foreground">outstanding</span></p>
+          <p className="k-gradient-text mb-2 inline-block text-2xl font-black tracking-tight">{fmtMoney(total, currency)} <span className="text-xs font-medium text-muted-foreground">outstanding</span></p>
           <div role="img" aria-label={`${fmtMoney(total, currency)} outstanding across ${buckets.filter((b) => b.amount > 0).length} due periods`}>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={buckets} margin={{ top: 8, right: 4, left: -8, bottom: 0 }}>
