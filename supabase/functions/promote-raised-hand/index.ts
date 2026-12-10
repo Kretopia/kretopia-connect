@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
 
 import { corsFor } from '../_shared/guard.ts';
+import { roomSessionExpiry } from '../_shared/roomSessionLimits.ts';
 const DAILY_API = "https://api.daily.co/v1";
 
 /**
@@ -61,7 +62,8 @@ serve(async (req) => {
           is_owner: false,
           start_video_off: false,
           start_audio_off: false,
-          exp: Math.floor(Date.now() / 1000) + 60 * 60,
+          // Shared session ceiling: a fixed 1 h here removed a promoted speaker from a long stage after an hour.
+          exp: roomSessionExpiry(),
         },
       }),
     });
