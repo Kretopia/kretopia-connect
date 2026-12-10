@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -344,7 +345,7 @@ export function BrandPassportHero({
             <Button onClick={() => setQrOpen(true)} variant="outline" size="icon" className="h-10 w-10 shrink-0" aria-label="Show QR code">
               <QrCode className="h-4 w-4" />
             </Button>
-            <Button onClick={() => navigate("/thrivepay")} variant="outline" size="icon" className="h-10 w-10 shrink-0" aria-label="Payments">
+            <Button onClick={() => navigate(ROUTES.krepay)} variant="outline" size="icon" className="h-10 w-10 shrink-0" aria-label="Payments">
               <CreditCard className="h-4 w-4" />
             </Button>
           </div>

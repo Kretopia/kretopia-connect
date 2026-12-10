@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -170,7 +171,7 @@ const Install = () => {
             <p className="text-muted-foreground">
               Kretopia is installed on your device. You can find it on your home screen.
             </p>
-            <Button onClick={() => navigate("/circle")} className="w-full">
+            <Button onClick={() => navigate(ROUTES.stages)} className="w-full">
               Open App <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </CardContent>

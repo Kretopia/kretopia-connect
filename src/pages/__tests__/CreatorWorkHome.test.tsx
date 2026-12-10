@@ -67,7 +67,7 @@ describe("Studio home (creator)", () => {
     expect(within(wrapped).getByTestId("projects")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Post a Gig" })).toHaveAttribute("href", "/post-opportunity");
     expect(screen.getByRole("link", { name: "Find talent" })).toHaveAttribute("href", "/talent-finder");
-    expect(screen.getByRole("link", { name: "Pay creators" })).toHaveAttribute("href", "/thrivepay");
+    expect(screen.getByRole("link", { name: "Pay creators" })).toHaveAttribute("href", "/krepay");
   });
   it("no longer shows the generic Kreto tip above the New Room", async () => {
     renderHome();

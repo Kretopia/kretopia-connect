@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { supabase } from "@/integrations/supabase/client";
 
 export type NotificationType = 'match' | 'message' | 'opportunity' | 'milestone' | 'cosign_request' | 'general';
@@ -159,6 +160,6 @@ export async function notifyMilestone(userId: string, projectTitle: string, mile
     title: "Milestone Update",
     body: `${milestoneTitle} in ${projectTitle}`,
     type: "milestone",
-    link: projectId ? `/desk/${projectId}` : "/projects",
+    link: projectId ? `${ROUTES.studio}/${projectId}` : "/projects",
   });
 }

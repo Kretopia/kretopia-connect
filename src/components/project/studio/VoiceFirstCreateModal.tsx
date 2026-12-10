@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -864,7 +865,7 @@ export const VoiceFirstCreateModal = ({
     // acknowledgement on an unrelated visit (docs/reports/KRETO_NEW_ROOM_INTEGRATION_REPORT.md's
     // approved design). Only ever set here, right after a real insert
     // succeeded.
-    navigate(`/desk/${id}`, { state: { kretoJustCreated: true } });
+    navigate(`${ROUTES.studio}/${id}`, { state: { kretoJustCreated: true } });
   };
 
   // CEO hotfix (24/09/2026): "after creating a project, should land

@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { format } from "date-fns";
@@ -908,7 +909,7 @@ export const StudioProjectsDashboard = ({
                   progress={projProgress}
                   deadline={p.deadline ? format(new Date(p.deadline), "MMM d") : null}
                   pay={moneyVisible(p.id) ? { label: PAY_LABEL[state], dot: PAY_DOT[state] } : null}
-                  onOpen={() => navigate(`/desk/${p.id}`)}
+                  onOpen={() => navigate(`${ROUTES.studio}/${p.id}`)}
                   onMove={canMove ? () => setMoveTarget(p) : undefined}
                 />
               </li>

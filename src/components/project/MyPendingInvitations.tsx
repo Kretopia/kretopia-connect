@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -120,7 +121,7 @@ export const MyPendingInvitations = ({ compact = false }: { compact?: boolean })
       setCurrentIndex((index) => Math.min(index, invitations.length - 2 < 0 ? 0 : invitations.length - 2));
       
       // In Studio, keep the user in the queue so the next invitation can be reviewed.
-      if (!compact) navigate(`/desk/${projectId}`);
+      if (!compact) navigate(`${ROUTES.studio}/${projectId}`);
     } catch (error: any) {
       toast({
         title: "Error",

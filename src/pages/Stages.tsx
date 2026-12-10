@@ -1,4 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType, type LazyExoticComponent } from "react";
+import { getShareUrl } from "@/lib/constants";
+import { ROUTES } from "@/lib/routes";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { KretopiaLoader } from "@/components/brand/KretopiaLoader";
 import { LiveCallsPanel } from "@/components/circle/LiveCallsPanel";
@@ -87,6 +89,7 @@ export default function Stages({ view }: { view?: StagesView }) {
           <SEO
             title="Stages — Where creators meet, live | Kretopia"
             description="Join creative sessions, discover people you can work with, and grow meaningful professional connections."
+            url={getShareUrl(ROUTES.stages)}
           />
         )}
 

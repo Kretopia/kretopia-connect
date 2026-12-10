@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { clearPendingKretoOpen, takePendingKretoOpen } from "@/lib/kretoOpenQueue";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useLocation } from "react-router-dom";
@@ -167,7 +168,7 @@ export const ThriveAgentFab = () => {
 
   // Reset deskTab when leaving /desk
   useEffect(() => {
-    if (!location.pathname.startsWith("/desk")) setDeskTab("today");
+    if (!location.pathname.startsWith(ROUTES.studio)) setDeskTab("today");
   }, [location.pathname]);
 
   // Allow any surface to open the Copilot with a preset prompt:
@@ -288,7 +289,7 @@ export const ThriveAgentFab = () => {
   useEffect(() => {
     const ctx: Record<string, unknown> = { pathname: location.pathname };
     if (firstName) ctx.first_name_hint = firstName;
-    const deskMatch = location.pathname.match(/^\/desk\/([0-9a-f-]{36})/i);
+    const deskMatch = location.pathname.match(/^\/studio\/([0-9a-f-]{36})/i);
     if (deskMatch) ctx.project_id = deskMatch[1];
     const eventMatch = location.pathname.match(/^\/event\/([^/]+)/i);
     if (eventMatch) ctx.event_slug_or_id = eventMatch[1];

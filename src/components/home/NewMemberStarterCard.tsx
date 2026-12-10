@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, Circle, Sparkles, ArrowRight } from "lucide-react";
@@ -79,15 +80,15 @@ export const NewMemberStarterCard = ({ className = "" }: { className?: string })
         let built: StarterStep[] = [
           { id: "profile", label: "Add bio + photo", href: "/profile/edit", done: profileDone },
           { id: "apply", label: "Put Forward for your first gig", href: "/opportunities", done: appliedDone },
-          { id: "message", label: "Send your first message", href: "/circle", done: msgDone },
+          { id: "message", label: "Send your first message", href: ROUTES.stages, done: msgDone },
           { id: "event", label: "Join an event near you", href: "/nearby", done: eventDone },
         ];
 
         if (userIntent === "collaborate") {
           built = [
             { id: "profile", label: "Add bio + photo", href: "/profile/edit", done: profileDone },
-            { id: "browse", label: "Browse Match — find your circle", href: "/circle", done: connDone },
-            { id: "message", label: "Send your first message", href: "/circle", done: msgDone },
+            { id: "browse", label: "Browse Match — find your circle", href: ROUTES.stages, done: connDone },
+            { id: "message", label: "Send your first message", href: ROUTES.stages, done: msgDone },
             { id: "event", label: "Join a creative jam", href: "/nearby", done: eventDone },
           ];
         } else if (userIntent === "gigs") {
@@ -95,7 +96,7 @@ export const NewMemberStarterCard = ({ className = "" }: { className?: string })
             { id: "profile", label: "Polish your profile (bio + photo)", href: "/profile/edit", done: profileDone },
             { id: "browse-gigs", label: "Browse open opportunities", href: "/opportunities", done: false },
             { id: "apply", label: "Put Forward for your first gig", href: "/opportunities", done: appliedDone },
-            { id: "message", label: "DM a creator you'd hire", href: "/circle", done: msgDone },
+            { id: "message", label: "DM a creator you'd hire", href: ROUTES.stages, done: msgDone },
           ];
         } else if (userIntent === "fund") {
           built = [
@@ -108,15 +109,15 @@ export const NewMemberStarterCard = ({ className = "" }: { className?: string })
           built = [
             { id: "profile", label: "Add bio + photo", href: "/profile/edit", done: profileDone },
             { id: "project", label: "Create your first project", href: "/projects", done: projectDone },
-            { id: "invoice", label: "Send your first invoice", href: "/thrivepay", done: invoiceDone },
+            { id: "invoice", label: "Send your first invoice", href: ROUTES.krepay, done: invoiceDone },
             { id: "invite", label: "Invite a collaborator", href: "/projects", done: connDone },
           ];
         } else if (userIntent === "hire") {
           built = [
             { id: "profile", label: "Add bio + photo", href: "/profile/edit", done: profileDone },
             { id: "post-gig", label: "Post your first opportunity", href: "/post-opportunity", done: false },
-            { id: "browse-talent", label: "Browse verified creators", href: "/circle", done: connDone },
-            { id: "message", label: "DM a creator you want to hire", href: "/circle", done: msgDone },
+            { id: "browse-talent", label: "Browse verified creators", href: ROUTES.stages, done: connDone },
+            { id: "message", label: "DM a creator you want to hire", href: ROUTES.stages, done: msgDone },
           ];
         }
 

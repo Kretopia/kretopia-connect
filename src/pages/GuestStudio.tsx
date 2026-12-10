@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState, useCallback } from "react";
 import { CreativeLoader } from "@/components/ui/creative-loader";
 import { useParams, useNavigate } from "react-router-dom";
@@ -90,7 +91,7 @@ export default function GuestStudio() {
                 .eq("status", "accepted")
                 .maybeSingle();
               if (membership) {
-                navigate(`/desk/${promotedProjectId}`, { replace: true });
+                navigate(`${ROUTES.studio}/${promotedProjectId}`, { replace: true });
                 return;
               }
             }

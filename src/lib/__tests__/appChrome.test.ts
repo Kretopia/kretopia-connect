@@ -33,7 +33,7 @@ describe("appChrome", () => {
   it("is not fooled by a longer path under /meet or /call", () => {
     expect(appChrome("/meet/abc/extra", true)).toEqual({ showNavbar: true, showBottomNav: true });
     expect(appChrome("/call", true)).toEqual({ showNavbar: true, showBottomNav: true });
-    expect(appChrome("/meetup", true)).toEqual({ showNavbar: true, showBottomNav: true });
+    expect(appChrome("/events", true)).toEqual({ showNavbar: true, showBottomNav: true });
   });
 
   it("is not fooled by a longer path under /epk", () => {
@@ -43,13 +43,13 @@ describe("appChrome", () => {
 
 describe("showKretoMascotOnMobile", () => {
   it("shows on the signed-in product pages that wear the bottom nav", () => {
-    for (const path of ["/", "/desk", "/desk/abc", "/discover", "/profile", "/opportunities", "/thrivepay"]) {
+    for (const path of ["/", "/studio", "/studio/abc", "/discover", "/profile", "/opportunities", "/krepay"]) {
       expect(showKretoMascotOnMobile(path, true)).toBe(true);
     }
   });
 
   it("never shows for a guest, because the bottom nav does not", () => {
-    for (const path of ["/", "/desk", "/profile"]) {
+    for (const path of ["/", "/studio", "/profile"]) {
       expect(showKretoMascotOnMobile(path, false)).toBe(false);
     }
   });
@@ -73,7 +73,7 @@ describe("showKretoMascotOnMobile", () => {
 
 describe("appFooter: the Landing page's footer, drawn once by the layout", () => {
   it("is under the feature pages: Today (signed in), Studio, Scout, the private Passport, Match, Events and one event", () => {
-    for (const path of ["/", "/desk", SCOUT_PATH, "/profile", "/match", "/meetup", "/event/abc-123"]) {
+    for (const path of ["/", "/studio", SCOUT_PATH, "/profile", "/match", "/events", "/event/abc-123"]) {
       expect(appFooter(path, true), path).toBe("balanced");
     }
   });
@@ -106,8 +106,8 @@ describe("appFooter: the Landing page's footer, drawn once by the layout", () =>
 
   it("keeps the dedicated and full-screen workflows whole: a Studio project room, the new-room form, chats, live stages, call links", () => {
     for (const path of [
-      "/desk/abc-123", "/desk/new-room", "/desk/abc/crew", "/messages", "/messages/abc", "/inbox", "/kreto",
-      "/circle/stage/abc", "/circle/speed/abc", "/call/abc", "/meet/abc", "/guest-call/abc", "/thrive/generate",
+      "/studio/abc-123", "/studio/new-room", "/studio/abc/crew", "/messages", "/messages/abc", "/inbox", "/kreto",
+      "/stages/stage/abc", "/stages/speed/abc", "/call/abc", "/meet/abc", "/guest-call/abc", "/thrive/generate",
     ]) {
       expect(appFooter(path, true), path).toBeNull();
     }

@@ -109,8 +109,8 @@ describe("matchKretoRoute", () => {
 
   it("opens the page it names", () => {
     expect(matchKretoRoute("open match")?.path).toBe("/match");
-    expect(matchKretoRoute("show me my wallet")?.path).toBe("/thrivepay");
-    expect(matchKretoRoute("ouvre les meetups")?.path).toBe("/meetup");
+    expect(matchKretoRoute("show me my wallet")?.path).toBe("/krepay");
+    expect(matchKretoRoute("ouvre les meetups")?.path).toBe("/events");
     expect(matchKretoRoute("go to discover")?.path).toBe("/discover");
   });
 

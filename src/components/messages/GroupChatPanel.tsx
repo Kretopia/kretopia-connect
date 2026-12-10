@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -152,7 +153,7 @@ export const GroupChatPanel = ({ group, currentUserId, onBack }: GroupChatPanelP
         .eq("spark_room_id", group.id)
         .maybeSingle();
       if (existing) {
-        navigate(`/desk/${existing.id}`);
+        navigate(`${ROUTES.studio}/${existing.id}`);
         return;
       }
       const { data: proj, error } = await supabase
@@ -168,7 +169,7 @@ export const GroupChatPanel = ({ group, currentUserId, onBack }: GroupChatPanelP
         .single();
       if (error) throw error;
       toast({ title: "Project created", description: "Your group is now a project workspace." });
-      navigate(`/desk/${proj.id}`);
+      navigate(`${ROUTES.studio}/${proj.id}`);
     } catch (e: any) {
       toast({ title: "Couldn't create project", description: e.message, variant: "destructive" });
     } finally {

@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, Flag, TrendingUp, Stamp, ListChecks, MessageSquare, Receipt, Calendar } from "lucide-react";
@@ -36,7 +37,7 @@ export function TodayMomentum({ signals }: TodayMomentumProps) {
   if (momentum.completedThisWeek === 0 && momentum.activeProjects.length === 0 && momentum.signals.length === 0) return null;
 
   return (
-    <TodaySectionShell icon={<TrendingUp className="h-4 w-4" />} eyebrow="Progress" title="Momentum" seeAllTo="/desk">
+    <TodaySectionShell icon={<TrendingUp className="h-4 w-4" />} eyebrow="Progress" title="Momentum" seeAllTo={ROUTES.studio}>
       <div className="grid grid-cols-2 gap-2.5 mb-3.5">
         <div className="rounded-2xl border border-border bg-background/60 px-3.5 py-3">
           <p className="text-2xl font-black leading-none">{momentum.completedThisWeek}</p>
@@ -82,7 +83,7 @@ export function TodayMomentum({ signals }: TodayMomentumProps) {
                 key={p.id}
                 initial={reducedMotion ? false : { opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
-                onClick={() => navigate(`/desk/${p.id}`)}
+                onClick={() => navigate(`${ROUTES.studio}/${p.id}`)}
                 className="group relative shrink-0 w-[200px] sm:w-auto snap-start rounded-2xl border border-border/60 bg-card hover:border-primary/40 transition-all overflow-hidden text-left"
               >
                 <div className="h-12 w-full" style={{ background: grad || "hsl(var(--color-accent) / 0.14)" }} />

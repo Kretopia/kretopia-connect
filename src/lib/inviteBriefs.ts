@@ -1,3 +1,4 @@
+import { ROUTES, canonicalPath, linkForms } from "@/lib/routes";
 import { supabase } from "@/integrations/supabase/client";
 import { parseBriefMessage, type CollabBrief } from "@/lib/collabBrief";
 
@@ -16,11 +17,12 @@ export async function loadInviteBriefs(userId: string, projectIds: string[]): Pr
       .select("link, message, created_at")
       .eq("user_id", userId)
       .eq("type", "project_invite")
-      .in("link", projectIds.map((id) => `/desk/${id}`))
+      .in("link", projectIds.flatMap((id) => linkForms(`${ROUTES.studio}/${id}`)))
       .order("created_at", { ascending: false })
       .limit(100);
     for (const row of (data ?? []) as Array<{ link: string | null; message: string | null }>) {
-      const projectId = row.link?.startsWith("/desk/") ? row.link.slice("/desk/".length) : null;
+      const link = canonicalPath(row.link);
+      const projectId = link.startsWith(`${ROUTES.studio}/`) ? link.slice(`${ROUTES.studio}/`.length) : null;
       if (!projectId || briefs.has(projectId)) continue;
       const brief = parseBriefMessage(row.message);
       if (brief) briefs.set(projectId, brief);

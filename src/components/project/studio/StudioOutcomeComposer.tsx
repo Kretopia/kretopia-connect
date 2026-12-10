@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Wand2 } from "lucide-react";
@@ -82,7 +83,7 @@ export function StudioOutcomeComposer({ projectId, projectTitle }: Props) {
         case "make_document": {
           const intent = data?.doc_intent || "client_proposal";
           navigate(
-            `/desk/${projectId}/thrive/generate?intent=${encodeURIComponent(intent)}&brief=${encodeURIComponent(refined)}`,
+            `${ROUTES.studio}/${projectId}/thrive/generate?intent=${encodeURIComponent(intent)}&brief=${encodeURIComponent(refined)}`,
           );
           break;
         }
@@ -197,7 +198,7 @@ export function StudioOutcomeComposer({ projectId, projectTitle }: Props) {
         )}
 
         <button
-          onClick={() => navigate(`/desk/${projectId}/thrive/generate`)}
+          onClick={() => navigate(`${ROUTES.studio}/${projectId}/thrive/generate`)}
           className="mt-2 text-[10px] uppercase tracking-[0.18em] text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-1"
         >
           Open generator <ArrowRight className="h-2.5 w-2.5" />

@@ -1,3 +1,4 @@
+import { ROUTES, canonicalPath } from "@/lib/routes";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -246,7 +247,7 @@ export const NotificationCenter = ({ triggerClassName }: { triggerClassName?: st
                                     View Profile
                                   </Button>
                                 )}
-                                {notification.action_url && notification.action_url.includes('/messages') && (
+                                {notification.action_url && canonicalPath(notification.action_url).includes('/messages') && (
                                   <Button variant="default" size="sm" className="h-7 text-xs"
                                     onClick={(e) => {
                                       e.stopPropagation();
@@ -258,19 +259,19 @@ export const NotificationCenter = ({ triggerClassName }: { triggerClassName?: st
                                     Message
                                   </Button>
                                 )}
-                                {notification.link && notification.link === '/circle' &&
-                                  !notification.action_url?.includes('/messages') && (
+                                {notification.link && canonicalPath(notification.link) === ROUTES.stages &&
+                                  !canonicalPath(notification.action_url).includes('/messages') && (
                                     <Button variant="outline" size="sm" className="h-7 text-xs"
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         if (!notification.read) markAsRead(notification.id);
                                         setIsOpen(false);
-                                        setTimeout(() => navigate('/circle?tab=network'), 100);
+                                        setTimeout(() => navigate(`${ROUTES.stages}?tab=network`), 100);
                                       }}>
                                       View Connections
                                     </Button>
                                   )}
-                                {notification.action_url && notification.action_url.includes('/desk/') && (
+                                {notification.action_url && canonicalPath(notification.action_url).includes(`${ROUTES.studio}/`) && (
                                   <Button variant="default" size="sm" className="h-7 text-xs"
                                     onClick={(e) => handleActionClick(e, notification)}>
                                     {notification.action_url.includes('tab=messages') ? (
@@ -281,9 +282,9 @@ export const NotificationCenter = ({ triggerClassName }: { triggerClassName?: st
                                   </Button>
                                 )}
                                 {notification.action_url &&
-                                  !notification.action_url.includes('/messages') &&
-                                  !notification.action_url.includes('/circle') &&
-                                  !notification.action_url.includes('/desk/') &&
+                                  !canonicalPath(notification.action_url).includes('/messages') &&
+                                  !canonicalPath(notification.action_url).includes(ROUTES.stages) &&
+                                  !canonicalPath(notification.action_url).includes(`${ROUTES.studio}/`) &&
                                   !(notification.link && notification.link.includes('/profile/') && notification.action_url.includes('/profile/')) && (
                                     <Button variant="default" size="sm" className="h-7 text-xs"
                                       onClick={(e) => handleActionClick(e, notification)}>

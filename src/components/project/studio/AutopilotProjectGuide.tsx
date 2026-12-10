@@ -34,6 +34,7 @@
  * -- previously "Save" (persist) and "Continue" (advance) were two separate
  * actions in steps 1, requiring two clicks for what is really one decision.
  */
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import {
   Sheet,
@@ -294,7 +295,7 @@ export function AutopilotProjectGuide({ project, currentUserId, open, onOpenChan
           kind,
           title: proposalTitle,
           proposal_body: body,
-          action_intent: { href: `/desk/${project.id}` },
+          action_intent: { href: `${ROUTES.studio}/${project.id}` },
           source_signal: { source: "autopilot_project_guide" },
         },
       });

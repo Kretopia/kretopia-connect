@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -150,7 +151,7 @@ export function useProjectData(projectId: string | undefined) {
             description: "You don't have access to this project",
             variant: "destructive",
           });
-          navigate("/circle");
+          navigate(ROUTES.stages);
           return;
         }
 

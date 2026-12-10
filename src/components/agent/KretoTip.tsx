@@ -8,6 +8,7 @@
  * Drop it onto any authed surface — Today, Discover, Desk, Pay — without
  * any per-page wiring.
  */
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ArrowRight, MessageCircle, X } from "lucide-react";
@@ -37,7 +38,7 @@ const ROUTE_TIPS: Array<{ match: (p: string) => boolean; tips: Tip[] }> = [
     ],
   },
   {
-    match: (p) => p.startsWith("/desk"),
+    match: (p) => p.startsWith(ROUTES.studio),
     tips: [
       { eyebrow: "Studio",  line: "Drop a brief or a voice note — I'll turn it into a project, tasks and a moodboard.",     cta: "Turn it into a plan",    prompt: "I have a new brief. Help me turn it into a project plan with milestones, tasks and a deliverables board." },
       { eyebrow: "Studio",  line: "Want me to draft the proposal, rate card or contract for this one?",                       cta: "Draft the doc",          prompt: "Draft a proposal for this project — pull rates, scope and timeline from my history." },
@@ -50,7 +51,7 @@ const ROUTE_TIPS: Array<{ match: (p: string) => boolean; tips: Tip[] }> = [
     ],
   },
   {
-    match: (p) => p.startsWith("/thrivepay") || p.startsWith("/accounting"),
+    match: (p) => p.startsWith(ROUTES.krepay) || p.startsWith("/accounting"),
     tips: [
       { eyebrow: "KrePay",  line: "Want me to chase the unpaid invoices and draft the follow-ups?",                          cta: "Chase invoices",         prompt: "Look at my open invoices and draft polite, firm follow-up messages for the ones overdue." },
       { eyebrow: "KrePay",  line: "I can scan a brief and tell you exactly what to charge.",                                  cta: "Price this job",         prompt: "Help me price a new job — ask me for the brief, scope and timeline." },
@@ -70,7 +71,7 @@ const ROUTE_TIPS: Array<{ match: (p: string) => boolean; tips: Tip[] }> = [
     ],
   },
   {
-    match: (p) => p.startsWith("/meetup") || p.startsWith("/events"),
+    match: (p) => p.startsWith(ROUTES.events),
     tips: [
       { eyebrow: "Events",  line: "Describe your event in one sentence — I'll build the whole listing.",                      cta: "Build my event",         prompt: "I want to host an event. Ask me one question at a time and then write the full listing: title, description, date, venue and tickets." },
       { eyebrow: "Events",  line: "Want me to write the invite copy and pick who to send it to?",                             cta: "Write the invite",       prompt: "Write invite copy for my next event and suggest which creators in my network to send it to." },
@@ -152,7 +153,7 @@ export const KretoTip = ({ surface, className, compact, getPromptContext }: Kret
   const tips = useMemo<Tip[]>(() => {
     const path = location.pathname;
     const surfacePath: Record<string, string> = {
-      today: "/", discover: "/discover", desk: "/desk", match: "/match", pay: "/thrivepay", passport: "/profile",
+      today: "/", discover: "/discover", desk: ROUTES.studio, match: "/match", pay: ROUTES.krepay, passport: "/profile",
     };
     const target = surface ? surfacePath[surface] : path;
     const group = ROUTE_TIPS.find((g) => g.match(target));

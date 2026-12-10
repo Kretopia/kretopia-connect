@@ -86,8 +86,8 @@ describe("StageGrid for a visitor who is not signed in", () => {
     expect(await screen.findByText("Sign in to see what's live")).toBeInTheDocument();
     expect(screen.queryByText("Couldn't load stages")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/auth?tab=signin&redirect=%2Fcircle%3Ftab%3Dlive");
-    expect(screen.getByRole("link", { name: "Join Kretopia" })).toHaveAttribute("href", "/start?next=%2Fcircle%3Ftab%3Dlive&src=stages");
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/auth?tab=signin&redirect=%2Fstages%3Ftab%3Dlive");
+    expect(screen.getByRole("link", { name: "Join Kretopia" })).toHaveAttribute("href", "/start?next=%2Fstages%3Ftab%3Dlive&src=stages");
   });
 
   it("waits for the session before deciding: a member who is still loading sees the plain error, never the sign-in card", async () => {

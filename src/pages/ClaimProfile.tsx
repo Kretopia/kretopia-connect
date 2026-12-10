@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect } from 'react';
 import { CreativeLoader } from "@/components/ui/creative-loader";
 import { useParams, useNavigate } from 'react-router-dom';
@@ -182,7 +183,7 @@ export default function ClaimProfile() {
               Now complete your profile to start connecting with other creators.
             </p>
             <div className="flex gap-3">
-              <Button variant="outline" onClick={() => navigate('/circle')}>
+              <Button variant="outline" onClick={() => navigate(ROUTES.stages)}>
                 Explore Creators
               </Button>
               <Button onClick={() => navigate('/profile')}>
@@ -208,7 +209,7 @@ export default function ClaimProfile() {
               We'll review your request and get back to you within 24-48 hours.
             </p>
             {user ? (
-              <Button onClick={() => navigate('/circle')}>
+              <Button onClick={() => navigate(ROUTES.stages)}>
                 Explore While You Wait
               </Button>
             ) : (

@@ -41,8 +41,8 @@ describe("deep links", () => {
       expect(parseDeepLinkTab(bad as any)).toBeNull();
     }
   });
-  it("builds /desk links the page can read back", () => {
-    expect(studioLink("p1", "messages")).toBe("/desk/p1?tab=messages");
+  it("builds /studio links the page can read back", () => {
+    expect(studioLink("p1", "messages")).toBe("/studio/p1?tab=messages");
     expect(parseDeepLinkTab(new URL(`https://x${studioLink("p1", "tasks")}`).searchParams.get("tab"))).toBe("tasks");
   });
 });
@@ -57,7 +57,7 @@ describe("pickRecipients", () => {
 describe("drafts", () => {
   it("review request goes to the brief tab with a clear action", () => {
     const d = reviewRequestedDraft({ projectId: "p1", projectTitle: "Summer Campaign", deliverableTitle: "Logo" });
-    expect(d).toMatchObject({ type: "deliverable_review_requested", link: "/desk/p1?tab=brief", actionText: "Review deliverable", category: "project" });
+    expect(d).toMatchObject({ type: "deliverable_review_requested", link: "/studio/p1?tab=brief", actionText: "Review deliverable", category: "project" });
     expect(d.message).toBe('"Logo" in Summer Campaign');
   });
   it("approval vs changes requested, with the note only on changes", () => {
@@ -76,7 +76,7 @@ describe("drafts", () => {
   });
   it("task assigned goes to the tasks tab", () => {
     expect(taskAssignedDraft({ projectId: "p1", projectTitle: "Summer Campaign", taskTitle: "Book venue" }))
-      .toMatchObject({ type: "task_assigned", link: "/desk/p1?tab=tasks", title: "New task assigned to you" });
+      .toMatchObject({ type: "task_assigned", link: "/studio/p1?tab=tasks", title: "New task assigned to you" });
   });
 });
 

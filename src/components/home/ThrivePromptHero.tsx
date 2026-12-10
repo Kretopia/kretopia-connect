@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -254,7 +255,7 @@ export function ThrivePromptHero({ firstName }: { firstName?: string } = {}) {
             .single();
           if (pErr || !proj) throw pErr || new Error("Could not create");
           toast({ title: data.preview });
-          navigate(`/desk/${proj.id}`);
+          navigate(`${ROUTES.studio}/${proj.id}`);
           break;
         }
         case "find_people":

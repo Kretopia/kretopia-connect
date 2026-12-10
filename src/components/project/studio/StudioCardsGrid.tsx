@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { formatDistanceToNowStrict } from "date-fns";
@@ -109,7 +110,7 @@ export const StudioCardsGrid = ({
           <FeatureCard
             project={hero}
             pay={moneyVisible(hero.id) ? invoicesByProject[hero.id] : undefined}
-            onClick={() => navigate(`/desk/${hero.id}`)}
+            onClick={() => navigate(`${ROUTES.studio}/${hero.id}`)}
           />
         )}
 
@@ -147,12 +148,12 @@ export const StudioCardsGrid = ({
                     longPressFired.current = false;
                     return;
                   }
-                  navigate(`/desk/${project.id}`);
+                  navigate(`${ROUTES.studio}/${project.id}`);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    navigate(`/desk/${project.id}`);
+                    navigate(`${ROUTES.studio}/${project.id}`);
                   }
                 }}
                 className={cn(

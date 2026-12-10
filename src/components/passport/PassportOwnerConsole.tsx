@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Banknote, Briefcase, CalendarDays, Lock, Radio, Receipt, Sparkles, Users, type LucideIcon } from "lucide-react";
@@ -75,10 +76,10 @@ export function PassportOwnerConsole({ userId, profile, panels }: { userId: stri
             </div>
           </div>
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <Link to="/thrivepay?tab=get-paid" className="inline-flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full border border-[hsl(var(--energy)/0.5)] bg-[hsl(var(--energy)/0.12)] px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-[hsl(var(--energy)/0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--energy)/0.6)]">
+            <Link to={`${ROUTES.krepay}?tab=get-paid`} className="inline-flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full border border-[hsl(var(--energy)/0.5)] bg-[hsl(var(--energy)/0.12)] px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-[hsl(var(--energy)/0.2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--energy)/0.6)]">
               <Receipt className="h-4 w-4 shrink-0" aria-hidden /><span className="truncate">Payment link</span>
             </Link>
-            <Link to="/thrivepay?tab=payouts" className="inline-flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-3 text-[13px] font-semibold text-foreground transition-colors hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--energy)/0.6)]">
+            <Link to={`${ROUTES.krepay}?tab=payouts`} className="inline-flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-full border border-border bg-card px-3 text-[13px] font-semibold text-foreground transition-colors hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--energy)/0.6)]">
               <Banknote className="h-4 w-4 shrink-0" aria-hidden /><span className="truncate">Payouts</span>
             </Link>
           </div>
@@ -90,8 +91,8 @@ export function PassportOwnerConsole({ userId, profile, panels }: { userId: stri
         <h3 className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground"><Sparkles className="h-3 w-3" aria-hidden />Opportunities around you</h3>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <OpportunityTile to="/scout" Icon={Briefcase} value={radar.newGigs} label={radar.newGigs === 1 ? "new gig for you" : "new gigs for you"} loading={loading} />
-          <OpportunityTile to="/meetup" Icon={CalendarDays} value={radar.weekCount} label={radar.weekCount === 1 ? "event this week" : "events this week"} loading={loading} />
-          <OpportunityTile to="/circle?tab=stages" Icon={Radio} value={radar.liveCount} label={radar.liveCount === 1 ? "Stage live now" : "Stages live now"} loading={loading} />
+          <OpportunityTile to={ROUTES.events} Icon={CalendarDays} value={radar.weekCount} label={radar.weekCount === 1 ? "event this week" : "events this week"} loading={loading} />
+          <OpportunityTile to={`${ROUTES.stages}?tab=stages`} Icon={Radio} value={radar.liveCount} label={radar.liveCount === 1 ? "Stage live now" : "Stages live now"} loading={loading} />
           <OpportunityTile to="/match" Icon={Users} value={radar.newMembers} label={radar.newMembers === 1 ? "creative joined" : "creatives joined"} loading={loading} />
         </ul>
       </div>

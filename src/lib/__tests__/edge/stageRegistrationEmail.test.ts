@@ -68,7 +68,7 @@ describe("Stage registration confirmation", () => {
       templateName: "curated-stage-registration-confirmation",
       recipientUserId: "fan-1",
       idempotencyKey: `stage-registration:${STAGE}:fan-1:rsvp`,
-      templateData: { stageTitle: "Night Shoot Showcase", status: "rsvp", hostName: "Ana Lima", attendeeName: "Dee", stageUrl: `https://www.kretopia.com/circle/stage/${STAGE}` },
+      templateData: { stageTitle: "Night Shoot Showcase", status: "rsvp", hostName: "Ana Lima", attendeeName: "Dee", stageUrl: `https://www.kretopia.com/stages/stage/${STAGE}` },
     });
     expect(email.body.templateData.startsWhen).toMatch(/17 Dec 2026.*20:00 UTC/);
     expect(email.body.templateData.googleCalendarUrl).toContain("dates=20261217T200000Z/20261217T213000Z");
@@ -104,7 +104,7 @@ describe("Stage registration confirmation", () => {
     expect((await rsvp()).status).toBe(403);
     expect(world.emails).toHaveLength(0);
     expect((await rsvp({ invite_token: "door-1" })).status).toBe(200);
-    expect(world.emails[0].body.templateData.stageUrl).toBe(`https://www.kretopia.com/circle/stage/${STAGE}?invite=door-1`);
+    expect(world.emails[0].body.templateData.stageUrl).toBe(`https://www.kretopia.com/stages/stage/${STAGE}?invite=door-1`);
   });
 
   it("a refused registration sends nothing (paid Stage, ended Stage, signed out)", async () => {
@@ -127,8 +127,8 @@ describe("email content rules", () => {
 
   it("a private Stage's link keeps the person's invite; a public one never carries a token", () => {
     const base = { id: STAGE, title: "T", starts_at: "2026-12-17T20:00:00Z" };
-    expect(stageRegistrationTemplateData({ stage: { ...base, visibility: "private" }, status: "rsvp", inviteToken: "tok en" }).stageUrl).toBe(`https://www.kretopia.com/circle/stage/${STAGE}?invite=tok%20en`);
-    expect(stageRegistrationTemplateData({ stage: { ...base, visibility: "public" }, status: "rsvp", inviteToken: "tok" }).stageUrl).toBe(`https://www.kretopia.com/circle/stage/${STAGE}`);
+    expect(stageRegistrationTemplateData({ stage: { ...base, visibility: "private" }, status: "rsvp", inviteToken: "tok en" }).stageUrl).toBe(`https://www.kretopia.com/stages/stage/${STAGE}?invite=tok%20en`);
+    expect(stageRegistrationTemplateData({ stage: { ...base, visibility: "public" }, status: "rsvp", inviteToken: "tok" }).stageUrl).toBe(`https://www.kretopia.com/stages/stage/${STAGE}`);
   });
 
   it("states the time in UTC and survives a bad date", () => {

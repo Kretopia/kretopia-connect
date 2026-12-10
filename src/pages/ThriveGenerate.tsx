@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useRef, useEffect } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -225,8 +226,8 @@ export default function ThriveGenerate() {
               </ul>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 <Badge variant="outline" className="cursor-pointer" onClick={() => navigate("/scout")}>Find sponsors</Badge>
-                <Badge variant="outline" className="cursor-pointer" onClick={() => navigate(`/desk/${projectId || ""}`)}>Add to Desk</Badge>
-                <Badge variant="outline" className="cursor-pointer" onClick={() => navigate("/thrivepay")}>Send quote</Badge>
+                <Badge variant="outline" className="cursor-pointer" onClick={() => navigate(`${ROUTES.studio}/${projectId || ""}`)}>Add to Desk</Badge>
+                <Badge variant="outline" className="cursor-pointer" onClick={() => navigate(ROUTES.krepay)}>Send quote</Badge>
               </div>
             </Card>
           )}

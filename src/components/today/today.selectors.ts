@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { checkProfileCompletion } from "@/lib/profileCompletion";
@@ -224,7 +225,7 @@ export function useTodaySignals(
           icon: "task",
           text: `${v.title} has ${v.count} task${v.count === 1 ? "" : "s"} due this week`,
           ctaLabel: "Open Studio",
-          href: `/desk/${projectId}`,
+          href: `${ROUTES.studio}/${projectId}`,
         });
       });
       if (unreadRes > 0) {
@@ -299,11 +300,11 @@ export function derivePrimaryCta(input: {
   if (passport.percentage === 0) return { label: "Build my Passport", href: "/profile" };
   if (!passport.isComplete) return { label: "Complete my Passport", href: "/profile" };
   if (stamps && stamps.waitingForCoSign > 0) return { label: "Send co-sign requests", href: "/credits" };
-  if (priority.kind === "approval") return { label: "Review Kreto's suggestion", href: priority.approval.href ?? "/desk" };
-  if (approvalCount > 0) return { label: "Review pending approvals", href: "/desk" };
+  if (priority.kind === "approval") return { label: "Review Kreto's suggestion", href: priority.approval.href ?? ROUTES.studio };
+  if (approvalCount > 0) return { label: "Review pending approvals", href: ROUTES.studio };
   if (momentum && momentum.activeProjects.length > 0 && momentum.signals.some((s) => s.icon === "task")) {
     const studioSignal = momentum.signals.find((s) => s.icon === "task");
-    return { label: "Open Studio", href: studioSignal?.href ?? "/desk" };
+    return { label: "Open Studio", href: studioSignal?.href ?? ROUTES.studio };
   }
   if (priority.kind === "gig") return { label: "Review Calls", href: "/scout" };
   return { label: "Ask Kreto", event: "thrive-copilot:open" };

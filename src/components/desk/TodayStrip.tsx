@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle2, DollarSign, MessageSquare, Calendar, ClipboardCheck, Command, ArrowRight } from "lucide-react";
@@ -120,7 +121,7 @@ export const TodayStrip = ({ onVoice, onCommandPalette, onWrapWeek }: TodayStrip
           ? `${stats.overdue} late · ${stats.dueToday} today`
           : `${stats.dueToday}`,
       tone: stats.overdue > 0 ? "energy" : "muted",
-      onClick: () => navigate("/desk?focus=tasks"),
+      onClick: () => navigate(`${ROUTES.studio}?focus=tasks`),
     },
     {
       key: "money",
@@ -131,7 +132,7 @@ export const TodayStrip = ({ onVoice, onCommandPalette, onWrapWeek }: TodayStrip
           ? `$${Math.round(stats.pendingAmount).toLocaleString()}`
           : "All paid",
       tone: stats.pendingAmount > 0 ? "money" : "muted",
-      onClick: () => navigate("/thrivepay?tab=invoices"),
+      onClick: () => navigate(`${ROUTES.krepay}?tab=invoices`),
     },
     {
       key: "week",
@@ -142,7 +143,7 @@ export const TodayStrip = ({ onVoice, onCommandPalette, onWrapWeek }: TodayStrip
           ? `+$${Math.round(stats.weekEarned).toLocaleString()}`
           : "$0",
       tone: stats.weekEarned > 0 ? "money" : "muted",
-      onClick: () => navigate("/thrivepay"),
+      onClick: () => navigate(ROUTES.krepay),
     },
     {
       key: "messages",

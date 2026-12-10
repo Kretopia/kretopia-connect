@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -178,7 +179,7 @@ const EventCrewMode = () => {
             Ask the producer to draft a run sheet from the event Studio.
           </p>
           {projectId && (
-            <Link to={`/desk/${projectId}`}>
+            <Link to={`${ROUTES.studio}/${projectId}`}>
               <Button size="sm" variant="outline" className="mt-2">
                 Open Studio
               </Button>

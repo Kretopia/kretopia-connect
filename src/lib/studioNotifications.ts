@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { supabase } from "@/integrations/supabase/client";
 import { notifyUser } from "@/lib/notifyUser";
 
@@ -23,7 +24,7 @@ import { notifyUser } from "@/lib/notifyUser";
 export const DEEP_LINK_TABS = ["messages", "tasks", "files", "schedule", "brief", "crew", "snapshot"] as const;
 export type DeepLinkTab = (typeof DEEP_LINK_TABS)[number];
 
-export const studioLink = (projectId: string, tab: DeepLinkTab) => `/desk/${projectId}?tab=${tab}`;
+export const studioLink = (projectId: string, tab: DeepLinkTab) => `${ROUTES.studio}/${projectId}?tab=${tab}`;
 
 export function parseDeepLinkTab(value: string | null | undefined): DeepLinkTab | null {
   return (DEEP_LINK_TABS as readonly string[]).includes(value ?? "") ? (value as DeepLinkTab) : null;

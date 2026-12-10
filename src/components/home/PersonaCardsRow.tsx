@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
@@ -131,7 +132,7 @@ export const PersonaCardsRow = ({ className }: Props) => {
           headline: `${dealPending} money move${dealPending === 1 ? "" : "s"}`,
           body,
           ctaLabel: "Open Pay",
-          to: "/thrivepay",
+          to: ROUTES.krepay,
         });
       }
 

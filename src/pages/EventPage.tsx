@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { csvCell } from "@/lib/csvCell";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
@@ -592,7 +593,7 @@ const EventPage = () => {
       onEditSections={() => setShowSections(true)}
       onCheckIn={() => setShowCheckIn(true)}
       onShare={() => setShowShareKit(true)}
-      onBackstage={() => navigate("/events/backstage")}
+      onBackstage={() => navigate(`${ROUTES.stages}/backstage`)}
       onCohosts={() => setShowCohosts(true)}
       onRecap={() => setShowRecap(true)}
       onDownloadGuestList={downloadGuestList}

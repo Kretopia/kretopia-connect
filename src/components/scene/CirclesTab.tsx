@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -105,7 +106,7 @@ export const CirclesTab = () => {
       <CircleDetail 
         circle={selectedCircle} 
         onBack={() => { setSelectedCircle(null); fetchCircles(); }} 
-        onOpenFullPage={() => navigate(`/circle/${selectedCircle.id}`)}
+        onOpenFullPage={() => navigate(`${ROUTES.crew}/${selectedCircle.id}`)}
       />
     );
   }
@@ -396,7 +397,7 @@ const CircleDetail = ({ circle, onBack, onOpenFullPage }: { circle: CircleData; 
   };
 
   const shareCircle = async () => {
-    const url = `https://www.kretopia.com/circle?tab=circles&circle=${circle.invite_code || circle.id}`;
+    const url = `https://www.kretopia.com/stages?tab=circles&circle=${circle.invite_code || circle.id}`;
     const shareText = `Join "${circle.title}" on Kretopia — where creatives connect, collaborate, and grow together \n\n${url}`;
     try {
       await navigator.clipboard.writeText(shareText);
@@ -469,7 +470,7 @@ const CircleDetail = ({ circle, onBack, onOpenFullPage }: { circle: CircleData; 
           {circleEvents.map(event => (
             <button
               key={event.id}
-              onClick={() => navigate(`/events/${event.id}`)}
+              onClick={() => navigate(`${ROUTES.event}/${event.id}`)}
               className="flex items-center gap-1.5 bg-primary/5 border border-primary/10 rounded-lg px-2.5 py-1.5 shrink-0 hover:bg-primary/10 transition-colors"
             >
               <Calendar className="h-3 w-3 text-primary" />

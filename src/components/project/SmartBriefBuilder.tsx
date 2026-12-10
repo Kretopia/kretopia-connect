@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -412,7 +413,7 @@ export const SmartBriefBuilder = ({ projectId, projectTitle, onSent }: SmartBrie
           type: "brief_assigned",
           title: "New brief from your collaborator",
           message: `"${brief.title}" — tasks and deliverables are ready for you in ${projectTitle}`,
-          action_url: `/desk/${projectId}`,
+          action_url: `${ROUTES.studio}/${projectId}`,
           action_text: "Open brief",
           category: "project",
           priority: "high",

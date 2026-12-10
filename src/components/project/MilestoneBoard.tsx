@@ -1,3 +1,4 @@
+import { ROUTES } from "@/lib/routes";
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -125,8 +126,8 @@ export function MilestoneBoard({ milestones, projectId, onUpdate, userRole, coll
             type: 'project',
             category: 'project',
             priority: 'normal',
-            link: `/desk/${projectId}?tab=finance`,
-            action_url: `/desk/${projectId}?tab=finance`,
+            link: `${ROUTES.studio}/${projectId}?tab=finance`,
+            action_url: `${ROUTES.studio}/${projectId}?tab=finance`,
             action_text: 'View milestone',
           });
         }
@@ -179,8 +180,8 @@ export function MilestoneBoard({ milestones, projectId, onUpdate, userRole, coll
             type: 'project',
             category: 'project',
             priority: newStatus === 'review' ? 'high' : 'normal',
-            link: `/desk/${projectId}?tab=finance`,
-            action_url: `/desk/${projectId}?tab=finance`,
+            link: `${ROUTES.studio}/${projectId}?tab=finance`,
+            action_url: `${ROUTES.studio}/${projectId}?tab=finance`,
             action_text: 'Open milestone',
           });
         }

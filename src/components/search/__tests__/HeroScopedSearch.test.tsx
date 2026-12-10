@@ -124,7 +124,7 @@ describe("hero search with a scope (signed in)", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Search SoundStages for “beats”/ }));
     expect(mocks.people).not.toHaveBeenCalled();
     expect(mocks.tables).not.toHaveBeenCalled();
-    expect(where()).toBe("/soundstages?q=beats");
+    expect(where()).toBe("/stages?q=beats");
   });
 
   it("Enter sends the words with the scope, and records which scope was used", () => {

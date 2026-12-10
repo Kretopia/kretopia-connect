@@ -103,7 +103,7 @@ describe("the signed-out top bar (the designer's KretopiaHero header)", () => {
     const rubrics = document.querySelector(".k-site-nav") as HTMLElement;
     expect(within(rubrics).getByRole("link", { name: "Discover" })).toHaveAttribute("href", "/scout");
     cleanup();
-    renderBar("/desk", { id: "u1" });
+    renderBar("/studio", { id: "u1" });
     const member = document.querySelector(".k-site-nav") as HTMLElement;
     expect(within(member).getByRole("link", { name: "Scout" })).toHaveAttribute("href", "/scout");
   });
@@ -143,7 +143,7 @@ describe("the signed-out top bar (the designer's KretopiaHero header)", () => {
     });
 
     it("opens a member's search in the middle of the screen, not under whichever bar is showing", () => {
-      renderBar("/desk", { id: "u1" });
+      renderBar("/studio", { id: "u1" });
       fireEvent.click(screen.getByRole("button", { name: "Search" }));
       const dialog = screen.getByRole("dialog");
       expect(dialog.className).not.toMatch(/top-\[calc\(/);
@@ -153,7 +153,7 @@ describe("the signed-out top bar (the designer's KretopiaHero header)", () => {
 
   describe("the signed-in bar wears the same look", () => {
     it("has the same blurred bar and the same rubrics, as words only, centred like the visitor's", () => {
-      renderBar("/desk", { id: "u1" });
+      renderBar("/studio", { id: "u1" });
       const bar = document.querySelector("[data-nav-chrome]") as HTMLElement;
       expect(bar).toHaveClass("k-top-bar");
       const rubrics = document.querySelector(".k-site-nav") as HTMLElement;
@@ -168,7 +168,7 @@ describe("the signed-out top bar (the designer's KretopiaHero header)", () => {
     });
 
     it("keeps its account controls", () => {
-      renderBar("/desk", { id: "u1" });
+      renderBar("/studio", { id: "u1" });
       expect(screen.getByRole("button", { name: "Search" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Open menu" })).toBeInTheDocument();
     });
@@ -176,7 +176,7 @@ describe("the signed-out top bar (the designer's KretopiaHero header)", () => {
 
   describe("a member's search", () => {
     const openSearch = () => {
-      renderBar("/desk", { id: "u1" });
+      renderBar("/studio", { id: "u1" });
       fireEvent.click(screen.getByRole("button", { name: "Search" }));
       return screen.getByRole("dialog");
     };
