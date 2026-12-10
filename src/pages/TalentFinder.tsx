@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { stashOpportunityDraft } from "@/lib/opportunityDraft";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
@@ -131,8 +132,9 @@ export default function TalentFinder() {
   };
 
   const handlePostAsGig = () => {
-    // Navigate to opportunity creation with the brief pre-filled
-    navigate("/post-opportunity", { state: { prefillBrief: brief } });
+    // The form restores from a session draft; navigation state was never read, so the brief used to be lost.
+    stashOpportunityDraft({ description: brief });
+    navigate("/post-opportunity");
   };
 
   return (
