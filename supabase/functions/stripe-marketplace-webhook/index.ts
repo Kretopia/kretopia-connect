@@ -137,7 +137,7 @@ serve(async (req) => {
               type: "payment",
               category: "payment",
               priority: "high",
-              link: "/thrivepay",
+              link: "/krepay",
             });
           }
           logStep("Invoice marked paid", { invoiceId });
@@ -190,7 +190,7 @@ serve(async (req) => {
               type: "payment",
               category: "payment",
               priority: "high",
-              link: "/thrivepay",
+              link: "/krepay",
             });
           }
           logStep("Payment link payment recorded", { linkId });
@@ -311,8 +311,8 @@ serve(async (req) => {
               type: "payment",
               category: "payment",
               priority: "normal",
-              link: `/desk/${escrowMilestone.project_id}?tab=finance`,
-              action_url: `/desk/${escrowMilestone.project_id}?tab=finance`,
+              link: `/studio/${escrowMilestone.project_id}?tab=finance`,
+              action_url: `/studio/${escrowMilestone.project_id}?tab=finance`,
               action_text: "View milestone",
             }] : []),
             ...(payerUserId ? [{
@@ -322,8 +322,8 @@ serve(async (req) => {
               type: "payment",
               category: "payment",
               priority: "normal",
-              link: `/desk/${escrowMilestone.project_id}?tab=finance`,
-              action_url: `/desk/${escrowMilestone.project_id}?tab=finance`,
+              link: `/studio/${escrowMilestone.project_id}?tab=finance`,
+              action_url: `/studio/${escrowMilestone.project_id}?tab=finance`,
               action_text: "View milestone",
             }] : []),
           ]);
@@ -525,8 +525,8 @@ serve(async (req) => {
               type: "payment",
               category: "payment",
               priority: "high",
-              link: `/desk/${milestone.project_id}?tab=finance`,
-              action_url: `/desk/${milestone.project_id}?tab=finance`,
+              link: `/studio/${milestone.project_id}?tab=finance`,
+              action_url: `/studio/${milestone.project_id}?tab=finance`,
               action_text: "View milestone",
             });
           } else if (payerUserId) {
@@ -772,7 +772,7 @@ serve(async (req) => {
               type: "payment",
               category: "payment",
               priority: "high",
-              link: `/desk/${m.project_id}?tab=finance`,
+              link: `/studio/${m.project_id}?tab=finance`,
             });
           } else {
             logStep("payment_intent.canceled: no matching authorized escrow milestone (already resolved, or not escrow)", { milestoneId, paymentIntentId: intent.id });
@@ -824,7 +824,7 @@ serve(async (req) => {
             type: "alert",
             category: "payment",
             priority: "high",
-            link: `/desk/${refundedMilestone.project_id}?tab=finance`,
+            link: `/studio/${refundedMilestone.project_id}?tab=finance`,
           });
         }
       } catch (refundErr) {
@@ -855,7 +855,7 @@ serve(async (req) => {
             type: "alert",
             category: "payment",
             priority: "high",
-            link: `/desk/${disputedMilestone.project_id}?tab=finance`,
+            link: `/studio/${disputedMilestone.project_id}?tab=finance`,
           });
         }
       } catch (disputeErr) {

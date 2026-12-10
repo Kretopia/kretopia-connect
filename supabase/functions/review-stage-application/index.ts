@@ -47,7 +47,7 @@ serve(async (req) => {
         title: decision === "accepted" ? "You're in! 🎬" : decision === "waitlist" ? "You're on the waitlist" : "Application update",
         // @ts-ignore
         message: `Your application for "${app.curated_stages.title}" was ${decision}.`,
-        action_url: `/circle/stage/${app.stage_id}`,
+        action_url: `/stages/stage/${app.stage_id}`,
       });
     } catch (_) { /* non-fatal */ }
 

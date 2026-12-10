@@ -70,7 +70,7 @@ serve(async (req) => {
             stage.type === "scout"
               ? "Scout Stage going live soon — tap to enter the lobby."
               : "Showcase Stage going live soon — tap to enter the lobby.",
-          action_url: `/circle/stage/${stage.id}`,
+          action_url: `/stages/stage/${stage.id}`,
         }));
 
         if (notifs.length) {
@@ -112,7 +112,7 @@ serve(async (req) => {
         message: uid === s.host_user_id
           ? "You didn't go live in time. Schedule a new stage when ready."
           : "The host didn't show up. Any paid tickets will be refunded.",
-        action_url: `/circle/stage/${s.id}`,
+        action_url: `/stages/stage/${s.id}`,
       }));
       if (notifs.length) { try { await admin.from("notifications").insert(notifs); } catch (_e) { /* best-effort */ } }
 

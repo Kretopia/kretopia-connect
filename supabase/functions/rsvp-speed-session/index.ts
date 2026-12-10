@@ -16,8 +16,8 @@ function googleCal(s: { title: string; starts_at: string; duration_min: number; 
     action: "TEMPLATE",
     text: s.title,
     dates: `${toBasicUTC(s.starts_at)}/${toBasicUTC(end)}`,
-    details: [s.theme, "Speed networking for creators on Kretopia.", `${APP_URL}/circle/speed/${s.id}`].filter(Boolean).join("\n\n"),
-    location: `${APP_URL}/circle/speed/${s.id}`,
+    details: [s.theme, "Speed networking for creators on Kretopia.", `${APP_URL}/stages/speed/${s.id}`].filter(Boolean).join("\n\n"),
+    location: `${APP_URL}/stages/speed/${s.id}`,
   });
   return `https://calendar.google.com/calendar/render?${u.toString()}`;
 }
@@ -95,7 +95,7 @@ serve(async (req) => {
               slotMinutes: Math.round((sess.slot_seconds ?? 300) / 60),
               mode: sess.mode,
               theme: sess.theme,
-              sessionUrl: `${APP_URL}/circle/speed/${session_id}`,
+              sessionUrl: `${APP_URL}/stages/speed/${session_id}`,
               googleCalendarUrl: googleCal(sess as any),
             },
           },

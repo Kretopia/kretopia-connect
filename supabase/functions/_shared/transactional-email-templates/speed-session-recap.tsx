@@ -26,7 +26,7 @@ const SpeedRecapEmail = ({
   connected = [],
   savedYou = [],
   met = [],
-  browseUrl = 'https://www.kretopia.com/circle/speed',
+  browseUrl = 'https://www.kretopia.com/stages/speed',
 }: Props) => (
   <KretopiaEmail
     preview={`You met ${totalMet} ${totalMet === 1 ? 'creator' : 'creators'} last night — here's your recap.`}
@@ -77,6 +77,6 @@ export const template = {
       { name: 'Jordan Ali', role: 'Music Producer' },
       { name: 'Sasha P.', role: 'Photographer' },
     ],
-    browseUrl: 'https://www.kretopia.com/circle/speed',
+    browseUrl: 'https://www.kretopia.com/stages/speed',
   },
 } satisfies TemplateEntry

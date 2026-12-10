@@ -107,7 +107,7 @@ const generateEmailContent = (type: EmailType, data: any) => {
                 <a href="${baseUrl}/guide" style="display: inline-block; padding: 14px 32px; background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">Read the Full Guide</a>
               </div>
               <div style="text-align: center; margin: 15px 0 0;">
-                <a href="${baseUrl}/circle" style="display: inline-block; padding: 12px 28px; background: #ffffff; color: #8B5CF6; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px; border: 2px solid #8B5CF6;">Start Matching Now →</a>
+                <a href="${baseUrl}/stages" style="display: inline-block; padding: 12px 28px; background: #ffffff; color: #8B5CF6; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px; border: 2px solid #8B5CF6;">Start Matching Now →</a>
               </div>
               
               <p style="color: #6B7280; font-size: 14px; text-align: center; margin-top: 30px;">Questions? Just reply to this email – we're here to help.</p>
@@ -129,7 +129,7 @@ const generateEmailContent = (type: EmailType, data: any) => {
             <p>Hi ${escapeHtml(data.userName)},</p>
             <p>Great news! You've matched with <strong>${escapeHtml(data.matchName)}</strong>${data.matchRole ? ` (${escapeHtml(data.matchRole)})` : ''}.</p>
             <p>This is a great opportunity to start a collaboration!</p>
-            <a href="${baseUrl}/circle" style="display: inline-block; padding: 12px 24px; background: #8B5CF6; color: white; text-decoration: none; border-radius: 8px; margin: 20px 0;">View Connection</a>
+            <a href="${baseUrl}/stages" style="display: inline-block; padding: 12px 24px; background: #8B5CF6; color: white; text-decoration: none; border-radius: 8px; margin: 20px 0;">View Connection</a>
             <p style="color: #666; margin-top: 30px;">Happy collaborating!<br>The Kretopia Team</p>
             ${unsubscribeFooter}
           </div>
@@ -174,7 +174,7 @@ const generateEmailContent = (type: EmailType, data: any) => {
               <p style="color: #333; font-size: 16px;">Hi ${escapeHtml(data.recipientName)},</p>
               <p style="color: #6B7280; font-size: 16px;"><strong>${escapeHtml(data.senderName)}</strong>${data.senderRole ? ` (${escapeHtml(data.senderRole)})` : ''} wants to connect with you on Kretopia!</p>
               <div style="text-align: center; margin: 25px 0;">
-                <a href="${baseUrl}/circle?tab=network" style="display: inline-block; padding: 14px 32px; background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">View Request</a>
+                <a href="${baseUrl}/stages?tab=network" style="display: inline-block; padding: 14px 32px; background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">View Request</a>
               </div>
               <p style="color: #9CA3AF; font-size: 14px; text-align: center;">Don't miss out on potential collaborations!</p>
             </div>
@@ -201,7 +201,7 @@ const generateEmailContent = (type: EmailType, data: any) => {
                 <p style="margin: 0; color: #5B21B6; font-weight: 600;">Project: ${escapeHtml(data.projectTitle)}</p>
               </div>
               <div style="text-align: center; margin: 25px 0;">
-                <a href="${baseUrl}/desk/${data.projectId}" style="display: inline-block; padding: 14px 32px; background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">View Project</a>
+                <a href="${baseUrl}/studio/${data.projectId}" style="display: inline-block; padding: 14px 32px; background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">View Project</a>
               </div>
               <p style="color: #9CA3AF; font-size: 14px; text-align: center;">Great things happen when creatives collaborate!</p>
             </div>

@@ -353,7 +353,7 @@ async function addCollaborator(corsHeaders: Record<string, string>, userId: stri
       type: "project_invite",
       title: `Added to "${project.title}"`,
       message: `You've been added to a project as ${finalRole}.`,
-      action_url: `/desk/${projectId}`,
+      action_url: `/studio/${projectId}`,
     });
   } catch (e) {
     console.warn("notification insert failed", e);

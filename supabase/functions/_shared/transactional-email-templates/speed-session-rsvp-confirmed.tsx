@@ -24,7 +24,7 @@ const RsvpConfirmed = ({
   slotMinutes = 5,
   mode = 'video',
   theme,
-  sessionUrl = 'https://www.kretopia.com/circle/speed',
+  sessionUrl = 'https://www.kretopia.com/stages/speed',
   googleCalendarUrl,
 }: Props) => {
   const link = { color: K.white, textDecoration: 'underline' } as const
@@ -79,7 +79,7 @@ export const template = {
     slotMinutes: 5,
     mode: 'video' as const,
     theme: 'Anyone with a creative bone',
-    sessionUrl: 'https://www.kretopia.com/circle/speed/123',
+    sessionUrl: 'https://www.kretopia.com/stages/speed/123',
     googleCalendarUrl: 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=Speed',
   },
 } satisfies TemplateEntry

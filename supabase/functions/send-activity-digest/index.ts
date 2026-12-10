@@ -119,7 +119,7 @@ const handler = async (req: Request): Promise<Response> => {
                 </p>
                 
                 <div style="text-align: center; margin: 30px 0;">
-                  <a href="https://www.kretopia.com/circle" 
+                  <a href="https://www.kretopia.com/stages" 
                      style="background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%); 
                             color: white; 
                             padding: 16px 40px; 
