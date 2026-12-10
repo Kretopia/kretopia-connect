@@ -1,4 +1,6 @@
 import { useNavigate } from "react-router-dom";
+import { getEventTiming } from "@/lib/eventTime";
+import { ONGOING_LOOKBACK_MS } from "@/lib/eventOngoing";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, MapPin, Plus, Users } from "lucide-react";
@@ -13,8 +15,10 @@ interface EventsTabProps {
 export function CircleEventsTab({ events, isMember, onCreateEvent }: EventsTabProps) {
   const navigate = useNavigate();
   const now = new Date();
-  const upcoming = events.filter(e => new Date(e.start_time) >= now);
-  const past = events.filter(e => new Date(e.start_time) < now);
+  // An event that started but has not ended is still on, so it stays in "upcoming" rather than being filed as past.
+  const isOver = (e: (typeof events)[number]) => getEventTiming(e as { start_time: string; end_time?: string | null }, now.getTime()).ended || (!(e as { end_time?: string | null }).end_time && now.getTime() - new Date(e.start_time).getTime() > ONGOING_LOOKBACK_MS);
+  const upcoming = events.filter(e => !isOver(e));
+  const past = events.filter(e => isOver(e));
 
   if (events.length === 0) {
     return (

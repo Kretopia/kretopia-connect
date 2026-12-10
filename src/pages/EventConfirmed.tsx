@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { formatEventTime } from "@/lib/eventTime";
 import { CreativeLoader } from "@/components/ui/creative-loader";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,13 +22,15 @@ const EventConfirmed = () => {
   const guestToken = params.get("token");
   const [event, setEvent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  // Opening this URL proves nothing: "confirmed" needs either the guest pass token the RSVP issued or the signed-in member's own RSVP row.
+  const [memberRsvp, setMemberRsvp] = useState<"checking" | "yes" | "no">(user ? "checking" : "no");
 
   useEffect(() => {
     if (!eventId) return;
     (async () => {
       const { data } = await supabase
         .from("creative_jams")
-        .select("id, title, start_time, end_time, venue_name, venue_address, cover_image_url, category, created_by")
+        .select("id, title, start_time, end_time, timezone, venue_name, venue_address, cover_image_url, category, created_by")
         .eq("id", eventId)
         .maybeSingle();
       setEvent(data);
@@ -35,7 +38,23 @@ const EventConfirmed = () => {
     })();
   }, [eventId]);
 
-  if (loading) {
+  useEffect(() => {
+    if (!eventId || !user) { setMemberRsvp("no"); return; }
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase
+        .from("jam_participants")
+        .select("id")
+        .eq("jam_id", eventId)
+        .eq("user_id", user.id)
+        .in("status", ["going", "confirmed", "checked_in"])
+        .limit(1);
+      if (!cancelled) setMemberRsvp(!error && (data?.length ?? 0) > 0 ? "yes" : "no");
+    })();
+    return () => { cancelled = true; };
+  }, [eventId, user]);
+
+  if (loading || memberRsvp === "checking") {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background px-6"><CreativeLoader size="page" /></div>
     );
@@ -52,6 +71,7 @@ const EventConfirmed = () => {
     );
   }
 
+  const rsvpConfirmed = memberRsvp === "yes" || (!!guestToken && !!eventId);
   const shareUrl = `${APP_URL}/share/event/${event.id}/`;
   const handleShare = async () => {
     const shareData = {
@@ -96,7 +116,7 @@ const EventConfirmed = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <SEO title={`You're in! ${event.title}`} description="RSVP confirmed" />
+      <SEO title={rsvpConfirmed ? `You're in! ${event.title}` : event.title} description={rsvpConfirmed ? "RSVP confirmed" : "Event"} />
 
       <div className="max-w-xl mx-auto px-4 py-8 sm:py-12">
         {/* Hero confirmation */}
@@ -104,11 +124,27 @@ const EventConfirmed = () => {
           <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary/15 mb-5">
             <CheckCircle2 className="h-12 w-12 text-primary" strokeWidth={2.5} />
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-2">You're going! 🎉</h1>
-          <p className="text-muted-foreground">
-            {guestName ? `Thanks, ${guestName}. ` : ""}
-            We sent a confirmation to <span className="text-foreground font-medium">{guestEmail || "your email"}</span>.
-          </p>
+          {rsvpConfirmed ? (
+            <>
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-2">You're going! 🎉</h1>
+              <p className="text-muted-foreground">
+                {guestName ? `Thanks, ${guestName}. ` : ""}
+                {guestEmail ? (
+                  <>Check <span className="text-foreground font-medium">{guestEmail}</span> for your confirmation, and keep your pass link below.</>
+                ) : (
+                  "Your RSVP is saved."
+                )}
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-2">We couldn't find your RSVP</h1>
+              <p className="text-muted-foreground">
+                This page only confirms a spot when it can see your RSVP. Open the event to RSVP, or sign in with the account you used.
+              </p>
+              <Link to={`/event/${event.id}`}><Button className="mt-4" variant="outline">Open the event</Button></Link>
+            </>
+          )}
         </div>
 
         {/* Event card */}
@@ -124,11 +160,11 @@ const EventConfirmed = () => {
             <div className="space-y-2.5 text-sm">
               <div className="flex items-start gap-3">
                 <Calendar className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-                <span>{format(new Date(event.start_time), "EEEE, MMMM d, yyyy")}</span>
+                <span>{formatEventTime(event.start_time, event.timezone)}</span>
               </div>
               <div className="flex items-start gap-3">
                 <Clock className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-                <span>{format(new Date(event.start_time), "h:mm a")}{event.end_time ? ` – ${format(new Date(event.end_time), "h:mm a")}` : ""}</span>
+                <span>{event.end_time ? `Until ${formatEventTime(event.end_time, event.timezone)}` : "End time not set"}{event.timezone ? "" : " · time zone not set, shown in UTC"}</span>
               </div>
               {event.venue_name && (
                 <div className="flex items-start gap-3">

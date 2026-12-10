@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { getEventTiming } from "@/lib/eventTime";
+import { ONGOING_LOOKBACK_MS, isMissingEndAndOld } from "@/lib/eventOngoing";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
@@ -98,11 +100,12 @@ const Meetup = () => {
         .from("creative_jams")
         .select("id, title, description, start_time, end_time, venue_name, venue_address, category, cover_image_url, is_ticketed, ticket_price, ticket_currency, max_participants, country, created_by, tags")
         .eq("is_public", true)
-        .gte("start_time", new Date().toISOString())
+        // An event that has started but not ended is still on: look back far enough to catch it (a missing end time is treated as 3 h).
+        .gte("start_time", new Date(Date.now() - ONGOING_LOOKBACK_MS).toISOString())
         .order("start_time", { ascending: true })
         .limit(100);
 
-      setEvents((data as EventRow[]) || []);
+      setEvents(((data as EventRow[]) || []).filter((e) => !getEventTiming(e).ended && !isMissingEndAndOld(e)));
     } catch (err) {
       console.error("[Meetup] load failed", err);
     } finally {
