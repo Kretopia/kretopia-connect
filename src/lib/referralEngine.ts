@@ -90,7 +90,7 @@ const TIER_META: Record<NetworkTier, NetworkTierMeta> = {
     gradient: "from-primary/22 to-primary/4",
     ringClass: "ring-primary/50",
     rewards: { freeProMonths: 3, feeDiscount: 10, commissionRate: 3, statusBonusPoints: 500 },
-    perks: ["3 months free Pro", "10% reduced fees", "3% passive commission", "Featured spotlight"],
+    perks: ["3 months free Pro", "10% reduced fees", "3% passive commission"],
   },
   networker: {
     tier: "networker",
