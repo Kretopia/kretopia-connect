@@ -1,6 +1,6 @@
 /**
  * EditorialPageHero — the landing page's cinematic chapter opening, reused
- * as the top of a standalone page (Verified Credits, Spotlight, About).
+ * as the top of a standalone page (Verified Credits, About).
  * Same restrained aurora, grain, and typographic scale (.landing-eyebrow
  * / .landing-h1 / .landing-sub) and the same restrained reveal motion as the
  * landing chapters — so every page reads as one continuous film rather than
@@ -24,7 +24,7 @@ export interface EditorialPageHeroProps {
   subtitle?: string;
   /** Search bar, CTA row, tutorial trigger — anything placed under the copy. */
   children?: ReactNode;
-  /** Centre the whole block (Spotlight / About) or keep it left (default). */
+  /** Centre the whole block (About) or keep it left (default). */
   align?: "left" | "center";
   /** Prefer one line on wider screens; defaults to wrapping for long titles. */
   oneLine?: boolean;

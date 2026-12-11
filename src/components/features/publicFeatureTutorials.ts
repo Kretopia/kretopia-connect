@@ -1,12 +1,6 @@
 import type { TutorialStep } from "@/components/landing/kretopia/FeatureTutorial";
 import { BookOpen, Mic, Fingerprint, LayoutGrid, Users, Briefcase, Mail } from "lucide-react";
 
-export const spotlightTutorial: TutorialStep[] = [
-  { title: "Read the magazine", body: "Explore features and interviews with the people behind the work.", icon: BookOpen },
-  { title: "Listen to the podcast", body: "Switch to Podcast for conversations about creative work and process.", icon: Mic },
-  { title: "Share your story", body: "Use Publish your story to open the existing submission flow.", icon: Users },
-];
-
 export const aboutTutorial: TutorialStep[] = [
   { title: "The creative record", body: "A Creative Passport brings credits, collaborators and co-signs together.", icon: Fingerprint },
   { title: "From work to opportunity", body: "Explore how Search, Passport, Scout and Studio connect across Kretopia.", icon: LayoutGrid },

@@ -30,7 +30,6 @@ import {
   MoreVertical,
   Sparkles,
   Eye,
-  ExternalLink,
   MessageSquare,
   TrendingUp,
   ImageIcon,
@@ -869,14 +868,6 @@ const EventBackstage = ({ embedded = false }: { embedded?: boolean }) => {
                   event's share kit.
                 </p>
               </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="shrink-0 text-xs"
-                onClick={() => navigate("/spotlight")}
-              >
-                <ExternalLink className="h-3.5 w-3.5 mr-1.5" /> Learn
-              </Button>
             </CardContent>
           </Card>
         </div>

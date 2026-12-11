@@ -1,13 +1,13 @@
 /**
  * Step-reactive visual previews for the standalone editorial pages
- * (Verified Credits, Spotlight, About). Built on the same VisualCardShell
+ * (Verified Credits, About). Built on the same VisualCardShell
  * as the landing chapters so the frame, spacing and motion are identical.
  * All content is illustrative — never presented as live account data.
  */
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ListChecks, HandHeart, Stamp, ShieldCheck, Link2,
-  BookOpen, TrendingUp, Play,
+  TrendingUp,
   Fingerprint, Compass, LayoutGrid,
 } from "lucide-react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -82,98 +82,6 @@ export const CreditsVisual = ({ activeStep }: { activeStep: number }) => {
             <Row label="Confirmed by" value="Ana Ruiz" />
             <Row label="Visible on" value="Creative Passport" />
             <p className="text-xs text-white/35">Proof anyone can check — no login needed.</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <div className="flex items-center gap-1.5 pt-1" aria-hidden>
-        {[0, 1, 2].map((i) => (
-          <span
-            key={i}
-            className="h-1 rounded-full transition-all duration-500"
-            style={{ width: i === activeStep ? 26 : 10, backgroundColor: i <= activeStep ? ACCENT : "rgba(255,255,255,0.14)" }}
-          />
-        ))}
-      </div>
-    </VisualCardShell>
-  );
-};
-
-/* ─── Spotlight ─── */
-export const SpotlightVisual = ({ activeStep }: { activeStep: number }) => {
-  const reducedMotion = useReducedMotion();
-  return (
-    <VisualCardShell icon={BookOpen} label="Spotlight preview" tag="Illustrative — not live data">
-      <AnimatePresence mode="wait">
-        {activeStep === 0 && (
-          <motion.div key="s0" {...fade(reducedMotion)} className="space-y-2.5">
-            {[
-              { t: "The producers rebuilding Caribbean sound", k: "Interview · 8 min read" },
-              { t: "Inside a 12-day creative exchange", k: "Feature · 6 min read" },
-              { t: "What a verified credit is really worth", k: "Essay · 4 min read" },
-            ].map((a) => (
-              <div key={a.t} className="rounded-xl bg-white/[0.04] p-3.5">
-                <p className="text-[14px] font-medium text-white leading-snug">{a.t}</p>
-                <p className="text-xs text-white/40 mt-1">{a.k}</p>
-              </div>
-            ))}
-          </motion.div>
-        )}
-        {activeStep === 1 && (
-          <motion.div key="s1" {...fade(reducedMotion)} className="space-y-3">
-            <div className="flex items-center gap-3 rounded-xl bg-white/[0.04] p-3.5">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full" style={{ backgroundColor: kGlow(16) }}>
-                <Play className="h-4 w-4" style={{ color: ACCENT }} aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-medium text-white truncate">Ep. 12 — Making it as a freelance DP</p>
-                <p className="text-xs text-white/45">42 min · Kretopia Podcast</p>
-              </div>
-            </div>
-            <div className="flex items-end gap-[3px] h-10" aria-hidden>
-              {Array.from({ length: 34 }).map((_, i) => (
-                <span
-                  key={i}
-                  className="flex-1 rounded-full"
-                  style={{
-                    height: `${20 + Math.abs(Math.sin(i * 0.7)) * 80}%`,
-                    backgroundColor: i < 14 ? ACCENT : "rgba(255,255,255,0.14)",
-                  }}
-                />
-              ))}
-            </div>
-            <p className="text-xs text-white/35">Press play — episodes stream while you browse.</p>
-          </motion.div>
-        )}
-        {activeStep === 2 && (
-          <motion.div key="s2" {...fade(reducedMotion)} className="space-y-2.5">
-            <div className="flex flex-wrap gap-1.5">
-              {["Latest", "Most read", "Trending"].map((t, i) => (
-                <span
-                  key={t}
-                  className="rounded-full px-3 py-1.5 text-[11px] font-semibold"
-                  style={
-                    i === 2
-                      ? { backgroundColor: ACCENT, color: "#fff" }
-                      : { border: "1px solid rgba(255,255,255,0.12)", color: "rgba(255,255,255,0.55)" }
-                  }
-                >
-                  {t}
-                </span>
-              ))}
-            </div>
-            {[
-              { t: "How co-signs changed hiring", v: "4.2k reads" },
-              { t: "Bali sessions: the full recap", v: "3.1k reads" },
-            ].map((r) => (
-              <div key={r.t} className="flex items-center justify-between rounded-xl bg-white/[0.04] px-3.5 py-3">
-                <span className="text-[13px] text-white/75 truncate pr-3">{r.t}</span>
-                <span className="inline-flex items-center gap-1 text-[11px] shrink-0" style={{ color: ACCENT }}>
-                  <TrendingUp className="h-3 w-3" aria-hidden />
-                  {r.v}
-                </span>
-              </div>
-            ))}
           </motion.div>
         )}
       </AnimatePresence>

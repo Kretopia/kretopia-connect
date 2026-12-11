@@ -1,7 +1,7 @@
 /**
  * EditorialTutorialSection — the landing chapter's interactive tutorial
  * (FeatureTutorialPanel: step-reactive visual + auto-advancing stepper),
- * lifted onto standalone pages so Verified Credits, Spotlight and About all
+ * lifted onto standalone pages so Verified Credits and About both
  * teach themselves exactly the way the landing page does. Zero clicks
  * required: the stepper starts playing as soon as it scrolls into view.
  */

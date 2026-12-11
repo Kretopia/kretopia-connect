@@ -106,12 +106,12 @@ const DOMAIN_TITLES: Record<string, ReactNode> = {
 };
 
 const SETTINGS_DOMAINS: SettingsDomain[] = [
-  { id: "account", label: "Account", icon: User },
-  { id: "preferences", label: "Preferences", icon: Palette },
-  { id: "connections", label: "Connections", icon: Plug },
-  { id: "billing", label: "Billing", icon: CreditCard },
-  { id: "data", label: "Data & Apps", icon: Download },
-  { id: "about", label: "About", icon: Info },
+  { id: "account", label: "Account", icon: User, hint: "Type, security, email, blocks" },
+  { id: "preferences", label: "Preferences", icon: Palette, hint: "Appearance, language, alerts" },
+  { id: "connections", label: "Connections", icon: Plug, hint: "Creator site, Telegram" },
+  { id: "billing", label: "Billing", icon: CreditCard, hint: "Plan and subscription" },
+  { id: "data", label: "Data & Apps", icon: Download, hint: "Install app, your data" },
+  { id: "about", label: "About", icon: Info, hint: "About and links" },
 ];
 
 interface SettingsProps {

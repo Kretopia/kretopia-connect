@@ -44,7 +44,6 @@ import { FirstWinSheet } from "@/components/onboarding/FirstWinSheet";
 import { RecentIntentsDrawer } from "@/components/home/RecentIntentsDrawer";
 import { PersonaCardsRow } from "@/components/home/PersonaCardsRow";
 import { TodayDashboard } from "@/components/today/TodayDashboard";
-// SpotlightFeedRow removed from Home — lives at /spotlight only.
 // LiveGigsStrip removed — see Smart Gig Scout
 // ThriveFundShowcase replaced by compact ThriveFundTeaserCard on landing
 import GigCard from "@/components/opportunity/GigCard";

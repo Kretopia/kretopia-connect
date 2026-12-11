@@ -172,7 +172,6 @@ const Scene = lazy(() => import("./pages/Scene"));
 const EventCrewMode = lazy(() => import("./pages/EventCrewMode"));
 const Podcast = lazy(() => import("./pages/Podcast"));
 const Magazine = lazy(() => import("./pages/Magazine"));
-const Spotlight = lazy(() => import("./pages/Spotlight"));
 const MagazineArticlePage = lazy(() => import("./pages/MagazineArticlePage"));
 const CreditsDashboard = lazy(() => import("./pages/CreditsDashboard"));
 const ICDBProjectPage = lazy(() => import("./pages/ICDBProjectPage"));
@@ -481,9 +480,10 @@ const AppContent = () => {
 
             {/* Public Magazine Article - SEO accessible */}
             <Route path="/magazine/:slug" element={<MagazineArticlePage />} />
-            <Route path="/magazine" element={<Navigate to="/spotlight?tab=magazine" replace />} />
-            <Route path="/podcast" element={<Navigate to="/spotlight?tab=podcast" replace />} />
-            <Route path="/spotlight" element={<Spotlight />} />
+            <Route path="/magazine" element={<Navigate to="/scene?tab=magazine" replace />} />
+            <Route path="/podcast" element={<Navigate to="/scene?tab=podcast" replace />} />
+            {/* Spotlight was removed: its old address (and any link or search result to it) goes home. */}
+            <Route path="/spotlight" element={<Navigate to="/" replace />} />
 
             {/* PWA Install Page */}
             <Route path="/install" element={<Install />} />
