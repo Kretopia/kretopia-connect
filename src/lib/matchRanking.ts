@@ -94,6 +94,43 @@ export function diversifyWorldwide<T extends { role?: string | null; location?: 
   return result;
 }
 
+/**
+ * A deck that keeps changing craft and place: each pick is the best score after a penalty for the roles and cities among the last picks (recent ones
+ * weigh more), chosen from a wide look-ahead. A strong match still comes early (a penalty is points, not a ban), nobody is dropped, and with a `seed`
+ * (viewer + day) equally good candidates shuffle from one day to the next instead of always opening on the same faces. Pure and deterministic.
+ */
+export function diversifyForVariety<T extends { user_id: string; role?: string | null; location?: string | null; score: number }>(
+  sorted: T[],
+  opts: { lookahead?: number; roleWeight?: number; placeWeight?: number; memory?: number; seed?: string; jitter?: number } = {},
+): T[] {
+  const { lookahead = 40, roleWeight = 14, placeWeight = 7, memory = 8, seed, jitter = 8 } = opts;
+  const norm = (v?: string | null) => v?.trim().toLowerCase() ?? "";
+  const placeOf = (c: T) => norm(c.location).split(",").pop()?.trim() ?? "";
+  const pool = sorted.map((c) => ({ c, bonus: seed ? (stableUnit(`${seed}:${c.user_id}`) - 0.5) * jitter : 0 }));
+  const out: T[] = [];
+  while (pool.length) {
+    const recent = out.slice(-memory);
+    let best = 0;
+    let bestAdj = -Infinity;
+    const w = Math.min(lookahead, pool.length);
+    for (let k = 0; k < w; k++) {
+      const { c, bonus } = pool[k];
+      const role = norm(c.role);
+      const place = placeOf(c);
+      let penalty = 0;
+      recent.forEach((r, idx) => {
+        const weight = (idx + 1) / recent.length; // the most recent pick weighs most
+        if (role && norm(r.role) === role) penalty += roleWeight * weight;
+        if (place && placeOf(r) === place) penalty += placeWeight * weight;
+      });
+      const adj = c.score + bonus - penalty - k * 0.01; // the position only breaks exact ties
+      if (adj > bestAdj) { bestAdj = adj; best = k; }
+    }
+    out.push(pool.splice(best, 1)[0].c);
+  }
+  return out;
+}
+
 const byRankThenStable = <T extends RankableCandidate>(a: T, b: T) =>
   b.score - a.score ||
   (Date.parse(b.updated_at ?? "") || 0) - (Date.parse(a.updated_at ?? "") || 0) ||
@@ -132,11 +169,11 @@ export function diversifyByRole<T extends { role?: string | null }>(sorted: T[],
  */
 export function orderCandidates<T extends RankableCandidate>(
   items: T[],
-  opts: { likedYouIds?: Set<string>; now?: number } = {},
+  opts: { likedYouIds?: Set<string>; now?: number; seed?: string } = {},
 ): T[] {
   const now = opts.now ?? Date.now();
   const liked = opts.likedYouIds ?? new Set<string>();
   const scored = items.map((it) => ({ ...it, score: it.score + recencyBoost(it.updated_at, now) }));
   scored.sort(byRankThenStable);
-  return [...scored.filter((it) => liked.has(it.user_id)), ...diversifyWorldwide(diversifyByRole(scored.filter((it) => !liked.has(it.user_id))))];
+  return [...scored.filter((it) => liked.has(it.user_id)), ...diversifyForVariety(scored.filter((it) => !liked.has(it.user_id)), { seed: opts.seed })];
 }

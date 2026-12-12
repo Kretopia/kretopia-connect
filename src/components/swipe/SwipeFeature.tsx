@@ -43,7 +43,7 @@ export function SwipeFeature({ onMatch, filters = DEFAULT_SWIPE_FILTERS, onProfi
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
 
-  const { profiles, passedCount, lookAgainAtPassed, loading, refreshing, error, fetchProfiles, removeProfile } = useSwipeProfiles(user?.id, filters);
+  const { profiles, loading, refreshing, error, fetchProfiles, removeProfile } = useSwipeProfiles(user?.id, filters);
   const { recordSwipe } = useSwipeActions(user?.id);
   const { offers: externalOffers, resolve: resolveOffer, restore: restoreOffer } = useExternalOffers(user?.id, offers);
   const [profilesSinceOffer, setProfilesSinceOffer] = useState(0);
@@ -275,14 +275,6 @@ export function SwipeFeature({ onMatch, filters = DEFAULT_SWIPE_FILTERS, onProfi
         </MatchStateCard>
       );
     }
-    // Everyone new has been answered. The people you passed come back only if you ask; the ones you showed interest to or connected with never do.
-    if (passedCount > 0) {
-      return (
-        <MatchStateCard title="You have met everyone new" description={`New creators join every day. You passed ${passedCount} ${passedCount === 1 ? 'person' : 'people'} earlier: look at ${passedCount === 1 ? 'them' : 'them'} again only if you want to.`}>
-          <Button variant="hero" className="min-h-12" onClick={lookAgainAtPassed}>Look again at people I passed</Button>
-        </MatchStateCard>
-      );
-    }
     // Nobody at all can be shown: everyone is yourself, already connected or off-limits. Say so, and give a way to change it.
     return (
       <MatchStateCard title="Everyone available is already in your circle" description="New creators join Kretopia every day. Bring someone you would love to meet.">
@@ -299,8 +291,10 @@ export function SwipeFeature({ onMatch, filters = DEFAULT_SWIPE_FILTERS, onProfi
       <div className="mx-auto flex h-7 w-full max-w-[460px] items-center justify-between gap-2 px-2">
         <p className="text-xs text-muted-foreground">
           {tier === 'passed'
-            ? "You've met everyone new. These are people you passed earlier."
-            : `${freshCount} creator${freshCount !== 1 ? 's' : ''} to discover`}
+            ? "You've met everyone new. Here is a second look at people you passed."
+            : tier === 'second'
+              ? "You've been through everyone. These people haven't answered your interest yet."
+              : `${freshCount} creator${freshCount !== 1 ? 's' : ''} to discover`}
           {externalOffers.length > 0 && ` · ${externalOffers.length} offer${externalOffers.length !== 1 ? 's' : ''} found outside Kretopia`}
         </p>
         {swipeHistory.length > 0 && (

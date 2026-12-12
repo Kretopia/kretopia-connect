@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { SwipeFiltersState, DEFAULT_SWIPE_FILTERS } from '@/components/circle/SwipeFilters';
 import { locationMatchesFilter } from '@/lib/locationGroups';
 import { buildMyMatchContext, computeMatchScore, extractSkillsArray, fetchPastCollaboratorIds, type MatchSignals } from '@/lib/matchScoring';
-import { interestTokens, isPositivelyRealMember, orderCandidates, diversifyWorldwide } from '@/lib/matchRanking';
+import { interestTokens, isPositivelyRealMember, orderCandidates } from '@/lib/matchRanking';
 import { readDiscoveryPages } from '@/lib/discoveryPages';
 
 export interface SwipeProfile {
@@ -98,8 +98,6 @@ export function useSwipeProfiles(currentUserId: string | undefined, filters: Swi
   const rescanQueued = useRef(false);
   const runAgain = useRef<(() => void) | null>(null);
   const removedIds = useRef(new Set<string>());
-  /** Set only by the viewer's explicit "look again at people I passed". */
-  const includePassed = useRef(false);
   const [passedCount, setPassedCount] = useState(0);
   const interestedIds = useRef(new Set<string>());
 
@@ -133,8 +131,6 @@ export function useSwipeProfiles(currentUserId: string | undefined, filters: Swi
         .eq('user_id', currentUserId)
         .eq('target_type', 'profile');
 
-      const swipedIds = new Set(swipedData?.map(s => s.target_id) || []);
-      const pendingIds = new Set(swipedData?.filter(s => s.direction !== 'left').map(s => s.target_id) || []);
 
       // Step 1b: Get blocked users
       const { data: blockedData } = await supabase
@@ -239,45 +235,41 @@ export function useSwipeProfiles(currentUserId: string | undefined, filters: Swi
         if (!p.full_name || p.full_name === 'New User' || p.full_name === '') return false;
         return true;
       });
-      // Whoever the viewer answered never comes back on its own: a pass is saved (swipes), an interest sent is pending, a connection is
-      // excluded above. The only way back is the viewer's explicit "Look again at people I passed" (includePassed): never the ones they
-      // sent interest to, never anyone they connected with.
-      let filtered = base.filter(p => !swipedIds.has(p.user_id) && !interestedIds.current.has(p.user_id) && !removedIds.current.has(p.user_id));
-      let tier: DeckTier = 'fresh';
-      const passedPool = base.filter(p => swipedIds.has(p.user_id) && !pendingIds.has(p.user_id) && !interestedIds.current.has(p.user_id));
-      setPassedCount(passedPool.length);
-      if (filtered.length === 0 && includePassed.current && passedPool.length > 0) {
-        filtered = passedPool;
-        tier = 'passed';
-        removedIds.current.clear();
-      }
-      // A fully excluded pool must not trigger an endless empty-deck rescan.
-      if (base.length === 0) removedIds.current.clear();
+      // The deck never runs dry while anyone on Kretopia can still be met. Three rounds, always in this order:
+      //  1. fresh: nobody you have answered yet;
+      //  2. passed: people you passed earlier, only once no fresh person is left, with the same ranking and variety;
+      //  3. second: people you sent interest to who have not answered, only once the first two rounds are empty.
+      // A card answered in this session goes to the back of its round, so you never see someone twice in a row while others wait.
+      // Never shown, in any round: yourself, an accepted connection, anyone blocked (either way), unclaimed imports and nameless profiles.
+      const answeredDir = new Map<string, 'left' | 'right'>();
+      (swipedData || []).forEach(sw => answeredDir.set(sw.target_id, sw.direction === 'left' ? 'left' : 'right'));
+      removedIds.current.forEach(id => { if (!answeredDir.has(id)) answeredDir.set(id, 'left'); });
+      interestedIds.current.forEach(id => answeredDir.set(id, 'right'));
+      const rounds: Record<DeckTier, typeof base> = {
+        fresh: base.filter(p => !answeredDir.has(p.user_id)),
+        passed: base.filter(p => answeredDir.get(p.user_id) === 'left'),
+        second: base.filter(p => answeredDir.get(p.user_id) === 'right'),
+      };
+      const tierOf = new Map<string, DeckTier>();
+      (['fresh', 'passed', 'second'] as DeckTier[]).forEach(t => rounds[t].forEach(p => tierOf.set(p.user_id, t)));
+      setPassedCount(rounds.passed.length);
+      let filtered = [...rounds.fresh, ...rounds.passed, ...rounds.second];
 
-      // Step 5: Portfolio/credits/awards counts — kept as a ranking
-      // tie-break signal only (see scoreProfile below), not a filter.
-      if (filtered.length > 0) {
-        const userIds = filtered.map(p => p.user_id);
+      // Step 5: Portfolio/credits/awards counts: a ranking tie-break only, so they are read for the first fresh candidates (bounded, in chunks:
+      // the whole community can be in the deck now and a request with thousands of ids would be refused).
+      const countsFor = rounds.fresh.slice(0, 400).map(p => p.user_id);
+      const creditsCounts = new Map<string, number>();
+      const awardsCounts = new Map<string, number>();
+      for (let i = 0; i < countsFor.length; i += 100) {
+        const chunk = countsFor.slice(i, i + 100);
         const [creditsResult, awardsResult] = await Promise.all([
-          supabase.from('credits').select('user_id').in('user_id', userIds),
-          supabase.from('awards').select('user_id').in('user_id', userIds)
+          supabase.from('credits').select('user_id').in('user_id', chunk),
+          supabase.from('awards').select('user_id').in('user_id', chunk),
         ]);
-
-        const creditsCounts = new Map<string, number>();
-        creditsResult.data?.forEach(item => {
-          creditsCounts.set(item.user_id, (creditsCounts.get(item.user_id) || 0) + 1);
-        });
-        const awardsCounts = new Map<string, number>();
-        awardsResult.data?.forEach(item => {
-          awardsCounts.set(item.user_id, (awardsCounts.get(item.user_id) || 0) + 1);
-        });
-
-        filtered = filtered.map(p => ({
-          ...p,
-          credits_count: creditsCounts.get(p.user_id) || 0,
-          awards_count: awardsCounts.get(p.user_id) || 0
-        }));
+        creditsResult.data?.forEach(item => creditsCounts.set(item.user_id, (creditsCounts.get(item.user_id) || 0) + 1));
+        awardsResult.data?.forEach(item => awardsCounts.set(item.user_id, (awardsCounts.get(item.user_id) || 0) + 1));
       }
+      filtered = filtered.map(p => ({ ...p, credits_count: creditsCounts.get(p.user_id) || 0, awards_count: awardsCounts.get(p.user_id) || 0 }));
 
       // Match scoring — sector > city > past collaboration > shared skills,
       // plus a random-noise term so the deck is never a flat, static
@@ -313,37 +305,36 @@ export function useSwipeProfiles(currentUserId: string | undefined, filters: Swi
         return { score: score + socialProof + interest + hasPhoto, _matchSignals: signals };
       };
 
-      const scored = filtered.map(p => ({ ...p, ...scoreProfile(p), _likedYou: likedYouIds.has(p.user_id), _deckTier: tier }));
+      const scored = filtered.map(p => ({ ...p, ...scoreProfile(p), _likedYou: likedYouIds.has(p.user_id), _deckTier: tierOf.get(p.user_id) ?? 'fresh' }));
 
       const cacheKey = `swipe_order_${currentUserId}`;
       if (forceRescan) sessionStorage.removeItem(cacheKey);
       const cachedOrder = sessionStorage.getItem(cacheKey);
+      // Equally good candidates reshuffle from one day to the next (viewer + day), so the deck does not open on the same faces every time.
+      const seed = `${currentUserId}:${new Date().toISOString().slice(0, 10)}`;
+      const rankRound = (list: typeof scored) => [
+        ...list.filter(p => likedYouIds.has(p.user_id)),
+        ...orderCandidates(list.filter(p => !likedYouIds.has(p.user_id)), { seed }),
+      ];
       let ordered: typeof scored;
-
-      if (cachedOrder) {
-        try {
-          const orderIds: string[] = JSON.parse(cachedOrder);
-          const idSet = new Set(scored.map(p => p.user_id));
-          const byId = new Map(scored.map(p => [p.user_id, p]));
-          const orderedFromCache = orderIds.filter(id => idSet.has(id)).flatMap(id => {
-            const profile = byId.get(id);
-            return profile ? [profile] : [];
-          });
-          const known = new Set(orderIds);
-          const newProfiles = scored.filter(p => !known.has(p.user_id));
-          // The deck keeps its order within a session, new arrivals are ranked
-          // and appended, and anyone who has since swiped right on you moves up.
-          const stable = [...orderedFromCache, ...orderCandidates(newProfiles, { likedYouIds })];
-          ordered = [
-            ...stable.filter(p => likedYouIds.has(p.user_id)),
-            ...diversifyWorldwide(stable.filter(p => !likedYouIds.has(p.user_id))),
-          ];
-        } catch {
-          ordered = orderCandidates(scored, { likedYouIds });
-        }
-      } else {
-        ordered = orderCandidates(scored, { likedYouIds });
+      try {
+        const orderIds: string[] = cachedOrder ? JSON.parse(cachedOrder) : [];
+        const byId = new Map(scored.map(p => [p.user_id, p]));
+        const fromCache = orderIds.flatMap(id => { const pr = byId.get(id); return pr ? [pr] : []; });
+        const known = new Set(orderIds);
+        const arrivals = scored.filter(p => !known.has(p.user_id));
+        // The deck keeps its order within a session: new arrivals are ranked and appended, then each round is kept together, in the round order.
+        ordered = cachedOrder ? [...fromCache, ...rankRound(arrivals)] : rankRound(scored);
+      } catch {
+        ordered = rankRound(scored);
       }
+      const roundRank: Record<DeckTier, number> = { fresh: 0, passed: 1, second: 2 };
+      ordered = ordered
+        .map((p, i) => ({ p, i }))
+        .sort((x, y) => roundRank[x.p._deckTier ?? 'fresh'] - roundRank[y.p._deckTier ?? 'fresh'] || x.i - y.i)
+        .map(x => x.p);
+      // Within the first round, someone who already likes you stays ahead.
+      ordered = [...ordered.filter(p => p._deckTier === 'fresh' && likedYouIds.has(p.user_id)), ...ordered.filter(p => !(p._deckTier === 'fresh' && likedYouIds.has(p.user_id)))];
 
       // Cache the order
       sessionStorage.setItem(cacheKey, JSON.stringify(ordered.map(p => p.user_id)));
@@ -479,7 +470,10 @@ export function useSwipeProfiles(currentUserId: string | undefined, filters: Swi
 
     // Criteria are preferences: retain the ranked, eligible pool when no exact
     // fit exists rather than leaving the deck empty.
-    setProfiles(filtered.length > 0 ? filtered : [...allProfiles]);
+    // A new person always comes before a repeat: when the criteria leave no fresh person but fresh people exist outside them, those come first.
+    const isFresh = (p: SwipeProfile) => (p._deckTier ?? 'fresh') === 'fresh';
+    const keepCriteria = filtered.length > 0 && (filtered.some(isFresh) || !allProfiles.some(isFresh));
+    setProfiles(keepCriteria ? filtered : [...allProfiles]);
   }, [allProfiles, filters]);
 
   // Auto-fetch
@@ -540,27 +534,34 @@ export function useSwipeProfiles(currentUserId: string | undefined, filters: Swi
     }
   }, [loading, hasFetched, profiles.length, error]);
 
+  /**
+   * An answered card goes to the back of its round, never out of the deck: a pass joins the people you passed, an interest the people waiting on
+   * an answer. They come up again only after everyone ahead of them (a fresh person always comes first).
+   */
   const removeProfile = useCallback((userId: string, direction: 'left' | 'right' = 'left') => {
     if (direction === 'right') interestedIds.current.add(userId);
     removedIds.current.add(userId);
-    setProfiles(prev => prev.filter(p => p.user_id !== userId));
+    const rank: Record<DeckTier, number> = { fresh: 0, passed: 1, second: 2 };
+    const moveToBack = (list: SwipeProfile[]) => {
+      const answered = list.find(p => p.user_id === userId);
+      if (!answered) return list;
+      const moved: SwipeProfile = { ...answered, _deckTier: direction === 'right' ? 'second' : 'passed' };
+      return [...list.filter(p => p.user_id !== userId), moved]
+        .map((p, i) => ({ p, i }))
+        .sort((x, y) => rank[x.p._deckTier ?? 'fresh'] - rank[y.p._deckTier ?? 'fresh'] || x.i - y.i)
+        .map(x => x.p);
+    };
+    setProfiles(prev => moveToBack(prev));
     setAllProfiles(prev => {
-      const updated = prev.filter(p => p.user_id !== userId);
-      // Update cached order
-      if (currentUserId) {
-        sessionStorage.setItem(`swipe_order_${currentUserId}`, JSON.stringify(updated.map(p => p.user_id)));
-      }
+      const updated = moveToBack(prev);
+      if (currentUserId) sessionStorage.setItem(`swipe_order_${currentUserId}`, JSON.stringify(updated.map(p => p.user_id)));
       return updated;
     });
   }, [currentUserId]);
 
-  /** The viewer asked to see the people they passed once more. Nothing else brings a passed profile back. */
-  const lookAgainAtPassed = useCallback(() => { includePassed.current = true; void fetchProfiles(true); }, [fetchProfiles]);
-
   return {
     profiles,
     passedCount,
-    lookAgainAtPassed,
     allProfilesCount: allProfiles.length,
     loading,
     refreshing,

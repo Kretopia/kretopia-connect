@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   auth: { user: null as null | { id: string }, loading: false },
-  deck: { profiles: [] as unknown[], loading: false, refreshing: false, error: null as string | null, passedCount: undefined as number | undefined, lookAgainAtPassed: undefined as (() => void) | undefined } as { profiles: unknown[]; loading: boolean; refreshing: boolean; error: string | null; passedCount?: number; lookAgainAtPassed?: () => void },
+  deck: { profiles: [] as unknown[], loading: false, refreshing: false, error: null as string | null, passedCount: undefined as number | undefined } as { profiles: unknown[]; loading: boolean; refreshing: boolean; error: string | null; passedCount?: number },
   navigate: vi.fn(),
   fetchProfiles: vi.fn(),
 }));
@@ -14,7 +14,6 @@ vi.mock("@/hooks/useSwipeProfiles", () => ({
     profiles: state.deck.profiles,
     allProfilesCount: state.deck.profiles.length,
     passedCount: state.deck.passedCount ?? 0,
-    lookAgainAtPassed: state.deck.lookAgainAtPassed ?? (() => {}),
     loading: state.deck.loading,
     refreshing: state.deck.refreshing,
     error: state.deck.error,
@@ -111,17 +110,17 @@ describe("Match deck: who is looking", () => {
     state.deck = { profiles: [{ user_id: "p1", full_name: "Ada", _deckTier: "passed" }], loading: false, refreshing: false, error: null };
     renderDeck();
     expect(screen.getByText("card:Ada")).toBeInTheDocument();
-    expect(screen.getByText(/You've met everyone new/)).toBeInTheDocument();
+    expect(screen.getByText(/second look at people you passed/)).toBeInTheDocument();
   });
 
-  it("offers a look back at the people you passed only as an explicit choice when the deck is empty", () => {
+  it("the second round says what it is, and a pending-interest card is offered when nobody else is left", () => {
     state.auth = { user: { id: "u1" }, loading: false };
-    state.deck = { profiles: [], passedCount: 2, lookAgainAtPassed: vi.fn(), loading: false, refreshing: false, error: null };
+    state.deck = { profiles: [{ user_id: "p1", full_name: "Ada", _deckTier: "second" }], loading: false, refreshing: false, error: null };
     renderDeck();
-    expect(screen.getByRole("button", { name: "Look again at people I passed" })).toBeInTheDocument();
-    expect(screen.queryByText(/Interest already sent/)).toBeNull();
+    expect(screen.getByText("card:Ada")).toBeInTheDocument();
+    expect(screen.getByText(/haven't answered your interest yet/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Look again/ })).toBeNull();
   });
-
   it("counts only the people you have not answered as 'to discover'", () => {
     state.auth = { user: { id: "u1" }, loading: false };
     state.deck = { profiles: [{ user_id: "p1", full_name: "Ada", _deckTier: "fresh" }, { user_id: "p2", full_name: "Bo", _deckTier: "fresh" }], loading: false, refreshing: false, error: null };
