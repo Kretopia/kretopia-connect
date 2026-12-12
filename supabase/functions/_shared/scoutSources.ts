@@ -107,6 +107,62 @@ export function hasTerm(text: string, term: string): boolean {
 
 // ── relevance vocabulary ────────────────────────────────────────────────────
 
+/**
+ * Crafts Kretopia hosts beyond the usual design and engineering boards. Each family says which words on a
+ * profile place a person in it (`triggers`), which words in a posting's title name that work (`terms`),
+ * and which public boards actually list it (`sites`, used only for the web search).
+ * A model, a tattoo artist or a DJ is matched on their own vocabulary, not forced into "designer".
+ */
+export interface CraftFamily {
+  id: string;
+  triggers: string[];
+  terms: string[];
+  sites: string[];
+}
+
+export const CRAFT_FAMILIES: CraftFamily[] = [
+  { id: "modeling", triggers: ["model", "modeling", "modelling", "runway", "catwalk", "fashion model", "talent", "brand ambassador"],
+    terms: ["model", "modeling", "modelling", "fit model", "runway", "catwalk", "lookbook", "brand ambassador", "talent", "promo", "campaign"],
+    sites: ["modelmayhem.com", "castingnetworks.com", "backstage.com", "productionhub.com", "mandy.com"] },
+  { id: "photo", triggers: ["photograph", "photo", "retouch", "photo editor"],
+    terms: ["photograph", "photo", "retouch", "lightroom", "shoot", "studio assistant", "second shooter", "camera operator"],
+    sites: ["backstage.com", "productionhub.com", "mandy.com", "stage32.com", "workingnotworking.com"] },
+  { id: "tattoo-body", triggers: ["tattoo", "piercing", "body art", "flash artist", "barber", "hair", "hairstyl", "makeup", "make-up", "mua", "nail", "esthetic", "beauty"],
+    terms: ["tattoo", "piercer", "piercing", "body art", "barber", "hair", "hairstyl", "colorist", "makeup", "make-up", "mua", "nail", "lash", "beauty", "esthetic", "braid"],
+    sites: ["backstage.com", "productionhub.com", "mandy.com", "mediabistro.com"] },
+  { id: "fashion", triggers: ["fashion", "stylist", "costume", "tailor", "seamstress", "pattern", "wardrobe", "jewel", "milliner"],
+    terms: ["fashion", "stylist", "styling", "costume", "wardrobe", "tailor", "seamstress", "pattern", "garment", "jewel", "milliner", "textile", "sewing"],
+    sites: ["backstage.com", "productionhub.com", "mandy.com", "mediabistro.com", "krop.com"] },
+  { id: "performance", triggers: ["actor", "actress", "acting", "dancer", "choreograph", "performer", "singer", "vocal", "mc", "host", "presenter", "comedian", "circus", "extra"],
+    terms: ["actor", "actress", "acting", "dancer", "dance", "choreograph", "performer", "singer", "vocalist", "backing vocal", "host", "presenter", "mc", "emcee", "comedian", "extra", "background", "voice over", "voiceover", "stunt"],
+    sites: ["backstage.com", "mandy.com", "castingnetworks.com", "productionhub.com", "stage32.com"] },
+  { id: "music-dj", triggers: ["dj", "musician", "producer", "beatmaker", "composer", "sound", "audio", "engineer", "guitar", "drummer", "bassist", "pianist", "violin", "songwriter"],
+    terms: ["dj", "musician", "band", "session", "beat", "producer", "composer", "songwriter", "sound engineer", "audio engineer", "mixing", "mastering", "guitar", "drummer", "bassist", "pianist", "violin", "singer", "live sound"],
+    sites: ["soundbetter.com", "backstage.com", "mandy.com", "stage32.com", "productionhub.com"] },
+  { id: "film-crew", triggers: ["film", "video", "cinemat", "director", "gaffer", "grip", "editor", "colorist", "production", "camera", "drone"],
+    terms: ["film", "video", "cinemat", "director", "gaffer", "grip", "camera", "drone", "production assistant", "runner", "editor", "colorist", "set", "crew", "dop", "producer", "script"],
+    sites: ["productionhub.com", "mandy.com", "stage32.com", "backstage.com", "filmfreeway.com"] },
+  { id: "fine-art", triggers: ["painter", "sculpt", "ceramic", "muralist", "curator", "gallery", "printmak", "art handler", "artist", "illustrat"],
+    terms: ["painter", "painting", "sculpt", "ceramic", "mural", "curator", "gallery", "printmak", "art handler", "exhibition", "residency", "open call", "commission", "illustrat"],
+    sites: ["artrabbit.com", "callforentry.org", "artjobs.com", "creativepool.com", "talenthouse.com"] },
+  { id: "events", triggers: ["event", "lighting", "stage", "stagehand", "florist", "decor", "set design", "scenograph", "prop", "bartender", "festival"],
+    terms: ["event", "lighting", "stagehand", "stage manager", "florist", "decor", "set design", "scenograph", "prop", "festival", "installation", "fabricat", "rigger"],
+    sites: ["productionhub.com", "mandy.com", "backstage.com", "stage32.com"] },
+  { id: "content", triggers: ["creator", "influencer", "ugc", "content", "streamer", "podcast", "social media", "community"],
+    terms: ["ugc", "creator", "influencer", "content", "streamer", "podcast", "social media", "community", "brand partnership", "ambassador", "tiktok", "reels"],
+    sites: ["thedots.co", "creativepool.com", "contra.com", "talenthouse.com"] },
+];
+
+/** The families a profile's own words place the person in. Ordered by how many words matched. */
+export function craftFamiliesFor(words: string[]): CraftFamily[] {
+  const lowered = words.map((w) => w.toLowerCase());
+  return CRAFT_FAMILIES
+    .map((f) => ({ f, hits: f.triggers.filter((t) => lowered.some((w) => hasTerm(w, t) || hasTerm(t, w))).length }))
+    .filter((x) => x.hits > 0)
+    .sort((a, b) => b.hits - a.hits)
+    .map((x) => x.f);
+}
+
 /** Work Scout is for. Used when the profile is thin, and as a weak signal otherwise. */
 export const CREATIVE_TERMS = [
   "designer", "illustrat", "animat", "motion", "videograph", "video editor", "video producer", "film", "cinemat",
@@ -114,6 +170,12 @@ export const CREATIVE_TERMS = [
   "music", "audio", "sound", "composer", "artist", "art director", "creative director", "brand designer",
   "graphic", "ux", "ui", "3d", "vfx", "podcast", "social media", "storyboard", "influencer", "colorist",
   "stylist", "casting", "voice", "narrator", "concept art", "typograph", "packaging", "editor",
+  // Kretopia is a creative OS, not a tech board: unambiguous names of the other crafts it hosts.
+  // (Looser words such as "set", "host" or "content" only count for people whose own profile is in that craft; see CRAFT_FAMILIES.)
+  "model", "fashion model", "tattoo", "piercer", "barber", "hairstylist", "makeup", "make-up", "nail technician",
+  "actor", "actress", "dancer", "choreograph", "performer", "singer", "vocalist", "dj", "musician", "drummer", "guitarist",
+  "costume", "wardrobe", "seamstress", "tailor", "jewel", "ceramic", "sculpt", "muralist", "painter", "curator",
+  "gaffer", "camera operator", "stagehand", "stage manager", "florist", "set design", "scenograph", "ugc",
 ];
 
 const GENERIC_ROLES = new Set(["creative", "creator", "freelancer", "freelance", "professional", "artist", "other"]);
@@ -146,7 +208,8 @@ export function toTextList(value: unknown): string[] {
   return out;
 }
 
-export function profileTerms(profile: ScoutProfile, prefs: ScoutPrefsLite): { strong: string[]; weak: boolean } {
+/** `related` are the craft's own title words added for the person; the rest are words they wrote themselves. */
+export function profileTerms(profile: ScoutProfile, prefs: ScoutPrefsLite): { strong: string[]; weak: boolean; related: Set<string> } {
   const out = new Set<string>();
   const add = (value: unknown) => {
     if (typeof value !== "string") return; // never trust a column's shape
@@ -164,8 +227,14 @@ export function profileTerms(profile: ScoutProfile, prefs: ScoutPrefsLite): { st
   (profile.sub_roles ?? []).forEach(add);
   (profile.skills ?? []).slice(0, 12).forEach(add);
   (prefs.extra_keywords ?? []).forEach(add);
-  const strong = Array.from(out).slice(0, 30);
-  return { strong, weak: strong.length < 2 };
+  const own = Array.from(out);
+  // Someone placed in a craft (a model, a tattoo artist, a DJ) is also matched on that craft's own title words,
+  // after their own words so those still rank first.
+  const families = craftFamiliesFor(own).slice(0, 2);
+  for (const f of families) for (const t of f.terms) if (t.length >= 4 || f.id === "music-dj") out.add(t);
+  const ownKept = own.slice(0, 30);
+  const related = Array.from(out).filter((t) => !own.includes(t)).slice(0, 24);
+  return { strong: [...ownKept, ...related], weak: own.length < 2, related: new Set(related) };
 }
 
 // ── eligibility (moved from scout-gigs so it is testable) ───────────────────
@@ -300,7 +369,7 @@ export function scoreCandidate(
   const loc = locationFit(c, profile, prefs);
   if (!loc.ok) return null;
 
-  const { strong, weak } = profileTerms(profile, prefs);
+  const { strong, weak, related } = profileTerms(profile, prefs);
   const titleHits = strong.filter((t) => hasTerm(title, t));
   const tagHits = strong.filter((t) => !titleHits.includes(t) && hasTerm(tagText, t));
   const bodyHits = strong.filter((t) => !titleHits.includes(t) && !tagHits.includes(t) && hasTerm(body, t));
@@ -311,7 +380,9 @@ export function scoreCandidate(
   if (!titleHits.length && !tagHits.length && !(weak && lexTitle)) return null;
 
   let score = 40;
-  score += Math.min(titleHits.length, 2) * 14;
+  const ownTitle = titleHits.filter((t) => !related.has(t));
+  const relatedTitle = titleHits.filter((t) => related.has(t));
+  score += Math.min(ownTitle.length, 2) * 14 + (ownTitle.length < 2 ? Math.min(relatedTitle.length, 2 - ownTitle.length) * 8 : 0);
   score += Math.min(tagHits.length, 3) * 5;
   score += Math.min(bodyHits.length, 3) * 3;
   if (!titleHits.length && !tagHits.length) score += 20; // thin profile, matched on the vocabulary of the craft
@@ -323,9 +394,11 @@ export function scoreCandidate(
 
   // "motion designer" already says "motion" and "designer": show the longest phrase only.
   const hits = [...titleHits, ...tagHits];
-  const matched = hits.filter((t) => !hits.some((o) => o !== t && o.includes(t))).slice(0, 3);
+  const ownHits = hits.filter((t) => !related.has(t));
+  const matched = ownHits.filter((t) => !ownHits.some((o) => o !== t && o.includes(t))).slice(0, 3);
   const bits: string[] = [];
   if (matched.length) bits.push(`Matches your ${matched.map((m) => `“${m}”`).join(", ")}`);
+  else if (hits.length) bits.push(`Fits the craft you work in (“${hits[0]}”)`);
   else if (lexTitle) bits.push(`Fits the kind of work you do (“${lexTitle}”)`);
   if (loc.note) bits.push(loc.note);
   const when = postedLabel(c.posted_at, now);

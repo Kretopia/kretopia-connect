@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIES, CATEGORY_IDS, categoryOf, classifyFamilies, classifyLevel, classifyOpportunity, classifyWorkMode, cleanTitle, detectLanguage, fixMojibake, type CategoryId } from "../opportunityTaxonomy";
+import { CATEGORIES, CATEGORY_IDS, categoryOf, classifyCategory, classifyFamilies, classifyLevel, classifyOpportunity, classifyWorkMode, cleanTitle, detectLanguage, fixMojibake, type CategoryId } from "../opportunityTaxonomy";
 
 // Titles as the job boards publish them: the first block is real (Jobicy and Remote OK postings read on 2026-10-29), the second covers the
 // creative crafts the boards carry less of. One table, so a rule change shows exactly which title moved.
@@ -219,5 +219,42 @@ describe("one call", () => {
   it("returns family, second families, group, level, mode and language together", () => {
     const c = classifyOpportunity({ title: "Senior Graphic Designer & Video Editor", excerpt: "Join our team and shape the look of our brand.", location: "Lisbon", remote_scope: "remote" });
     expect(c).toMatchObject({ category: "design-brand", alsoIn: ["video-motion"], group: "creative", level: "senior", workMode: "remote", language: "en" });
+  });
+});
+
+describe("the creative OS crafts beyond design and engineering", () => {
+  const cases: Array<[string, string]> = [
+    ["Fashion model for lookbook shoot", "modeling-talent"],
+    ["Female model wanted, studio day", "modeling-talent"],
+    ["Model", "modeling-talent"],
+    ["Brand ambassador, summer festival", "modeling-talent"],
+    ["Guest tattoo artist, two weeks", "beauty-body"],
+    ["Piercer needed, busy Paris studio", "beauty-body"],
+    ["Freelance makeup artist for a music video", "beauty-body"],
+    ["Barber, chair rental", "beauty-body"],
+    ["Backing vocalist for a tour", "performance"],
+    ["Dancers wanted, music video", "performance"],
+    ["Actor, short film lead", "performance"],
+    ["Costume designer assistant", "fashion-craft"],
+    ["Seamstress, atelier", "fashion-craft"],
+    ["Stagehand, live events", "events-production"],
+    ["Lighting technician, festival", "events-production"],
+    ["Florist, wedding season", "events-production"],
+  ];
+  it.each(cases)("sorts %s into %s", (title, id) => {
+    expect(classifyCategory(title, null)).toBe(id);
+  });
+
+  it("does not take a data or business model for a fashion model", () => {
+    expect(classifyCategory("Machine Learning Model Evaluation Engineer", null)).not.toBe("modeling-talent");
+    expect(classifyCategory("Business model analyst", null)).not.toBe("modeling-talent");
+    expect(classifyCategory("Risk Model Validation Analyst", null)).not.toBe("modeling-talent");
+    expect(classifyCategory("3D modeling artist", null)).toBe("games-3d");
+  });
+
+  it("keeps the new crafts in the creative group so they are never folded away", () => {
+    for (const id of ["modeling-talent", "performance", "beauty-body", "fashion-craft", "events-production"] as const) {
+      expect(categoryOf(id).group).toBe("creative");
+    }
   });
 });

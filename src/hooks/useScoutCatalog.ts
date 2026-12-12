@@ -11,7 +11,7 @@ const KRETOPIA_BASE_COLUMNS = "id, title, type, description, compensation, locat
 // claim_status and scouted_by tell a scouted listing from a member's own; a deployment without them reads the base columns instead.
 const KRETOPIA_COLUMNS = `${KRETOPIA_BASE_COLUMNS}, claim_status, scouted_by`;
 const readKretopia = async (columns: string) =>
-  supabase.from("opportunities").select(columns).in("status", ["active", "open"]).order("created_at", { ascending: false }).limit(200);
+  supabase.from("opportunities").select(columns).in("status", ["active", "open"]).order("created_at", { ascending: false }).limit(500);
 
 export interface ScoutCatalog {
   items: CatalogItem[];

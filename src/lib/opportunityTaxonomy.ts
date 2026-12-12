@@ -19,6 +19,11 @@ export const CATEGORY_IDS = [
   "audio-music",
   "writing-content",
   "social-community",
+  "modeling-talent",
+  "performance",
+  "beauty-body",
+  "fashion-craft",
+  "events-production",
   "marketing",
   "engineering",
   "data-ai",
@@ -48,6 +53,11 @@ export const CATEGORIES: CategoryDef[] = [
   { id: "audio-music", label: "Audio & music", group: "creative" },
   { id: "writing-content", label: "Writing & content", group: "creative" },
   { id: "social-community", label: "Social & community", group: "creative" },
+  { id: "modeling-talent", label: "Modeling & talent", group: "creative" },
+  { id: "performance", label: "Acting, dance & performance", group: "creative" },
+  { id: "beauty-body", label: "Beauty, tattoo & body art", group: "creative" },
+  { id: "fashion-craft", label: "Fashion & craft", group: "creative" },
+  { id: "events-production", label: "Events, stage & set", group: "creative" },
   { id: "marketing", label: "Marketing & growth", group: "adjacent" },
   { id: "engineering", label: "Engineering", group: "other" },
   { id: "data-ai", label: "Data & AI", group: "other" },
@@ -134,7 +144,7 @@ const RULES: Rule[] = [
   ["photo", 9, /\b(photograph\w*|photos?|retouch\w*|fotograf\w*|fotografo\w*)\b/],
 
   // illustration & art
-  ["illustration-art", 9, /\b(illustrat\w*|concept art\w*|character art\w*|storyboard\w*|comics?|cartoon\w*|painters?|2d artists?|visual artists?|tattoo)\b/],
+  ["illustration-art", 9, /\b(illustrat\w*|concept art\w*|character art\w*|storyboard\w*|comics?|cartoon\w*|painters?|2d artists?|visual artists?|sculpt\w*|muralists?|curators?|printmak\w*)\b/],
   ["illustration-art", 5, /\bartists?\b/],
 
   // games & 3D
@@ -154,6 +164,25 @@ const RULES: Rule[] = [
   // social & community
   ["social-community", 9, /\b(social media|community (managers?|leads?|specialists?|moderators?|builders?)|influencers?|ugc|content creators?|creator (partnerships?|success|programs?|managers?)|streamers?)\b/],
   ["social-community", 5, /\b(community|creators?)\b/],
+
+  // modeling & talent: "model" alone is also a data model or a business model, so only the phrases that name the job count
+  ["modeling-talent", 10.5, /\b(((fashion|runway|fit|commercial|fitness|hand|print|catalog(ue)?|lifestyle|editorial|lookbook|swimwear|lingerie|plus[- ]size|petite|promo(tional)?|photo|body|art|life drawing|figure) models?)|models? (wanted|needed|casting|call|for (a|an|our)\b)|model casting|brand ambassadors?|mannequins?|(female|male) models?|life drawing)\b/],
+  ["modeling-talent", 10.5, /^(female |male )?models?$/],
+  ["modeling-talent", 7, /\b(talent (wanted|needed)|models? and (actors?|talent))\b/],
+
+  // acting, dance & performance
+  ["performance", 10.5, /\b(actors?|actress(es)?|acting|dancers?|choreograph\w*|performers?|singers?|vocalists?|comedians?|stunt\w*|emcee|magicians?|circus|drag (artists?|queens?)|buskers?)\b/],
+  ["performance", 8, /\b(casting calls?|open casting|extras|background (actors?|talent))\b/],
+
+  // beauty, tattoo & body art
+  ["beauty-body", 10.5, /\b(tattoo\w*|piercers?|piercing|body art\w*|barbers?|hair ?(stylists?|dressers?|cutters?)|hairstylists?|make-? ?up|mua|nail (techs?|technicians?|artists?)|lash (techs?|artists?)|estheticians?|beauticians?|cosmetolog\w*|braiders?)\b/],
+
+  // fashion & craft
+  ["fashion-craft", 9, /\b(stylists?|costume\w*|wardrobe|tailors?|tailoring|seamstress\w*|garment|pattern ?makers?|jewel\w*|milliner\w*|textile\w*|knit\w*|embroider\w*|ceramic\w*|potters?|woodwork\w*|leather ?work\w*|glassblow\w*)\b/],
+  ["fashion-craft", 3, /\bfashion\b/],
+
+  // events, stage & set
+  ["events-production", 9, /\b(stagehands?|stage (managers?|crew|hands?)|lighting (techs?|technicians?|designers?|operators?)|florists?|event (crew|staff|producers?|designers?)|set (designers?|dressers?|builders?|decorators?)|scenograph\w*|props? (masters?|makers?|stylists?|builders?)|riggers?|rigging|gaffers?|grips?|festival (crew|staff)|installation (artists?|crew)|art handlers?)\b/],
 
   // marketing & growth
   ["marketing", 8, /\b(marketing|growth|seo|sem|ppc|paid media|demand gen\w*|lifecycle|crm|product marketing|brand managers?|public relations|pr managers?|communications?|campaigns?|advertis\w*|media buyers?|affiliates?|werbung)\b/],
