@@ -38,19 +38,20 @@ interface CreditRow {
   updated_at: string | null;
 }
 
-// Kept in sync with public/sitemap.xml's own hand-curated list — anything
-// auth-gated (ProtectedRoute) or a dead client-side redirect stub has no
-// business in a sitemap; a non-JS crawler won't follow either kind.
-const STATIC_ENTRIES: Array<{ path: string; priority: string; changefreq: string }> = [
+// Public pages a crawler can open without signing in. Each path must be a real page, never a client-side redirect or an auth-gated
+// route: a non-JS crawler follows neither, and a stub wastes crawl budget. A test (sitemapEntries.test.ts) reads src/App.tsx and fails
+// when an entry here becomes a redirect or a ProtectedRoute. The legal pages come first, then the public product pages.
+export const STATIC_ENTRIES: Array<{ path: string; priority: string; changefreq: string }> = [
   { path: "/", priority: "1.0", changefreq: "weekly" },
+  { path: "/about", priority: "0.6", changefreq: "monthly" },
+  { path: "/contact", priority: "0.4", changefreq: "monthly" },
   { path: "/terms", priority: "0.3", changefreq: "monthly" },
   { path: "/privacy", priority: "0.3", changefreq: "monthly" },
   { path: "/community-guidelines", priority: "0.3", changefreq: "monthly" },
-  { path: "/spotlight?tab=magazine", priority: "0.7", changefreq: "weekly" },
-  { path: "/spotlight?tab=podcast", priority: "0.7", changefreq: "weekly" },
-  { path: "/passport", priority: "0.9", changefreq: "daily" },
+  { path: "/scene", priority: "0.7", changefreq: "weekly" },
+  { path: "/fund", priority: "0.7", changefreq: "weekly" },
+  { path: "/discover", priority: "0.7", changefreq: "daily" },
   { path: "/credits", priority: "0.9", changefreq: "daily" },
-  { path: "/circle", priority: "0.6", changefreq: "weekly" },
   { path: "/claim", priority: "0.8", changefreq: "weekly" },
 ];
 
