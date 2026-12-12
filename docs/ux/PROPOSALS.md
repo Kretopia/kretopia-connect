@@ -18,3 +18,14 @@ Evidence: `public/sitemap.xml` has `/passport` (redirect) and ~20 `/epk/<uuid>`.
 
 ## P5. Username reservations apply to new handles only
 WS1 reserves `studio, krepay, events, event, meetup, meetups, thrivepay, soundstages, crew, crews, purchases, accounting, thrivemoney` (repo and `username-auth`). An existing profile already holding one of these stays unreachable at `/:username` (a static route wins). Run the read-only username query from the audit (decision 3) before the paste.
+
+## P6. Managed job creation for clients (Manager v2, WS3): needs your go
+Status: **not built.** It touches money (a job carries the commission snapshot), RLS and a new write RPC, so it waits for a "go".
+Evidence: `project_management_links` exists with RLS and a unique live link per `(project_id, talent_user_id)`, but no function writes it. `projects` has no owner column in the original schema, so "who may tag a project" is open. The accept-page copy already promises "you see the exact split on each job before you accept that job" (see `MANAGER_V2_LEGAL_NOTES.md` L1).
+Proposed slice (additive, behind `FEATURE_MANAGER_V2`):
+1. SQL (paste script, header with precheck / postcheck / rollback): `propose_managed_job(client_id, talent_user_id, title, brief, amount_minor, currency)` creates the Studio project and a link in state `proposed`, snapshotting the live accepted `terms_id`; `accept_managed_job(link_id)` (talent only) activates it. Both check that the representation is `active`, the manager owns the client, and the currency matches the client's. No payment is created or captured.
+2. UI: manager "Jobs" tab with a four-step form (client, brief, talent, rate) showing the split in the job's own currency; talent sees the same split and accepts or declines on `/representation`.
+3. Tests: cross-tenant SQL cases (manager B cannot link manager A's client; talent cannot accept someone else's job; ended or paused representation cannot propose; terms snapshot unchanged after a later proposal).
+Not included: ledger writes from real payments (needs the `capture-milestone-payment` hook, USD hard-coded today) and payouts.
+Needs from you: a go on this slice; **D1** (who bears), **D3** (cap), **D7** (eligibility) from Ethan, because the job screen shows the split; and the rule for who may tag a project (proposal: the manager creates the project, so the manager is its owner).
+Impact high / effort about 2 days / risk medium (money-adjacent, RLS).
