@@ -226,7 +226,7 @@ export const MagazineWall = () => {
           )}
         </div>
         <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
-          <SelectTrigger className="h-9 w-[120px] text-xs">
+          <SelectTrigger aria-label="Sort articles" className="h-9 w-[120px] text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

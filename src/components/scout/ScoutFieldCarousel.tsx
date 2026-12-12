@@ -35,7 +35,7 @@ export function ScoutFieldCarousel({ label, children, heading, railClassName }: 
         <Button size="icon" variant="ghost" className="h-9 w-9" disabled={!position.next} onClick={() => step(1)} aria-label={`Next — ${label}`} title="Next"><ArrowRight className="h-4 w-4" /></Button>
         </div>
       </div>
-      <ul ref={rail} role="region" aria-roledescription="carousel" aria-label={label} tabIndex={0}
+      <ul ref={rail} aria-roledescription="carousel" aria-label={label} tabIndex={0}
         className={cn("flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 pt-1 [scrollbar-width:thin] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-energy [&>li]:snap-start [&>li]:w-[min(82vw,320px)] [&>li]:max-w-full [&>li]:shrink-0", railClassName)}
         onScroll={update} onPointerLeave={stop} onPointerDown={stop} onFocusCapture={stop}
         onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); step(e.key === "ArrowLeft" ? -1 : 1); } }}

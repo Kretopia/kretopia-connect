@@ -145,6 +145,9 @@ export const SceneHero = ({ onNavigate }: Props) => {
             {items.map((_, i) => (
               <button
                 key={i}
+                type="button"
+                aria-label={`Show item ${i + 1} of ${items.length}`}
+                aria-current={i === active}
                 onClick={(e) => { e.stopPropagation(); setActive(i); }}
                 className={cn(
                   "w-1.5 h-1.5 rounded-full transition-all",
