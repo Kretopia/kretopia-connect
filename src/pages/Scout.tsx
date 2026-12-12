@@ -121,7 +121,7 @@ const Scout = () => {
           extraActions={isAdmin ? (
             <ScoutGigDialog
               onCreated={() => refreshAfterOpportunityPost(queryClient)}
-              trigger={<Button type="button" variant="ghost" className="w-full gap-2 sm:w-auto"><ScanText className="h-4 w-4" aria-hidden />Add from text or screenshot <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Admin</span></Button>}
+              trigger={<Button type="button" variant="ghost" size="sm" className="min-h-12 gap-2 rounded-full border border-border/70 px-4 text-xs font-medium text-muted-foreground hover:text-foreground sm:min-h-10"><ScanText className="h-4 w-4" aria-hidden />Add from text or screenshot</Button>}
             />
           ) : undefined}
         />

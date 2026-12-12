@@ -130,7 +130,7 @@ describe("Ethan's case: a creator posts a barter collaboration for a photoshoot"
     render(<Page />);
 
     // Before: nothing posted, nothing invented.
-    const post = await screen.findByRole("button", { name: /Post an opportunity/ });
+    const post = await screen.findByRole("button", { name: /Post opportunity/ });
     expect(screen.queryByText(TITLE_ANY_CASE)).toBeNull();
 
     // The form opens on Collaboration (Creator mode); the creator picks Barter, which is one click away, no mode switch.
@@ -177,7 +177,7 @@ describe("Ethan's case: a creator posts a barter collaboration for a photoshoot"
 
   it("keeps the scouting button away from members who are not admins", async () => {
     render(<Page />);
-    await screen.findByRole("button", { name: /Post an opportunity/ });
+    await screen.findByRole("button", { name: /Post opportunity/ });
     expect(screen.queryByRole("button", { name: /Add from text or screenshot/ })).toBeNull();
   });
 
