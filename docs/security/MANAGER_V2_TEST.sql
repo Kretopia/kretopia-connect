@@ -1,6 +1,13 @@
 -- Behaviour + cross-tenant test for MANAGER_V2_PASTE.sql on a THROWAWAY local PostgreSQL (never production). Run:
 --   psql -v ON_ERROR_STOP=1 -d <scratch db> -f docs/security/MANAGER_V2_TEST.sql
 -- It stubs the pieces the script needs (roles, auth.users, auth.uid(), talent_managers with its own-row RLS, projects).
+-- !!! TEST FILE, NOT A PASTE SCRIPT. Never paste this into Supabase or any real database: it creates roles, an auth schema and a stub projects table,
+-- and uses psql's \i. The scripts to paste are docs/security/MANAGER_V2_PASTE.sql and MANAGER_V2_JOBS_PASTE.sql. This guard refuses to run on a Supabase-like database.
+do $$ begin
+  if exists (select 1 from pg_namespace where nspname in ('storage', 'realtime', 'supabase_migrations', 'extensions', 'graphql_public')) then
+    raise exception 'STOP: this is a test file for a throwaway local PostgreSQL, not a paste script';
+  end if;
+end $$;
 create role anon nologin; create role authenticated nologin; create role service_role nologin;
 create schema auth;
 create table auth.users (id uuid primary key);

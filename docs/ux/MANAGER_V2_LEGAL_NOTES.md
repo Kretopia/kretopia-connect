@@ -13,7 +13,7 @@ Talent accept page (`src/pages/Representation.tsx`, `TermsPreview.tsx`):
 ## 2. Where copy and system differ (fix before the flag goes on)
 | # | Finding | Evidence | Action |
 |---|---|---|---|
-| L1 | **Statement 2 describes a flow that does not exist yet.** Managed-job creation, per-job acceptance and project tagging are not built (`MANAGER_MODE_V2_STEP_B.md`). | no function writes `project_management_links` | Do not enable the flag for talents until WS3 job creation ships, or drop statement 2. |
+| L1 | **(Update 12 Dec: the flow now exists in the code (PR #479), but its SQL is not applied yet; statement 2 is true only once `MANAGER_V2_JOBS_PASTE.sql` is pasted.) Statement 2 describes a flow that did not exist when this was written.** Managed-job creation, per-job acceptance and project tagging are not built (`MANAGER_MODE_V2_STEP_B.md`). | no function writes `project_management_links` | Do not enable the flag for talents until WS3 job creation ships, or drop statement 2. |
 | L2 | **Statement 3 is true for the agreement, not for money already owed.** Ending sets `status='ended'`; ledger lines already recorded stay. | `end_representation` (paste script) | Say so in the copy: "Commission already recorded for started jobs stays on the ledger." |
 | L3 | **Either side can end the agreement; there is no notice period.** Agencies may expect one. | `end_representation` allows talent or manager | Business/legal choice (D-list). |
 | L4 | **The ledger is append-only; erasure requests conflict.** A talent's GDPR erasure cannot delete ledger rows. | trigger blocks update/delete on `commission_ledger` | Needs a documented retention basis (accounting records) and an anonymisation path, decided by counsel. |

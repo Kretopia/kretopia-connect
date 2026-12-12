@@ -2,6 +2,13 @@
 --   psql -v ON_ERROR_STOP=1 -d <scratch db> -f docs/security/MANAGER_V2_JOBS_TEST.sql      (or scripts/test-manager-v2-sql.sh)
 -- Stubs the pieces the scripts need: roles, auth.users, auth.uid(), talent_managers, and projects / project_collaborators with the REAL column names
 -- (legacyTypes.ts). The real constraints, triggers and RLS of those two tables are NOT reproduced: only the smoke test on the real backend can show them.
+-- !!! TEST FILE, NOT A PASTE SCRIPT. Never paste this into Supabase or any real database: it creates roles, an auth schema and a stub projects table,
+-- and uses psql's \i. The scripts to paste are docs/security/MANAGER_V2_PASTE.sql and MANAGER_V2_JOBS_PASTE.sql. This guard refuses to run on a Supabase-like database.
+do $$ begin
+  if exists (select 1 from pg_namespace where nspname in ('storage', 'realtime', 'supabase_migrations', 'extensions', 'graphql_public')) then
+    raise exception 'STOP: this is a test file for a throwaway local PostgreSQL, not a paste script';
+  end if;
+end $$;
 do $$ begin  -- roles are cluster-wide: another test file may have made them already
   if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
