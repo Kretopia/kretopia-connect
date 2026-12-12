@@ -35,16 +35,7 @@ jobs:
         continue-on-error: true
 
       - name: Test
-        run: >
-          npm test --if-present --
-          --exclude '**/node_modules/**'
-          --exclude src/components/__tests__/PWAInstallPrompt.test.tsx
-          --exclude src/components/landing/kretopia/__tests__/ChapterProgressNav.test.tsx
-          --exclude src/components/project/__tests__/ProjectNotes.continuity.test.tsx
-          --exclude src/components/project/studio/__tests__/VoiceFirstCreateModal.test.tsx
-          --exclude src/hooks/__tests__/useAccountTone.test.tsx
-          --exclude src/lib/__tests__/cacheSweep.test.ts
-          --exclude src/lib/__tests__/draftAndNoteSave.test.ts
+        run: npm test --if-present -- --exclude '**/node_modules/**'
 
       - name: Build
         run: npm run build
