@@ -40,7 +40,8 @@ interface CreditRow {
 
 // Public pages a crawler can open without signing in. Each path must be a real page, never a client-side redirect or an auth-gated
 // route: a non-JS crawler follows neither, and a stub wastes crawl budget. A test (sitemapEntries.test.ts) reads src/App.tsx and fails
-// when an entry here becomes a redirect or a ProtectedRoute. The legal pages come first, then the public product pages.
+// when an entry here becomes a redirect or a ProtectedRoute. It cannot see a page that redirects or shows a sign-in wall by itself: /credits
+// ("Your Credits are private") and /claim (sends a guest to sign-up) were checked signed out and left out for that reason.
 export const STATIC_ENTRIES: Array<{ path: string; priority: string; changefreq: string }> = [
   { path: "/", priority: "1.0", changefreq: "weekly" },
   { path: "/about", priority: "0.6", changefreq: "monthly" },
@@ -51,8 +52,6 @@ export const STATIC_ENTRIES: Array<{ path: string; priority: string; changefreq:
   { path: "/scene", priority: "0.7", changefreq: "weekly" },
   { path: "/fund", priority: "0.7", changefreq: "weekly" },
   { path: "/discover", priority: "0.7", changefreq: "daily" },
-  { path: "/credits", priority: "0.9", changefreq: "daily" },
-  { path: "/claim", priority: "0.8", changefreq: "weekly" },
 ];
 
 export function sitemapPlugin(options: SitemapPluginOptions): Plugin {
