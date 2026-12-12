@@ -79,7 +79,7 @@ export const SignUpWizard = ({
             {step === 2 && "Create password"}
           </span>
         </div>
-        <Progress value={(step / totalSteps) * 100} className="h-2" />
+        <Progress value={(step / totalSteps) * 100} aria-label={`Step ${step} of ${totalSteps}`} className="h-2" />
       </div>
 
       {/* Step 1: Email (with social login on top) */}

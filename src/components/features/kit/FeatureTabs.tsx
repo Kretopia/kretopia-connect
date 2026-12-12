@@ -26,6 +26,8 @@ export function FeatureTabBar({ tabs, label }: { tabs: FeatureTabDef[]; value?: 
         <TabsTrigger
           key={t.id}
           value={t.id}
+          // The page draws the panel itself, so there is nothing for aria-controls to point at.
+          aria-controls={undefined}
           className={cn(
             "group relative min-h-16 justify-start gap-3 rounded-2xl border border-border/70 bg-card p-2.5 text-left font-normal text-foreground shadow-none transition-all sm:p-3",
             "hover:border-primary/40 hover:bg-card",
