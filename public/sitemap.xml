@@ -22,11 +22,6 @@
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://www.kretopia.com/passport</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://www.kretopia.com/credits</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
