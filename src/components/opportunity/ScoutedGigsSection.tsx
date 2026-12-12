@@ -1,3 +1,5 @@
+import { ScoutedGigsByCraft } from "@/components/scout/ScoutedGigsByCraft";
+import { GROUPING_THRESHOLD } from "@/lib/scoutGigGroups";
 import { useMemo, useState } from "react";
 import { KREPAY_CTA, KREPAY_CTA_QUIET } from "@/lib/krePayCta";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -574,7 +576,8 @@ function ScoutedGigsBody({ limit, scanSurface = "inline" }: ScoutedGigsSectionPr
       ) : (
         <>
         {/* Every gig, one card each, in a carousel rather than a card wall. */}
-        {visibleGigs.length > 0 && (
+        {visibleGigs.length > GROUPING_THRESHOLD && <ScoutedGigsByCraft gigs={visibleGigs} renderCard={renderGigCard} />}
+        {visibleGigs.length > 0 && visibleGigs.length <= GROUPING_THRESHOLD && (
           <div className="relative">
             <Carousel setApi={setCarouselApi} opts={{ align: "start", dragFree: true, duration: reducedMotion ? 0 : 20 }} className="w-full" aria-label="More scouted gigs">
               <CarouselContent className="-ml-3">
