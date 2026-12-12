@@ -88,12 +88,14 @@ describe("useSwipeProfiles", () => {
     expect(result.current.profiles.map((p) => p.user_id).sort()).toEqual(["real", "verified"]);
   });
 
-  it("never offers yourself, someone already swiped on, or a half-empty profile", async () => {
+  it("never offers yourself or a nameless profile, and someone already answered comes only after everyone new", async () => {
     db.mySwipes = [{ target_id: "seen" }];
     db.safeProfiles = [member("seen"), member("nameless", { full_name: "" }), member("roleless", { role: "" }), member("ok")];
     const { result } = renderHook(() => useSwipeProfiles("me"));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.profiles.map((p) => p.user_id).sort()).toEqual(["ok", "roleless"]);
+    expect(result.current.profiles.map((p) => p.user_id)).toHaveLength(3);
+    expect(result.current.profiles.map((p) => p.user_id).slice(0, 2).sort()).toEqual(["ok", "roleless"]);
+    expect(result.current.profiles[2].user_id).toBe("seen");
   });
 
   it("puts anyone who already swiped right on you first", async () => {
@@ -130,22 +132,24 @@ describe("useSwipeProfiles", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.profiles.map((p) => p.user_id)).toEqual(["odos"]);
   });
-  it("finds an unseen member after 1000 already-swiped candidates", async () => {
+  it("puts an unseen member first even after 1000 already-swiped candidates", async () => {
     db.safeProfiles = Array.from({ length: 1001 }, (_, i) => member(`p${i}`));
     db.mySwipes = db.safeProfiles.slice(0, 1000).map(p => ({ target_id: p.user_id }));
     const { result } = renderHook(() => useSwipeProfiles("me"));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.profiles.map(p => p.user_id)).toEqual(["p1000"]);
+    expect(result.current.profiles[0].user_id).toBe("p1000");
+    expect(result.current.profiles[0]._deckTier).toBe("fresh");
+    expect(result.current.profiles).toHaveLength(1001);
   });
 
-  it("quietly adds new members without resurrecting a locally consumed card", async () => {
+  it("quietly adds new members ahead of a card you just answered", async () => {
     db.safeProfiles = [member("a")];
     const { result } = renderHook(() => useSwipeProfiles("me"));
     await waitFor(() => expect(result.current.loading).toBe(false));
     act(() => result.current.removeProfile("a"));
     db.safeProfiles.push(member("b"));
     await act(async () => { await result.current.fetchProfiles(false, true); });
-    expect(result.current.profiles.map(p => p.user_id)).toEqual(["b"]);
+    expect(result.current.profiles.map(p => p.user_id)).toEqual(["b", "a"]);
     expect(result.current.loading).toBe(false);
   });
 
@@ -164,40 +168,37 @@ describe("useSwipeProfiles", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.profiles.map(p => p.user_id)).toEqual(["similar"]);
     act(() => result.current.removeProfile("similar"));
-    await waitFor(() => expect(result.current.profiles.map(p => p.user_id)).toEqual(["other"]));
+    await waitFor(() => expect(result.current.profiles.map(p => p.user_id)).toEqual(["other", "similar"]));
   });
 
-  it("never brings back someone you passed, or sent interest to, on its own", async () => {
-    db.safeProfiles = [member("passed"), member("pending")];
+  it("never runs dry: fresh people first, then the people you passed, then the ones whose answer is pending", async () => {
+    db.safeProfiles = [member("passed"), member("pending"), member("fresh")];
     db.mySwipes = [{ target_id: "passed", direction: "left" }, { target_id: "pending", direction: "right" }];
     const { result } = renderHook(() => useSwipeProfiles("me"));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.profiles).toEqual([]);
+    expect(result.current.profiles.map(p => [p.user_id, p._deckTier])).toEqual([["fresh", "fresh"], ["passed", "passed"], ["pending", "second"]]);
     expect(result.current.passedCount).toBe(1);
   });
-
-  it("brings the people you passed back only when you ask, and never the ones you sent interest to", async () => {
+  it("when nobody new is left the deck continues by itself with the people you passed", async () => {
     db.safeProfiles = [member("passed"), member("pending")];
     db.mySwipes = [{ target_id: "passed", direction: "left" }, { target_id: "pending", direction: "right" }];
     const { result } = renderHook(() => useSwipeProfiles("me"));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    act(() => result.current.lookAgainAtPassed());
-    await waitFor(() => expect(result.current.profiles.map(p => p.user_id)).toEqual(["passed"]));
+    expect(result.current.profiles.map(p => p.user_id)).toEqual(["passed", "pending"]);
     expect(result.current.profiles[0]._deckTier).toBe("passed");
   });
-
-  it("does not recycle a card you just passed or sent interest to", async () => {
-    db.safeProfiles = [member("passed"), member("interested")];
+  it("an answered card goes to the back of its round: someone else always comes first, and nobody vanishes", async () => {
+    db.safeProfiles = [member("a"), member("b"), member("c")];
     const { result } = renderHook(() => useSwipeProfiles("me"));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    act(() => result.current.removeProfile("interested", "right"));
-    act(() => result.current.removeProfile("passed", "left"));
-    await waitFor(() => expect(result.current.profiles).toEqual([]));
-    await new Promise(r => setTimeout(r, 50));
-    expect(result.current.profiles).toEqual([]);
+    const first = result.current.profiles[0].user_id;
+    act(() => result.current.removeProfile(first, "left"));
+    await waitFor(() => expect(result.current.profiles).toHaveLength(3));
+    expect(result.current.profiles[0].user_id).not.toBe(first);
+    expect(result.current.profiles[2].user_id).toBe(first);
+    expect(result.current.profiles[2]._deckTier).toBe("passed");
   });
-
-  it("only offers someone new while anyone new is left: the deck is fresh, then empty, never a second look", async () => {
+  it("a person you sent interest to is offered again only when no one else is left", async () => {
     db.safeProfiles = [member("fresh")];
     const first = renderHook(() => useSwipeProfiles("me"));
     await waitFor(() => expect(first.result.current.loading).toBe(false));
@@ -207,18 +208,16 @@ describe("useSwipeProfiles", () => {
     db.mySwipes = [{ target_id: "fresh", direction: "right" }];
     const second = renderHook(() => useSwipeProfiles("me"));
     await waitFor(() => expect(second.result.current.loading).toBe(false));
-    expect(second.result.current.profiles).toEqual([]);
+    expect(second.result.current.profiles.map(p => [p.user_id, p._deckTier])).toEqual([["fresh", "second"]]);
   });
-
-  it("an answered card stays gone after a rescan", async () => {
+  it("an answered card keeps its round after a rescan", async () => {
     db.safeProfiles = [member("only")];
     const { result } = renderHook(() => useSwipeProfiles("me"));
     await waitFor(() => expect(result.current.loading).toBe(false));
     act(() => result.current.removeProfile("only", "right"));
     await act(async () => { await result.current.fetchProfiles(true); });
-    expect(result.current.profiles).toEqual([]);
+    expect(result.current.profiles.map(p => [p.user_id, p._deckTier])).toEqual([["only", "second"]]);
   });
-
   it("is empty only when nobody can ever be shown: everyone is yourself, connected or blocked", async () => {
     db.safeProfiles = [member("me"), member("blocked"), member("connected")];
     db.blocks = [{ blocked_user_id: "blocked", blocker_id: "blocked" }];
@@ -246,17 +245,15 @@ describe("useSwipeProfiles", () => {
     expect(result.current.profiles.map(p => p.user_id)).toEqual(["new"]);
   });
 
-  it("keeps blocked accounts, accepted connections and yourself out, even when you look at passes again", async () => {
+  it("keeps blocked accounts, accepted connections and yourself out of every round", async () => {
     db.safeProfiles = [member("me"), member("blocked"), member("connected"), member("passed")];
     db.mySwipes = [{ target_id: "passed", direction: "left" }];
     db.blocks = [{ blocked_user_id: "blocked", blocker_id: "blocked" }];
     db.connections = [{ connected_user_id: "connected", user_id: "connected" }];
     const { result } = renderHook(() => useSwipeProfiles("me"));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    act(() => result.current.lookAgainAtPassed());
-    await waitFor(() => expect(result.current.profiles.map(p => p.user_id)).toEqual(["passed"]));
+    expect(result.current.profiles.map(p => p.user_id)).toEqual(["passed"]);
   });
-
   it("restores a local interest only after explicit undo", async () => {
     db.safeProfiles = [member("a"), member("b")];
     const { result } = renderHook(() => useSwipeProfiles("me"));

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   diversifyByRole,
+  diversifyForVariety,
   diversifyWorldwide,
   interestTokens,
   isPositivelyRealMember,
@@ -119,5 +120,39 @@ describe("diversifyByRole", () => {
     expect(diversifyByRole(same).map((x) => x.id)).toEqual(["1", "2", "3", "4"]);
     const far = [...same, r("9", "Singer")];
     expect(diversifyByRole(far, 3).map((x) => x.id).sort()).toEqual(["1", "2", "3", "4", "9"]);
+  });
+});
+
+describe("diversifyForVariety", () => {
+  const p = (id: string, score: number, role: string, location = "Lagos, Nigeria") => ({ user_id: id, score, role, location });
+
+  it("never opens with a long run of one craft when other crafts are within reach, and loses nobody", () => {
+    const sorted = [p("p1", 90, "Photographer"), p("p2", 88, "Photographer"), p("p3", 86, "Photographer"), p("p4", 84, "Photographer"),
+      p("m1", 80, "Model", "Paris, France"), p("t1", 79, "Tattoo artist", "Berlin, Germany"), p("d1", 78, "DJ", "Lisbon, Portugal")];
+    const out = diversifyForVariety(sorted);
+    expect(out).toHaveLength(7);
+    expect(new Set(out.map((x) => x.user_id)).size).toBe(7);
+    expect(new Set(out.slice(0, 4).map((x) => x.role)).size).toBeGreaterThanOrEqual(3);
+    expect(out[0].user_id).toBe("p1"); // the strongest match still opens the deck
+  });
+
+  it("a penalty is points, not a ban: a far stronger candidate of the same craft still comes early", () => {
+    const out = diversifyForVariety([p("a", 200, "Chef"), p("b", 190, "Chef"), p("c", 20, "Dancer", "Rome, Italy")]);
+    expect(out.map((x) => x.user_id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("is deterministic without a seed and reshuffles close scores per seed (viewer + day)", () => {
+    const pool = Array.from({ length: 12 }, (_, i) => p(`u${i}`, 50, i % 3 === 0 ? "Model" : i % 3 === 1 ? "Painter" : "Chef", `City${i}, X`));
+    expect(diversifyForVariety(pool).map((x) => x.user_id)).toEqual(diversifyForVariety([...pool]).map((x) => x.user_id));
+    const a = diversifyForVariety(pool, { seed: "me:2026-12-12" }).map((x) => x.user_id);
+    expect(a).toEqual(diversifyForVariety(pool, { seed: "me:2026-12-12" }).map((x) => x.user_id));
+    expect(a).not.toEqual(diversifyForVariety(pool, { seed: "me:2026-12-13" }).map((x) => x.user_id));
+  });
+
+  it("does not mutate its input", () => {
+    const input = [p("a", 2, "X"), p("b", 1, "Y")];
+    const snap = JSON.stringify(input);
+    diversifyForVariety(input);
+    expect(JSON.stringify(input)).toBe(snap);
   });
 });
