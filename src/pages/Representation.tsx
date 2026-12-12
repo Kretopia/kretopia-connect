@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useFeatureFlag } from "@/lib/featureFlags";
 import { KREPAY_CTA, KREPAY_CTA_QUIET } from "@/lib/krePayCta";
 import { bpsToPercent, describeManagerError } from "@/lib/managerV2";
+import { MyJobProposals } from "@/components/talent-manager/v2/MyJobProposals";
 import { TermsPreview } from "@/components/talent-manager/v2/TermsPreview";
 import { CommissionTab } from "@/components/talent-manager/v2/CommissionTab";
 import { useAcceptInvitation, useAcceptTerms, useDeclineInvitation, useEndRepresentation, useInvitationPreview, useMyRepresentation, usePauseRepresentation } from "@/components/talent-manager/v2/useManagerV2";
@@ -145,6 +146,7 @@ function MyRepresentation({ userId }: { userId: string }) {
           </AlertDialog>
         </>
       )}
+      <MyJobProposals userId={userId} />
       <CommissionTab userId={userId} viewer="talent" />
     </div>
   );

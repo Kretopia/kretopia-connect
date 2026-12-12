@@ -24,6 +24,7 @@ import { TalentInsightsSection, TalentMarket, useTalentNumbers } from "@/compone
 import type { TalentTab } from "@/components/talent-manager/TalentTicker";
 import { useFeatureFlag } from "@/lib/featureFlags";
 import { RepresentationTab } from "@/components/talent-manager/v2/RepresentationTab";
+import { JobsTab } from "@/components/talent-manager/v2/JobsTab";
 import { ClientsTab } from "@/components/talent-manager/v2/ClientsTab";
 import { CommissionTab } from "@/components/talent-manager/v2/CommissionTab";
 import { useActivateManager, useLinkVisits, useManagerBundle, useTalentProfiles } from "@/components/talent-manager/useTalentManager";
@@ -39,6 +40,7 @@ const TABS: (FeatureTabDef & { id: TalentTab; body: string })[] = [
 const V2_TABS: (FeatureTabDef & { id: TalentTab; body: string })[] = [
   { id: "representation", label: "Representation", icon: FileSignature, scene: "talent-search", hint: "Invitations, terms and who you represent", body: "Invite a creative with exact terms. They see the split, with an example, before they accept, and can leave at any time." },
   { id: "clients", label: "Clients", icon: Contact, scene: "social", hint: "Your own clients, private to you", body: "The clients you bring. Only you can see them." },
+  { id: "jobs", label: "Jobs", icon: Briefcase, scene: "talent-search", hint: "Propose a job to a talent for a client", body: "Propose a job for one of your talents and one of your clients. They see the exact split and decide; nothing exists until they accept." },
   { id: "commission", label: "Commission ledger", icon: Wallet, scene: "krepay", hint: "What the agreed terms say you are owed", body: "A record of the commission on managed jobs, per currency. It is a record, not a payment." },
 ];
 
@@ -179,6 +181,7 @@ export default function TalentManager() {
               {tab === "earnings" && <TalentEarnings commissions={commissions} totals={numbers.totals} rate={rate} formatAmount={numbers.formatAmount} />}
               {v2 && tab === "representation" && <RepresentationTab managerId={manager.id} />}
               {v2 && tab === "clients" && <ClientsTab managerId={manager.id} />}
+              {v2 && tab === "jobs" && <JobsTab managerId={manager.id} />}
               {v2 && tab === "commission" && <CommissionTab userId={user.id} viewer="manager" />}
               {tab === "invite" && <TalentInvite link={link} code={manager.referral_code} rate={rate} visits={visits.data} onCopy={() => void copyLink()} onShare={share} />}
             </section>
