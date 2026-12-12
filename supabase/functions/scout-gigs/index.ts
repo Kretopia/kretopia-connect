@@ -22,6 +22,7 @@ import { PREMIUM_ENFORCED } from "../_shared/premiumSwitch.ts";
 import { GEMINI_3_FLASH } from "../_shared/aiModels.ts";
 import { measuredModelFetch } from "../_shared/measuredModelFetch.ts";
 import {
+  craftFamiliesFor,
   dedupeKey,
   firecrawlToCandidate,
   isEligible,
@@ -118,6 +119,16 @@ const FB_QUERIES = [
   "facebook.com/groups freelance",
 ];
 
+/**
+ * The boards a person's own craft is actually posted on come first (a model's castings are not on a design board),
+ * then the general creative boards, up to the same request budget as before plus a few more for the craft.
+ */
+function webSitesFor(p: ScoutProfile, prefs: ScoutPrefs): string[] {
+  const words = [...(prefs.job_types || []), p.role || "", ...(p.sub_roles || []), ...(p.skills || []).slice(0, 12), ...(prefs.extra_keywords || [])].filter(Boolean);
+  const craft = craftFamiliesFor(words).slice(0, 2).flatMap((f) => f.sites);
+  return Array.from(new Set([...craft, ...WEB_SITES])).slice(0, 8);
+}
+
 function buildSearchQueries(p: ScoutProfile, prefs: ScoutPrefs): { source: ScoutSource; query: string }[] {
   const role = p.role || "creative";
   const subs = (p.sub_roles || []).slice(0, 2);
@@ -138,7 +149,7 @@ function buildSearchQueries(p: ScoutProfile, prefs: ScoutPrefs): { source: Scout
     const baseTerms = `${baseRole}${empSuffix} ${loc}`.trim();
 
     if (prefs.sources.includes("web")) {
-      for (const site of WEB_SITES.slice(0, 6)) {
+      for (const site of webSitesFor(p, prefs)) {
         queries.push({ source: "web", query: `site:${site} ${baseTerms}` });
       }
     }
@@ -500,7 +511,9 @@ serve(async (req) => {
     const tier = ((profile as any)?.subscription_tier || "free").toLowerCase();
     // Premium is not enforced yet: no account is held to the free-tier weekly preview.
     const isFree = PREMIUM_ENFORCED && (tier === "free" || tier === "spark" || tier === "");
-    const perRunCap = isFree ? 1 : (tier === "creator" ? 10 : 25);
+    // A run saves every real, relevant, not-yet-seen posting up to this ceiling; the ceiling only protects the database. The
+    // number a person sees is what the boards really had, never padded.
+    const perRunCap = isFree ? 1 : (tier === "creator" ? 120 : 200);
     if (isFree) {
       const weekAgo = new Date(Date.now() - 7 * 86400_000).toISOString();
       const { count } = await supabase

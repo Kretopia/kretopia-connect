@@ -75,7 +75,7 @@ export function ScoutScanProvider({ embedded = false, children }: ScoutScanProvi
         .order("fit_score", { ascending: false })
         .order("scouted_at", { ascending: false })
         .order("id", { ascending: true })
-        .range(from, to), { pageSize: 100, enough: rows => rows.filter(usable).length >= 60 });
+        .range(from, to), { pageSize: 100, enough: rows => rows.filter(usable).length >= 300 });
       if (error) throw error;
       return data.filter(usable);
     },

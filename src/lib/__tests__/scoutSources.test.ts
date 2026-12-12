@@ -289,3 +289,48 @@ describe("firecrawlToCandidate", () => {
     expect(firecrawlToCandidate({ url: "https://a.com/x/y", title: "" }, "web")).toBeNull();
   });
 });
+
+describe("Scout covers the whole creative OS, not only design and engineering boards", () => {
+  const MODEL: ScoutProfile = { role: "Model", sub_roles: ["Runway"], skills: [], location: "Paris, France", bio: "" };
+  const TATTOO: ScoutProfile = { role: "Tattoo artist", sub_roles: null, skills: ["Fine line"], location: "Lyon, France", bio: "" };
+
+  it("places a model, a tattoo artist and a DJ in their own craft", async () => {
+    const { craftFamiliesFor } = await import("../../../supabase/functions/_shared/scoutSources");
+    expect(craftFamiliesFor(["model", "runway"])[0].id).toBe("modeling");
+    expect(craftFamiliesFor(["tattoo artist"])[0].id).toBe("tattoo-body");
+    expect(craftFamiliesFor(["dj"])[0].id).toBe("music-dj");
+    expect(craftFamiliesFor(["accountant"])).toHaveLength(0);
+  });
+
+  it("shows a model a casting for a lookbook shoot, and says why without claiming the person wrote the word", () => {
+    const casting = job({
+      title: "Lookbook campaign model (female or male)", source_name: "Backstage", tags: [], location: "Paris, France", remote: false,
+      description: "Two day studio shoot for a fashion brand.", source_url: "https://backstage.com/casting/lookbook-1", apply_url: "https://backstage.com/casting/lookbook-1",
+    });
+    const scored = scoreCandidate(casting, MODEL, PREFS, NOW);
+    expect(scored).not.toBeNull();
+    expect(scored!.fit_reason).toMatch(/Matches your “model”/);
+  });
+
+  it("uses the craft's own words only as a related match, below the person's own words", () => {
+    const own = scoreCandidate(job({ title: "Fashion model", tags: [], location: "Paris, France", remote: false, source_url: "https://backstage.com/c/own", apply_url: "https://backstage.com/c/own" }), MODEL, PREFS, NOW);
+    const related = scoreCandidate(job({ title: "Lookbook shoot talent", tags: [], location: "Paris, France", remote: false, source_url: "https://backstage.com/c/rel", apply_url: "https://backstage.com/c/rel" }), MODEL, PREFS, NOW);
+    expect(own).not.toBeNull();
+    expect(related).not.toBeNull();
+    expect(related!.fit_score).toBeLessThan(own!.fit_score);
+    expect(related!.fit_reason).toMatch(/Fits the craft you work in/);
+  });
+
+  it("matches a tattoo artist with a guest-spot posting, and not a software job", () => {
+    const spot = job({ title: "Guest tattoo artist, 2 weeks", tags: [], location: "Lyon, France", remote: false, source_url: "https://example-studio.com/guest-spot-1", apply_url: "https://example-studio.com/guest-spot-1" });
+    const dev = job({ title: "Senior Backend Engineer", tags: ["python"], location: "Lyon, France", remote: false, source_url: "https://example.com/jobs/be-1", apply_url: "https://example.com/jobs/be-1" });
+    expect(scoreCandidate(spot, TATTOO, PREFS, NOW)).not.toBeNull();
+    expect(scoreCandidate(dev, TATTOO, PREFS, NOW)).toBeNull();
+  });
+
+  it("does not let loose craft words open the door to unrelated jobs for a thin profile", () => {
+    for (const title of ["Event Marketing Manager", "Data Set Engineer", "Content Strategy Lead", "Host Operations Lead"]) {
+      expect(scoreCandidate(job({ title, tags: [] }), THIN, PREFS, NOW)).toBeNull();
+    }
+  });
+});
