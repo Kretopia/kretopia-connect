@@ -20,7 +20,9 @@ Evidence: `public/sitemap.xml` has `/passport` (redirect) and ~20 `/epk/<uuid>`.
 WS1 reserves `studio, krepay, events, event, meetup, meetups, thrivepay, soundstages, crew, crews, purchases, accounting, thrivemoney` (repo and `username-auth`). An existing profile already holding one of these stays unreachable at `/:username` (a static route wins). Run the read-only username query from the audit (decision 3) before the paste.
 
 ## P6. Managed job creation for clients (Manager v2, WS3): needs your go
-Status: **not built.** It touches money (a job carries the commission snapshot), RLS and a new write RPC, so it waits for a "go".
+Status: **built (PR #479, merged), flag off, SQL not applied** after Noé's go on 12 Dec. See `docs/ux/MANAGER_MODE_V2_JOBS.md`. Correction to the evidence below: `projects` DOES have `created_by` (legacyTypes.ts); my claim "no owner column" was wrong. The open question was only who may tag a project: answered by letting only `respond_managed_job` create AND link the project, so a manager can never link a project they do not own.
+
+Original proposal text:
 Evidence: `project_management_links` exists with RLS and a unique live link per `(project_id, talent_user_id)`, but no function writes it. `projects` has no owner column in the original schema, so "who may tag a project" is open. The accept-page copy already promises "you see the exact split on each job before you accept that job" (see `MANAGER_V2_LEGAL_NOTES.md` L1).
 Proposed slice (additive, behind `FEATURE_MANAGER_V2`):
 1. SQL (paste script, header with precheck / postcheck / rollback): `propose_managed_job(client_id, talent_user_id, title, brief, amount_minor, currency)` creates the Studio project and a link in state `proposed`, snapshotting the live accepted `terms_id`; `accept_managed_job(link_id)` (talent only) activates it. Both check that the representation is `active`, the manager owns the client, and the currency matches the client's. No payment is created or captured.
