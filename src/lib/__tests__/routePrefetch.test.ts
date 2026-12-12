@@ -53,3 +53,25 @@ describe("route prefetch for booking pages under a handle", () => {
     expect(loaded.warmed).toEqual([]);
   });
 });
+
+describe("route prefetch for detail pages and tools reached from in-app links", () => {
+  it("every prefetch target is a real page module", async () => {
+    const fs = await import("node:fs");
+    const src = fs.readFileSync("src/lib/routePrefetch.ts", "utf8");
+    const pages = [...src.matchAll(/import\("\.\.\/pages\/(\w+)"\)/g)].map((m) => m[1]);
+    expect(pages.length).toBeGreaterThan(60);
+    for (const page of new Set(pages)) expect(fs.existsSync(`src/pages/${page}.tsx`), page).toBe(true);
+  });
+
+  it("keeps each longest-prefix route separate: a gig detail is not the dashboard, the fund list is not a campaign", async () => {
+    const fs = await import("node:fs");
+    const src = fs.readFileSync("src/lib/routePrefetch.ts", "utf8");
+    const entry = (prefix: string) => src.match(new RegExp(`\\["${prefix.replace(/\//g, "\\/")}", \\(\\) => import\\("\\.\\./pages/(\\w+)"\\)\\]`))?.[1];
+    expect(entry("/opportunity/")).toBe("OpportunityDetail");
+    expect(entry("/opportunity-dashboard")).toBe("OpportunityDashboard");
+    expect(entry("/fund")).toBe("Fund");
+    expect(entry("/fund/")).toBe("FundCampaign");
+    expect(entry("/fund/new")).toBe("FundNew");
+    expect(entry("/manage-opportunities")).toBe("ManageOpportunities");
+  });
+});
