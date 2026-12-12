@@ -147,13 +147,12 @@ Expect: no line is visible; a "Show test-mode lines" switch appears; turning it 
 
 **13.0 Confirm the second script landed (read-only):**
 ```sql
--- expect: true | true | false | false   (rls on, user can propose, anon cannot accept, user cannot insert directly)
+-- expect: true | true | false | false   (rls on, user can propose, anon cannot respond, user cannot insert directly)
 select (select relrowsecurity from pg_class where oid = 'public.managed_job_proposals'::regclass) as rls_on,
        has_function_privilege('authenticated', 'public.propose_managed_job(uuid, uuid, text, text, bigint, text, date)', 'EXECUTE') as user_can_propose,
-       has_function_privilege('anon', 'public.accept_managed_job(uuid)', 'EXECUTE') as anon_can_accept,
+       has_function_privilege('anon', 'public.respond_managed_job(uuid, boolean)', 'EXECUTE') as anon_can_respond,
        has_table_privilege('authenticated', 'public.managed_job_proposals', 'INSERT') as user_can_insert_directly;
 ```
-(`accept_managed_job` does not exist: the function is `respond_managed_job`; the query returns an error for it. Use `public.respond_managed_job(uuid, boolean)` and expect `false`.)
 
 **13.1 Ana, Jobs tab.** Ana has Bo as an active talent and one client (with a currency).
 - [ ] The form shows Bo and the client; with the client's currency set, the currency field is read-only.

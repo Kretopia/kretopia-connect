@@ -22,7 +22,7 @@
 -- POSTCHECK (expect: true, true, false, false):
 --   select (select relrowsecurity from pg_class where oid = 'public.managed_job_proposals'::regclass) as rls_on,
 --          has_function_privilege('authenticated', 'public.propose_managed_job(uuid, uuid, text, text, bigint, text, date)', 'EXECUTE') as user_can_propose,
---          has_function_privilege('anon', 'public.accept_managed_job(uuid)', 'EXECUTE') as anon_can_accept,
+--          has_function_privilege('anon', 'public.respond_managed_job(uuid, boolean)', 'EXECUTE') as anon_can_respond,
 --          has_table_privilege('authenticated', 'public.managed_job_proposals', 'INSERT') as user_can_insert_directly;
 -- ROLLBACK (loses only the proposals; projects already created stay, as ordinary projects):
 --   drop table if exists public.managed_job_proposals cascade;
