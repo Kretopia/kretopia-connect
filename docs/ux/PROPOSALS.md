@@ -32,7 +32,7 @@ Not included: ledger writes from real payments (needs the `capture-milestone-pay
 Needs from you: a go on this slice; **D1** (who bears), **D3** (cap), **D7** (eligibility) from Ethan, because the job screen shows the split; and the rule for who may tag a project (proposal: the manager creates the project, so the manager is its owner).
 Impact high / effort about 2 days / risk medium (money-adjacent, RLS).
 
-## P7. `PREMIUM_ENFORCED` was flipped to `true` on 3 Dec, against the owner's instruction: needs your go
+## P7. `PREMIUM_ENFORCED` was flipped to `true` on 3 Dec, against the owner's instruction: restored to `false` (PR pending), Noé said go on 12 Dec
 Evidence: `docs/roadmap/premium-switch-evidence.md` records the owner instruction "every functionality of Kretopia must be free until we decide to apply the Premium kick-off", with `PREMIUM_ENFORCED = false` in `src/lib/premiumSwitch.ts` and `supabase/functions/_shared/premiumSwitch.ts`. Commit `1cc6c24f6` (3 Dec, bot "Fix 24 selected security findings ...") changed both to `true` as a side effect of a security batch; nothing in its message mentions Premium. The test suite shows it: `src/lib/__tests__/premiumSwitch.test.ts` (4) and `src/lib/__tests__/edge/thriveAiChatProfiles.test.ts` (3) fail on `main`, because they assert the switch is off.
 What it changes while `true`:
 - Client (published through Lovable, so probably live): free accounts lose "Pro-level access" (`hasProAccess`, `hasCreatorProAccess`) and get monthly caps on profile views, active projects, milestones, contracts, invoices, approval requests, template uses, smart briefs and expenses (`getMonthlyCapForFeature`); paid tags show in Kreto's model picker (`SHOW_PAID_TAGS`).
