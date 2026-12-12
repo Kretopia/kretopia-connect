@@ -31,3 +31,13 @@ Proposed slice (additive, behind `FEATURE_MANAGER_V2`):
 Not included: ledger writes from real payments (needs the `capture-milestone-payment` hook, USD hard-coded today) and payouts.
 Needs from you: a go on this slice; **D1** (who bears), **D3** (cap), **D7** (eligibility) from Ethan, because the job screen shows the split; and the rule for who may tag a project (proposal: the manager creates the project, so the manager is its owner).
 Impact high / effort about 2 days / risk medium (money-adjacent, RLS).
+
+## P7. `PREMIUM_ENFORCED` was flipped to `true` on 3 Dec, against the owner's instruction: needs your go
+Evidence: `docs/roadmap/premium-switch-evidence.md` records the owner instruction "every functionality of Kretopia must be free until we decide to apply the Premium kick-off", with `PREMIUM_ENFORCED = false` in `src/lib/premiumSwitch.ts` and `supabase/functions/_shared/premiumSwitch.ts`. Commit `1cc6c24f6` (3 Dec, bot "Fix 24 selected security findings ...") changed both to `true` as a side effect of a security batch; nothing in its message mentions Premium. The test suite shows it: `src/lib/__tests__/premiumSwitch.test.ts` (4) and `src/lib/__tests__/edge/thriveAiChatProfiles.test.ts` (3) fail on `main`, because they assert the switch is off.
+What it changes while `true`:
+- Client (published through Lovable, so probably live): free accounts lose "Pro-level access" (`hasProAccess`, `hasCreatorProAccess`) and get monthly caps on profile views, active projects, milestones, contracts, invoices, approval requests, template uses, smart briefs and expenses (`getMonthlyCapForFeature`); paid tags show in Kreto's model picker (`SHOW_PAID_TAGS`).
+- Server (only once those functions are pasted/deployed): `scout-gigs` gives a free account ONE Scout gig per week (`isFree = PREMIUM_ENFORCED && tier === "free"`), which would defeat the "100+ opportunities" work for free accounts; `thrive-voice-turn` and the AI caps use the free daily limits.
+- The Match deck is not affected (`swipesPerDay` is defined but nothing reads it).
+Recommendation: restore `false` in both files, in one tiny PR (plus no test change: the tests already expect `false`). If the owners did decide to start Premium, say so and I will instead update the tests and the evidence file to say "enforced since <date>".
+Needs from you: confirm which it is. Also check on the live backend which version of `scout-gigs` is deployed.
+Impact high (every free account) / effort 5 minutes / risk low (reverts to the documented state; no data, SQL or payment touched).
