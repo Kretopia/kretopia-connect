@@ -13,7 +13,7 @@
 --   Who may tag a project: only this function, and only for a project it creates itself, so a manager can never link a project they do not own.
 --
 -- Things that can only be verified on the real backend (the throwaway test uses stubs of projects and project_collaborators with the real column names):
---   NOT NULL / CHECK constraints, triggers and RLS on projects and project_collaborators. If the insert is refused, accept_managed_job fails as a whole and
+--   NOT NULL / CHECK constraints, triggers and RLS on projects and project_collaborators. If the insert is refused, respond_managed_job fails as a whole and
 --   nothing is half-created (one transaction). See docs/ux/MANAGER_V2_SMOKE_CHECKLIST.md.
 --
 -- PRECHECK (expect: true, true, true, false):
