@@ -44,7 +44,7 @@ export function ClientsTab({ managerId }: { managerId: string }) {
           <div className="sm:col-span-2"><Label htmlFor="mv2-c-notes">Notes</Label><Textarea id="mv2-c-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} rows={3} /></div>
           <div className="sm:col-span-2"><Button type="submit" className={KREPAY_CTA} disabled={!canSave}>{save.isPending && <KretopiaSpinner />}Save client</Button></div>
         </form>
-        <p className="mt-3 text-xs text-muted-foreground">Creating jobs for a client from here is not available yet.</p>
+        <p className="mt-3 text-xs text-muted-foreground">To start a job for a client, use the Jobs tab.</p>
       </FeaturePanel>
 
       <FeaturePanel title="Your clients">

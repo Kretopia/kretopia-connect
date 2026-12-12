@@ -143,6 +143,35 @@ Expect: no line is visible; a "Show test-mode lines" switch appears; turning it 
 - [ ] Rows created by the test accounts remain (representations, terms, invitations; terms and ledger cannot be deleted by design). If that is not acceptable, say so before more testing: the cleanup path is the rollback script in the SQL header, which drops every v2 table.
 - [ ] Fill in the report below and send it to me.
 
+## 13. Managed jobs (ONLY after you pasted `docs/security/MANAGER_V2_JOBS_PASTE.sql`; otherwise the Jobs tab shows "Jobs aren't available yet")
+
+**13.0 Confirm the second script landed (read-only):**
+```sql
+-- expect: true | true | false | false   (rls on, user can propose, anon cannot respond, user cannot insert directly)
+select (select relrowsecurity from pg_class where oid = 'public.managed_job_proposals'::regclass) as rls_on,
+       has_function_privilege('authenticated', 'public.propose_managed_job(uuid, uuid, text, text, bigint, text, date)', 'EXECUTE') as user_can_propose,
+       has_function_privilege('anon', 'public.respond_managed_job(uuid, boolean)', 'EXECUTE') as anon_can_respond,
+       has_table_privilege('authenticated', 'public.managed_job_proposals', 'INSERT') as user_can_insert_directly;
+```
+
+**13.1 Ana, Jobs tab.** Ana has Bo as an active talent and one client (with a currency).
+- [ ] The form shows Bo and the client; with the client's currency set, the currency field is read-only.
+- [ ] Type a rate: the box "What the talent will see" shows two lines (talent receives, agency commission), in the client's currency, and says it is a calculation, not a payment.
+- [ ] "Send proposal" works; the list shows "Waiting for the talent"; **no new project exists yet** (check Studio for Ana and Bo).
+- [ ] Withdraw a second proposal: status becomes "Withdrawn".
+
+**13.2 Bo, /representation.** 
+- [ ] "Job proposals" shows the job with the split BEFORE the buttons; the numbers equal what Ana saw.
+- [ ] Decline one: nothing appears in Studio.
+- [ ] Accept the other: toast says the project is in your Studio; "Open the project" opens it; Bo is a collaborator; **Ana is the project's creator**.
+- [ ] Open the project as Bo and look for anything odd: missing tabs, an error about a missing owner, a payment/price field filled in (none should be: client price and creator payout stay empty).
+
+**13.3 Eve (stranger).** [ ] Sees no proposal and no project; Ana's other clients are never visible to Bo.
+
+**13.4 Edge.**
+- [ ] Bo pauses the representation: Ana can no longer propose; an old open proposal cannot be accepted.
+- [ ] If accepting FAILS on the real backend (the project insert is refused by a constraint or trigger the throwaway test cannot reproduce), write down the exact message: the whole accept is rolled back, nothing half-created. That is a finding for me, not a failure of yours.
+
 ## Report template
 ```
 Build/preview URL, date, browser, device sizes:
@@ -153,4 +182,4 @@ Wording I would change:
 ```
 
 ## What I will do with the results
-Fix layout and copy findings myself. Anything touching money, auth, RLS or deletion (for example a screen that lets someone see rows they should not) is reported to you first and fixed only after your go. Still open and not part of this test: D1, D3 and D7 decisions, the ledger hook and the USD caveat, job creation, e-mail invitations, the legal read.
+Fix layout and copy findings myself. Anything touching money, auth, RLS or deletion (for example a screen that lets someone see rows they should not) is reported to you first and fixed only after your go. Still open and not part of this test: D1, D3 and D7 decisions, the ledger hook and the USD caveat, e-mail invitations, the legal read. (Job creation is section 13.)

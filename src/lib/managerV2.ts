@@ -81,6 +81,32 @@ export function minorPerMajor(currency: string): number {
   }
 }
 
+/**
+ * "1000", "1,000.50" or "1000,5" in a currency's own precision -> integer minor units, or null when it is not an amount this system accepts
+ * (zero, negative, more decimals than the currency has, or too large). Never rounds what a person typed.
+ */
+export function parseMajorToMinor(input: string, currency: string): number | null {
+  const digits = Math.round(Math.log10(minorPerMajor(currency)));
+  let t = input.trim().replace(/\s/g, "");
+  const lastComma = t.lastIndexOf(","); const lastDot = t.lastIndexOf(".");
+  const sep = Math.max(lastComma, lastDot);
+  // Ambiguity is refused, never guessed: "1,000" or "12.345" could be a thousands mark or a decimal point, and a wrong guess is a x1000 error.
+  // Grouped input needs 2+ groups ("1,000,000") or both marks ("1,000.50" / "1.000,50"); the last mark is then the decimal point only if it differs from the group mark.
+  const marks = t.match(/[.,]/g) ?? [];
+  if (marks.length > 0) {
+    const sameMark = new Set(marks).size === 1;
+    if (sameMark && marks.length >= 2 && /^\d{1,3}([.,]\d{3})+$/.test(t)) t = t.replace(/[.,]/g, "");
+    else if (!sameMark) t = t.slice(0, sep).replace(/[.,]/g, "") + "." + t.slice(sep + 1);
+    else if (marks.length === 1 && !/[.,]\d{3}$/.test(t)) t = t.replace(",", ".");
+    else return null;
+  }
+  if (!/^\d+(\.\d+)?$/.test(t)) return null;
+  const [whole, frac = ""] = t.split(".");
+  if (frac.length > digits) return null;
+  const minor = Number(whole) * 10 ** digits + Number(frac.padEnd(digits, "0") || "0");
+  return Number.isSafeInteger(minor) && minor > 0 && minor <= 100_000_000_000 ? minor : null;
+}
+
 export interface LedgerRow {
   id: string;
   kind: LedgerKind;
@@ -138,9 +164,18 @@ const ERROR_TEXT: Record<string, string> = {
   cannot_represent_self: "You can't be represented by your own manager profile.",
   already_represented: "You already have a manager. End that representation first, then accept a new one.",
   representation_not_found: "We couldn't find that representation.",
-  representation_not_live: "That representation has ended.",
+  representation_not_live: "That representation is paused or has ended, so no new job can start.",
   terms_not_found: "We couldn't find those terms.",
   ledger_not_found: "We couldn't find that line.",
+  client_required: "Choose one of your clients.",
+  client_not_found: "That client isn't in your list.",
+  bad_currency: "Use a 3-letter currency code such as EUR or USD.",
+  currency_mismatch: "This client works in another currency. Use the client's currency.",
+  bad_amount: "Enter an amount above zero.",
+  bad_title: "Give the job a title of up to 120 characters (the brief can be up to 2,000).",
+  too_many_open_proposals: "You already have 20 proposals waiting for this talent. Wait for answers or withdraw some.",
+  job_not_found: "We couldn't find that job proposal.",
+  job_closed: "This proposal was already answered or withdrawn.",
   reference_required: "Add a reference (a bank transfer id, for example).",
 };
 

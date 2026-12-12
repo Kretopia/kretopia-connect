@@ -14,6 +14,7 @@ vi.mock("@/lib/featureFlags", () => ({ useFeatureFlag: () => flag.on }));
 vi.mock("@/components/SEO", () => ({ SEO: () => null }));
 vi.mock("@/components/features/FeaturePageHeader", () => ({ FeaturePageHeader: () => null }));
 vi.mock("@/components/studio-reference/StudioFeatureShell", () => ({ StudioFeatureShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
+vi.mock("@/components/talent-manager/v2/MyJobProposals", () => ({ MyJobProposals: () => <div data-testid="job-proposals" /> }));
 vi.mock("@/components/talent-manager/v2/CommissionTab", () => ({ CommissionTab: () => <div data-testid="ledger" /> }));
 vi.mock("@/components/talent-manager/v2/useManagerV2", () => {
   const m = { mutate: vi.fn(), isPending: false };

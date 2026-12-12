@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MV2_MAX_BPS, bpsToPercent, describeManagerError, formatMinor, hasTestRows, minorPerMajor, parsePercentToBps, roundBps, splitExample, totalsByCurrency, type LedgerRow } from "@/lib/managerV2";
+import { MV2_MAX_BPS, bpsToPercent, describeManagerError, formatMinor, hasTestRows, minorPerMajor, parseMajorToMinor, parsePercentToBps, roundBps, splitExample, totalsByCurrency, type LedgerRow } from "@/lib/managerV2";
 
 const row = (o: Partial<LedgerRow>): LedgerRow => ({ id: "x", kind: "accrual", currency: "EUR", base_minor: 0, commission_minor: 0, livemode: true, related_id: null, recorded_at: "2026-12-01", ...o });
 
@@ -93,5 +93,22 @@ describe("describeManagerError", () => {
   it("never leaks unknown raw text", () => {
     expect(describeManagerError({ message: "relation \"x\" does not exist" })).toBe("Something went wrong. Nothing was changed, try again.");
     expect(describeManagerError(null)).toMatch(/Nothing was changed/);
+  });
+});
+
+describe("parseMajorToMinor", () => {
+  it("reads plain, decimal and grouped amounts in the currency's own precision", () => {
+    expect(parseMajorToMinor("1000", "EUR")).toBe(100000);
+    expect(parseMajorToMinor("1000.5", "EUR")).toBe(100050);
+    expect(parseMajorToMinor("1 000,50", "EUR")).toBe(100050);
+    expect(parseMajorToMinor("1,000.50", "USD")).toBe(100050);
+    expect(parseMajorToMinor("1.000,50", "EUR")).toBe(100050);
+    expect(parseMajorToMinor("1,000,000", "EUR")).toBe(100000000);
+    expect(parseMajorToMinor("1,5", "EUR")).toBe(150);
+    expect(parseMajorToMinor("1500", "JPY")).toBe(1500);
+  });
+  it("refuses zero, negatives, extra decimals, junk and absurd sizes instead of rounding", () => {
+    for (const bad of ["", "0", "0.00", "-5", "12.345", "1,000", "1.000", "abc", "1e3", "12 EUR", "99999999999999"]) expect(parseMajorToMinor(bad, "EUR")).toBeNull();
+    expect(parseMajorToMinor("10.5", "JPY")).toBeNull();
   });
 });
