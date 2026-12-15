@@ -32,6 +32,9 @@ import { canJoinDirectly } from "@/lib/eventEntry";
 import { normalizeUsername, validateUsername, USERNAME_MAX } from "@/lib/username";
 import { normalizeImportUrl, withDeadline, type LinkImportResult } from "@/lib/importUrl";
 import { classifyImportFailure, IMPORT_FAILURE_MESSAGES } from "@/lib/importFailure";
+import { isFeatureEnabled } from "@/lib/featureFlags";
+import { provenanceFromImport, withoutProvenance, type ProvenanceMap, type ReviewField } from "@/lib/importProvenance";
+import { DiscoveredCreditsList, FieldProvenanceNote, ProvenanceLegend } from "@/components/onboarding/ImportReview";
 import { claimOnboardingUsername, isOnboardingUsernameTaken, UsernameTakenError } from "@/lib/onboardingUsername";
 import { POST_SIGNUP_META_KEY, takePostSignupDestination } from "@/lib/postSignupDestination";
 
@@ -72,6 +75,23 @@ export default function Onboarding() {
   const [enteredEmpty, setEnteredEmpty] = useState(false);
   // Why the link import did not give everything: shown in the review step, which stays fully editable.
   const [importNotice, setImportNotice] = useState<string | null>(null);
+  // Onboarding V2 review (flag): where each filled value came from. A value with no entry is the person's own.
+  const reviewV2 = isFeatureEnabled("FEATURE_ONBOARDING_V2_REVIEW");
+  const [provenance, setProvenance] = useState<ProvenanceMap>({});
+  const ownField = (field: ReviewField) => setProvenance((p) => withoutProvenance(p, field));
+  const removeImported = (field: ReviewField) => {
+    if (field === "full_name") setFullName("");
+    else if (field === "role") { setRole(""); setShowCustomRole(false); }
+    else if (field === "bio") setBio("");
+    else if (field === "location") { setLocation(""); setSelectedCountry(""); }
+    else setSkills([]);
+    ownField(field);
+  };
+  const noteFor = (field: ReviewField, label: string, extra?: { valuePreview?: string; removable?: boolean }) =>
+    reviewV2 && provenance[field] ? (
+      <FieldProvenanceNote provenance={provenance[field]!} fieldLabel={label} valuePreview={extra?.valuePreview}
+        onRemove={extra?.removable === false ? undefined : () => removeImported(field)} />
+    ) : null;
 
   // Review phase — AI-populated, user-editable
   const [avatarUrl, setAvatarUrl] = useState("");
@@ -126,10 +146,10 @@ export default function Onboarding() {
         phase, fullName, profileUrl, role, location, bio, skills,
         avatarUrl, username, discoveredCredits,
         selectedCredits: Array.from(selectedCredits),
-        primaryIntents,
+        primaryIntents, provenance,
       }));
     } catch (e) { console.error("Save onboarding draft:", e); }
-  }, [draftKey, phase, fullName, profileUrl, role, location, bio, skills, avatarUrl, username, discoveredCredits, selectedCredits, primaryIntents]);
+  }, [draftKey, phase, fullName, profileUrl, role, location, bio, skills, avatarUrl, username, discoveredCredits, selectedCredits, primaryIntents, provenance]);
 
   useEffect(() => {
     if (user?.email) setEmailToVerify(user.email);
@@ -229,6 +249,7 @@ export default function Onboarding() {
           if (draft.discoveredCredits?.length) setDiscoveredCredits(draft.discoveredCredits);
           if (draft.selectedCredits?.length) setSelectedCredits(new Set(draft.selectedCredits));
           if (draft.primaryIntents?.length) setPrimaryIntents(draft.primaryIntents);
+          if (draft.provenance && typeof draft.provenance === "object") setProvenance(draft.provenance);
           if (draft.phase && draft.phase !== "discover") setPhase(draft.phase);
         } else {
           sessionStorage.removeItem(`onboarding_draft:${user.id}`);
@@ -371,12 +392,16 @@ export default function Onboarding() {
       const autofillData = results[0]?.data?.profile;
 
       let foundAnything = false;
+      // Which fields each source filled, so the review can say where a value came from.
+      const suggested: ReviewField[] = [];
+      const fromLink: ReviewField[] = [];
 
       // Merge autofill data
       if (autofillData) {
-        if (autofillData.role && !role) setRole(autofillData.role);
+        if (autofillData.role && !role) { setRole(autofillData.role); suggested.push("role"); }
         if (autofillData.location && !location) {
           setLocation(autofillData.location);
+          suggested.push("location");
           // Try to set country from location
           const loc = autofillData.location.toLowerCase();
           const matchedCountry = LOCATION_HIERARCHY.find(c =>
@@ -384,19 +409,19 @@ export default function Onboarding() {
           );
           if (matchedCountry) setSelectedCountry(matchedCountry.value);
         }
-        if (autofillData.bio && !bio) setBio(autofillData.bio);
-        if (autofillData.skills?.length) setSkills(prev => [...new Set([...prev, ...autofillData.skills.slice(0, 10)])]);
+        if (autofillData.bio && !bio) { setBio(autofillData.bio); suggested.push("bio"); }
+        if (autofillData.skills?.length) { setSkills(prev => [...new Set([...prev, ...autofillData.skills.slice(0, 10)])]); suggested.push("skills"); }
         if (autofillData.avatar_url && !avatarUrl) setAvatarUrl(autofillData.avatar_url);
         if (autofillData.role || autofillData.bio || autofillData.skills?.length) foundAnything = true;
       }
 
       // Merge import data (credits from URL)
       if (importData && !importData.error) {
-        if (importData.full_name && !fullName) setFullName(importData.full_name);
-        if (importData.role && !role && !autofillData?.role) setRole(importData.role);
-        if (importData.bio && !bio && !autofillData?.bio) setBio(importData.bio);
-        if (importData.location && !location && !autofillData?.location) setLocation(importData.location);
-        if (importData.skills?.length) setSkills(prev => [...new Set([...prev, ...importData.skills.slice(0, 10)])]);
+        if (importData.full_name && !fullName) { setFullName(importData.full_name); fromLink.push("full_name"); }
+        if (importData.role && !role && !autofillData?.role) { setRole(importData.role); fromLink.push("role"); }
+        if (importData.bio && !bio && !autofillData?.bio) { setBio(importData.bio); fromLink.push("bio"); }
+        if (importData.location && !location && !autofillData?.location) { setLocation(importData.location); fromLink.push("location"); }
+        if (importData.skills?.length) { setSkills(prev => [...new Set([...prev, ...importData.skills.slice(0, 10)])]); fromLink.push("skills"); }
 
         if (importData.credits?.length) {
           const newCredits = importData.credits.map((c: any) => ({
@@ -405,11 +430,20 @@ export default function Onboarding() {
             project_type: c.project_type,
             year: c.year,
             source: "url_import",
+            source_url: importData.source_url,
           }));
           setDiscoveredCredits(prev => [...prev, ...newCredits]);
           // Don't auto-select imported credits — user must opt-in
           foundAnything = true;
         }
+      }
+
+      if (reviewV2) {
+        setProvenance((prev) => ({
+          ...prev,
+          ...Object.fromEntries(suggested.map((f) => [f, { origin: "suggested" as const }])),
+          ...provenanceFromImport(fromLink, importData?.fields as Record<string, { confidence?: "high" | "medium" | "low" }> | undefined, importData?.source_url),
+        }));
       }
 
       if (foundAnything) {
@@ -1086,6 +1120,8 @@ export default function Onboarding() {
               </div>
 
               <div className="p-6 sm:p-8 space-y-5">
+                {reviewV2 && (Object.keys(provenance).length > 0 || discoveredCredits.length > 0) && <ProvenanceLegend />}
+
                 {importNotice && (
                   <div role="status" className="rounded-xl border border-border bg-muted/40 p-4 text-sm" data-testid="import-notice">
                     <p className="font-semibold text-foreground">About your link</p>
@@ -1127,7 +1163,8 @@ export default function Onboarding() {
                   <div className="flex-1 space-y-2">
                     <div>
                       <Label htmlFor="review-name" className="text-xs text-muted-foreground">Name</Label>
-                      <Input id="review-name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Your full name" className="h-10" />
+                      <Input id="review-name" value={fullName} onChange={e => { setFullName(e.target.value); ownField("full_name"); }} placeholder="Your full name" className="h-10" />
+                      {noteFor("full_name", "Name")}
                     </div>
                     {!avatarUrl && (
                       <button
@@ -1147,23 +1184,25 @@ export default function Onboarding() {
                   <Label className="text-xs text-muted-foreground">Role</Label>
                   {showCustomRole || (!isRoleInOptions && role) ? (
                     <div className="space-y-1.5">
-                      <Input id="review-role-trigger" value={role} onChange={e => setRole(e.target.value)} placeholder="e.g. Music Producer" className="h-10" />
+                      <Input id="review-role-trigger" value={role} onChange={e => { setRole(e.target.value); ownField("role"); }} placeholder="e.g. Music Producer" className="h-10" />
                       <button type="button" className="text-xs text-foreground hover:text-primary hover:underline transition-colors" onClick={() => { setShowCustomRole(false); setRole(""); }}>
                         Choose from list
                       </button>
                     </div>
                   ) : (
-                    <Select value={role || undefined} onValueChange={v => { if (v === "Other") { setShowCustomRole(true); setRole(""); } else setRole(v); }}>
+                    <Select value={role || undefined} onValueChange={v => { ownField("role"); if (v === "Other") { setShowCustomRole(true); setRole(""); } else setRole(v); }}>
                       <SelectTrigger id="review-role-trigger" className="h-10"><SelectValue placeholder="Select your role" /></SelectTrigger>
                       <SelectContent>{ROLE_OPTIONS.map(opt => <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>)}</SelectContent>
                     </Select>
                   )}
+                  {noteFor("role", "Role")}
                 </div>
 
                 {/* Location */}
                 <div className="space-y-2">
                   <Label className="text-xs text-muted-foreground">Location</Label>
                   <Select value={selectedCountry || undefined} onValueChange={v => {
+                    ownField("location");
                     setSelectedCountry(v);
                     const country = LOCATION_HIERARCHY.find(c => c.value === v);
                     if (country && country.cities.length <= 1) setLocation(country.cities[0]?.value || v);
@@ -1179,7 +1218,7 @@ export default function Onboarding() {
                     const country = LOCATION_HIERARCHY.find(c => c.value === selectedCountry);
                     if (!country || country.cities.length <= 1) return null;
                     return (
-                      <Select value={location || undefined} onValueChange={v => setLocation(v)}>
+                      <Select value={location || undefined} onValueChange={v => { ownField("location"); setLocation(v); }}>
                         <SelectTrigger className="h-10"><SelectValue placeholder="City (optional)" /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value={country.value}>{country.label} (General)</SelectItem>
@@ -1188,6 +1227,7 @@ export default function Onboarding() {
                       </Select>
                     );
                   })()}
+                  {noteFor("location", "Location", { valuePreview: location })}
                 </div>
 
                 {/* Bio */}
@@ -1206,6 +1246,7 @@ export default function Onboarding() {
                           if (error) throw error;
                           if (data?.bio) {
                             setBio(data.bio);
+                            if (reviewV2) setProvenance((p) => ({ ...p, bio: { origin: "suggested" } }));
                             toast({ title: "Bio drafted", description: "Tweak anything you like." });
                           } else {
                             throw new Error("No bio returned");
@@ -1222,7 +1263,8 @@ export default function Onboarding() {
                       {bio ? "Rewrite for me" : "Suggest a bio"}
                     </button>
                   </div>
-                  <Textarea value={bio} onChange={e => setBio(e.target.value)} placeholder="A brief professional summary — or tap above to draft one." className="min-h-[60px] resize-none text-sm" />
+                  <Textarea value={bio} onChange={e => { setBio(e.target.value); ownField("bio"); }} placeholder="A brief professional summary — or tap above to draft one." className="min-h-[60px] resize-none text-sm" />
+                  {noteFor("bio", "Bio")}
                 </div>
 
                 {/* Skills */}
@@ -1237,11 +1279,13 @@ export default function Onboarding() {
                         </span>
                       ))}
                     </div>
+                    {noteFor("skills", "Skills", { removable: false })}
                   </div>
                 )}
 
                 {/* Discovered Credits */}
-                {discoveredCredits.length > 0 && (
+                {reviewV2 && <DiscoveredCreditsList credits={discoveredCredits} selected={selectedCredits} onToggle={toggleCredit} />}
+                {!reviewV2 && discoveredCredits.length > 0 && (
                   <div className="space-y-2">
                     <Label className="text-xs text-muted-foreground">Kreto found these {BRAND.stamps.toLowerCase()} — tap to claim yours ({selectedCredits.size} selected)</Label>
                     <div className="space-y-1.5 max-h-40 overflow-y-auto">
