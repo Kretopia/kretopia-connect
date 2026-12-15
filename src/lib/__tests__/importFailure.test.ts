@@ -53,3 +53,12 @@ describe("browsers word a dropped connection differently", () => {
     expect(describeKretoNetworkFailure(new TypeError(message))).toMatch(/dropped before a reply arrived\. Your message is kept/);
   });
 });
+
+describe("login wall (onboarding link import)", () => {
+  it("words a login wall and keeps the manual path", async () => {
+    const f = await classifyImportFailure({ data: { success: false, outcome: "login_wall", code: "login_wall", error: "x" } });
+    expect(f.code).toBe("login_wall");
+    expect(f.message).toMatch(/login/i);
+    expect(f.message).toMatch(/manually/i);
+  });
+});

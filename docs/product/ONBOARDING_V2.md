@@ -1,0 +1,129 @@
+# Onboarding V2 — implementation plan (15 Dec 2026)
+
+Basis: Onboarding V2 PRD, V2.1 Flow and the CTO Implementation Companion (all 14 Dec, "proposed for approval"), plus the
+repository as of `origin/main` 8b5d29176. The documents describe the intent; **this file records what the code does
+today and the cut we ship.** Where the documents and the code disagree, the code column says what is real. Nothing here
+is deployed. The three landing-page / audit / bible documents named in the brief were not available; this plan does not
+rely on them.
+
+Principles carried from the documents (non-negotiable): value before registration; an identity match is never ownership;
+authentication is not professional verification; nothing is published without explicit approval; an AI suggestion is
+never a ledger entry or a verification; a failed import is a supported branch, not a failed onboarding.
+
+## 1. What exists today (read from the code)
+
+| Area | Reality |
+|---|---|
+| Creator onboarding | `src/pages/Onboarding.tsx`, 3 phases `discover → review → verify`; draft kept in browser storage keyed by user; milestones persisted via `profiles.onboarding_step`. |
+| Claim flow | `components/onboarding/claim-flow/*` (`SearchOrPasteStep`, `DisambiguationStep`, `ProfilePreviewStep`, `VerifyMatchesStep`, `EmailSaveStep`), context `source: auth \| landing \| gig \| event`, `redirectAfter`. This is the closest thing to the V2.1 "choose method → resolve identity → preview" spine. |
+| Company onboarding | `/company-onboarding` (separate page). `Auth.tsx` routes correctly at sign-in. |
+| Completion gate | `useOnboarding` reads only `onboarding_completed`, `onboarding_step`. |
+| Import | `import-profile-url` (onboarding) and `analyze-profile-url` (profile dialog) — see `ONBOARDING_IMPORT_TRACE.md`. |
+
+**Defect found (company re-entry):** `DefaultRoute` (`src/App.tsx`, `/`) sends *every* user with
+`onboarding_completed = false` to `/onboarding`. `useOnboarding` never reads `account_type`, so a company account that
+returns to home before finishing is dropped into creator onboarding. Fix: read `account_type` in `useOnboarding` and
+route `company` to `/company-onboarding`. Small, reversible, no schema change → slice 5.
+
+## 2. Flows (V2.1 mapped to the product)
+
+Four entries, one journey, intent preserved: **Home search**, **Sign up**, **Partner opportunity**, **Invite / Co-Sign**.
+Invite/Co-Sign never forces Passport creation: the request is answered first.
+
+```
+entry (+intent, return) → 01 method (name/link/upload/manual) → 02 resolve identity
+   → 03 private preview → 04 review & make it yours → 05 account & ownership
+   → 06 visibility (private | unlisted | public) → 07 owner view → 08 one contextual next action
+```
+
+Step → today's screen → gap:
+
+| V2.1 step | Today | Gap (P0 = in the first release) |
+|---|---|---|
+| 01 method | `SearchOrPasteStep` + Onboarding "discover" | Add upload (PDF) as a method — P1; link and manual exist. |
+| 02 resolve identity | `DisambiguationStep` | One-question disambiguator + "None of these" must always exist — verify; name alone is never a match (P0). |
+| 03 private preview | `ProfilePreviewStep` | Show real import progress and per-source status (P0, this slice's outcome model). |
+| 04 review | Onboarding "review" | Per-field source + confidence; credits unselected by default (exists); contribution confirmation per credit (P0). |
+| 05 account | Auth + claim `EmailSaveStep` | Bind draft once; repeat callbacks idempotent — needs a server draft (see §4); P1 if browser draft is kept for the pilot. |
+| 06 visibility | Passport privacy settings | Three explicit states with preview of what is exposed (P0 verify; unlisted may not exist — to verify). |
+| 07 owner view | `/profile` Passport | One next action; "Complete Passport" opens the owner's own Passport (defect list). |
+| 08 next action | Today deck | Contextual: partner application first, else optional goals. P1. |
+
+Company/brand path: `/company-onboarding` keeps its own flow; only the routing defect above is in scope.
+
+## 3. State matrix (every screen that touches import or review)
+
+| State | Rule |
+|---|---|
+| loading | `KretopiaSpinner`/`Loader` with the real step ("Reading your link…"), never a fake percentage. |
+| empty (no link, no name) | Manual entry is open and primary-equal; nothing implies a failure. |
+| partial (some fields found) | Show found fields with source; the rest stays editable; nothing auto-accepted. |
+| import failed, can continue | Typed reason (§5 outcomes) + retry / another link / upload / continue manually. Link is kept. |
+| blocked / login wall | "This site needs a login to show your profile" + manual path. Never extracted. |
+| offline / network drop | "Connection dropped, your link is kept", retry. |
+| timeout | One retry already happened server-side; offer retry. |
+| resumed | Draft restored (user-keyed); a banner says so and offers "start over". |
+| skipped | Skippable steps record `skipped`, not `completed`; they resurface once, in the owner view. |
+| completed | Only after the owner row returned by the save is verified (existing rule). |
+
+## 4. Data-model deltas (all additive; none applied)
+
+Reuse first. Proposed, **not built, awaiting Noé's go** (legacy backend changes are manual paste):
+
+1. `onboarding_drafts` (server): `id`, `owner_session_hash`, `revision`, `intent jsonb`, `return_intent jsonb`,
+   `candidates jsonb`, `expires_at`, `bound_user_id null`, `bound_at null`. Needed only for cross-device return and
+   guest-first drafting (V2.1 05). **P1.** For the pilot the existing user-keyed browser draft is kept.
+2. `import_candidates` shape (JSON, no table in P0): `{field, value, source_url, strategy, confidence, retrieved_at}`.
+3. Three scores (separate, never summed): *identity completeness* (fields the owner confirmed), *professional
+   credibility* (credits with Co-Sign / evidence — existing), *product activation* (first value events). Computed
+   client-side from existing rows in P0; no new column.
+4. `profiles.account_type` is already present (read in `Auth.tsx`).
+
+## 5. Import pipeline contract (slice 1)
+
+Outcome codes: `ok`, `partial`, `login_wall`, `blocked` (403/999/bot wall), `not_found`, `timeout`, `empty`, `invalid_url`.
+Strategies, in order: OpenGraph/Twitter meta → JSON-LD (`Person`, `ProfilePage`, `ProfessionalService`) → microdata →
+readable main text (navigation removed) → Firecrawl if configured. Every candidate: field, value, source, strategy,
+confidence (`high` structured data, `medium` readable text + model normalisation, `low` heuristics). The model may only
+normalise supplied candidates and must return `null` for what is absent; it is never called on a login wall or an empty
+page. Credits are produced only from structured data or readable text on the page; never from LinkedIn/Instagram shells.
+
+## 6. Slices (each behind a flag or additive, each ends with a report and a stop)
+
+| # | Slice | Flag | Risk |
+|---|---|---|---|
+| 1 | Import pipeline (server module + `import-profile-url` rewrite + client failure surfacing + URL normalisation) | server change is backward-compatible; client notice is plain copy | low; **needs Noé's manual function deploy** |
+| 2 | Review screen with source/confidence, three truth labels | `FEATURE_ONBOARDING_V2_REVIEW` | medium |
+| 3 | Optional intent step (skippable, resumable) | `FEATURE_ONBOARDING_V2_INTENT` | low |
+| 4 | Personalised home + contextual handoff (one first action) | `FEATURE_ONBOARDING_V2_HANDOFF` | medium |
+| 5 | Company routing fix + Passport dead ends (Credits Edit/Add, "Complete Passport", Co-Sign notification → exact request, no unfiltered "verified" directory) | none (bug fixes) | low |
+| 6 | Server drafts (`onboarding_drafts`) | needs SQL paste + approval | **P1, proposal first** |
+
+## 7. Acceptance (mapped to the companion's T01–T09)
+
+| Test | P | How it is proven in this repo |
+|---|---|---|
+| T01 fresh creation, wrong/no match can be rejected without invented fields | P0 | parser fixtures + review-screen test: fields absent from the page are absent from the draft. |
+| T02 existing ownership, no duplicate | P0 | unit test on resolver; manual two-account check (not automatable here). |
+| T03 auth recovery (expiry, refresh, wrong account) | P0 | **needs server draft (slice 6)** — until then P0 is held for guest-first; signed-in path verified. |
+| T04–T05 visibility, canonical share | P0 | existing Passport tests + manual signed-out check on mobile and desktop. |
+| T06 manual first credit survives save/reopen, labelled self-declared | P0 | component test + manual. |
+| T07 failure safety (malicious URL, broken source, interrupted job) | P0 | SSRF guard tests (exist) + fixtures for login wall / empty shell / oversize. |
+| T08–T09 partner, activation | conditional | only when the entry is enabled. |
+
+Accessibility is checked per slice with keyboard, focus and announcements; no compliance claim without a test.
+
+## 8. P0 / P1 cut
+
+**P0:** slices 1, 2, 5, manual first credit, three visibility states, truthful states everywhere.
+**P1:** upload (PDF) as a method, intent step, personalised handoff, server drafts + cross-device return, partner
+return/attribution, Circle tracking.
+**Held:** Pro websites, booking, organiser dashboard, SoundStages (separate gates, per the companion).
+
+## 9. Decisions that are not engineering's
+
+- Ethan/Jeff: P0 source scope (link + name + upload, or link + manual only); pilot size and success measures;
+  Circle separation.
+- Noé: server drafts (schema), retention and deletion policy for abandoned drafts, whether to drop the fetch allowlist
+  (validated in the previous round), Firecrawl key presence.
+- Legal: consent wording for marketing and editorial-use opt-ins.
