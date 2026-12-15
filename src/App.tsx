@@ -234,11 +234,11 @@ const ProtectedRoute = ({ children, redirectTo }: { children: React.ReactNode; r
 // Unified home: same layout for guests & authenticated users
 const DefaultRoute = () => {
   const { user } = useAuth();
-  const { isComplete, loading: onboardingLoading } = useOnboarding();
+  const { isComplete, loading: onboardingLoading, onboardingPath } = useOnboarding();
 
   if (user) {
     if (onboardingLoading) return <LoadingFallback />;
-    if (!isComplete) return <Navigate to="/onboarding" replace />;
+    if (!isComplete) return <Navigate to={onboardingPath} replace />;
 
     // Check for pending event join (from OAuth redirect)
     const pendingEvent = sessionStorage.getItem('pending_event_join');

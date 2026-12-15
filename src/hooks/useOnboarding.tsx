@@ -1,11 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
+import { onboardingPathFor } from '@/lib/onboardingRoute';
 
 interface OnboardingState {
   isComplete: boolean;
   currentStep: number;
   shouldShowTour: boolean;
+  /** Where unfinished onboarding continues: creators and companies have separate pages. */
+  onboardingPath: string;
 }
 
 export function useOnboarding() {
@@ -14,6 +17,7 @@ export function useOnboarding() {
     isComplete: true,
     currentStep: 0,
     shouldShowTour: false,
+    onboardingPath: onboardingPathFor(null),
   });
   const [loading, setLoading] = useState(true);
 
@@ -31,12 +35,13 @@ export function useOnboarding() {
     try {
       const { data: profile } = await supabase
         .from('profiles')
-        .select('onboarding_completed, onboarding_step')
+        .select('onboarding_completed, onboarding_step, account_type')
         .eq('user_id', user.id)
         .single();
 
       if (profile) {
         setState({
+          onboardingPath: onboardingPathFor(profile.account_type),
           isComplete: profile.onboarding_completed || false,
           currentStep: profile.onboarding_step || 0,
           shouldShowTour: !profile.onboarding_completed,
@@ -76,11 +81,12 @@ export function useOnboarding() {
         })
         .eq('user_id', user.id);
 
-      setState({
+      setState(prev => ({
+        ...prev,
         isComplete: true,
         currentStep: 6,
         shouldShowTour: false,
-      });
+      }));
 
       // Send welcome email after onboarding completes
       try {
@@ -118,11 +124,12 @@ export function useOnboarding() {
         })
         .eq('user_id', user.id);
 
-      setState({
+      setState(prev => ({
+        ...prev,
         isComplete: false,
         currentStep: 0,
         shouldShowTour: true,
-      });
+      }));
     } catch (error) {
       console.error('Error restarting onboarding:', error);
     }
