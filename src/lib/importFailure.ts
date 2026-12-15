@@ -5,6 +5,7 @@
 export type ImportFailureCode =
   | "invalid_url" // not a public http(s) page
   | "unsupported" // the site blocks automated reading (LinkedIn, 999, bot walls)
+  | "login_wall" // the page asks for a sign-in before it shows a profile
   | "auth" // signed out / session expired
   | "rate_limited" // too many imports in a short time (perimeter or provider)
   | "quota" // the import allowance is used up
@@ -24,6 +25,7 @@ const MANUAL = "You can add your work manually instead.";
 export const IMPORT_FAILURE_MESSAGES: Record<ImportFailureCode, string> = {
   invalid_url: "That doesn't look like a public web page. Check the link (it should start with https://).",
   unsupported: `This site doesn't allow automatic import. ${MANUAL}`,
+  login_wall: `This page asks for a login before it shows a profile, so Kreto can't read it. Paste a public link, or ${MANUAL.charAt(0).toLowerCase()}${MANUAL.slice(1)}`,
   auth: "Your session expired. Sign in again, then retry. Your link is kept.",
   rate_limited: "Too many imports in a short time. Wait a minute, then retry. Your link is kept.",
   quota: `You've used today's import allowance. ${MANUAL}`,
@@ -34,7 +36,7 @@ export const IMPORT_FAILURE_MESSAGES: Record<ImportFailureCode, string> = {
   unknown: `The import didn't finish. ${MANUAL}`,
 };
 
-const SERVER_CODES = new Set<ImportFailureCode>(["invalid_url", "unsupported", "auth", "rate_limited", "quota", "timeout", "unreachable", "network", "upstream"]);
+const SERVER_CODES = new Set<ImportFailureCode>(["invalid_url", "unsupported", "login_wall", "auth", "rate_limited", "quota", "timeout", "unreachable", "network", "upstream"]);
 
 /** A fetch that never got an HTTP answer: Safari "Load failed", Chrome "Failed to fetch", Firefox "NetworkError…". */
 export function isNetworkFailure(err: unknown): boolean {

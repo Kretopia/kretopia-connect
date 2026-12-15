@@ -30,6 +30,8 @@ import { BRAND } from "@/lib/brandLexicon";
 import { getPostSignupUrl } from "@/lib/authRedirect";
 import { canJoinDirectly } from "@/lib/eventEntry";
 import { normalizeUsername, validateUsername, USERNAME_MAX } from "@/lib/username";
+import { normalizeImportUrl, withDeadline, type LinkImportResult } from "@/lib/importUrl";
+import { classifyImportFailure, IMPORT_FAILURE_MESSAGES } from "@/lib/importFailure";
 import { claimOnboardingUsername, isOnboardingUsernameTaken, UsernameTakenError } from "@/lib/onboardingUsername";
 import { POST_SIGNUP_META_KEY, takePostSignupDestination } from "@/lib/postSignupDestination";
 
@@ -68,6 +70,8 @@ export default function Onboarding() {
   const [searchAttempted, setSearchAttempted] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [enteredEmpty, setEnteredEmpty] = useState(false);
+  // Why the link import did not give everything: shown in the review step, which stays fully editable.
+  const [importNotice, setImportNotice] = useState<string | null>(null);
 
   // Review phase — AI-populated, user-editable
   const [avatarUrl, setAvatarUrl] = useState("");
@@ -323,34 +327,48 @@ export default function Onboarding() {
     } catch {}
 
     try {
-      // Add timeout to prevent infinite hanging
-      const timeoutMs = 25000;
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("Search timed out")), timeoutMs)
-      );
+      // Each call has its own deadline: a slow link import must not throw away a profile search that already answered.
+      const rawLink = profileUrl.trim();
+      const linkToImport = rawLink ? normalizeImportUrl(rawLink) : null;
+      setImportNotice(rawLink && !linkToImport ? IMPORT_FAILURE_MESSAGES.invalid_url : null);
 
-      // Parallel: AI autofill + import from URL if provided
-      const promises: Promise<any>[] = [
+      const autofillCall = withDeadline(
         supabase.functions.invoke("ai-autofill-profile", {
-          body: { full_name: fullName.trim(), url: profileUrl.trim() || null, current_role: role || null },
+          body: { full_name: fullName.trim(), url: linkToImport, current_role: role || null },
         }),
-      ];
+        25000,
+        "profile search",
+      ).catch(() => null);
 
-      if (profileUrl.trim()) {
-        promises.push(
-          supabase.functions.invoke("import-profile-url", {
-            body: { url: profileUrl.trim() },
-          })
-        );
+      const importCall = linkToImport
+        ? withDeadline(supabase.functions.invoke("import-profile-url", { body: { url: linkToImport } }), 50000, "link import")
+            .then((result) => ({ result }), (err) => ({ err }))
+        : Promise.resolve(null);
+
+      const [autofillResult, importSettled] = await Promise.all([autofillCall, importCall]);
+
+      // What the link import said, in words people can act on. A failed import is a branch, not the end: the form stays open.
+      let importData: LinkImportResult | null = null;
+      if (importSettled) {
+        const settled = importSettled as { result?: { data?: LinkImportResult; error?: unknown }; err?: unknown };
+        if (settled.err) {
+          const timedOut = /timed out/i.test((settled.err as Error)?.message ?? "");
+          const failure = timedOut
+            ? { message: IMPORT_FAILURE_MESSAGES.timeout }
+            : await classifyImportFailure({ error: settled.err });
+          setImportNotice(failure.message);
+        } else if (settled.result?.error || settled.result?.data?.success === false || settled.result?.data?.error) {
+          setImportNotice((await classifyImportFailure(settled.result as { data?: unknown; error?: unknown })).message);
+        } else {
+          importData = settled.result?.data ?? null;
+          if (importData?.login_wall) {
+            setImportNotice("This page asks for a login, so only the name and headline it shows publicly were read. Check them before you continue.");
+          }
+        }
       }
 
-      const results = await Promise.race([
-        Promise.all(promises),
-        timeoutPromise,
-      ]);
-
+      const results = [autofillResult, importData ? { data: importData } : null];
       const autofillData = results[0]?.data?.profile;
-      const importData = results[1]?.data;
 
       let foundAnything = false;
 
@@ -1068,6 +1086,13 @@ export default function Onboarding() {
               </div>
 
               <div className="p-6 sm:p-8 space-y-5">
+                {importNotice && (
+                  <div role="status" className="rounded-xl border border-border bg-muted/40 p-4 text-sm" data-testid="import-notice">
+                    <p className="font-semibold text-foreground">About your link</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{importNotice}</p>
+                  </div>
+                )}
+
                 {/* Warm empty-state — shown when discovery returned nothing or timed out */}
                 {enteredEmpty && (
                   <div className="rounded-xl border border-primary/20 bg-gradient-to-br from-primary/5 via-card to-accent/5 p-4 animate-fade-in">
