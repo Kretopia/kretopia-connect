@@ -36,7 +36,11 @@ export type FeatureFlag =
   // Off until docs/security/MANAGER_V2_PASTE.sql is applied on the production backend AND Ethan answers the open decisions (docs/ux/MANAGER_MODE_V2.md, D1/D3/D7):
   // Manager Mode v2 (representation with versioned terms, invitations, clients, commission ledger). While off, Talent Manager is exactly v1 and nothing asks the server
   // about v2. The ledger RECORDS commission; nothing here charges, holds or pays out money. Turn on with VITE_FEATURE_MANAGER_V2=true.
-  | "FEATURE_MANAGER_V2";
+  | "FEATURE_MANAGER_V2"
+  // Off until Noé and Jeff approve the onboarding review (docs/product/ONBOARDING_V2.md, slice 2): every value read from a link or suggested
+  // is marked with where it came from, can be removed in one tap, and imported credits ask the person to confirm their own part.
+  // While off the review step is exactly as before. Turn on with VITE_FEATURE_ONBOARDING_V2_REVIEW=true.
+  | "FEATURE_ONBOARDING_V2_REVIEW";
 
 function readFlag(flag: FeatureFlag): boolean {
   return import.meta.env[`VITE_${flag}`] === "true";
