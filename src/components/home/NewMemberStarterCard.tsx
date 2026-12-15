@@ -116,7 +116,7 @@ export const NewMemberStarterCard = ({ className = "" }: { className?: string })
           built = [
             { id: "profile", label: "Add bio + photo", href: "/profile/edit", done: profileDone },
             { id: "post-gig", label: "Post your first opportunity", href: "/post-opportunity", done: false },
-            { id: "browse-talent", label: "Browse verified creators", href: ROUTES.stages, done: connDone },
+            { id: "browse-talent", label: "Browse creators", href: ROUTES.stages, done: connDone },
             { id: "message", label: "DM a creator you want to hire", href: ROUTES.stages, done: msgDone },
           ];
         }

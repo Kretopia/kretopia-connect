@@ -127,3 +127,20 @@ return/attribution, Circle tracking.
 - Noé: server drafts (schema), retention and deletion policy for abandoned drafts, whether to drop the fetch allowlist
   (validated in the previous round), Firecrawl key presence.
 - Legal: consent wording for marketing and editorial-use opt-ins.
+
+## 10. Slice 5 status (15 Dec 2026)
+
+Checked in the code before changing anything:
+
+| Dead end named in the brief | Finding | Action |
+|---|---|---|
+| Company re-entering from home lands in creator onboarding | Real: `DefaultRoute` (`App.tsx`), `HomeEntry` and `/onboarding` itself ignored `account_type`. | Fixed: `useOnboarding.onboardingPath`, `lib/onboardingRoute.ts`, guard in `Onboarding.tsx`. |
+| Credits Edit / Add open the real editor | Already works: `/profile/edit` → `?edit=true` and `?add=credit` are consumed by `Profile.tsx`, covered by `CreditsStampsPanel`/`AddCreditEntry` tests. Only the `#hire` fragment of `/profile/edit#hire` is dropped by the redirect (cosmetic). | None. |
+| "Complete Passport" from Today | Opened `/profile` at the top. | Now opens the edit dialog (name/role/bio/photo/location/skills missing) or Add credit (no first work item): `lib/passportCompletePath.ts`. |
+| Incoming Co-Sign notification opens the specific request | Already works: `notifyCosignRequest` links to `/credit-verify?token=…`, both call sites pass the token (falls back to `/profile` only without one). | None. |
+| No unfiltered directory labelled "verified" | Real: landing tiles "Verified creators" / "Verified connections" counted all finished profiles / accepted connections, and a missing country count rendered as a made-up `23`; Today's starter card said "Browse verified creators" and opened the unfiltered Stages list. | Fixed: labels now say what is counted, unknown counts are omitted (`lib/publicStats.ts`), starter card says "Browse creators". |
+
+Left for a product decision (not changed): marketing and invite copy that says "verified creatives" while matching is not
+verification-gated (`InviteDialog`, `InviteCodesCard`, `InviteCard`, `CreativeCircle`, `BottomCTASection`,
+`PostOpportunitySection`, `ThrivePromptHero`), and the Fund pages' "Verified creators only" (needs a check that the
+campaign gate is a real server rule).

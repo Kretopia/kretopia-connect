@@ -3,13 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { Users, Link2, Award, Globe2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { testimonials } from "@/data/testimonials";
+import { headlineStatItems, type RawPublicStats, type StatKey } from "@/lib/publicStats";
 
-interface Stats {
-  creators: number;
-  connections: number;
-  credits: number;
-  countries: number;
-}
+const STAT_ICONS = { creators: Users, connections: Link2, credits: Award, countries: Globe2 } as const;
+
+type Stats = RawPublicStats;
 
 const formatNum = (n: number) => n.toLocaleString();
 
@@ -37,12 +35,8 @@ export const SocialProofSection = () => {
         }>("public-stats");
         if (!alive || error || !data) return;
         const s = data.stats ?? {};
-        setStats({
-          creators: s.creators ?? 0,
-          connections: s.connections ?? 0,
-          credits: s.credits ?? 0,
-          countries: s.countries ?? 23,
-        });
+        // A count the server did not send stays unknown: it is not shown as 0 or as a made-up figure.
+        setStats({ creators: s.creators, connections: s.connections, credits: s.credits, countries: s.countries });
       } catch {
         /* silent — keep landing resilient */
       }
@@ -52,14 +46,8 @@ export const SocialProofSection = () => {
     };
   }, []);
 
-  if (!stats) return null;
-
-  const headlineStats = [
-    { icon: Users, label: "Verified creators", value: formatNum(stats.creators) },
-    { icon: Link2, label: "Verified connections", value: formatNum(stats.connections) },
-    { icon: Award, label: "Credits logged", value: formatNum(stats.credits) },
-    { icon: Globe2, label: "Countries", value: formatNum(stats.countries) },
-  ];
+  const headlineStats = headlineStatItems(stats).map((i) => ({ icon: STAT_ICONS[i.key as StatKey], label: i.label, value: formatNum(i.value) }));
+  if (headlineStats.length === 0) return null;
 
   const showTestimonials = testimonials.length >= 4; // even-only
 
