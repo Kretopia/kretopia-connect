@@ -33,6 +33,7 @@ import { normalizeUsername, validateUsername, USERNAME_MAX } from "@/lib/usernam
 import { normalizeImportUrl, withDeadline, type LinkImportResult } from "@/lib/importUrl";
 import { classifyImportFailure, IMPORT_FAILURE_MESSAGES } from "@/lib/importFailure";
 import { isFeatureEnabled } from "@/lib/featureFlags";
+import { deleteServerDraft, hasDraftContent, loadServerDraft, pickDraft, saveServerDraft, type DraftPayload } from "@/lib/onboardingServerDraft";
 import { COMPANY_ONBOARDING_PATH } from "@/lib/onboardingRoute";
 import { provenanceFromImport, withoutProvenance, type ProvenanceMap, type ReviewField } from "@/lib/importProvenance";
 import { DiscoveredCreditsList, FieldProvenanceNote, ProvenanceLegend } from "@/components/onboarding/ImportReview";
@@ -52,6 +53,13 @@ const PROFESSIONAL_URLS = [
   { label: "Behance", placeholder: "behance.net/yourname", icon: "🎨" },
   { label: "Other", placeholder: "Your portfolio or professional URL", icon: "🌐" },
 ];
+
+/** What a saved draft may hold (browser or server); every field is optional and checked before it is applied. */
+interface ResumedDraft {
+  fullName?: string; profileUrl?: string; role?: string; location?: string; bio?: string; skills?: string[]; avatarUrl?: string; username?: string;
+  discoveredCredits?: unknown[]; selectedCredits?: number[]; primaryIntents?: import("@/lib/intents").PrimaryIntent[];
+  provenance?: ProvenanceMap; intentSkipped?: boolean; phase?: OnboardingPhase;
+}
 
 export default function Onboarding() {
   const navigate = useNavigate();
@@ -82,6 +90,8 @@ export default function Onboarding() {
   // Onboarding V2 intent (flag): the person may skip it; the choice is kept with the draft so a resume does not ask again.
   const intentV2 = isFeatureEnabled("FEATURE_ONBOARDING_V2_INTENT");
   const [intentSkipped, setIntentSkipped] = useState(false);
+  // Onboarding V2 server draft (flag): the draft is also kept on the server so a closed tab or another device resumes. Quietly off while the table is missing.
+  const serverDraftV2 = isFeatureEnabled("FEATURE_ONBOARDING_V2_SERVER_DRAFT");
   const [provenance, setProvenance] = useState<ProvenanceMap>({});
   const ownField = (field: ReviewField) => setProvenance((p) => withoutProvenance(p, field));
   const removeImported = (field: ReviewField) => {
@@ -155,6 +165,24 @@ export default function Onboarding() {
       }));
     } catch (e) { console.error("Save onboarding draft:", e); }
   }, [draftKey, phase, fullName, profileUrl, role, location, bio, skills, avatarUrl, username, discoveredCredits, selectedCredits, primaryIntents, provenance, intentSkipped]);
+
+  // Server copy of the draft (flag): written a moment after the last edit, only when there is something to keep, and never in place of the final save.
+  const finishedRef = useRef(false);
+  useEffect(() => {
+    if (!serverDraftV2 || !hydratedRef.current || !userId || finishedRef.current) return;
+    if (!hasDraftContent({ fullName, profileUrl, role, location, bio, skills, discoveredCredits, primaryIntents })) return;
+    const t = setTimeout(() => {
+      if (finishedRef.current) return;
+      void saveServerDraft(userId, {
+        ts: Date.now(),
+        phase, fullName, profileUrl, role, location, bio, skills,
+        avatarUrl, username, discoveredCredits,
+        selectedCredits: Array.from(selectedCredits),
+        primaryIntents, provenance, intentSkipped,
+      });
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [serverDraftV2, userId, phase, fullName, profileUrl, role, location, bio, skills, avatarUrl, username, discoveredCredits, selectedCredits, primaryIntents, provenance, intentSkipped]);
 
   useEffect(() => {
     if (user?.email) setEmailToVerify(user.email);
@@ -241,27 +269,31 @@ export default function Onboarding() {
     // for fields that never get saved until the final submit.
     try {
       const draftRaw = sessionStorage.getItem(`onboarding_draft:${user.id}`);
-      if (draftRaw) {
-        const draft = JSON.parse(draftRaw);
-        const isFresh = draft.ts && Date.now() - draft.ts < 24 * 60 * 60 * 1000;
-        if (isFresh) {
-          if (draft.fullName && !resolvedName) setFullName(draft.fullName);
-          if (draft.profileUrl) setProfileUrl(draft.profileUrl);
-          if (draft.role && !profileData?.role) setRole(draft.role);
-          if (draft.location && !profileData?.location) setLocation(draft.location);
-          if (draft.bio && !profileData?.bio) setBio(draft.bio);
-          if (draft.skills?.length) setSkills(draft.skills);
-          if (draft.avatarUrl && !profileData?.avatar_url) setAvatarUrl(draft.avatarUrl);
-          if (draft.username && !profileData?.username) setUsername(draft.username);
-          if (draft.discoveredCredits?.length) setDiscoveredCredits(draft.discoveredCredits);
-          if (draft.selectedCredits?.length) setSelectedCredits(new Set(draft.selectedCredits));
-          if (draft.primaryIntents?.length) setPrimaryIntents(draft.primaryIntents);
-          if (draft.provenance && typeof draft.provenance === "object") setProvenance(draft.provenance);
-          if (draft.intentSkipped === true) setIntentSkipped(true);
-          if (draft.phase && draft.phase !== "discover") setPhase(draft.phase);
-        } else {
-          sessionStorage.removeItem(`onboarding_draft:${user.id}`);
-        }
+      const localDraft: DraftPayload | null = draftRaw ? JSON.parse(draftRaw) : null;
+      let serverDraft: { draft: DraftPayload; savedAt: number } | null = null;
+      if (serverDraftV2) {
+        // Bounded: a slow or failing server never holds the form back; the browser draft is used instead.
+        const found = await Promise.race([loadServerDraft(user.id), new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
+        if (found && found.state === "found") serverDraft = { draft: found.draft, savedAt: found.savedAt };
+      }
+      const picked = pickDraft(localDraft, serverDraft);
+      if (localDraft && !picked) sessionStorage.removeItem(`onboarding_draft:${user.id}`);
+      if (picked) {
+        const draft = picked.draft as ResumedDraft;
+        if (draft.fullName && !resolvedName) setFullName(draft.fullName);
+        if (draft.profileUrl) setProfileUrl(draft.profileUrl);
+        if (draft.role && !profileData?.role) setRole(draft.role);
+        if (draft.location && !profileData?.location) setLocation(draft.location);
+        if (draft.bio && !profileData?.bio) setBio(draft.bio);
+        if (draft.skills?.length) setSkills(draft.skills);
+        if (draft.avatarUrl && !profileData?.avatar_url) setAvatarUrl(draft.avatarUrl);
+        if (draft.username && !profileData?.username) setUsername(draft.username);
+        if (draft.discoveredCredits?.length) setDiscoveredCredits(draft.discoveredCredits);
+        if (draft.selectedCredits?.length) setSelectedCredits(new Set(draft.selectedCredits));
+        if (draft.primaryIntents?.length) setPrimaryIntents(draft.primaryIntents);
+        if (draft.provenance && typeof draft.provenance === "object") setProvenance(draft.provenance);
+        if (draft.intentSkipped === true) setIntentSkipped(true);
+        if (draft.phase && draft.phase !== "discover") setPhase(draft.phase);
       }
     } catch (e) { console.error("Restore onboarding draft:", e); }
     hydratedRef.current = true;
@@ -665,6 +697,8 @@ export default function Onboarding() {
 
       // Profile is durably saved now — the draft's job is done.
       try { sessionStorage.removeItem(`onboarding_draft:${user.id}`); } catch (e) { console.error("Clear onboarding draft:", e); }
+      finishedRef.current = true;
+      if (serverDraftV2) void deleteServerDraft(user.id);
 
       // Passport opens as soon as the owner row is confirmed. All remaining
       // work is optional and must never hold the welcome screen open. The
