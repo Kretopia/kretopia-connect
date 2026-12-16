@@ -1,4 +1,4 @@
--- Behaviour test for supabase/migrations/20261209100000_founding_circle_core.sql, ..110000_founding_circle_review.sql, ..120000_founding_circle_evidence.sql, ..130000_founding_circle_public.sql, ..140000_founding_circle_badge.sql, ..150000_founding_circle_referrals.sql and ..160000_founding_circle_email_prep.sql, on a throwaway local Postgres
+-- Behaviour test for supabase/migrations/20261209100000_founding_circle_core.sql, ..110000_founding_circle_review.sql, ..120000_founding_circle_evidence.sql, ..130000_founding_circle_public.sql, ..140000_founding_circle_badge.sql, ..150000_founding_circle_referrals.sql, ..160000_founding_circle_email_prep.sql and 20261216100000_founding_circle_email_sender.sql, on a throwaway local Postgres
 -- (never production). Run through scripts/test-founding-circle-sql.sh (it also runs the parallel races). Every check RAISES on failure; the last line is
 -- "ALL FOUNDING CIRCLE CORE CHECKS PASSED". Fictional users and dummy values only.
 \set ON_ERROR_STOP on
@@ -54,6 +54,8 @@ create table public.milestones (id uuid primary key default gen_random_uuid(), p
 \i supabase/migrations/20261209150000_founding_circle_referrals.sql
 \i supabase/migrations/20261209160000_founding_circle_email_prep.sql
 \i supabase/migrations/20261209160000_founding_circle_email_prep.sql
+\i supabase/migrations/20261216100000_founding_circle_email_sender.sql
+\i supabase/migrations/20261216100000_founding_circle_email_sender.sql
 
 create table public.fc_test_ctx (k text primary key, v text);
 
@@ -1050,6 +1052,64 @@ begin
   for n in 600..634 loop perform pg_temp.emailer(n, 'em_bulk' || n, 'bulk' || n || '@x.test', 'Bulk ' || n); end loop;
   r := pg_temp.as_q(adm, 'authenticated', $q$select public.fc_email_dry_run('fc-update-passport', 500)::text$q$)::jsonb;
   perform pg_temp.assert((r #>> '{totals,would_send}')::int = 30 and (r #>> '{totals,over_daily_cap}')::int = 8, 'a day sends at most 30 people; the rest are held back, not dropped');
+
+  -- ===== The sender safeguards (20261216100000): switch, claims, idempotency, exact count, daily cap, release =====
+  -- nobody signed in can reach the sender functions or the tables behind them
+  perform pg_temp.expect_fail_as(adm, 'authenticated', $q$select public.fc_email_claim_batch('fc-update-passport', 30)$q$, 'permission denied');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', $q$select public.fc_email_plan('fc-update-passport', 10)$q$, 'permission denied');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', $q$select * from public.fc__email_audience('fc-update-passport')$q$, 'permission denied');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', $q$select * from public.fc_email_claims$q$, 'permission denied');
+  perform pg_temp.expect_fail_as(adm, 'authenticated', $q$select * from public.fc_email_switch$q$, 'permission denied');
+  perform pg_temp.expect_fail_as(null, 'anon', $q$select public.fc_email_mark(gen_random_uuid(), 'fc-update-passport', 'failed')$q$, 'permission denied');
+  perform pg_temp.expect_fail_as(null, 'service_role', $q$select * from public.fc__email_audience('fc-update-passport')$q$, 'permission denied');
+
+  -- the preview the server runs is the same one the administrators see, and still masked
+  r := pg_temp.as_q(null, 'service_role', $q$select public.fc_email_plan('fc-update-passport', 500)::text$q$)::jsonb;
+  perform pg_temp.assert((r #>> '{totals,would_send}')::int = 30 and (r #>> '{totals,daily_cap_left}')::int = 30 and r::text !~ '@x\.test', 'the server preview agrees with the dry run, shows the cap left and no full address');
+
+  -- sending is OFF by default: nothing can be claimed
+  perform pg_temp.assert((select sending_enabled_until from public.fc_email_switch) is null, 'the switch starts closed');
+  perform pg_temp.expect_fail_as(null, 'service_role', $q$select public.fc_email_claim_batch('fc-update-passport', 30)$q$, 'fc_sending_disabled');
+  perform pg_temp.assert((select count(*) from public.fc_email_claims) = 0, 'a refused claim writes nothing');
+
+  -- an open window is not enough on its own: the approved number must match exactly
+  update public.fc_email_switch set sending_enabled_until = now() + interval '1 hour';
+  perform pg_temp.expect_fail_as(null, 'service_role', $q$select public.fc_email_claim_batch('fc-update-passport', 29)$q$, 'fc_count_mismatch');
+  perform pg_temp.expect_fail_as(null, 'service_role', $q$select public.fc_email_claim_batch('fc-update-passport', 31)$q$, 'fc_count_mismatch');
+  perform pg_temp.expect_fail_as(null, 'service_role', $q$select public.fc_email_claim_batch('fc-update-passport', 0)$q$, 'fc_bad_expected');
+  perform pg_temp.expect_fail_as(null, 'service_role', $q$select public.fc_email_claim_batch('re-engagement', 30)$q$, 'fc_unknown_template');
+  perform pg_temp.assert((select count(*) from public.fc_email_claims) = 0, 'a count that does not match claims nobody');
+
+  -- the claim: exactly the approved people, real addresses to the server only, and never anyone excluded
+  r := pg_temp.as_q(null, 'service_role', $q$select public.fc_email_claim_batch('fc-update-passport', 30)::text$q$)::jsonb;
+  perform pg_temp.assert((r ->> 'claimed')::int = 30 and jsonb_array_length(r -> 'rows') = 30, 'exactly the 30 approved people are claimed');
+  perform pg_temp.assert(r::text ~ '@x\.test' and r::text !~ 'bob@x\.test|cy@x\.test|dee@x\.test|ed@x\.test|hal@|ivy@|jo@x\.test|mo@x\.test|gus@x\.test', 'the rows carry real addresses, and none of the suppressed, unsubscribed, opted-out, recently emailed, company, unfinished or fresh accounts');
+  perform pg_temp.assert((select count(*) from public.fc_email_claims where status = 'claimed') = 30, 'thirty claims recorded');
+
+  -- idempotent per person and template, and the cap is used up
+  perform pg_temp.expect_fail_as(null, 'service_role', $q$select public.fc_email_claim_batch('fc-update-passport', 30)$q$, 'fc_count_mismatch');
+  r := pg_temp.as_q(null, 'service_role', $q$select public.fc_email_plan('fc-update-passport', 500)::text$q$)::jsonb;
+  perform pg_temp.assert((r #>> '{totals,would_send}')::int = 0 and (r #>> '{totals,daily_cap_left}')::int = 0 and (r #>> '{totals,excluded,already_claimed}')::int = 30, 'a claimed person is never selected again, and the day is full');
+  perform pg_temp.assert((r #>> '{totals,over_daily_cap}')::int = 8, 'the people held back by the cap are still held back, not dropped');
+
+  -- the per-person frequency cap spans both templates: someone just claimed for one is skipped for the other
+  r := pg_temp.as_q(null, 'service_role', $q$select public.fc_email_plan('fc-request-cosign', 500)::text$q$)::jsonb;
+  perform pg_temp.assert(exists (select 1 from jsonb_array_elements(r -> 'rows') x where x ->> 'reason' = 'recently_claimed') or (r #>> '{totals,audience}')::int = 0, 'a person claimed for one template is skipped for the other within the cooldown');
+
+  -- recording what happened, and giving back only what was never attempted
+  perform pg_temp.as_q(null, 'service_role', format($q$select public.fc_email_mark(%L, 'fc-update-passport', 'enqueued')::text$q$, (select user_id from public.fc_email_claims order by user_id limit 1)));
+  perform pg_temp.expect_fail_as(null, 'service_role', format($q$select public.fc_email_mark(%L, 'fc-update-passport', 'sent')$q$, (select user_id from public.fc_email_claims order by user_id limit 1)), 'fc_bad_status');
+  perform pg_temp.expect_fail_as(null, 'service_role', $q$select public.fc_email_mark(gen_random_uuid(), 'fc-update-passport', 'failed')$q$, 'fc_no_claim');
+  perform pg_temp.assert(pg_temp.as_q(null, 'service_role', format($q$select public.fc_email_release('fc-update-passport', %L::uuid[])::text$q$, (select array_agg(user_id) from public.fc_email_claims))) = '29', 'only the 29 never-attempted claims are given back; the attempted one stays');
+  perform pg_temp.assert((select count(*) from public.fc_email_claims) = 1, 'the attempted claim is never released');
+  r := pg_temp.as_q(null, 'service_role', $q$select public.fc_email_plan('fc-update-passport', 500)::text$q$)::jsonb;
+  perform pg_temp.assert((r #>> '{totals,would_send}')::int = 29 and (r #>> '{totals,daily_cap_left}')::int = 29, 'released people are eligible again and the cap counts only the claim that stands');
+
+  -- the window closes by itself
+  update public.fc_email_switch set sending_enabled_until = now() - interval '1 minute';
+  perform pg_temp.expect_fail_as(null, 'service_role', $q$select public.fc_email_claim_batch('fc-update-passport', 29)$q$, 'fc_sending_disabled');
+  update public.fc_email_switch set sending_enabled_until = null;
+  delete from public.fc_email_claims;
 end $$;
 
 -- Fixtures for the parallel races in scripts/test-founding-circle-sql.sh: two candidates in review with ONE number left, the same candidate
@@ -1062,5 +1122,8 @@ do $$ declare r1a uuid := pg_temp.to_review(61); r1b uuid := pg_temp.to_review(6
     ('staff2', pg_temp.mkuser(902)::text);
   insert into public.user_roles values (pg_temp.mkuser(902), 'admin');
 end $$;
+
+-- Fixture for the parallel claim race in scripts/test-founding-circle-sql.sh: the sending window is open and 30 people are eligible.
+update public.fc_email_switch set sending_enabled_until = now() + interval '1 hour';
 
 \echo 'ALL FOUNDING CIRCLE CORE CHECKS PASSED'
