@@ -79,3 +79,14 @@ Everything is host-only. Nothing the host writes is readable by a candidate unle
 - Jeff: default rubric criteria.
 - Legal: consent wording and retention of reviews (suggest the recording's own retention).
 - Unverified: the Product Bible consent gate (document absent), real behaviour of a Daily cloud recording that spans several turns, whether `start_ts` is present in every webhook payload (it is present in the Daily recordings list used by `sync-daily-recordings`).
+
+## 7. Status after the go on P11 and P12 (backend slice; nothing applied, nothing deployed)
+
+Built, in the repository only:
+- **Migration** `supabase/migrations/20261216110000_stage_audition_review.sql` (paste by hand; precheck, postcheck and rollback in its header; additive, with the one deliberate P12 tightening). It adds `curated_stages.review_enabled` (off by default, so every existing stage behaves as before), `call_transcripts.recording_started_at`, the four host-only tables (rubric, reviews, notes, consents) and ten functions: consent, rubric, queue, save review, add and delete note, release, and `stage_audition_my_result` (a candidate reads only a released fixed label).
+- **P12:** the policy "Host or applicant can view turn" is dropped, so a candidate can no longer read the host's private note and outcome. The host console never sent a note (searched), so no screen depended on the old policy.
+- **Recording start:** `daily-recording-webhook` and `sync-daily-recordings` now record Daily's `start_ts` in a separate best-effort update, so a backend without the new column keeps storing recordings exactly as before. Until the column exists, or for recordings that arrived earlier, the position of a turn is reported as unknown.
+- **No note quoted to a candidate:** `end-stage-turn` and `record-stage-outcome` use a fixed notification text. (The positive-outcome connection and notification of the live one-tap outcomes are unchanged: Ethan's call.)
+- **Tests:** `supabase/tests/stage_auditions.sql` through `scripts/test-stage-auditions-sql.sh` on a throwaway Postgres: the real stage migration, host-only access for every table and function, a candidate and another host reading nothing, consent append-only, validated ratings, rubric locking, notes in recording order, release of one fixed label and nothing else, and no change to the live turn. Two mutations (restore the old policy; add scores to the candidate's result) were each caught, then reverted.
+
+Not built yet (next slices, each needs your go): the review screen (queue, player seeking to a turn, rubric, notes, comparison), the host's switch to turn review mode on, the consent wording in the apply flow and the gate that stops a turn for a candidate without consent when `review_enabled`, and the candidate's "result" line. Not verified: anything on the real backend, a real Daily recording's `start_ts`, and the consent wording (Legal).

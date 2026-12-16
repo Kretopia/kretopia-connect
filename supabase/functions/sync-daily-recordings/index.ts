@@ -16,7 +16,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { userMayActOnCall } from "../_shared/projectAccess.ts";
-import { dispatchTranscription, ensureTranscriptRow, runInBackground } from "../_shared/recordingRow.ts";
+import { dispatchTranscription, ensureTranscriptRow, noteRecordingStart, runInBackground } from "../_shared/recordingRow.ts";
 import { findCallByRoom } from "../_shared/findCallByRoom.ts";
 import { shouldQueueTranscription } from "../_shared/recordingTranscript.ts";
 
@@ -151,6 +151,8 @@ serve(async (req) => {
         results.push({ recording_id: recordingId, error: e instanceof Error ? e.message : "Could not save this recording" });
         continue;
       }
+      // Fills in a start time the webhook did not carry (best effort, never fails the sync).
+      await noteRecordingStart(admin, row.id, rec.start_ts);
 
       if (row.status === "ready") {
         results.push({ recording_id: recordingId, transcript_id: row.id, skipped: "already ready" });

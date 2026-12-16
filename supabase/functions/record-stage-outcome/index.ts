@@ -130,7 +130,8 @@ serve(async (req) => {
         user_id: applicant_user_id,
         type: "stage_outcome",
         title: titles[outcome as Outcome],
-        message: note ?? "Tap to see what's next.",
+        // The host's note is private: it is never quoted to the candidate (docs/product/SOUNDSTAGES_AUDITIONS.md, A3).
+        message: "Tap to see what's next.",
         action_url: `/stages/stage/${stage_id}`,
       });
     } catch (_) { /* non-fatal */ }
