@@ -154,3 +154,14 @@ Behind `FEATURE_ONBOARDING_V2_INTENT` (off). What exists today and what changed:
 - `blurb` for "Hire creatives" no longer says "verified creators".
 
 **Gap found, to fix in slice 4:** `WeeklyIntentCard` (the only other place that edits intents) is not mounted anywhere (`UnifiedHome.tsx` l. 42: "moved off Home"). After onboarding nothing lets a person set or change their intent, so the old line "You can switch any time" is false today. The flagged step therefore promises no later change. Slice 4 (personalised home / handoff) must mount a way to set intent first.
+
+## 12. Slice 4 status (16 Dec 2026): saved Passport and one first action
+
+Behind `FEATURE_ONBOARDING_V2_HANDOFF` (off). With the flag off the previous welcome card and Settings are unchanged.
+
+- `lib/firstAction.ts` picks one next step, deterministically and from real fields only: Passport not usable yet → finish the basics (`/profile?edit=true`); otherwise the first goal the person chose (gigs → Scout, collaborate → Discover, hire → Post an opportunity, fund → Fund, manage → Studio); without a goal → add a first credit, then ask someone to confirm a credit. The action only opens the destination; every gate (payments, consent, invitations) stays with that destination.
+- `PassportFirstActionCard` replaces the welcome card on Profile: "Your Passport is saved." (never "live" or "verified"), one button, "Not now", "How Passport works".
+- Gap from slice 3 closed: Settings → preferences has `IntentSettingsCard` (also reachable by `/settings?section=preferences`). It is optional, loads the current choice, can clear it, and shows "Saved." only after `saveIntents` read the row back and it matches; a failed or mismatching write shows an error and keeps the choice on screen. `WeeklyIntentCard` stays unmounted and untouched.
+- No schema change; `profiles.primary_intents` / `primary_intent` / `intent_set_at` / `intent_week_start` already exist.
+
+Not verified: a real signed-in session with the flag on (card on a fresh Passport, Settings save against the legacy backend with RLS).
