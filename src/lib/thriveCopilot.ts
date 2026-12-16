@@ -28,6 +28,8 @@ export interface KretoActionNote {
   detail?: string;
 }
 
+import type { CopilotPlan } from "@/components/agent/CopilotPlanCard";
+
 export interface CopilotMessage {
   id?: string;
   role: "user" | "assistant";
@@ -43,6 +45,8 @@ export interface CopilotMessage {
   notes?: KretoActionNote[];
   /** Live replies only: actions still being prepared. */
   preparing?: number;
+  /** Live replies only: multi-step plans this reply proposed, each reviewed on its own card before anything runs. */
+  plans?: CopilotPlan[];
 }
 
 /** What the server says about the reply it is streaming: the Kreto model and effort that ran. Never the model behind them. */

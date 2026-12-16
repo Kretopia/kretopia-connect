@@ -190,7 +190,8 @@ export const CopilotPlanCard = ({ plan: initial, onResolved }: Props) => {
           const checked = selected.has(s.index);
           const showCheckbox = isProposed;
           return (
-            <li key={s.index} className="flex items-start gap-2 text-xs">
+            <li key={s.index} className="text-xs">
+              <label htmlFor={showCheckbox ? `plan-${plan.id}-step-${s.index}` : undefined} className={cn("flex items-start gap-2", showCheckbox && "min-h-12 cursor-pointer items-center")}>
               {showCheckbox ? (
                 <Checkbox
                   checked={checked}
@@ -201,6 +202,7 @@ export const CopilotPlanCard = ({ plan: initial, onResolved }: Props) => {
                       return next;
                     });
                   }}
+                  id={`plan-${plan.id}-step-${s.index}`}
                   className="mt-0.5 shrink-0"
                   aria-label={`Include step ${s.index}`}
                 />
@@ -220,6 +222,7 @@ export const CopilotPlanCard = ({ plan: initial, onResolved }: Props) => {
                   <p className="text-muted-foreground/80 text-[11px] leading-snug">{s.rationale}</p>
                 )}
               </div>
+              </label>
             </li>
           );
         })}
@@ -229,21 +232,21 @@ export const CopilotPlanCard = ({ plan: initial, onResolved }: Props) => {
         <div className="flex items-center gap-2 flex-wrap">
           <Button
             size="sm"
-            className="h-8"
+            className="min-h-12 px-5"
             onClick={() => handle("approved")}
             disabled={busy !== null || selected.size === 0}
           >
             {busy === "approve" ? <KretopiaSpinner className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}
             Run {selected.size}/{plan.steps.length}
           </Button>
-          <Button size="sm" variant="ghost" className="h-8" onClick={() => handle("rejected")} disabled={busy !== null}>
+          <Button size="sm" variant="ghost" className="min-h-12 px-4" onClick={() => handle("rejected")} disabled={busy !== null}>
             {busy === "reject" ? <KretopiaSpinner className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
             Cancel
           </Button>
           {selected.size < plan.steps.length && (
             <button
               type="button"
-              className="text-[11px] text-muted-foreground hover:text-foreground underline"
+              className="inline-flex min-h-12 items-center px-2 text-[11px] text-muted-foreground hover:text-foreground underline"
               onClick={() => setSelected(new Set(plan.steps.map((s) => s.index)))}
             >
               Select all
