@@ -20,6 +20,8 @@ import { NotificationSettings } from "@/components/profile/NotificationSettings"
 import { useAuth } from "@/hooks/useAuth";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import { BlockedUsersCard } from "@/components/settings/BlockedUsersCard";
+import { IntentSettingsCard } from "@/components/settings/IntentSettingsCard";
+import { isFeatureEnabled } from "@/lib/featureFlags";
 import { TelegramConnectCard } from "@/components/settings/TelegramConnectCard";
 // TelegramStatusCard intentionally not imported — admin/debug only
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
@@ -129,7 +131,11 @@ const Settings = ({ embedded = false }: SettingsProps = {}) => {
   const [loading, setLoading] = useState(false);
   const [accountType, setAccountType] = useState<"individual" | "company">("individual");
   const [showPassword, setShowPassword] = useState(false);
-  const [activeDomain, setActiveDomain] = useState(SETTINGS_DOMAINS[0].id);
+  // /settings?section=preferences opens that section (the first-action card links to the intent card there).
+  const [activeDomain, setActiveDomain] = useState(() => {
+    const wanted = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search).get("section");
+    return SETTINGS_DOMAINS.find((d) => d.id === wanted)?.id ?? SETTINGS_DOMAINS[0].id;
+  });
   
   // PWA Install (Samsung Internet is sent to Chrome: its installer makes a package Google Play Protect blocks, see src/lib/pwaInstall.ts)
   const samsung = isSamsungInternet();
@@ -789,6 +795,8 @@ const Settings = ({ embedded = false }: SettingsProps = {}) => {
           )}
 
           {/* Creator Site (My Website) — included in Creator+ subscription */}
+          {isFeatureEnabled("FEATURE_ONBOARDING_V2_HANDOFF") && (embedded || activeDomain === "preferences") && <IntentSettingsCard />}
+
           {(embedded || activeDomain === "connections") && <CreatorSiteSettings />}
 
           {/* Privacy toggles hidden for MVP — were never persisted (local state only). Re-add when wired to backend. */}

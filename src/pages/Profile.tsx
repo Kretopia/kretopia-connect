@@ -29,6 +29,9 @@ import { useOnboarding } from "@/hooks/useOnboarding";
 import { PASSPORT_TUTORIAL } from "@/components/landing/kretopia/tutorialContent";
 import { FeatureTutorialDialogContent } from "@/components/features/FeatureTutorialDialogContent";
 import { PassportWelcomeCard } from "@/components/passport/PassportWelcomeCard";
+import { PassportFirstActionCard } from "@/components/passport/PassportFirstActionCard";
+import { firstAction } from "@/lib/firstAction";
+import { normalizeIntents } from "@/lib/intents";
 import { CompanyProfileView } from "@/components/profile/CompanyProfileView";
 import { CompanyProfileEditDialog } from "@/components/profile/CompanyProfileEditDialog";
 import { ShareProfileDialog } from "@/components/profile/ShareProfileDialog";
@@ -628,7 +631,20 @@ const ProfileContent = () => {
         {/* New members land here right after confirming their email. */}
         {!onboardingLoading && !onboardingComplete && <FinishProfileBanner />}
 
-        {showWelcome && profile && (
+        {showWelcome && profile && isFeatureEnabled("FEATURE_ONBOARDING_V2_HANDOFF") && (() => {
+          const p = profile as { full_name?: string | null; role?: string | null; bio?: string | null; primary_intents?: unknown; primary_intent?: unknown };
+          const intents = normalizeIntents(p.primary_intents ?? p.primary_intent);
+          return (
+            <PassportFirstActionCard
+              firstName={p.full_name?.split(" ")[0]}
+              action={firstAction({ profile: p, creditCount: credits?.length || 0, intents })}
+              hasIntent={intents.length > 0}
+              onTour={() => setWelcomeTourOpen(true)}
+              onDismiss={() => setShowWelcome(false)}
+            />
+          );
+        })()}
+        {showWelcome && profile && !isFeatureEnabled("FEATURE_ONBOARDING_V2_HANDOFF") && (
           <PassportWelcomeCard
             firstName={(profile as { full_name?: string | null }).full_name?.split(" ")[0]}
             onTour={() => setWelcomeTourOpen(true)}

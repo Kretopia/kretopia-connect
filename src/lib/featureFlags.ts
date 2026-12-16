@@ -44,7 +44,11 @@ export type FeatureFlag =
   // Off until Noé and Jeff approve it (docs/product/ONBOARDING_V2.md, slice 3): "What brings you here?" becomes an optional, skippable step
   // that says what the answer is used for, and a skip is remembered when the draft is resumed. While off the picker is exactly as before.
   // Turn on with VITE_FEATURE_ONBOARDING_V2_INTENT=true.
-  | "FEATURE_ONBOARDING_V2_INTENT";
+  | "FEATURE_ONBOARDING_V2_INTENT"
+  // Off until Noé and Jeff approve it (docs/product/ONBOARDING_V2.md, slice 4): after onboarding saves a Passport, the welcome card gives one
+  // contextual first action (finish basics, the person's own goal, first credit, ask for a confirmation) instead of a generic congratulation, and
+  // Settings gets an optional "What brings you here" card. While off, both are exactly as before. Turn on with VITE_FEATURE_ONBOARDING_V2_HANDOFF=true.
+  | "FEATURE_ONBOARDING_V2_HANDOFF";
 
 function readFlag(flag: FeatureFlag): boolean {
   return import.meta.env[`VITE_${flag}`] === "true";
