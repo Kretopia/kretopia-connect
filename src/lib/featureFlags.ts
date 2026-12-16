@@ -48,7 +48,11 @@ export type FeatureFlag =
   // Off until Noé and Jeff approve it (docs/product/ONBOARDING_V2.md, slice 4): after onboarding saves a Passport, the welcome card gives one
   // contextual first action (finish basics, the person's own goal, first credit, ask for a confirmation) instead of a generic congratulation, and
   // Settings gets an optional "What brings you here" card. While off, both are exactly as before. Turn on with VITE_FEATURE_ONBOARDING_V2_HANDOFF=true.
-  | "FEATURE_ONBOARDING_V2_HANDOFF";
+  | "FEATURE_ONBOARDING_V2_HANDOFF"
+  // Off until docs/security/ONBOARDING_DRAFTS_PASTE.sql is applied on the production backend AND Noé confirms the retention (docs/product/ONBOARDING_V2.md,
+  // slice 6): the onboarding draft is also kept on the server, so a closed tab or another device resumes where the person was. While off, or while the
+  // table is missing, the browser draft is the only one and nothing asks the server. Turn on with VITE_FEATURE_ONBOARDING_V2_SERVER_DRAFT=true.
+  | "FEATURE_ONBOARDING_V2_SERVER_DRAFT";
 
 function readFlag(flag: FeatureFlag): boolean {
   return import.meta.env[`VITE_${flag}`] === "true";

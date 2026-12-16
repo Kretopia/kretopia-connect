@@ -97,7 +97,7 @@ page. Credits are produced only from structured data or readable text on the pag
 | 3 | Optional intent step (skippable, resumable) | `FEATURE_ONBOARDING_V2_INTENT` | low |
 | 4 | Personalised home + contextual handoff (one first action) | `FEATURE_ONBOARDING_V2_HANDOFF` | medium |
 | 5 | Company routing fix + Passport dead ends (Credits Edit/Add, "Complete Passport", Co-Sign notification → exact request, no unfiltered "verified" directory) | none (bug fixes) | low |
-| 6 | Server drafts (`onboarding_drafts`) | needs SQL paste + approval | **P1, proposal first** |
+| 6 | Server drafts (`onboarding_drafts`) | `FEATURE_ONBOARDING_V2_SERVER_DRAFT` + SQL paste + approval | **P1, built flagged, SQL not applied (§13)** |
 
 ## 7. Acceptance (mapped to the companion's T01–T09)
 
@@ -165,3 +165,26 @@ Behind `FEATURE_ONBOARDING_V2_HANDOFF` (off). With the flag off the previous wel
 - No schema change; `profiles.primary_intents` / `primary_intent` / `intent_set_at` / `intent_week_start` already exist.
 
 Not verified: a real signed-in session with the flag on (card on a fresh Passport, Settings save against the legacy backend with RLS).
+
+## 13. Slice 6 status (16 Dec 2026): server draft (proposal built, flagged, SQL NOT applied)
+
+Noé asked to continue with slice 6, which §4 and §9 had marked "proposal first". It is built so that nothing changes until Noé pastes the SQL **and** turns the flag on.
+
+**Scope chosen (smaller than §4).** One table, `onboarding_drafts`, keyed by `user_id` (one row per signed-in person), owner-only RLS, nothing for `anon`. The §4 design with `owner_session_hash` / `bound_user_id` (guest-first drafting) is **not** built: it needs writes for people with no account, which is a separate decision (abuse, rate limits, binding rules). Today onboarding already requires a signed-in user, so the owner-keyed table covers the real gap: the browser draft lives in `sessionStorage`, so a closed tab or another device starts from scratch.
+
+**Paste script:** `docs/security/ONBOARDING_DRAFTS_PASTE.sql`, with precheck, postcheck and rollback. Creates one table, four policies and `purge_expired_onboarding_drafts()` (service_role only, not scheduled). Additive; touches no existing object.
+
+**Client:** `lib/onboardingServerDraft.ts` + wiring in `Onboarding.tsx`, flag `FEATURE_ONBOARDING_V2_SERVER_DRAFT` (off).
+- Restore: the server draft is read with a 3 s bound; the more recent of browser and server draft wins (`pickDraft`); DB profile fields still take priority over any draft, as before.
+- Save: 1.5 s after the last edit, only when the form holds something, and only reported as saved when the database returned the owner's row. No screen claims the draft is saved: the profile is still written only by the final save, which then deletes the draft.
+- Table missing (legacy backend without the paste): the first call gets 42P01 / PGRST205, every later call is skipped, and the browser draft behaves exactly as before. A permission refusal or any other failure is an error, never "unavailable" and never a success.
+
+**Defaults Noé may change before pasting:** retention 30 days from the last edit; payload at most 64 KB; the draft is deleted with the account. Nothing purges abandoned rows until Noé schedules the purge function (or decides to).
+
+**What is stored:** what the person typed or imported in onboarding (name, link, role, location, bio, skills, avatar URL, username, discovered credits, chosen intents, where each value came from). It is the person's own data, readable only by them. Legal may want one line in the privacy text about onboarding drafts being kept up to 30 days.
+
+**Known limits:** a save in flight at the moment of the final save can land after the delete and leave an orphan row until it expires (harmless: the person has completed onboarding, and the row expires). There is still no "resumed, start over" banner (§3 matrix); not added here.
+
+**Seen, not changed:** after the final save the toast says "Your Creative Passport is live." Whether the Passport is public is the person's own visibility choice (slice 4 says "saved" for that reason); the toast copy is a product decision for Jeff.
+
+**Not verified:** the SQL has not been run anywhere (no throwaway database here); only its text is tested (precheck/postcheck/rollback present, owner-only, nothing for anon). The RLS behaviour against the real backend must be checked with the postcheck and by saving a draft as two different users.
