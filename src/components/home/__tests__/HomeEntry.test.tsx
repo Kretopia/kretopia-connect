@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   user: null as { id: string } | null,
   loading: true,
   isComplete: true,
+  onboardingPath: "/onboarding",
   dashboardLoads: vi.fn(),
 }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: state.user, loading: true }) }));

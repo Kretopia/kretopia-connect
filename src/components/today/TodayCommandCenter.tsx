@@ -1,4 +1,5 @@
 import { ROUTES } from "@/lib/routes";
+import { completePassportPath } from "@/lib/passportCompletePath";
 import { useState, type ReactNode } from "react";
 import { AlarmClock, ArrowRight, Check, Clock, Sparkles } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -242,7 +243,7 @@ function PassportKretoCard({
       scene="passport" sceneLabel="Passport"
       actions={
         <>
-          <GlassCta to="/profile" className="w-full">{missingFields.length > 0 ? "Complete Passport" : "Open Passport"}</GlassCta>
+          <GlassCta to={completePassportPath(missingFields)} className="w-full">{missingFields.length > 0 ? "Complete Passport" : "Open Passport"}</GlassCta>
           <OutlineCtaButton onClick={onKreto} className="w-full">Ask Kreto</OutlineCtaButton>
         </>
       }

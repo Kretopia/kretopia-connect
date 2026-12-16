@@ -33,6 +33,7 @@ import { normalizeUsername, validateUsername, USERNAME_MAX } from "@/lib/usernam
 import { normalizeImportUrl, withDeadline, type LinkImportResult } from "@/lib/importUrl";
 import { classifyImportFailure, IMPORT_FAILURE_MESSAGES } from "@/lib/importFailure";
 import { isFeatureEnabled } from "@/lib/featureFlags";
+import { COMPANY_ONBOARDING_PATH } from "@/lib/onboardingRoute";
 import { provenanceFromImport, withoutProvenance, type ProvenanceMap, type ReviewField } from "@/lib/importProvenance";
 import { DiscoveredCreditsList, FieldProvenanceNote, ProvenanceLegend } from "@/components/onboarding/ImportReview";
 import { claimOnboardingUsername, isOnboardingUsernameTaken, UsernameTakenError } from "@/lib/onboardingUsername";
@@ -161,7 +162,7 @@ export default function Onboarding() {
 
     const { data: profileData } = await supabase
       .from("profiles")
-      .select("full_name, role, location, avatar_url, bio, username, onboarding_completed, onboarding_started_at, onboarding_step")
+      .select("full_name, role, location, avatar_url, bio, username, onboarding_completed, onboarding_started_at, onboarding_step, account_type")
       .eq("user_id", user.id)
       .single();
 
@@ -174,6 +175,8 @@ export default function Onboarding() {
     persistedStepRef.current = profileData?.onboarding_step || 0;
 
     if (profileData?.onboarding_completed) { navigate(ONBOARDING_PASSPORT_PATH, { replace: true }); return; }
+    // A company that reaches the creator flow (a bookmark, Back) continues in its own onboarding.
+    if (profileData?.account_type === "company") { navigate(COMPANY_ONBOARDING_PATH, { replace: true }); return; }
 
     // Extract OAuth identity (Google) for prefill
     const meta = (user.user_metadata || {}) as Record<string, any>;

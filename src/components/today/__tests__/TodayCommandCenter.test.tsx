@@ -127,7 +127,7 @@ describe("TodayCommandCenter", () => {
     expect(card.className).toContain("min-h-[26rem]");
     expect(activity.className).toContain("min-h-[26rem]");
     expect(screen.getByRole("progressbar", { name: "Passport completion" })).toHaveAttribute("aria-valuenow", "72");
-    expect(screen.getByRole("link", { name: /Complete Passport/ })).toHaveAttribute("href", "/profile");
+    expect(screen.getByRole("link", { name: /Complete Passport/ })).toHaveAttribute("href", "/profile?edit=true");
   });
 
   it("every card has the same anatomy and ends in the Landing CTA pair", () => {
