@@ -90,3 +90,15 @@ Behind `FEATURE_KRETO_PRODUCER` (`VITE_FEATURE_KRETO_PRODUCER=true`). Flag off: 
 Not in C2: pending Kreto approvals (they already have cards in the chat), events the person attends (needs its own query), time saved, cost (C5). The booking inbox call is made for everyone who opens the Kreto page with the flag on and reads as unknown for people with no booking studio; its cost should be checked once before the flag goes on for everyone.
 
 Not verified: a real signed-in session with the flag on; RLS on `credit_endorsements` for the endorser's own pending rows and token column (if refused, the Co-Sign move is simply not offered); the event RPC (does not exist yet).
+
+## 7. Slice C3 status (16 Dec 2026): plans lead to a plan card (E8, P10)
+
+No flag: this replaces a dead end ("I can't run plans from this page yet, so nothing was started") with the same plan card the floating Kreto already uses.
+
+- When a reply sketches a multi-step plan, the inline chat asks the planner to prepare it (`lib/kretoPlan.ts`: `copilot-planner`, surface `home`, no project) and shows `CopilotPlanCard` under the reply: steps to tick, Run n/m, Cancel. Preparing a plan runs nothing; the card is never auto-run from here (`autoRun` is forced to false), and what runs is decided by the plan executor and the tool policy exactly as in the floating Kreto.
+- A planner that fails, or finds no steps, says "nothing was started" (with the planner's own words when it gave any) and shows no card. Nothing is described as started that was not.
+- `CopilotPlanCard` touch targets raised to 48 px (Run, Cancel, Select all; each step row is now the tick target). This also applies where the floating Kreto and the desktop rail show the card.
+
+Known limits: like approval cards, the plan card belongs to the live reply; after a reload the plan is still stored as "proposed" in `copilot_plans` but no screen lists it. A "pending plans" place (as `usePendingAgentActions` is for actions) is a follow-up, not built here. Plans from the inline page have no project (`project_id: null`), so plan steps that need a project must name it.
+
+Not verified: a real planner and executor round trip (they are edge functions on the legacy backend; the tests mock them).

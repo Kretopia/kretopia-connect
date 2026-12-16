@@ -17,9 +17,16 @@ const mocks = vi.hoisted(() => ({
   load: vi.fn(),
   create: vi.fn(),
   navigate: vi.fn(),
+  plan: vi.fn(),
 }));
 
 vi.mock("react-router-dom", () => ({ useNavigate: () => mocks.navigate, Link: ({ to, children }: { to: string; children?: React.ReactNode }) => <a href={to}>{children}</a> }));
+vi.mock("@/lib/kretoPlan", () => ({ requestPlan: (...a: unknown[]) => mocks.plan(...a) }));
+vi.mock("@/components/agent/CopilotPlanCard", () => ({
+  CopilotPlanCard: ({ plan }: { plan: { id: string; goal: string; status: string; autoRun?: boolean; steps: Array<{ label: string }> } }) => (
+    <div data-testid="plan-card" data-autorun={String(!!plan.autoRun)}>{plan.goal} · {plan.status} · {plan.steps.map((st) => st.label).join(", ")}</div>
+  ),
+}));
 vi.mock("@/lib/agentOrchestrator", () => ({
   sendAgentIntent: (...a: unknown[]) => mocks.intent(...a),
   decideAgentAction: (...a: unknown[]) => mocks.decide(...a),
@@ -68,6 +75,7 @@ beforeEach(() => {
   mocks.load.mockReset().mockResolvedValue([]);
   mocks.create.mockReset().mockResolvedValue("conv-1");
   mocks.navigate.mockReset();
+  mocks.plan.mockReset();
   Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo;
 });
 
@@ -394,16 +402,42 @@ describe("InlineKretoChat: actions are approved here, never sent somewhere else"
     expect(notes()).toEqual(["Not confirmed | Message the crew | I couldn't confirm whether this went through. Check before trying again, so nothing happens twice."]);
   });
 
-  it("a plan says nothing was started; a setup failure says so; neither claims success", async () => {
+  it("a plan becomes a plan card to review, never auto-run; a setup failure beside it still says so", async () => {
     mocks.stream.mockImplementation(async ({ onDelta }: StreamArgs) => onDelta("Here's how I'd do it."));
     mocks.extract.mockReturnValue({ actions: [{ intent: "book the studio" }], plans: [{ goal: "launch the album" }] });
     mocks.intent.mockRejectedValue(new Error("Agents disabled in your settings"));
+    mocks.plan.mockResolvedValue({ ok: true, plan: { id: "p1", goal: "launch the album", summary: null, status: "proposed", steps: [{ index: 1, tool_name: "create_task", label: "Create the task list", status: "pending" }], autoRun: false } });
     render(<Harness />);
     send("Plan the album launch and book the studio");
-    await waitFor(() => expect(screen.getAllByTestId("kreto-action-note")).toHaveLength(2));
-    expect(notes()).toEqual([
-      "I've sketched a multi-step plan, but I can't run plans from this page yet, so nothing was started.",
-      "Didn't go through | I couldn't set that up | Agents disabled in your settings.",
-    ]);
+    const card = await screen.findByTestId("plan-card");
+    expect(card.textContent).toBe("launch the album · proposed · Create the task list");
+    expect(card.getAttribute("data-autorun")).toBe("false");
+    expect(mocks.plan).toHaveBeenCalledWith("launch the album", "home");
+    await waitFor(() => expect(notes()).toEqual(["Didn't go through | I couldn't set that up | Agents disabled in your settings."]));
+    expect(screen.queryByText(/can't run plans from this page/)).toBeNull();
   });
+
+  it("a plan that could not be prepared says nothing was started, and shows no card", async () => {
+    mocks.stream.mockImplementation(async ({ onDelta }: StreamArgs) => onDelta("Here's how I'd do it."));
+    mocks.extract.mockReturnValue({ actions: [], plans: [{ goal: "launch the album" }] });
+    mocks.plan.mockResolvedValue({ ok: false, reason: "failed" });
+    render(<Harness />);
+    send("Plan the album launch");
+    await waitFor(() => expect(screen.getAllByTestId("kreto-action-note")).toHaveLength(1));
+    expect(notes()).toEqual(["Didn't go through | I couldn't prepare that plan | Nothing was started."]);
+    expect(screen.queryByTestId("plan-card")).toBeNull();
+  });
+
+  it("a planner that finds no steps says so with its own words, and shows no card", async () => {
+    mocks.stream.mockImplementation(async ({ onDelta }: StreamArgs) => onDelta("Here's how I'd do it."));
+    mocks.extract.mockReturnValue({ actions: [], plans: [{ goal: "say hi" }] });
+    mocks.plan.mockResolvedValue({ ok: false, reason: "no_steps", summary: "That is a single question, not a plan." });
+    render(<Harness />);
+    send("Say hi");
+    await waitFor(() => expect(screen.getAllByTestId("kreto-action-note")).toHaveLength(1));
+    expect(notes()[0]).toContain("I looked at that, but there was no plan to run, so nothing was started.");
+    expect(notes()[0]).toContain("That is a single question, not a plan.");
+    expect(screen.queryByTestId("plan-card")).toBeNull();
+  });
+
 });

@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
 import { kretoReplyText } from "@/lib/kretoReplyText";
 import { AgentApprovalCard } from "@/components/agent/AgentApprovalCard";
 import { sendAgentIntent, type OrchAction } from "@/lib/agentOrchestrator";
+import { CopilotPlanCard } from "@/components/agent/CopilotPlanCard";
+import { requestPlan, type PlanRequestResult } from "@/lib/kretoPlan";
 import { KretoContextPicker } from "@/components/kreto/KretoContextPicker";
 import { KretoSettings } from "@/components/kreto/KretoSettings";
 import { DEFAULT_CONTEXT_CHOICE, readContextChoice, sourcesLabel, writeContextChoice, type KretoContextChoice } from "@/lib/kretoContext";
@@ -48,8 +50,11 @@ function stripTagsLive(raw: string): string {
 /** Close enough to the bottom that the reader is "following" the stream. */
 const FOLLOW_THRESHOLD_PX = 48;
 
-/** A plan needs the step-by-step approval flow, which this page does not have yet: say so instead of pointing elsewhere. */
-const PLAN_NOTE: KretoActionNote = { tone: "info", title: "I've sketched a multi-step plan, but I can't run plans from this page yet, so nothing was started." };
+/** What the person is told when a plan could not be prepared: nothing was started, and why. */
+const planNote = (r: Extract<PlanRequestResult, { ok: false }>): KretoActionNote =>
+  r.reason === "no_steps"
+    ? { tone: "info", title: "I looked at that, but there was no plan to run, so nothing was started.", ...(r.summary ? { detail: r.summary } : {}) }
+    : { tone: "failed", title: "I couldn't prepare that plan", detail: "Nothing was started." };
 
 /** What happened to an action that is not waiting for approval. Null for one that is. Only what the server recorded. */
 function actionNote(a: OrchAction): KretoActionNote | null {
@@ -89,7 +94,7 @@ type BubbleProps = CopilotMessage & {
 
 // Memoised so a streamed token re-renders only the bubble that changed, not the whole thread.
 
-const MessageBubble = memo(function MessageBubble({ role, content, attachments, kreto, sources, actions, notes, preparing, onActionResolved }: BubbleProps) {
+const MessageBubble = memo(function MessageBubble({ role, content, attachments, kreto, sources, actions, notes, preparing, plans, onActionResolved }: BubbleProps) {
   const [removed, setRemoved] = useState<string[]>([]);
   const [attachmentError, setAttachmentError] = useState("");
   const reply = role === "assistant" ? kretoReplyText(content) : content;
@@ -133,6 +138,11 @@ const MessageBubble = memo(function MessageBubble({ role, content, attachments, 
         </span>
       )}
       {role === "assistant" && notes?.map((n, i) => <ActionNoteLine key={i} note={n} />)}
+      {role === "assistant" && plans && plans.length > 0 && (
+        <div className="mt-2 space-y-2 whitespace-normal" data-testid="kreto-plans">
+          {plans.map((plan) => <CopilotPlanCard key={plan.id} plan={plan} />)}
+        </div>
+      )}
       {role === "assistant" && actions?.some((a) => a.status === "proposed") && (
         <div className="mt-2 space-y-2 whitespace-normal">
           {actions.filter((a) => a.status === "proposed").map((a) => (
@@ -454,7 +464,7 @@ export function InlineKretoChat({ seedPrompt, seedNonce, conversationId, onConve
       const { actions, plans } = extractActions(assistantSoFar);
       if (actions.length > 0 || plans.length > 0) {
         const patch = (fn: (msg: CopilotMessage) => CopilotMessage) => setMessages((m) => m.map((msg) => (msg.id === liveId ? fn(msg) : msg)));
-        patch((msg) => ({ ...msg, preparing: actions.length, notes: plans.length ? [...(msg.notes ?? []), PLAN_NOTE] : msg.notes }));
+        patch((msg) => ({ ...msg, preparing: actions.length + plans.length }));
         for (const parsed of actions) {
           let proposed: OrchAction[] = [];
           let notes: KretoActionNote[] = [];
@@ -472,6 +482,15 @@ export function InlineKretoChat({ seedPrompt, seedNonce, conversationId, onConve
             preparing: Math.max(0, (msg.preparing ?? 1) - 1),
             actions: [...(msg.actions ?? []), ...proposed],
             notes: [...(msg.notes ?? []), ...notes],
+          }));
+        }
+        // A plan is prepared, never run, here: its card has the steps to tick and Run / Reject, as in the floating Kreto.
+        for (const parsed of plans) {
+          const result = await requestPlan(parsed.goal, parsed.surface ?? "home");
+          patch((msg) => ({
+            ...msg,
+            preparing: Math.max(0, (msg.preparing ?? 1) - 1),
+            ...(result.ok === false ? { notes: [...(msg.notes ?? []), planNote(result)] } : { plans: [...(msg.plans ?? []), result.plan] }),
           }));
         }
       }
