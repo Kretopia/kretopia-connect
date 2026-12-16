@@ -429,6 +429,11 @@ const CuratedStage = ({ embedded = false }: { embedded?: boolean }) => {
         {isHost && stage.type === "scout" && (
           <StageHostConsole stage={stage} />
         )}
+        {isHost && stage.type === "scout" && isFeatureEnabled("FEATURE_STAGE_AUDITION_REVIEW") && (
+          <Button asChild variant="outline" className="min-h-12 w-full">
+            <Link to={`/stages/stage/${stage.id}/review`}>Review the auditions</Link>
+          </Button>
+        )}
 
         <p className="text-[11px] text-center text-muted-foreground">
           Code of conduct applies. Report or block from inside the call.
