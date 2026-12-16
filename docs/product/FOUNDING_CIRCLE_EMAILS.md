@@ -1,7 +1,8 @@
 # Founding Circle pilot: emails to existing accounts (Step 8)
 
-**Status: prepared. Nothing has been sent, and nothing can be sent yet.** No sender exists for any email in this file. A real send needs the CEO's explicit approval,
-in writing, for a named email, a named audience size and a date. Until then every item below is a draft or a read-only preview.
+**Status: prepared, with a guarded sender. Nothing has been sent.** The sender (`fc-email-campaign`, section 7) exists in the repository but is not deployed, and it cannot send
+until five independent guards are opened by hand. A real send needs the CEO's explicit approval, in writing, for a named email, a named audience size and a date, and a
+separate command from you (section 7). Until then every item below is a draft or a read-only preview.
 
 ## 1. What is prepared
 
@@ -43,10 +44,11 @@ In the console (administrators): Email preparation > pick an email > Run dry run
 - [ ] You have read both emails (rendered samples) and the personal-invitation draft, and approved the words.
 - [ ] You have approved the limits in `fc__email_policy()` (30 days, 30 a day, once each), or changed them.
 - [ ] You have run the dry run on production and read the counts and the CSV.
-- [ ] The migration `20261209160000_founding_circle_email_prep.sql` has been pasted on the production backend (its header has the precheck, postcheck and rollback).
+- [ ] The migrations `20261209160000_founding_circle_email_prep.sql` and then `20261216100000_founding_circle_email_sender.sql` have been pasted on the production backend (each header has its precheck, postcheck and rollback).
 - [ ] The DNS checks in section 5 pass.
 - [ ] The legal basis for writing to existing accounts is confirmed (see section 6).
-- [ ] You name the email, the day and the number of people. Claude then builds the smallest possible sender (service-role only, reads the dry run, 30 a day), shows you the diff, and does not run it until you say go.
+- [ ] You have deployed `fc-email-campaign` by hand and run the dry run through it (section 7), and read the CSV it wrote.
+- [ ] You name the email, the day and the number of people. Only then do you open the guards in section 7. Claude never runs the send.
 
 ## 5. Sender DNS checklist (SPF, DKIM, DMARC)
 
@@ -77,3 +79,76 @@ The code sends from the sending domain `notify.thrivein.io` with the display dom
 - **The personal invitation** is only for people a reviewer has already invited (state "invited"). It is never bulk and Kretopia never sends it.
 - **Live schema is unverified**: the dry run reads `profiles` (onboarding_completed, account_type, updated_at, full_name, username), `credits`, `credit_evidence`, `notification_preferences`, `email_send_log`, `suppressed_emails`,
   `email_unsubscribe_tokens`. The migration header lists a precheck for each.
+
+## 7. The sender: trigger, guards and the exact commands (nothing here has been run)
+
+**What it is.** One edge function, `supabase/functions/fc-email-campaign`, with its decision logic in `_shared/fcEmailCampaign.ts` and its database side in
+`supabase/migrations/20261216100000_founding_circle_email_sender.sql`. Nothing else calls it: no page, no hook, no cron, no other function (a test fails if anything does).
+It answers only the project's service-role key. It sends only through `send-transactional-email`, which checks suppression again, adds the personal unsubscribe link and queues
+the message through the existing dispatcher.
+
+**The segment query** is one SQL function, `fc__email_audience`, used by both the administrators' dry run and the sender, so what you preview is what is sent.
+
+**Safeguards that exist before any send (all tested on a throwaway Postgres, not on production):**
+
+| Safeguard | Where | Behaviour |
+|---|---|---|
+| Suppression list | `suppressed_emails`, `email_unsubscribe_tokens` (used), `notification_preferences` | Excluded in the segment query; checked again by `send-transactional-email`. |
+| Unsubscribe link | `send-transactional-email` injects `unsubscribeUrl`, both templates render it | A test pins that both emails carry it. The `List-Unsubscribe` *header* is added by the dispatcher outside this repository: **not verified** (section 5 checks it on a test message). |
+| Per-user frequency cap | `fc__email_policy()` and `fc_email_claims` | One email of any capped kind per person per 30 days, counting both the send log and the claims. |
+| Idempotent per person and template | `fc_email_claims` primary key `(user_id, template)`, plus the idempotency key `fc:<template>:<user_id>` | A person is claimed once; two runs at the same moment claim the group once (parallel race tested). |
+| Daily cap | 30 people in 24 h, counting claims | Over the cap are held back, not dropped. |
+| Exact approved number | `fc_email_claim_batch(template, expected)` | Refuses unless exactly that many people would be sent right now. |
+| Failure handling | `runCampaign` | Stops at the first failure, keeps that claim, gives back only the people it never tried. |
+
+**The five guards, each fails closed (a send needs all of them):**
+1. Function secret `FC_EMAIL_SEND_ENABLED` is exactly `true` (you set it, and remove it afterwards).
+2. Database window open: `fc_email_switch.sending_enabled_until` is in the future (it closes by itself).
+3. `confirm` equals `SEND <template> TO <n> PEOPLE`.
+4. `<n>` is exactly the number the dry run says would be sent today.
+5. `<n>` is at most 30 (a ceiling in the code, whatever the database policy says).
+
+### Commands (yours to run; Claude does not run any of them)
+
+0. Paste the two migrations, deploy the function `fc-email-campaign` from the Lovable editor or your usual route for the production backend.
+1. Dry run (safe, repeatable): writes the masked recipient CSV and the rendered samples.
+   ```bash
+   FC_SUPABASE_URL=https://<project>.supabase.co FC_SERVICE_KEY=<service-role key> scripts/founding-circle-email-dry-run.sh fc-update-passport ./email-previews
+   ```
+   Read `email-previews/dry-run.fc-update-passport.csv` and the samples. The counts it prints are the number `<n>` you will approve.
+2. Approve in writing (CEO): the email, the number `<n>`, the date.
+3. Seed test first (section 5): send each email to 3 to 5 of your own addresses through the normal path and read the headers.
+4. Open the database window for one hour (SQL editor):
+   ```sql
+   update public.fc_email_switch set sending_enabled_until = now() + interval '1 hour';
+   ```
+5. Set the function secret `FC_EMAIL_SEND_ENABLED=true`.
+6. The send (one command, one template, one day):
+   ```bash
+   curl -sS -X POST "$FC_SUPABASE_URL/functions/v1/fc-email-campaign" \
+     -H "Authorization: Bearer $FC_SERVICE_KEY" -H 'Content-Type: application/json' \
+     -d '{"mode":"send","template":"fc-update-passport","expected":<n>,"confirm":"SEND fc-update-passport TO <n> PEOPLE"}'
+   ```
+   The answer has counts only: `queued`, `skipped`, `failed`, `released`, `stopped_early`.
+7. Close everything again, always:
+   ```sql
+   update public.fc_email_switch set sending_enabled_until = null;
+   ```
+   and remove the `FC_EMAIL_SEND_ENABLED` secret.
+8. Watch bounces and complaints in the provider dashboard for a day before the next run (stop at the first complaint spike). The next day's run needs a new dry run and a new approval.
+
+**Kill switch at any moment:** run the SQL in step 7. A closed window refuses every claim, even with the secret set.
+
+### SPF, DKIM and DMARC: what to check in the dashboards (not checked by Claude)
+
+Claude cannot see your DNS or your email provider. The code sends from the sending domain `notify.thrivein.io` with the display domain `kretopia.com` (`_shared/emailSender.ts`).
+- [ ] In the email provider dashboard (the one behind the Lovable email setup), the sending domain `notify.thrivein.io` shows **Verified** for SPF and for DKIM.
+- [ ] DNS for `notify.thrivein.io`: one SPF TXT record only; the provider's DKIM records (usually CNAMEs) present; the return-path (bounce) record present. `dig +short TXT notify.thrivein.io`.
+- [ ] DNS for `kretopia.com`: a DMARC TXT at `_dmarc.kretopia.com`, at least `v=DMARC1; p=none; rua=mailto:<a mailbox you read>`; move to `quarantine` only after two weeks of clean reports.
+- [ ] A test message to Gmail and to Outlook shows `spf=pass`, `dkim=pass`, `dmarc=pass` in "Show original", and `From` aligned with the signing domain.
+- [ ] The same test message carries `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, and the link inside the email marks the address suppressed.
+- [ ] Bounce and complaint webhooks reach `handle-email-suppression` (send a test bounce, then look for the row in `suppressed_emails`).
+
+### What is not verified
+
+Everything above was tested with unit tests and on a throwaway Postgres only. Not verified: the deployed function, the real queue and dispatcher, `List-Unsubscribe` headers, DNS, deliverability, the real shape of `profiles`, `credits` and `credit_evidence` on the production backend (the migration headers list prechecks), and the legal basis for writing to existing accounts (section 6).

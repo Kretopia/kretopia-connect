@@ -87,7 +87,7 @@ export interface EmailDryRunRow { user_id: string; username: string | null; firs
 export interface EmailDryRun {
   template: EmailTemplateId; sends_nothing: true; truncated: boolean;
   policy: { status: string; cooldown_days: number; daily_cap: number; stale_profile_days: number };
-  totals: { audience: number; would_send: number; over_daily_cap: number; excluded: Record<string, number> };
+  totals: { audience: number; would_send: number; over_daily_cap: number; daily_cap_left?: number; excluded: Record<string, number> };
   rows: EmailDryRunRow[];
 }
 export const EMAIL_REASON_LABEL: Record<string, string> = {
@@ -97,6 +97,8 @@ export const EMAIL_REASON_LABEL: Record<string, string> = {
   email_preferences_off: "Switched off a kind of email in settings",
   already_sent_this: "Already received this email",
   recently_emailed: "Received a similar email recently",
+  already_claimed: "Already chosen for this email",
+  recently_claimed: "Chosen for a similar email recently",
   over_daily_cap: "Held back by the daily cap",
 };
 

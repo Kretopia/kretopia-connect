@@ -59,4 +59,18 @@ HELD=$(psql -Atc "select count(*) from public.fc_candidates where cohort_id = 'c
 echo "won=$WON lost=$LOST held=$HELD"
 [ "$WON" = "1" ] && [ "$LOST" = "1" ] && [ "$HELD" = "1" ] || { echo "RACE 3 FAILED"; cat "$ROOT/e.out" "$ROOT/f.out"; exit 1; }
 echo "RACE 3 PASSED: exactly one invitation took the last place"
+
+echo "-- parallel race 4: two email runs claim the same approved audience at the same moment"
+N=$(psql -Atc "set local role service_role; select (public.fc_email_plan('fc-update-passport', 1)->'totals'->>'would_send')" 2>&1 | tail -1)
+[ "$N" -ge 1 ] 2>/dev/null || { echo "RACE 4 FAILED: no eligible people to claim ($N)"; exit 1; }
+as_claim() { # $1 outfile
+  psql -At -v ON_ERROR_STOP=0 -c "begin; set local role service_role; select public.fc_email_claim_batch('fc-update-passport', $N)::jsonb->>'claimed'; select pg_sleep(1); commit;" >"$ROOT/$1.out" 2>&1 || true
+}
+as_claim g & as_claim h & wait
+WON=$(cat "$ROOT/g.out" "$ROOT/h.out" | grep -cx "$N" || true)
+LOST=$(cat "$ROOT/g.out" "$ROOT/h.out" | grep -c 'fc_count_mismatch' || true)
+CLAIMS=$(psql -Atc "select count(*) from public.fc_email_claims")
+echo "approved=$N won=$WON lost_with_count_mismatch=$LOST claims=$CLAIMS"
+[ "$WON" = "1" ] && [ "$LOST" = "1" ] && [ "$CLAIMS" = "$N" ] || { echo "RACE 4 FAILED"; cat "$ROOT/g.out" "$ROOT/h.out"; exit 1; }
+echo "RACE 4 PASSED: one run claimed the approved people once, the other claimed nobody"
 echo "ALL FOUNDING CIRCLE SQL CHECKS AND RACES PASSED"
