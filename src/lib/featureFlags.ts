@@ -56,7 +56,11 @@ export type FeatureFlag =
   // Off until Jeff and Noé approve it (docs/product/KRETO_EXECUTIVE_PRODUCER.md, slice C2): the Kreto page opens with one proposed next move,
   // chosen from the person's own state (a Co-Sign waiting for their answer, an enquiry, a session soon, a Passport gap, their goal), with a
   // destination to review it. Kreto never acts on it. While off, the Kreto page is exactly as before. Turn on with VITE_FEATURE_KRETO_PRODUCER=true.
-  | "FEATURE_KRETO_PRODUCER";
+  | "FEATURE_KRETO_PRODUCER"
+  // Off until the audition review migration is pasted and the CEO approves it (docs/product/SOUNDSTAGES_AUDITIONS.md): the host of a Scout stage gets a
+  // private review screen for the auditions (queue, player, rubric, decision, notes). While off, no review entry shows and the route says it is not available.
+  // Turn on with VITE_FEATURE_STAGE_AUDITION_REVIEW=true.
+  | "FEATURE_STAGE_AUDITION_REVIEW";
 
 function readFlag(flag: FeatureFlag): boolean {
   return import.meta.env[`VITE_${flag}`] === "true";

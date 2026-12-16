@@ -21,6 +21,7 @@ const SpeedIndex = lazy(() => import("./SpeedIndex"));
 const SpeedSession = lazy(() => import("./SpeedSession"));
 const SpeedRecap = lazy(() => import("./SpeedRecap"));
 const EventBackstage = lazy(() => import("./EventBackstage"));
+const StageReview = lazy(() => import("./StageReview"));
 
 const VIEWS: Record<Exclude<StagesView, "sound">, LazyExoticComponent<ComponentType<{ embedded?: boolean }>>> = {
   curated: CuratedStage,
@@ -28,6 +29,7 @@ const VIEWS: Record<Exclude<StagesView, "sound">, LazyExoticComponent<ComponentT
   "speed-session": SpeedSession,
   "speed-recap": SpeedRecap,
   backstage: EventBackstage,
+  review: StageReview,
 };
 
 /**

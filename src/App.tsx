@@ -365,6 +365,8 @@ const AppContent = () => {
           <Route path="/stages/speed/:id" element={<Stages />} />
           <Route path="/stages/speed/:id/recap" element={<Stages />} />
           <Route path="/stages/stage/:id" element={<Stages />} />
+          {/* The host's private audition review: signed-in only (the database answers the host alone) */}
+          <Route path="/stages/stage/:id/review" element={<ProtectedRoute><Stages /></ProtectedRoute>} />
           <Route path="/stages/backstage" element={<Stages />} />
             {/* Crews — canonical surfaces (private, invite-only). */}
             <Route path="/crews" element={<Circles />} />

@@ -4,13 +4,15 @@ import { ROUTES } from "@/lib/routes";
 // Every route that used to be its own page (/circle, /soundstages, a curated stage, the speed nights, the event
 // backstage) still exists and still resolves here, so no saved or shared link stops working.
 
-export type StagesView = "sound" | "curated" | "speed" | "speed-session" | "speed-recap" | "backstage";
+export type StagesView = "sound" | "curated" | "speed" | "speed-session" | "speed-recap" | "backstage" | "review";
 
 export function stagesViewFor(pathname: string): StagesView {
   if (pathname === `${ROUTES.stages}/backstage` || pathname.startsWith(`${ROUTES.stages}/backstage/`)) return "backstage";
   if (/^\/stages\/speed\/[^/]+\/recap\/?$/.test(pathname)) return "speed-recap";
   if (/^\/stages\/speed\/[^/]+\/?$/.test(pathname)) return "speed-session";
   if (pathname === `${ROUTES.stages}/speed` || pathname === `${ROUTES.stages}/speed/`) return "speed";
+  // The host's private audition review of a curated stage (/stages/stage/:id/review).
+  if (/^\/stages\/stage\/[^/]+\/review\/?$/.test(pathname)) return "review";
   if (pathname.startsWith(`${ROUTES.stages}/stage/`)) return "curated";
   return "sound";
 }
