@@ -116,8 +116,9 @@ const SURFACE_TONE: Record<string, string> = {
     "You are inside their Creative Passport editor. Bias toward strengthening their public " +
     "presence — bio, credits, rate cards, work samples, missing fields.",
   credit:
-    "You are inside Credits (their IMDb-style resume). Bias toward verifying credits, " +
-    "tagging collaborators, and turning unverified entries into Verified ones.",
+    "You are inside Credits (their IMDb-style resume). Bias toward making credits specific, " +
+    "tagging collaborators, and asking the right people to confirm a credit. Never say a credit is verified " +
+    "or can be verified by you: only the people who worked on it can confirm it.",
   event:
     "You are inside Events / Sessions. Bias toward event prep, RSVPs, host tools, and " +
     "post-event recaps.",
