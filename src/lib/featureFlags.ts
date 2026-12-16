@@ -52,7 +52,11 @@ export type FeatureFlag =
   // Off until docs/security/ONBOARDING_DRAFTS_PASTE.sql is applied on the production backend AND Noé confirms the retention (docs/product/ONBOARDING_V2.md,
   // slice 6): the onboarding draft is also kept on the server, so a closed tab or another device resumes where the person was. While off, or while the
   // table is missing, the browser draft is the only one and nothing asks the server. Turn on with VITE_FEATURE_ONBOARDING_V2_SERVER_DRAFT=true.
-  | "FEATURE_ONBOARDING_V2_SERVER_DRAFT";
+  | "FEATURE_ONBOARDING_V2_SERVER_DRAFT"
+  // Off until Jeff and Noé approve it (docs/product/KRETO_EXECUTIVE_PRODUCER.md, slice C2): the Kreto page opens with one proposed next move,
+  // chosen from the person's own state (a Co-Sign waiting for their answer, an enquiry, a session soon, a Passport gap, their goal), with a
+  // destination to review it. Kreto never acts on it. While off, the Kreto page is exactly as before. Turn on with VITE_FEATURE_KRETO_PRODUCER=true.
+  | "FEATURE_KRETO_PRODUCER";
 
 function readFlag(flag: FeatureFlag): boolean {
   return import.meta.env[`VITE_${flag}`] === "true";

@@ -11,6 +11,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { FeaturePageHeader } from "@/components/features/FeaturePageHeader";
 import { StudioFeatureShell } from "@/components/studio-reference/StudioFeatureShell";
 import { KRETO_TUTORIAL } from "@/components/landing/kretopia/tutorialContent";
+import { KretoNextMoveCard } from "@/components/kreto/KretoNextMoveCard";
+import { isFeatureEnabled } from "@/lib/featureFlags";
 import { InlineKretoChat } from "@/components/kreto/InlineKretoChat";
 import { KretoConversationHistory } from "@/components/kreto/KretoConversationHistory";
 import { recordedOutcome } from "@/lib/kretoActionOutcome";
@@ -174,6 +176,7 @@ export default function KretoTab() {
             {/* Primary surface — the live thread, answered right here on the page. The quick
                 actions live in its empty state, so the card is one fixed size from first paint
                 to last token and nothing below it moves when the first message lands. */}
+            {isFeatureEnabled("FEATURE_KRETO_PRODUCER") && <KretoNextMoveCard onDraft={ask} />}
             <InlineKretoChat
               seedPrompt={seed?.text ?? null}
               seedNonce={seed?.n}
