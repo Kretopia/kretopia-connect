@@ -1,0 +1,79 @@
+# Kreto as Executive Producer: audit and plan (Priority C)
+
+Status: 16 Dec 2026, read-only audit of `origin/main` (after #496). Nothing here is built or applied. Brief: Jeff's "Kreto must be the creative's Executive Producer, not an import or search assistant" (PROMPT KRETOPIA CLAUDE CODE, Priority C). Builds on `docs/kreto/KRETO_OVERHAUL_PLAN.md` and `KRETO_SAFETY_GOVERNANCE.md` (15 Nov); several of their gaps were fixed since (listed in section 1).
+
+## 1. What already exists (so we do not rebuild it)
+
+| Brief requirement | Already on `main` | Evidence |
+|---|---|---|
+| Do not rebuild the chat shell | Composer = input + one control row, approval cards inline, answer-first replies | `components/kreto/InlineKretoChat.tsx`, AGENTS.md (Kreto composer rule), `kretoUiGuard.test.ts` |
+| Never acts alone | Safe tools auto-run only if the policy floor says so; sends, publishes, invites, payments need approval; unknown tool = approval; locked tools leave only a blocked record | `_shared/kretoToolPolicy.ts` (`governedTier`, "unknown tool needs approval"), `agent-orchestrator/index.ts` |
+| Inline proposal leads somewhere (old gap G1) | Inline Kreto now sends each proposed action to the orchestrator and renders approval cards in the thread | `InlineKretoChat.tsx:451-475`, `AgentApprovalCard` |
+| Allowlisted tools, strict schemas | Each registry row has `args_schema`; `validateToolArgs` is a bounded JSON-Schema subset that fails closed (unknown keys, `anyOf`, `$ref` refused); keys starting `_` refused | `_shared/toolArgs.ts`, `agent-orchestrator/index.ts:523` |
+| Server-side validation of user and status | Caller resolved server-side, action claimed with compare-and-swap on `status = 'proposed'`, approval recorded, args may not change the target (409) | `agent-orchestrator/index.ts:699-735` |
+| Quotas and cost caps | Reservation gate per user and feature + daily envelope; weekly allowance by tier; receipts priced in credits (`ai_model_calls`), calls without a receipt block further gated calls | `_shared/aiRateLimit.ts`, `drizzle/migrations/0003`, `0007`, `thrive-ai-chat/index.ts:67-` |
+| Context control | Auto / chosen / full context plan; memory switch blocks reading and learning; sources header | `_shared/kretoContext.ts` |
+| One deterministic "next useful move" for the Passport | Pure function, no model call, no score | `src/lib/passport/nextUsefulMove.ts` (used by `NextUsefulMoveCard` on Profile) |
+
+## 2. Gaps against the brief (verified in code)
+
+| # | Gap | Evidence | Consequence |
+|---|---|---|---|
+| E1 | **Kreto does not know the signals Jeff names.** Its facts cover profile, top credits, active projects, hosted events, invoice counts/totals. They do not cover pending Co-Sign requests (received), unanswered enquiries, upcoming sessions the person attends, or stated intent. | `_shared/copilotContext.ts:47-84` (fields), grep for `primary_intent`, `credit_endorsements`, enquiries: none | Kreto cannot say "what is the next best move"; it can only react to a question. |
+| E2 | **No proactive proposal.** The "next useful move" exists only on Profile, for the Passport. Nothing on the Kreto surface says "here is your next move" with a draft or destination. | `KretoTab.tsx`, `InlineKretoChat.tsx` (no suggestion except ghost-text autocomplete) | Kreto stays an assistant that waits to be asked. |
+| E3 | **Raw financial data goes to the model.** With the money section in detail, the prompt carries invoice totals, per-invoice number, amount, recipient name and paid/sent dates. Auto mode adds it as soon as the message mentions money or "today/overview". | `copilotContext.ts:503-519` (totals), `575-586` (per-invoice amounts and recipients) | Contradicts "never send receipts, raw financial data or health details to the model". |
+| E4 | **Receipts are sent to the model, on purpose, by two functions.** `scan-receipt` sends the receipt image to the model to extract vendor, total and items; `kreto-invoice-prefill` sends an uploaded document or text to the model to prefill an invoice. Both are user-initiated and metered. | `scan-receipt/index.ts:56-75`, `kreto-invoice-prefill/index.ts:30-60`; `scan_receipt` is `auto("own_record")` in the policy | Same contradiction. Cannot be fixed by prompt wording: it is the feature. Needs a decision (P8). |
+| E5 | **Prompt header says "USER FACTS (verified, from database)"** over text that includes self-written bio and skills. The bio line itself says "not verified", the header does not. | `copilotContext.ts:454` | "Verified" used for self-declared data; the model can repeat it. Copy fix, low risk. |
+| E6 | **No usefulness measurement exists.** No event for a proposal shown, opened, accepted, edited, dismissed or completed. `orch_actions.status` records approve/reject/execute for tool actions only; `orch_approvals.edited_args` is always inserted as `null`, and edited arguments that change the target are refused, so "accepted as drafted vs edited" is not recorded for anything. Drafts (applications, briefs) live in the client and never report back. | `agent-orchestrator/index.ts:722` (`edited_args: null`), `src/lib/kretoDraft.ts` (no event), grep for usefulness events: none | The brief says to ship the measurement with the feature. There is nothing to ship it on. |
+| E7 | **Cost is per person, not per workspace.** `ai_model_calls` has `user_id`, `feature`, `model`, `credits`; no workspace/project/Studio column. | `drizzle/migrations/0007_provider_usage_receipts.sql` | "Cost per workspace" is undefined until Jeff says what a workspace is (account, Studio project, company). |
+| E8 | **Plans cannot be run from the inline Kreto page.** A reply with a multi-step plan only shows "I can't run plans from this page yet, so nothing was started." | `InlineKretoChat.tsx:52,457` | The brief: the inline proposal must always lead to a reviewable destination. A plan currently leads nowhere. |
+| E9 | **Nothing proves "AI output never becomes a ledger entry or a verification".** The policy classifies tools by risk, but no test asserts that no model-reachable tool writes verification or ledger columns without approval. | `_shared/kretoToolPolicy.ts` (risk classes only) | The rule holds today by classification (credits are `[claimed]`, `vouch_credit` needs approval) but is not enforced by a test that fails on drift. |
+| E10 | Money signals use the right currency and provider-confirmation wording already (`isProviderConfirmedPaid`, `provider_confirmed` label), so the old "paid from status alone" gap is closed. | `copilotContext.ts:87,575-581` | None. |
+
+## 3. Design
+
+### 3.1 The producer brief (signals) and the one next move
+
+- **Signals** (own data only, read with the person's session, no model): Passport gaps (reuse `nextUsefulMove`/`firstAction`), Co-Sign requests waiting for the person's answer, enquiries waiting for a reply (reuse `booking_attention_summary` data), the next upcoming session or event they attend or host, stated intent (`primary_intents`), pending Kreto approvals (`usePendingAgentActions`).
+- **One move**: a deterministic ranking picks at most one, with a fixed order (something waiting on another person who answered you beats a Passport gap; an approval already proposed beats a new idea). It returns `{id, sentence, destination, draftable}`. The sentence is plain text from a template filled with real fields, so it needs no model and cannot invent. Same rules as the slice 4 card: no "verified", no score, no promise of an outcome.
+- **Draft on demand**: when the move is draftable (Co-Sign reply, enquiry reply, Passport bio), the card has "Draft it with Kreto". That goes through the existing metered chat and the existing `kretoDraft.ts` DATA-block rules; the draft opens in the destination field for the person to edit. Nothing is sent.
+- **Surface**: one proposal card in the existing Kreto empty state and above the composer, not a new panel; Today keeps its own TodayDeck (no duplicate dashboard, per AGENTS.md).
+- **Chat awareness**: the same signals enter the preamble as one "Needs attention" block of counts and titles, no amounts, no personal details of third parties beyond a first name already on screen.
+
+### 3.2 Measurement shipped with it
+
+Events (append-only, no free text, no content): `proposal_shown | opened | accepted | edited | dismissed | completed`, with `kind` (an enum), `surface`, `tool_run_id` or `destination`, `draft_changed` (boolean plus a 0-1 edit ratio computed on the client, the text itself never leaves the browser), `created_at`. Derived: accepted vs edited vs dismissed rate per kind; actions completed (joined to `orch_actions.status = executed`); cost per person from `ai_model_calls` joined by `run_id` once added.
+- **Time saved is an estimate, labelled so**: a fixed minutes-per-kind table (for example 5 minutes for an accepted application draft) multiplied by accepted events. Never shown as measured; the dashboard says "estimated".
+- Needs a table and an RPC: proposal P9, SQL not written until Noé's go.
+
+### 3.3 Sensitive data boundary
+
+- Default for the model context: money as counts and states only ("2 invoices waiting, 1 draft"), never amounts, invoice numbers, recipients or receipt content; no Kreto loader reads health data (a grep of the chat, context, orchestrator, memory-extractor and resources modules finds no health field), and a test will keep it that way. What a person types themselves can still reach the model and the memory extractor, which excludes secrets and limits money and contact details to an explicit "remember" but has no rule for health details: slice C4 adds one (never stored unless explicitly asked, and then flagged), pending Noé's reading of P8.
+- The existing user-initiated extraction features (E4) keep working only after a decision (P8): consent screen per use, or a no-model path.
+
+### 3.4 Plans and destinations
+
+Every proposal must have a reviewable destination. For an action: the approval card (exists). For a plan: a "Review plan" link to the page that already renders `CopilotPlanCard` with whole-plan approval (to be confirmed in slice C3), instead of the current dead-end note.
+
+### 3.5 Enforcement tests
+
+- A test that fails when a tool that can write a credit's verification state, a vouch, a ledger or payment record is `safe_auto` (E9).
+- A test that fails when the preamble contains a currency amount, an invoice number or a recipient while the money section is below "detail with amounts" (E3).
+- The Kreto UI guard (no AI/assistant wording, no hard-coded colours) keeps covering the new card.
+
+## 4. Slices (each behind a flag or additive; each ends with a report and a stop)
+
+| # | Slice | Needs Noé's go first? | Risk |
+|---|---|---|---|
+| C1 | Copy fix E5 + enforcement tests E9 (no behaviour change except the header word) | no | low |
+| C2 | Signals + deterministic next move + proposal card on the Kreto surface (`FEATURE_KRETO_PRODUCER`, off), events fired through a function that does nothing while the table is missing | no (client only) | medium |
+| C3 | Plans lead to a reviewable destination (E8) | no | low |
+| C4 | Sensitive-data boundary for the chat context (E3) | **yes, P8** (it changes what Kreto can answer about money) | medium |
+| C5 | Measurement table + RPC + estimated time saved + cost per person view | **yes, P9** (schema + RLS) | medium |
+| C6 | Extraction features (E4) | **yes, P8 decision** | high |
+
+## 5. Decisions that are not engineering's
+
+- Jeff: what a "workspace" is for quotas and cost (account, Studio project, company); the minutes-per-kind table for "time saved"; whether the next move may ever be a Kreto-initiated notification (proposed: no, only on the Kreto surface).
+- Noé: P8 and P9 below; the legacy backend needs the SQL pasted.
+- Legal: whether a receipt or invoice document sent to a model provider needs its own consent line in the privacy text.
