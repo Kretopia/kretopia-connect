@@ -49,8 +49,8 @@ describe.each(NAMES)("%s", (name) => {
   });
 });
 
-describe("nothing sends them", () => {
-  it("no edge function, hook or page names either template except the registry and the templates themselves", () => {
+describe("nothing sends them except the one guarded command", () => {
+  it("no edge function, hook or page names either template except the registry, the templates and the guarded command's decision module", () => {
     const roots = ["supabase/functions", "src"].map((r) => join(process.cwd(), r));
     const hits: string[] = [];
     for (const root of roots) {
@@ -58,6 +58,8 @@ describe("nothing sends them", () => {
         if (!/\.(ts|tsx)$/.test(f)) continue;
         const full = join(root, f);
         if (/transactional-email-templates\/(registry\.ts|fc-update-passport\.tsx|fc-request-cosign\.tsx)$/.test(full) || /foundingCircleEmails\.test\.tsx$/.test(full)) continue;
+        // The one server-side command that may send them (service role only, off by default): see fcEmailCampaign.test.ts for what holds it shut.
+        if (/_shared\/fcEmailCampaign\.ts$|__tests__\/edge\/fcEmailCampaign\.test\.ts$/.test(full)) continue;
         if (NAMES.some((n) => readFileSync(full, "utf8").includes(n))) hits.push(full.replace(process.cwd() + "/", ""));
       }
     }
