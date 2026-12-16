@@ -1,3 +1,4 @@
+import { useExternalReadConsent } from "@/components/thrivepay/ExternalReadConsent";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -46,6 +47,7 @@ const normalizeCategory = (category?: string) => {
 export function ExpenseForm({ projectId, onExpenseAdded }: ExpenseFormProps) {
   const { user } = useAuth();
   const { guard: guardExpense } = useFeatureGate("expenses");
+  const { confirm: confirmExternalRead, consentDialog } = useExternalReadConsent();
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const pendingPickerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -162,6 +164,14 @@ export function ExpenseForm({ projectId, onExpenseAdded }: ExpenseFormProps) {
     if (!user) {
       addDebug("Scan stopped: no signed-in user", "The image was selected, but there is no active user session for saving expenses.", "error");
       toast.error("Sign in again before scanning receipts.");
+      return;
+    }
+
+    // Every receipt is a fresh decision: it goes to an outside model provider only after an explicit "Send to be read".
+    const input = e.target;
+    if (!(await confirmExternalRead("receipt"))) {
+      addDebug("Scan cancelled", "The receipt was not sent to be read.");
+      input.value = "";
       return;
     }
 
@@ -317,6 +327,8 @@ export function ExpenseForm({ projectId, onExpenseAdded }: ExpenseFormProps) {
   };
 
   return (
+    <>
+    {consentDialog}
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm" className="gap-1.5 h-8 text-xs">
@@ -480,5 +492,6 @@ export function ExpenseForm({ projectId, onExpenseAdded }: ExpenseFormProps) {
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

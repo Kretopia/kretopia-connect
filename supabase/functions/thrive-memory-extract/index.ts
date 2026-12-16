@@ -61,6 +61,7 @@ Rules:
 - "label": the headline a person would recognize. Example: "Day rate: $1,500 USD".
 - "body": optional context. Empty if the label already says it.
 - "importance": 5 = critical recurring fact (rates, key clients), 3 = useful, 1 = trivia.
+- NEVER extract health details (conditions, medication, diagnoses, therapy, pregnancy, disability), even if the user asks you to remember them.
 - NEVER extract from questions, requests, or hypotheticals. The user must be STATING a fact about themselves or their work.
 - If nothing qualifies, return { "memories": [] }.`;
 
@@ -180,7 +181,7 @@ Deno.serve(async (req) => {
   let inserted = 0;
   let declined = 0;
   for (const mem of extracted) {
-    // Money figures and other people's contact details only when the person asked Kreto to remember them.
+    // Money figures and other people's contact details only when asked to remember them; health details never.
     if (!memoryWriteAllowed(message, mem).allowed) {
       declined++;
       continue;

@@ -61,12 +61,10 @@ export interface CopilotContext {
   top_credits: CopilotCredit[];
   // Live state
   active_projects: CopilotProject[];
+  // Money is counts and states ONLY (docs/ux/PROPOSALS.md P8, option A): no amount, currency, invoice number or client name is ever
+  // loaded into this object, so none can reach the model. Figures are shown by KrePay, not generated.
   unpaid_invoices_count: number; // sent/viewed/overdue — money owed TO user
-  unpaid_invoices_total: number;
-  invoice_currency: string | null;
   draft_invoices_count: number; // unsent drafts — not owed yet, but pending action
-  draft_invoices_total: number;
-  draft_invoices_currency: string | null;
   upcoming_events: CopilotEvent[];
   recent_credits_count: number;
   // Recent activity (last 7 days) — what the user has actually been doing
@@ -76,8 +74,8 @@ export interface CopilotContext {
     credits_added: Array<{ project_name: string; role: string; created_at: string }>;
     new_connections: number;
     /** provider_confirmed: a payment provider settled it; otherwise only the issuer's own record says paid. */
-    invoices_paid: Array<{ invoice_number: string; total_amount: number; currency: string; paid_at: string; provider_confirmed: boolean }>;
-    invoices_sent: Array<{ invoice_number: string; total_amount: number; currency: string; created_at: string; recipient: string | null }>;
+    invoices_paid: Array<{ paid_at: string; provider_confirmed: boolean }>;
+    invoices_sent: Array<{ created_at: string }>;
     unread_notifications: number;
     last_notification_titles: string[];
   };
@@ -89,6 +87,15 @@ export function isProviderConfirmedPaid(inv: { status?: string | null; stripe_pa
     typeof inv.status === "string" && inv.status.trim().toLowerCase() === "paid" &&
     typeof inv.stripe_payment_intent_id === "string" && inv.stripe_payment_intent_id.trim().length > 0
   );
+}
+
+/** Where the figures live (mirrors ROUTES.krepay in src/lib/routes.ts). */
+const ROUTES_KREPAY = "/krepay";
+const MONEY_NOTIFICATION_TYPE = /invoice|payment|payout|money|krepay|dispute|refund|subscription|billing/i;
+const MONEY_IN_TEXT = /[$€£¥]|\b\d[\d.,]*\s?(?:USD|EUR|GBP|CAD|AUD|CHF|JPY)\b|\b(?:USD|EUR|GBP|CAD|AUD|CHF|JPY)\s?\d/i;
+/** A notification about money, or one that quotes an amount, is not read out to the model (P8): its title can carry a figure or a client name. */
+export function isMoneyNotification(n: { title?: string | null; type?: string | null }): boolean {
+  return MONEY_NOTIFICATION_TYPE.test(n.type ?? "") || MONEY_IN_TEXT.test(n.title ?? "");
 }
 
 /** Race a promise against a timeout; returns null on timeout or error. */
@@ -126,11 +133,7 @@ export async function loadCopilotContext(
     top_credits: [],
     active_projects: [],
     unpaid_invoices_count: 0,
-    unpaid_invoices_total: 0,
-    invoice_currency: null,
     draft_invoices_count: 0,
-    draft_invoices_total: 0,
-    draft_invoices_currency: null,
     upcoming_events: [],
     recent_credits_count: 0,
     recent_activity: {
@@ -197,7 +200,7 @@ export async function loadCopilotContext(
     withTimeout(
       admin
         .from("invoices")
-        .select("total_amount, currency, status")
+        .select("status")
         .eq("issued_by", userId)
         .in("status", ["sent", "overdue", "viewed", "draft"]),
     ),
@@ -277,7 +280,7 @@ export async function loadCopilotContext(
     withTimeout(
       admin
         .from("invoices")
-        .select("invoice_number, total_amount, currency, created_at, recipient_name, status")
+        .select("created_at, status")
         .eq("issued_by", userId)
         .in("status", ["sent", "viewed", "overdue"])
         .gte("created_at", sevenDaysAgo)
@@ -296,7 +299,7 @@ export async function loadCopilotContext(
     withTimeout(
       admin
         .from("notifications")
-        .select("title, created_at")
+        .select("title, type, created_at")
         .eq("user_id", userId)
         .gte("created_at", sevenDaysAgo)
         .order("created_at", { ascending: false })
@@ -340,7 +343,7 @@ export async function loadCopilotContext(
     ];
   }
   projects = projects.slice(0, 20);
-  const invoiceRows = ((invoicesRes as any)?.data as Array<{ total_amount: number | null; currency: string | null; status: string }> | null) ?? [];
+  const invoiceRows = ((invoicesRes as any)?.data as Array<{ status: string }> | null) ?? [];
   const events = ((eventsRes as any)?.data as CopilotEvent[] | null) ?? [];
   const creditsCount = (creditsRes as any)?.count ?? 0;
 
@@ -361,36 +364,16 @@ export async function loadCopilotContext(
   const owedRows = invoiceRows.filter((r) => r.status !== "draft");
   const draftRows = invoiceRows.filter((r) => r.status === "draft");
 
-  function dominantCurrencyAndTotal(rows: typeof invoiceRows) {
-    const counts: Record<string, number> = {};
-    for (const r of rows) {
-      const c = r.currency ?? "USD";
-      counts[c] = (counts[c] ?? 0) + 1;
-    }
-    const dom = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-    const total = rows
-      .filter((r) => (r.currency ?? "USD") === dom)
-      .reduce((sum, r) => sum + Number(r.total_amount ?? 0), 0);
-    return { dom, total };
-  }
-
-  const owed = dominantCurrencyAndTotal(owedRows);
-  const drafts = dominantCurrencyAndTotal(draftRows);
-
   const tasksDone = ((tasksDoneRes as any)?.data ?? []) as Array<{ title: string; project_id: string | null; updated_at: string }>;
   const tasksDue = ((tasksDueRes as any)?.data ?? []) as Array<{ title: string; due_date: string; project_id: string | null }>;
   const creditsRecent = ((creditsRecentRes as any)?.data ?? []) as Array<{ project_name: string; role: string; created_at: string }>;
   const newConnections = ((connectionsRes as any)?.count ?? 0) as number;
-  const invoicesPaid = ((invoicesPaidRes as any)?.data ?? []) as Array<{ invoice_number: string; total_amount: number; currency: string; paid_at: string; status?: string | null; stripe_payment_intent_id?: string | null }>;
-  const invoicesSent = (((invoicesSentRes as any)?.data ?? []) as Array<{ invoice_number: string; total_amount: number; currency: string; created_at: string; recipient_name: string | null }>).map((r) => ({
-    invoice_number: r.invoice_number,
-    total_amount: Number(r.total_amount),
-    currency: r.currency,
-    created_at: r.created_at,
-    recipient: r.recipient_name,
-  }));
+  // The paid rows are read whole (to see the provider reference) but only a date and "confirmed or not" leave this function.
+  const invoicesPaid = ((invoicesPaidRes as any)?.data ?? []) as Array<{ paid_at: string; status?: string | null; stripe_payment_intent_id?: string | null }>;
+  const invoicesSent = (((invoicesSentRes as any)?.data ?? []) as Array<{ created_at: string }>).map((r) => ({ created_at: r.created_at }));
   const unreadNotifs = ((notifUnreadRes as any)?.count ?? 0) as number;
-  const notifTitles = (((notifRecentRes as any)?.data ?? []) as Array<{ title: string }>).map((r) => r.title);
+  const notifTitles = (((notifRecentRes as any)?.data ?? []) as Array<{ title: string; type?: string | null }>)
+    .filter((r) => !isMoneyNotification(r)).map((r) => r.title);
 
   return {
     ...empty,
@@ -406,11 +389,7 @@ export async function loadCopilotContext(
     top_credits: topCredits,
     active_projects: projects,
     unpaid_invoices_count: owedRows.length,
-    unpaid_invoices_total: owed.total,
-    invoice_currency: owed.dom,
     draft_invoices_count: draftRows.length,
-    draft_invoices_total: drafts.total,
-    draft_invoices_currency: drafts.dom,
     upcoming_events: events,
     recent_credits_count: creditsCount,
     recent_activity: {
@@ -418,13 +397,7 @@ export async function loadCopilotContext(
       tasks_due_soon: tasksDue.map((t) => ({ title: t.title, due_date: t.due_date, project_id: t.project_id })),
       credits_added: creditsRecent,
       new_connections: newConnections,
-      invoices_paid: invoicesPaid.map((i) => ({
-        invoice_number: i.invoice_number,
-        total_amount: Number(i.total_amount),
-        currency: i.currency,
-        paid_at: i.paid_at,
-        provider_confirmed: isProviderConfirmedPaid(i),
-      })),
+      invoices_paid: invoicesPaid.map((i) => ({ paid_at: i.paid_at, provider_confirmed: isProviderConfirmedPaid(i) })),
       invoices_sent: invoicesSent,
       unread_notifications: unreadNotifs,
       last_notification_titles: notifTitles,
@@ -498,23 +471,18 @@ export function renderContextPreamble(
     );
   }
 
-  // ---- Money ----
+  // ---- Money: counts and states only. Amounts, invoice numbers and client names are never given to the model (P8): the app shows
+  // the figures in KrePay, and Kreto points there instead of generating them. ----
   if (detail("money")) {
-    if (ctx.unpaid_invoices_count > 0) {
-      parts.push(
-        `Invoices SENT and awaiting payment (money owed TO user): ${ctx.unpaid_invoices_count} totalling ${ctx.invoice_currency ?? "USD"} ${ctx.unpaid_invoices_total.toFixed(2)}`,
-      );
-    } else {
-      parts.push(`Invoices SENT and awaiting payment: NONE`);
-    }
-    if (ctx.draft_invoices_count > 0) {
-      parts.push(
-        `DRAFT invoices (created but NOT sent yet — user still needs to send or mark as paid): ${ctx.draft_invoices_count} totalling ${ctx.draft_invoices_currency ?? "USD"} ${ctx.draft_invoices_total.toFixed(2)}. ` +
-        `IMPORTANT: When the user asks about "outstanding payments", "unpaid invoices", or "what am I owed", mention these drafts too — they may have forgotten to mark one as paid or send it.`,
-      );
-    } else {
-      parts.push(`Draft (unsent) invoices: NONE`);
-    }
+    parts.push(
+      `Invoices SENT and awaiting payment: ${ctx.unpaid_invoices_count === 0 ? "NONE" : ctx.unpaid_invoices_count}. ` +
+      `DRAFT invoices (created, not sent yet): ${ctx.draft_invoices_count === 0 ? "NONE" : ctx.draft_invoices_count}.`,
+    );
+    parts.push(
+      `MONEY FIGURES: you are NOT given any amount, total, currency, invoice number or client name, on purpose. When the user asks how much they are owed, earned or spent, ` +
+      `say the amounts are shown in KrePay (${ROUTES_KREPAY}) and never estimate or invent one. Counts and states above are all you know. ` +
+      `When they ask about "outstanding payments" or "unpaid invoices", mention the drafts too — they may have forgotten to send one or mark it paid.`,
+    );
   } else if (depth("money") === "summary") {
     parts.push(`Money (summary, no amounts): ${ctx.unpaid_invoices_count} invoices awaiting payment, ${ctx.draft_invoices_count} drafts.`);
   }
@@ -573,18 +541,15 @@ export function renderContextPreamble(
     activityLines.push(`New connections accepted: ${ra.new_connections}`);
   }
   if (detail("money") && ra.invoices_paid.length) {
+    const confirmed = ra.invoices_paid.filter((i) => i.provider_confirmed).length;
+    const own = ra.invoices_paid.length - confirmed;
     activityLines.push(
-      `Invoices marked PAID (${ra.invoices_paid.length}). Say an invoice was paid only when it is confirmed by the payment provider; for the others say the user marked it paid:\n` +
-      ra.invoices_paid
-        .map((i) => `  - ${i.invoice_number}: ${i.currency} ${Number(i.total_amount).toFixed(2)} (${fmtDate(i.paid_at)}) — ${i.provider_confirmed ? "confirmed by the payment provider" : "marked paid by the user, no payment provider confirmation"}`)
-        .join("\n"),
+      `Invoices marked PAID in the last 7 days: ${ra.invoices_paid.length} (${confirmed} confirmed by the payment provider, ${own} marked paid by the user with no provider confirmation). ` +
+      `Say an invoice was paid by the provider only for the confirmed ones.`,
     );
   }
   if (detail("money") && ra.invoices_sent.length) {
-    activityLines.push(
-      `Invoices SENT (${ra.invoices_sent.length}):\n` +
-      ra.invoices_sent.map((i) => `  - ${i.invoice_number} to ${i.recipient ?? "client"}: ${i.currency} ${Number(i.total_amount).toFixed(2)} (${fmtDate(i.created_at)})`).join("\n"),
-    );
+    activityLines.push(`Invoices SENT in the last 7 days: ${ra.invoices_sent.length}.`);
   }
   if (ra.unread_notifications > 0) {
     const titles = ra.last_notification_titles.length
