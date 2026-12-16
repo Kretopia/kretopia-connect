@@ -77,3 +77,16 @@ Every proposal must have a reviewable destination. For an action: the approval c
 - Jeff: what a "workspace" is for quotas and cost (account, Studio project, company); the minutes-per-kind table for "time saved"; whether the next move may ever be a Kreto-initiated notification (proposed: no, only on the Kreto surface).
 - Noé: P8 and P9 below; the legacy backend needs the SQL pasted.
 - Legal: whether a receipt or invoice document sent to a model provider needs its own consent line in the privacy text.
+
+## 6. Slice C2 status (16 Dec 2026): the next-move card (flagged, off)
+
+Behind `FEATURE_KRETO_PRODUCER` (`VITE_FEATURE_KRETO_PRODUCER=true`). Flag off: the Kreto page is exactly as before.
+
+- `lib/kretoProducer.ts`: pure, model-free. Fixed order: a Co-Sign someone is waiting for you to answer, then unanswered booking enquiries, then a session within 48 h, then Passport basics or first proof, then the person's own goal (reuses `firstAction`), then asking for a confirmation. One sentence from real fields, a destination, and "Draft it" only where a draft makes sense (an enquiry reply, a missing bio); a Co-Sign answer is the person's own and is never drafted. A signal that could not be read is unknown (`null`) and offers nothing, never "zero waiting".
+- `hooks/useProducerSignals.ts`: reads each part with the person's own session (row security applies) and independently, so one failing read does not hide the rest. Incoming Co-Signs are `credit_endorsements` rows where the person is the endorser and the status is pending; the move opens `/credit-verify?token=...` and is not offered when no token is readable (no reviewable destination).
+- `components/kreto/KretoNextMoveCard.tsx`, mounted above the chat in `KretoTab.tsx` (the chat shell is untouched): one card, link, "Draft it" (hands the chat a request the person edits and sends; nothing is sent by the card), "Not now" (hides that kind for a day in this browser, and a hidden move is skipped, not replaced by a louder one). 48 px targets, semantic tokens, checked at 390 px light and dark; the Kreto UI guard covers it.
+- `lib/kretoProducerEvents.ts`: `shown / opened / drafted / dismissed`, enumerated values only, sent through `log_kreto_event`, which exists only after P9 is applied. Until then (and on any failure) it does nothing and never affects the screen. P9's event list gains `drafted`.
+
+Not in C2: pending Kreto approvals (they already have cards in the chat), events the person attends (needs its own query), time saved, cost (C5). The booking inbox call is made for everyone who opens the Kreto page with the flag on and reads as unknown for people with no booking studio; its cost should be checked once before the flag goes on for everyone.
+
+Not verified: a real signed-in session with the flag on; RLS on `credit_endorsements` for the endorser's own pending rows and token column (if refused, the Co-Sign move is simply not offered); the event RPC (does not exist yet).
