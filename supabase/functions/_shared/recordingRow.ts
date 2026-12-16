@@ -29,6 +29,33 @@ export interface TranscriptRowRef extends QueueDecisionRow {
   created: boolean;
 }
 
+/**
+ * Daily reports a recording's start as epoch seconds (`start_ts`). Returns an ISO time, or null when the value is missing, not a number or implausible,
+ * so an unknown start stays unknown and is never guessed.
+ */
+export function recordingStartIso(startTs: unknown): string | null {
+  if (typeof startTs !== "number" || !Number.isFinite(startTs)) return null;
+  const ms = startTs * 1000;
+  // After 2020-01-01 and not in the far future: anything else is not a recording start.
+  if (ms < Date.UTC(2020, 0, 1) || ms > Date.now() + 86_400_000) return null;
+  return new Date(ms).toISOString();
+}
+
+/**
+ * Remembers when a recording began, so a stage turn can be located inside it (stage audition review). Best effort and deliberately SEPARATE from the
+ * row's insert: a backend that has not yet received the column must keep storing recordings exactly as before. Never throws.
+ */
+export async function noteRecordingStart(admin: AdminClient, transcriptId: string, startTs: unknown): Promise<void> {
+  const iso = recordingStartIso(startTs);
+  if (!iso) return;
+  try {
+    const { error } = await admin.from("call_transcripts").update({ recording_started_at: iso }).eq("id", transcriptId);
+    if (error) console.warn("[recordingRow] could not record the recording start time", error.message);
+  } catch (e) {
+    console.warn("[recordingRow] could not record the recording start time", e);
+  }
+}
+
 export async function ensureTranscriptRow(
   admin: AdminClient,
   input: {

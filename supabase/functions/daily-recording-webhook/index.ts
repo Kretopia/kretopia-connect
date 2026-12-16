@@ -21,7 +21,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { checkWebhookTimestamp } from "../_shared/webhookFreshness.ts";
-import { dispatchTranscription, ensureTranscriptRow, runInBackground } from "../_shared/recordingRow.ts";
+import { dispatchTranscription, ensureTranscriptRow, noteRecordingStart, runInBackground } from "../_shared/recordingRow.ts";
 import { findCallByRoom } from "../_shared/findCallByRoom.ts";
 import { shouldQueueTranscription } from "../_shared/recordingTranscript.ts";
 
@@ -157,6 +157,9 @@ serve(async (req) => {
       downloadUrl: downloadUrl ?? null,
       durationSeconds: duration ?? null,
     });
+
+    // When the recording began (Daily's start_ts), so a stage turn can be located inside it. Best effort; never blocks or fails the event.
+    await noteRecordingStart(admin, row.id, data?.start_ts);
 
     // Queue the slow transcript job in the background, only when this row needs one: a replay of an
     // event whose job is running or done must not start a second job (it would duplicate action items).

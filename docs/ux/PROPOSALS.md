@@ -55,12 +55,12 @@ Impact: makes "drafts accepted vs edited, actions completed, cost" measurable / 
 ## P10. Kreto plans from the inline page (low risk, listed for visibility)
 Evidence: `InlineKretoChat.tsx:52,457` tells the person "I can't run plans from this page yet, so nothing was started". Recommendation: link to the page that renders the existing whole-plan approval card instead of the dead end (slice C3), no new approval logic. Impact medium / effort small / risk low.
 
-## P11. SoundStages audition review tables (needs your go: schema + RLS)
+## P11. SoundStages audition review tables (go given 16 Dec; migration written, not applied)
 Evidence: `curated_stage_turns` holds one untimed `host_note` and an outcome with side effects (`end-stage-turn/index.ts:44-62`); nothing stores rubric, ratings, timestamped notes or consent; `call_transcripts` does not store the recording start (`_shared/recordingRow.ts`, webhook payload `start_ts` is dropped), so "jump to this candidate" cannot be exact.
 Proposal (additive, paste script with precheck, postcheck, rollback, written after your go): `call_transcripts.recording_started_at`; `stage_audition_rubrics`, `stage_audition_reviews` (decision `undecided|shortlist|pass`, scores, released label), `stage_audition_notes` (`at_seconds`, 500 chars), `stage_audition_consents`; host-only RLS with no applicant policy; candidate reads only a released label through a security definer function. Design in `docs/product/SOUNDSTAGES_AUDITIONS.md`.
 Impact: the CEO's review mode becomes possible without new streaming / effort about 2 days / risk medium (RLS, consent wording needs Legal).
 
-## P12. A candidate can read the host's private note and outcome today (needs your go: RLS change)
+## P12. A candidate can read the host's private note and outcome today (go given 16 Dec; in the P11 migration, not applied)
 Evidence: policy "Host or applicant can view turn" on `curated_stage_turns` (`supabase/migrations/20260517145121_*.sql:192`) grants applicants `SELECT` on their own row including `host_note` and `outcome`; `end-stage-turn` also quotes the note in a notification and creates a pending connection for any positive outcome.
 Recommendation: (1) code only, no SQL: stop quoting the note and stop creating the connection from a note-taking click (needs Ethan's agreement and a manual redeploy); (2) SQL: make the table host-only and expose only released results through a function. Existing candidates would stop seeing their outcome in the API until the function exists, so ship together with P11.
 Impact: closes a privacy gap against the "private notes, no scores to candidates" rule / effort small / risk medium (RLS on a table with live data).
