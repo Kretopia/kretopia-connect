@@ -18,6 +18,10 @@ import { Calendar, Users, Radio, Mic2, Search, CheckCircle2, Hand, Lock, Link2, 
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { formatDistanceToNowStrict, format } from "date-fns";
 import { isFeatureEnabled } from "@/lib/featureFlags";
+import { StageConsentCard } from "@/components/circle/StageConsentNotice";
+import { StageReviewSwitch } from "@/components/circle/StageReviewSwitch";
+import { StageResultLine } from "@/components/circle/StageResultLine";
+import { consentRequired, functionErrorMessage, hasAcceptedConsent } from "@/lib/stageConsent";
 
 type Stage = {
   id: string; type: "scout" | "showcase"; title: string; blurb: string | null;
@@ -26,6 +30,7 @@ type Stage = {
   status: string; host_user_id: string; rsvp_count: number; attended_count: number;
   application_required: boolean; application_prompt: string | null;
   vibe_tags: string[] | null; recording_enabled: boolean; turn_seconds: number;
+  review_enabled?: boolean | null;
   mode?: "audio" | "video" | null;
   visibility?: "public" | "unlisted" | "private" | null;
   invite_token?: string | null;
@@ -61,6 +66,8 @@ const CuratedStage = ({ embedded = false }: { embedded?: boolean }) => {
   const [verifyingTicket, setVerifyingTicket] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [backstageMode, setBackstageMode] = useState(false);
+  // Has this viewer accepted the "recorded and reviewed" notice? null = not read yet or could not be read (never treated as a yes).
+  const [consent, setConsent] = useState<boolean | null>(null);
 
   const inviteToken = searchParams.get("invite") || undefined;
 
@@ -110,6 +117,14 @@ const CuratedStage = ({ embedded = false }: { embedded?: boolean }) => {
 
     return () => { mounted = false; supabase.removeChannel(channel); };
   }, [id, user, authLoading]);
+
+  const needsConsent = !!user && !!stage && stage.host_user_id !== user.id && consentRequired(stage);
+  useEffect(() => {
+    if (!needsConsent || !user || !stage) { setConsent(null); return; }
+    let mounted = true;
+    hasAcceptedConsent(stage.id, user.id).then((v) => { if (mounted) setConsent(v); });
+    return () => { mounted = false; };
+  }, [needsConsent, user, stage?.id]);
 
   // Listen for host promoting a raised hand → swap in speaker token
   useEffect(() => {
@@ -199,7 +214,7 @@ const CuratedStage = ({ embedded = false }: { embedded?: boolean }) => {
       setHandRaised(true);
       toast({ title: "Hand raised", description: "Host will pull you up if there's a slot." });
     } catch (e: any) {
-      toast({ title: "Couldn't raise hand", description: e?.message, variant: "destructive" });
+      toast({ title: "Couldn't raise hand", description: await functionErrorMessage(e, "Try again in a moment."), variant: "destructive" });
     } finally { setRaising(false); }
   };
 
@@ -372,8 +387,11 @@ const CuratedStage = ({ embedded = false }: { embedded?: boolean }) => {
               {joining ? <KretopiaSpinner className="h-4 w-4 mr-2" /> : <Radio className="h-4 w-4 mr-2" />}
               Walk in
             </Button>
+            {needsConsent && consent === false && (
+              <StageConsentCard stageId={stage.id} onAccepted={() => setConsent(true)} />
+            )}
             {!isHost && (
-              <Button onClick={handleRaiseHand} disabled={raising || handRaised} variant="outline" className="w-full">
+              <Button onClick={handleRaiseHand} disabled={raising || handRaised || (needsConsent && consent !== true)} variant="outline" className="min-h-12 w-full">
                 <Hand className="h-4 w-4 mr-2" />
                 {handRaised ? "Hand raised — waiting for host" : "Raise hand to come on stage"}
               </Button>
@@ -418,6 +436,9 @@ const CuratedStage = ({ embedded = false }: { embedded?: boolean }) => {
                 </Button>
               )
             )}
+            {needsConsent && consent === false && !!myApp && (
+              <StageConsentCard stageId={stage.id} onAccepted={() => setConsent(true)} />
+            )}
 
             {remaining > 0 && remaining <= 5 && !myRsvp && (
               <p className="text-[11px] text-center text-energy font-bold uppercase">Only {remaining} spots left</p>
@@ -429,10 +450,21 @@ const CuratedStage = ({ embedded = false }: { embedded?: boolean }) => {
         {isHost && stage.type === "scout" && (
           <StageHostConsole stage={stage} />
         )}
+        {isHost && stage.type === "scout" && !isEnded && stage.recording_enabled && isFeatureEnabled("FEATURE_STAGE_AUDITION_REVIEW") && (
+          <StageReviewSwitch
+            stageId={stage.id}
+            enabled={stage.review_enabled === true}
+            onChanged={(v) => setStage((prev) => (prev ? { ...prev, review_enabled: v } : prev))}
+          />
+        )}
         {isHost && stage.type === "scout" && isFeatureEnabled("FEATURE_STAGE_AUDITION_REVIEW") && (
           <Button asChild variant="outline" className="min-h-12 w-full">
             <Link to={`/stages/stage/${stage.id}/review`}>Review the auditions</Link>
           </Button>
+        )}
+
+        {!isHost && !!user && stage.review_enabled === true && isFeatureEnabled("FEATURE_STAGE_AUDITION_REVIEW") && (
+          <StageResultLine stageId={stage.id} />
         )}
 
         <p className="text-[11px] text-center text-muted-foreground">
@@ -445,6 +477,8 @@ const CuratedStage = ({ embedded = false }: { embedded?: boolean }) => {
         stageId={stage.id} stageTitle={stage.title}
         applicationPrompt={stage.application_prompt}
         onApplied={() => setMyApp({ status: "pending" })}
+        consentNeeded={needsConsent && consent !== true}
+        onConsented={() => setConsent(true)}
       />
 
       {room && (

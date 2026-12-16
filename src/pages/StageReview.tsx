@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { isFeatureEnabled } from "@/lib/featureFlags";
 import {
-  MAX_COMPARE, addNote, deleteNote, loadQueue, saveReview, setRubric, tally, toggleCompare, type Decision,
+  MAX_COMPARE, addNote, deleteNote, loadQueue, releaseResult, saveReview, setRubric, tally, toggleCompare, type Decision,
 } from "@/lib/stageAudition";
 
 /**
@@ -123,6 +123,7 @@ export default function StageReview({ embedded = false }: { embedded?: boolean }
               onScore={async (criterion, score) => done(await saveReview(selected.turn_id, null, { [String(criterion)]: score }))}
               onAddNote={async (at, body) => done(await addNote(selected.turn_id, at, body))}
               onDeleteNote={async (noteId) => done(await deleteNote(noteId))}
+              onRelease={async (label) => done(await releaseResult(selected.turn_id, label))}
             />
           ) : null}
         </>

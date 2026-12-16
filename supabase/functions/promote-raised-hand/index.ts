@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
 import { corsFor } from '../_shared/guard.ts';
 import { roomSessionExpiry } from '../_shared/roomSessionLimits.ts';
+import { checkAuditionConsent } from "../_shared/stageConsent.ts";
 const DAILY_API = "https://api.daily.co/v1";
 
 /**
@@ -45,6 +46,14 @@ serve(async (req) => {
     if (dismiss) {
       await admin.from("curated_stage_raised_hands").update({ status: "dismissed" }).eq("id", hand_id);
       return new Response(JSON.stringify({ dismissed: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 });
+    }
+
+    // Recorded-and-reviewed stage: the person must have accepted the notice before they are put on stage.
+    const consent = await checkAuditionConsent(admin, hand.stage_id, hand.user_id);
+    if (consent.ok === false) {
+      return new Response(JSON.stringify({ error: consent.message, code: consent.code }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 409,
+      });
     }
 
     // @ts-ignore

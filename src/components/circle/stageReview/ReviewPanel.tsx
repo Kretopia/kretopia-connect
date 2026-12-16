@@ -7,8 +7,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { extractInvokeError } from "@/lib/extractInvokeError";
 import {
-  DECISION_LABEL, candidateName, formatClock, parseClock, positionKnown, type AuditionRow, type Decision,
+  DECISION_LABEL, candidateName, formatClock, parseClock, positionKnown, type AuditionRow, type Decision, type ReleaseLabel,
 } from "@/lib/stageAudition";
+import { ReleaseControl } from "@/components/circle/stageReview/ReleaseControl";
 import { cn } from "@/lib/utils";
 
 const DECISIONS: Decision[] = ["undecided", "shortlist", "pass"];
@@ -42,10 +43,11 @@ interface Props {
   onScore: (criterion: number, score: number | null) => Promise<string | null>;
   onAddNote: (atSeconds: number, body: string) => Promise<string | null>;
   onDeleteNote: (noteId: string) => Promise<string | null>;
+  onRelease: (label: ReleaseLabel | null) => Promise<string | null>;
 }
 
 /** The player, the rubric, the decision and the private notes for the candidate being reviewed. */
-export function ReviewPanel({ row, criteria, index, count, onPrev, onNext, onDecision, onScore, onAddNote, onDeleteNote }: Props) {
+export function ReviewPanel({ row, criteria, index, count, onPrev, onNext, onDecision, onScore, onAddNote, onDeleteNote, onRelease }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const link = useRecordingLink(row.transcript_id);
   const known = positionKnown(row);
@@ -194,7 +196,8 @@ export function ReviewPanel({ row, criteria, index, count, onPrev, onNext, onDec
             </button>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground">Only you see this. The candidate is told nothing, and nothing is sent or created.</p>
+        <p className="text-xs text-muted-foreground">Only you see this. The candidate is told nothing unless you choose to share a result below, and nothing is sent or created.</p>
+        <ReleaseControl row={row} onRelease={onRelease} />
       </div>
 
       {/* Notes */}

@@ -53,6 +53,7 @@ export function auditionErrorMessage(e: { message?: string | null } | null | und
   const m = e?.message ?? "";
   if (m.includes("sa_not_host")) return "Only the host of this stage can review its auditions.";
   if (m.includes("sa_not_signed_in")) return "Sign in to continue.";
+  if (m.includes("sa_not_reviewed")) return "This stage isn't set to be recorded and reviewed, so there is nothing to accept.";
   if (m.includes("sa_rubric_locked")) return "The rubric can't change once ratings exist.";
   if (m.includes("sa_release_conflict")) return "Take back the shared result before changing the decision.";
   if (m.includes("sa_label_mismatch")) return "That result doesn't match your decision.";
@@ -129,6 +130,10 @@ export const saveReview = (turnId: string, decision: Decision | null, scores: Re
 export const addNote = (turnId: string, atSeconds: number, body: string) => call<AuditionNote>("stage_audition_add_note", { p_turn: turnId, p_at_seconds: atSeconds, p_body: body });
 export const deleteNote = (noteId: string) => call<null>("stage_audition_delete_note", { p_note: noteId });
 export const setRubric = (stageId: string, criteria: string[]) => call<{ criteria: string[] }>("stage_audition_set_rubric", { p_stage: stageId, p_criteria: criteria });
+export const acceptConsent = (stageId: string, version: string) => call<{ stage_id: string; accepted_at: string }>("stage_audition_accept_consent", { p_stage: stageId, p_version: version });
+export type MyResult = { stage_id: string; result: ReleaseLabel; released_at: string } | null;
+/** What the host chose to share with the signed-in candidate: a label and a time, never a score, note or decision. null = nothing shared. */
+export const myResult = (stageId: string) => call<MyResult>("stage_audition_my_result", { p_stage: stageId });
 export const releaseResult = (turnId: string, label: ReleaseLabel | null) => call<{ released_label: ReleaseLabel | null }>("stage_audition_release", { p_turn: turnId, p_label: label });
 
 // ── Pure helpers for the screen ───────────────────────────────────────────────────────────────────────────────────────────────

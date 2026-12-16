@@ -7,7 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
+import { ConsentNoticeBody } from "@/components/circle/StageConsentNotice";
+import { acceptConsent } from "@/lib/stageAudition";
+import { AUDITION_CONSENT_CHECKBOX, AUDITION_CONSENT_VERSION } from "@/content/stageAuditionConsent";
 
 interface ApplyToStageSheetProps {
   open: boolean;
@@ -16,6 +20,9 @@ interface ApplyToStageSheetProps {
   stageTitle: string;
   applicationPrompt?: string | null;
   onApplied?: () => void;
+  /** The stage records and reviews its auditions: the notice is shown and must be ticked before the application goes. */
+  consentNeeded?: boolean;
+  onConsented?: () => void;
 }
 
 /**
@@ -23,19 +30,30 @@ interface ApplyToStageSheetProps {
  * Pitch + optional voice/video link. Auto-attaches Passport (their profile is queryable by host).
  */
 export function ApplyToStageSheet({
-  open, onOpenChange, stageId, stageTitle, applicationPrompt, onApplied,
+  open, onOpenChange, stageId, stageTitle, applicationPrompt, onApplied, consentNeeded = false, onConsented,
 }: ApplyToStageSheetProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [pitch, setPitch] = useState("");
   const [voiceUrl, setVoiceUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [consentTicked, setConsentTicked] = useState(false);
 
   const submit = async () => {
     if (!user) { toast({ title: "Sign in to apply", variant: "destructive" }); return; }
     if (!pitch.trim()) { toast({ title: "Add a short pitch", variant: "destructive" }); return; }
+    if (consentNeeded && !consentTicked) { toast({ title: "Tick the recording notice to apply", variant: "destructive" }); return; }
     setSubmitting(true);
     try {
+      if (consentNeeded) {
+        // Recorded first, so nobody applies to a recorded stage without a saved "yes". A failure stops here and nothing is sent.
+        const consent = await acceptConsent(stageId, AUDITION_CONSENT_VERSION);
+        if (consent.ok === false) {
+          toast({ title: "Couldn't save your answer to the recording notice", description: `${consent.message} Your application wasn't sent.`, variant: "destructive" });
+          return;
+        }
+        onConsented?.();
+      }
       const { data, error } = await supabase.functions.invoke("apply-to-stage", {
         body: { stage_id: stageId, pitch: pitch.trim(), voice_url: voiceUrl.trim() || null },
       });
@@ -99,7 +117,17 @@ export function ApplyToStageSheet({
             />
           </div>
 
-          <Button onClick={submit} disabled={submitting} className="w-full" size="lg">
+          {consentNeeded && (
+            <div className="space-y-3 rounded-xl border border-border p-3">
+              <ConsentNoticeBody />
+              <div className="flex items-center gap-3">
+                <Checkbox id={`apply-consent-${stageId}`} checked={consentTicked} onCheckedChange={(v) => setConsentTicked(v === true)} className="h-5 w-5 shrink-0" />
+                <Label htmlFor={`apply-consent-${stageId}`} className="flex min-h-12 flex-1 cursor-pointer items-center text-sm leading-snug">{AUDITION_CONSENT_CHECKBOX}</Label>
+              </div>
+            </div>
+          )}
+
+          <Button onClick={submit} disabled={submitting || (consentNeeded && !consentTicked)} className="w-full" size="lg">
             {submitting ? <><KretopiaSpinner className="h-4 w-4 mr-2" /> Sending…</> : "Send application"}
           </Button>
         </div>
