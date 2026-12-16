@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { consentRequired, consentedUserIds, functionErrorMessage } from "@/lib/stageConsent";
 import { CheckCircle2, X, Clock, Users, Award, ShieldCheck, BookmarkPlus, CalendarClock, Hand } from "lucide-react";
 
 type Outcome = "co_sign" | "credit" | "rolodex" | "followup";
@@ -14,6 +15,8 @@ interface Stage {
   type: "scout" | "showcase";
   status: string;
   turn_seconds: number;
+  review_enabled?: boolean | null;
+  recording_enabled?: boolean | null;
 }
 
 interface Application {
@@ -58,6 +61,20 @@ export function StageHostConsole({ stage }: { stage: Stage }) {
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [raisedHands, setRaisedHands] = useState<RaisedHand[]>([]);
   const [handActionId, setHandActionId] = useState<string | null>(null);
+
+  // Recorded-and-reviewed stage: who has accepted the notice. null = not read / unreadable, which never counts as "accepted".
+  const needsConsent = consentRequired(stage) && stage.status !== "ended";
+  const [consented, setConsented] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    if (!needsConsent) { setConsented(null); return; }
+    let mounted = true;
+    const load = () => consentedUserIds(stage.id).then((ids) => { if (mounted) setConsented(ids); });
+    load();
+    const t = setInterval(load, 15_000);
+    return () => { mounted = false; clearInterval(t); };
+  }, [needsConsent, stage.id]);
+  /** true only when we KNOW this person hasn't accepted; unknown leaves the button on and lets the server decide. */
+  const consentMissing = (userId: string) => needsConsent && consented !== null && !consented.has(userId);
 
   useEffect(() => {
     let mounted = true;
@@ -135,7 +152,7 @@ export function StageHostConsole({ stage }: { stage: Stage }) {
       // now-stale "pending" row.
       setRaisedHands((prev) => prev.filter((h) => h.id !== handId));
     } catch (e: any) {
-      toast({ title: "Couldn't update", description: e?.message, variant: "destructive" });
+      toast({ title: "Couldn't update", description: await functionErrorMessage(e, e?.message), variant: "destructive" });
     } finally {
       setHandActionId(null);
     }
@@ -186,7 +203,8 @@ export function StageHostConsole({ stage }: { stage: Stage }) {
                   onClick={() => actOnHand(h.id, true)}>
                   <X className="h-3.5 w-3.5" />
                 </Button>
-                <Button size="sm" variant="lime" disabled={handActionId === h.id}
+                {consentMissing(h.user_id) && <Badge variant="outline" className="text-[10px]">Notice not accepted</Badge>}
+                <Button size="sm" variant="lime" disabled={handActionId === h.id || consentMissing(h.user_id)}
                   onClick={() => actOnHand(h.id, false)}>
                   <Clock className="h-3 w-3 mr-1" /> Bring up
                 </Button>
@@ -212,7 +230,7 @@ export function StageHostConsole({ stage }: { stage: Stage }) {
         <section className="space-y-2">
           <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Confirmed lineup</p>
           {accepted.map((a) => (
-            <ApplicantRow key={a.id} app={a} confirmed turnSeconds={stage.turn_seconds} live={stage.status === "live"} stageId={stage.id} />
+            <ApplicantRow key={a.id} app={a} confirmed turnSeconds={stage.turn_seconds} live={stage.status === "live"} stageId={stage.id} consentMissing={consentMissing(a.user_id)} />
           ))}
         </section>
       )}
@@ -227,7 +245,7 @@ export function StageHostConsole({ stage }: { stage: Stage }) {
 }
 
 function ApplicantRow({
-  app, reviewing, onAccept, onDecline, confirmed, turnSeconds, live, stageId,
+  app, reviewing, onAccept, onDecline, confirmed, turnSeconds, live, stageId, consentMissing,
 }: {
   app: Application;
   reviewing?: boolean;
@@ -237,6 +255,7 @@ function ApplicantRow({
   turnSeconds?: number;
   live?: boolean;
   stageId?: string;
+  consentMissing?: boolean;
 }) {
   const { toast } = useToast();
   const [turnLoading, setTurnLoading] = useState(false);
@@ -259,7 +278,7 @@ function ApplicantRow({
         }, turnSeconds * 1000);
       }
     } catch (e: any) {
-      toast({ title: "Couldn't start turn", description: e?.message, variant: "destructive" });
+      toast({ title: "Couldn't start turn", description: await functionErrorMessage(e, e?.message), variant: "destructive" });
     } finally { setTurnLoading(false); }
   };
 
@@ -315,9 +334,12 @@ function ApplicantRow({
         <div className="shrink-0 flex flex-col gap-1.5">
           {confirmed ? (
             live ? (
-              <Button size="sm" variant="lime" onClick={startTurn} disabled={turnLoading}>
-                <Clock className="h-3 w-3 mr-1" /> Pull up
-              </Button>
+              <>
+                <Button size="sm" variant="lime" onClick={startTurn} disabled={turnLoading || consentMissing}>
+                  <Clock className="h-3 w-3 mr-1" /> Pull up
+                </Button>
+                {consentMissing && <p className="max-w-[9rem] text-[10px] leading-tight text-muted-foreground">Hasn't accepted the recording notice yet.</p>}
+              </>
             ) : (
               <Badge variant="outline" className="text-[10px]">Confirmed</Badge>
             )

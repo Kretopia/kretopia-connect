@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
 
 import { corsFor } from '../_shared/guard.ts';
+import { checkAuditionConsent } from "../_shared/stageConsent.ts";
 serve(async (req) => {
   const corsHeaders = corsFor(req);
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -33,6 +34,14 @@ serve(async (req) => {
     if (!stage) throw new Error("Stage not found");
     if (stage.status !== "live") throw new Error("Stage not live");
     if (stage.host_user_id === user.id) throw new Error("Host can't raise hand");
+
+    // Recorded-and-reviewed stage: asking to speak means being recorded, so the notice comes first.
+    const consent = await checkAuditionConsent(admin, stage_id, user.id);
+    if (consent.ok === false) {
+      return new Response(JSON.stringify({ error: consent.message, code: consent.code }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 409,
+      });
+    }
 
     const { data, error } = await admin.from("curated_stage_raised_hands")
       .upsert({ stage_id, user_id: user.id, status: "pending" }, { onConflict: "stage_id,user_id" })

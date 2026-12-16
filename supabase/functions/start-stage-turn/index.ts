@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
 
 import { corsFor } from '../_shared/guard.ts';
+import { checkAuditionConsent } from "../_shared/stageConsent.ts";
 serve(async (req) => {
   const corsHeaders = corsFor(req);
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -27,6 +28,14 @@ serve(async (req) => {
     if (!stage) throw new Error("Stage not found");
     if (stage.host_user_id !== user.id) throw new Error("Only host can start turns");
     if (stage.status !== "live") throw new Error("Stage not live");
+
+    // Recorded-and-reviewed stage: nobody goes on stage before accepting the notice.
+    const consent = await checkAuditionConsent(admin, stage_id, applicant_user_id);
+    if (consent.ok === false) {
+      return new Response(JSON.stringify({ error: consent.message, code: consent.code }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 409,
+      });
+    }
 
     const { data: turn, error } = await admin.from("curated_stage_turns")
       .insert({ stage_id, applicant_user_id, started_at: new Date().toISOString() })

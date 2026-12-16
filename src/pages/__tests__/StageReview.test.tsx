@@ -185,4 +185,19 @@ describe("StageReview", () => {
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/verified|ranking|leaderboard|winner/i);
   });
+
+  it("shares a result only when the host taps it, with the label that matches the decision", async () => {
+    setup();
+    fireEvent.click(await screen.findByRole("button", { name: /Ben Ray/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Share a result with this candidate/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Share “Shortlisted”/ }));
+    await waitFor(() => expect(calls().some((c) => c[0] === "stage_audition_release")).toBe(true));
+    expect(calls().find((c) => c[0] === "stage_audition_release")![1]).toEqual({ p_turn: "t2", p_label: "shortlisted" });
+  });
+
+  it("offers no release while a candidate is undecided", async () => {
+    setup();
+    await screen.findByRole("list", { name: "Candidates" });
+    expect(screen.queryByRole("button", { name: /Share a result with this candidate/ })).toBeNull();
+  });
 });
