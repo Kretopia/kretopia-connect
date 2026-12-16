@@ -451,7 +451,7 @@ export function renderContextPreamble(
   // ---- Identity (always present) ----
   const firstName = ctx.first_name && ctx.first_name !== "there" ? ctx.first_name : null;
 
-  parts.push(`=== USER FACTS (verified, from database) ===`);
+  parts.push(`=== USER FACTS (the person's own Kretopia records; text they wrote themselves is marked as theirs and is not verified) ===`);
   parts.push(`Full name: ${ctx.full_name ?? "(not set)"}`);
   if (firstName) {
     parts.push(`First name to use when addressing them: ${firstName}`);
