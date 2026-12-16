@@ -36,6 +36,7 @@ import { isFeatureEnabled } from "@/lib/featureFlags";
 import { COMPANY_ONBOARDING_PATH } from "@/lib/onboardingRoute";
 import { provenanceFromImport, withoutProvenance, type ProvenanceMap, type ReviewField } from "@/lib/importProvenance";
 import { DiscoveredCreditsList, FieldProvenanceNote, ProvenanceLegend } from "@/components/onboarding/ImportReview";
+import { OptionalIntentStep } from "@/components/onboarding/OptionalIntentStep";
 import { claimOnboardingUsername, isOnboardingUsernameTaken, UsernameTakenError } from "@/lib/onboardingUsername";
 import { POST_SIGNUP_META_KEY, takePostSignupDestination } from "@/lib/postSignupDestination";
 
@@ -78,6 +79,9 @@ export default function Onboarding() {
   const [importNotice, setImportNotice] = useState<string | null>(null);
   // Onboarding V2 review (flag): where each filled value came from. A value with no entry is the person's own.
   const reviewV2 = isFeatureEnabled("FEATURE_ONBOARDING_V2_REVIEW");
+  // Onboarding V2 intent (flag): the person may skip it; the choice is kept with the draft so a resume does not ask again.
+  const intentV2 = isFeatureEnabled("FEATURE_ONBOARDING_V2_INTENT");
+  const [intentSkipped, setIntentSkipped] = useState(false);
   const [provenance, setProvenance] = useState<ProvenanceMap>({});
   const ownField = (field: ReviewField) => setProvenance((p) => withoutProvenance(p, field));
   const removeImported = (field: ReviewField) => {
@@ -147,10 +151,10 @@ export default function Onboarding() {
         phase, fullName, profileUrl, role, location, bio, skills,
         avatarUrl, username, discoveredCredits,
         selectedCredits: Array.from(selectedCredits),
-        primaryIntents, provenance,
+        primaryIntents, provenance, intentSkipped,
       }));
     } catch (e) { console.error("Save onboarding draft:", e); }
-  }, [draftKey, phase, fullName, profileUrl, role, location, bio, skills, avatarUrl, username, discoveredCredits, selectedCredits, primaryIntents, provenance]);
+  }, [draftKey, phase, fullName, profileUrl, role, location, bio, skills, avatarUrl, username, discoveredCredits, selectedCredits, primaryIntents, provenance, intentSkipped]);
 
   useEffect(() => {
     if (user?.email) setEmailToVerify(user.email);
@@ -253,6 +257,7 @@ export default function Onboarding() {
           if (draft.selectedCredits?.length) setSelectedCredits(new Set(draft.selectedCredits));
           if (draft.primaryIntents?.length) setPrimaryIntents(draft.primaryIntents);
           if (draft.provenance && typeof draft.provenance === "object") setProvenance(draft.provenance);
+          if (draft.intentSkipped === true) setIntentSkipped(true);
           if (draft.phase && draft.phase !== "discover") setPhase(draft.phase);
         } else {
           sessionStorage.removeItem(`onboarding_draft:${user.id}`);
@@ -1319,6 +1324,15 @@ export default function Onboarding() {
                 )}
 
                 {/* Primary intent — what brings them here */}
+                {intentV2 ? (
+                  <OptionalIntentStep
+                    value={primaryIntents}
+                    skipped={intentSkipped}
+                    onChange={(v) => { setPrimaryIntents(v); setIntentSkipped(false); }}
+                    onSkip={() => { setPrimaryIntents([]); setIntentSkipped(true); }}
+                    onReopen={() => setIntentSkipped(false)}
+                  />
+                ) : (
                 <div className="space-y-2 pt-1">
                   <Label className="text-xs text-muted-foreground">What are you here to do?</Label>
                   <IntentPicker
@@ -1330,6 +1344,7 @@ export default function Onboarding() {
                     We'll tune your home, matches, and nudges around this. You can switch any time.
                   </p>
                 </div>
+                )}
 
                 {/* Terms and Conditions: required once per version, links open in a new tab so the draft is kept. */}
                 {!termsAlreadyAccepted && (

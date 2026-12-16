@@ -44,7 +44,7 @@ export const INTENTS: {
     label: "Hire creatives",
     short: "Hire",
     badge: "Hiring creatives",
-    blurb: "Find verified creators, post gigs, build your team.",
+    blurb: "Find creators, post gigs, build your team.",
     emoji: "🧑‍💼",
   },
   {

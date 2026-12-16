@@ -144,3 +144,13 @@ Left for a product decision (not changed): marketing and invite copy that says "
 verification-gated (`InviteDialog`, `InviteCodesCard`, `InviteCard`, `CreativeCircle`, `BottomCTASection`,
 `PostOpportunitySection`, `ThrivePromptHero`), and the Fund pages' "Verified creators only" (needs a check that the
 campaign gate is a real server rule).
+
+## 11. Slice 3 status (16 Dec 2026): optional intent step
+
+Behind `FEATURE_ONBOARDING_V2_INTENT` (off). What exists today and what changed:
+
+- Today the review step always shows the picker ("What are you here to do?"), saves `primary_intents` only when something is chosen, and promises "You can switch any time".
+- With the flag on: the step is titled optional, can be skipped ("Skip for now", or "Clear and skip" after a choice), a skip is remembered in the resumable draft so a refresh does not ask again, and the copy says what the answer is used for: first steps and matching with people looking for the same thing. That second use is real: `UnifiedHome` reads other creators' `primary_intents` to boost their ranking (`intentBoostForCreator`). Skipping writes nothing; no column records "skipped" on the server (would need a schema change, not proposed unless Jeff wants to measure skips).
+- `blurb` for "Hire creatives" no longer says "verified creators".
+
+**Gap found, to fix in slice 4:** `WeeklyIntentCard` (the only other place that edits intents) is not mounted anywhere (`UnifiedHome.tsx` l. 42: "moved off Home"). After onboarding nothing lets a person set or change their intent, so the old line "You can switch any time" is false today. The flagged step therefore promises no later change. Slice 4 (personalised home / handoff) must mount a way to set intent first.
