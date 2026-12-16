@@ -40,7 +40,11 @@ export type FeatureFlag =
   // Off until Noé and Jeff approve the onboarding review (docs/product/ONBOARDING_V2.md, slice 2): every value read from a link or suggested
   // is marked with where it came from, can be removed in one tap, and imported credits ask the person to confirm their own part.
   // While off the review step is exactly as before. Turn on with VITE_FEATURE_ONBOARDING_V2_REVIEW=true.
-  | "FEATURE_ONBOARDING_V2_REVIEW";
+  | "FEATURE_ONBOARDING_V2_REVIEW"
+  // Off until Noé and Jeff approve it (docs/product/ONBOARDING_V2.md, slice 3): "What brings you here?" becomes an optional, skippable step
+  // that says what the answer is used for, and a skip is remembered when the draft is resumed. While off the picker is exactly as before.
+  // Turn on with VITE_FEATURE_ONBOARDING_V2_INTENT=true.
+  | "FEATURE_ONBOARDING_V2_INTENT";
 
 function readFlag(flag: FeatureFlag): boolean {
   return import.meta.env[`VITE_${flag}`] === "true";
