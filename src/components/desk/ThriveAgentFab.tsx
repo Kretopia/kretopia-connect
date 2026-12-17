@@ -1,8 +1,8 @@
 import { ROUTES } from "@/lib/routes";
 import { clearPendingKretoOpen, takePendingKretoOpen } from "@/lib/kretoOpenQueue";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, type CSSProperties } from "react";
 import { useLocation } from "react-router-dom";
-import { Sparkles, Send, Trash2, HelpCircle, Mic, Square, Volume2, VolumeX, Crown, CheckCircle2, AlertCircle, X } from "lucide-react";
+import { ArrowUp, ChevronDown, Compass, Maximize2, Mic, RotateCcw, Square, Volume2, VolumeX, CheckCircle2, AlertCircle } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { useNavigate } from "react-router-dom";
 import {
@@ -17,11 +17,11 @@ import { kretoReplyText } from "@/lib/kretoReplyText";
 /** Kreto answers in Markdown; drop any stray HTML tags so none show as text. */
 const stripHtml = (t: string) =>
   t.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|li)>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ");
-import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { matchKretoRoute } from "@/lib/kretoInstantRoute";
-import { Badge } from "@/components/ui/badge";
+import { BRAND } from "@/lib/brandLexicon";
+import { CARD_RADIUS, CARD_SHADOW, CARD_LABEL } from "@/components/cards/cardTokens";
+import { COMPOSER_CHIP } from "@/components/kreto/composerStyles";
 import { KretoMark } from "@/components/brand/KretoMark";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -136,19 +136,11 @@ export const ThriveAgentFab = () => {
   const [recordSec, setRecordSec] = useState(0);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
 
-  // Desktop (lg+, matches KretoLauncher's own breakpoint) renders as a
-  // compact floating panel anchored above the launcher button instead of
-  // the full-height bottom Sheet used on mobile.
-  const [isDesktop, setIsDesktop] = useState(false);
-  const desktopPanelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    setIsDesktop(mq.matches);
-    const onChange = () => setIsDesktop(mq.matches);
-    mq.addEventListener?.("change", onChange);
-    return () => mq.removeEventListener?.("change", onChange);
-  }, []);
+  // One floating panel at every size. It sits above the Kreto mascot (never on it), lined up with it, and a small
+  // pointer shows where it came from. Where the mascot is not on screen it rests in the bottom corner instead.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [anchor, setAnchor] = useState<{ bottom: number; right: number; height: number; pointer: number | null } | null>(null);
 
   const surface: CopilotSurface = inferSurface(location.pathname);
 
@@ -176,7 +168,12 @@ export const ThriveAgentFab = () => {
   // Or open in explicit plan-and-execute mode:
   //   window.dispatchEvent(new CustomEvent("thrive-copilot:open", { detail: { prompt: "...", mode: "plan" } }))
   useEffect(() => {
-    const handle = (detail: { prompt?: string; mode?: "plan" | "chat" | "voice"; context?: Record<string, unknown> } | undefined) => {
+    const handle = (detail: { prompt?: string; mode?: "plan" | "chat" | "voice"; context?: Record<string, unknown>; toggle?: boolean } | undefined) => {
+      // The mascot asks to toggle: a second click on it puts Kreto away. Every other caller opens.
+      if (detail?.toggle && !detail.prompt && !detail.context) {
+        setOpen((was) => !was);
+        return;
+      }
       setOpen(true);
 
       // Merge in any handoff context (e.g. a selected Scout opportunity) so
@@ -349,19 +346,56 @@ export const ThriveAgentFab = () => {
     scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages, sending]);
 
-  // Desktop compact panel has no Radix overlay, so wire its own
-  // click-outside / Escape dismissal. The launcher button is excluded so
-  // clicking it doesn't immediately close what it just opened.
+  // Where the panel goes: above the mascot with a gap, inside the screen, and above the keyboard on a phone.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const GAP = 14;
+    const EDGE = 12;
+    // Clear of the top bar, so the card's own header is never tucked under it.
+    const TOP = 68;
+    const measure = () => {
+      const vv = window.visualViewport;
+      const viewH = vv?.height ?? window.innerHeight;
+      const keyboard = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+      const launcher = document.querySelector<HTMLElement>('button[aria-label="Open Kreto"]');
+      const rect = launcher?.getBoundingClientRect();
+      const shown = !!rect && rect.width > 0 && rect.height > 0;
+      const typing = keyboard > 120;
+      const right = shown ? Math.max(EDGE, window.innerWidth - rect.right) : EDGE;
+      const bottom = typing ? keyboard + EDGE : shown ? window.innerHeight - rect.top + GAP : EDGE + 4;
+      const height = Math.max(240, Math.min(580, viewH - (bottom - keyboard) - (typing ? EDGE : TOP)));
+      const pointer = shown && !typing ? Math.max(18, window.innerWidth - (rect.left + rect.width / 2) - right - 7) : null;
+      setAnchor((prev) =>
+        prev && prev.bottom === bottom && prev.right === right && prev.height === height && prev.pointer === pointer
+          ? prev
+          : { bottom, right, height, pointer },
+      );
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("scroll", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("scroll", measure);
+    };
+  }, [open, location.pathname]);
+
+  // Not a modal: the page behind stays usable. A click outside or Escape puts Kreto away; the mascot toggles it.
+  // Menus, dialogs and toasts opened from the panel are not "outside".
   useEffect(() => {
-    if (!isDesktop || !open) return;
+    if (!open) return;
     const onPointerDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (desktopPanelRef.current?.contains(target)) return;
-      if ((e.target as HTMLElement)?.closest?.('[aria-label="Open Kreto"]')) return;
+      const target = e.target as HTMLElement | null;
+      if (!target || panelRef.current?.contains(target)) return;
+      if (target.closest?.('[aria-label="Open Kreto"], [role="dialog"], [role="menu"], [data-radix-popper-content-wrapper], [data-sonner-toaster]')) return;
       setOpen(false);
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape" || document.querySelector('[role="dialog"][data-state="open"]')) return;
+      setOpen(false);
+      document.querySelector<HTMLElement>('button[aria-label="Open Kreto"]')?.focus();
     };
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -369,7 +403,12 @@ export const ThriveAgentFab = () => {
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [isDesktop, open]);
+  }, [open]);
+
+  // With a mouse or trackpad the composer is ready to type in; on touch that would throw the keyboard up unasked.
+  useEffect(() => {
+    if (open && window.matchMedia?.("(pointer: fine)").matches) inputRef.current?.focus();
+  }, [open]);
 
   const send = useCallback(
     async (msgText?: string): Promise<string> => {
@@ -779,67 +818,35 @@ export const ThriveAgentFab = () => {
   const quickPrompts = QUICK_PROMPTS_BY_SURFACE[surface] ?? QUICK_PROMPTS_BY_SURFACE.home!;
   const surfaceLabel = SURFACE_LABEL[surface];
 
-  // showClose: the desktop panel has no other chrome around it, so it needs
-  // its own close button. It gets its OWN top row, right-aligned on the same
-  // edge as the header controls below it, rather than sitting in (or being
-  // absolutely positioned over) that action row: the row -- badge + "What can
-  // I do?" + Reset -- is already close to the panel's 380px width, and an
-  // absolutely positioned X (which also had to fight the global .btn-glass
-  // `position: relative`) sat beside those controls at a slightly different
-  // height, reading as misaligned and too low. In its own row it is clearly
-  // above the title and controls, cannot overlap them at any width, and needs
-  // no positioning override. The mobile Sheet already renders its own
-  // top-right close affordance, so this stays false there to avoid a
-  // duplicate.
-  const chatHeader = (showClose: boolean) => (
-    <div className={cn("relative pl-5 pr-5 pb-3 border-b border-border shrink-0", showClose ? "pt-2" : "pt-5")}>
-      {showClose && (
-        <div className="flex justify-end">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 text-muted-foreground hover:text-foreground"
-            onClick={() => setOpen(false)}
-            aria-label="Close Kreto"
-          >
-            <X className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-      )}
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
-          <Sparkles className="h-4 w-4 text-primary" />
-          Kreto
+  const onKretoPage = location.pathname.startsWith(ROUTES.kreto);
+  const headerButton =
+    "inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+  // One row: who this is and where it is looking, then the two ways out (the full page, or put it away).
+  const chatHeader = (
+    <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">
+      <KretoMark size="sm" state={sending || voiceBusy ? "active" : "idle"} />
+      <div className="min-w-0 flex-1">
+        <h2 className="text-[17px] font-bold leading-tight tracking-[-0.02em] text-foreground">
+          <span className="k-gradient-text">{BRAND.agentName}.</span>
         </h2>
-        <div className="flex items-center gap-2">
-          <Badge variant="secondary" className="text-[10px] uppercase tracking-wider">
-            On: {surfaceLabel}
-          </Badge>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn("h-7 gap-1 text-muted-foreground hover:text-foreground", showClose ? "w-7 px-0" : "px-2")}
-            onClick={() => setCapsOpen(true)}
-            aria-label="What can Kreto do?"
-            title={showClose ? "What can I do?" : undefined}
+        <p className={cn(CARD_LABEL, "truncate")}>{BRAND.agentRole} · On {surfaceLabel}</p>
+      </div>
+      <div className="flex items-center gap-0.5">
+        {!onKretoPage && (
+          <button
+            type="button"
+            className={headerButton}
+            onClick={() => { setOpen(false); navigate(ROUTES.kreto); }}
+            aria-label="Open the full Kreto page"
+            title="Open the full Kreto page"
           >
-            <HelpCircle className="h-3.5 w-3.5" />
-            {!showClose && <span className="text-[11px] font-medium">What can I do?</span>}
-          </Button>
-          {user && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className={cn("h-7 gap-1 text-muted-foreground hover:text-foreground", showClose ? "w-7 px-0" : "px-2")}
-              onClick={clearHistory}
-              aria-label="Reset chat memory"
-              title="Reset chat memory — next prompt starts fresh"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              {!showClose && <span className="text-[11px] font-medium">Reset</span>}
-            </Button>
-          )}
-        </div>
+            <Maximize2 className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        )}
+        <button type="button" className={headerButton} onClick={() => setOpen(false)} aria-label="Close Kreto" title="Put Kreto away">
+          <ChevronDown className="h-4 w-4" aria-hidden />
+        </button>
       </div>
     </div>
   );
@@ -847,38 +854,46 @@ export const ThriveAgentFab = () => {
   const messagesArea = (
           <div
             ref={scrollRef}
-            className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-3"
+            role="log"
+            aria-label={`Conversation with ${BRAND.agentName}`}
+            aria-busy={sending}
+            className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4"
           >
+            {!historyLoaded && messages.length === 0 && (
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <KretopiaSpinner className="h-3 w-3" /> Loading your conversation…
+              </div>
+            )}
             {messages.length === 0 && historyLoaded && !sending && (
-              <div className="space-y-3">
-                <div className="text-sm text-muted-foreground">
-                  {firstName ? `Hey ${firstName} — ` : "Hey — "}I'm Kreto, your Creative EP.
-                  I know your profile, projects, money and events, and I follow you
-                  across the platform. What's up?
+              <div className="flex min-h-full flex-col justify-center gap-4">
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    {firstName ? `${firstName}, what should we work on?` : "What should we work on?"}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {BRAND.agentName} knows your Passport, projects, money and events, and follows you across Kretopia. Anything that goes out waits for your approval.
+                  </p>
                 </div>
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                      Try
-                    </div>
-                    <button
-                      onClick={() => setCapsOpen(true)}
-                      className="text-[10px] font-semibold text-primary hover:underline"
-                    >
-                      See everything →
-                    </button>
-                  </div>
+                <div className="grid grid-cols-1 gap-2">
                   {quickPrompts.map((p) => (
                     <button
                       key={p}
+                      type="button"
                       onClick={() => send(p)}
                       disabled={sending}
-                      className="w-full text-left text-xs px-3 py-2 rounded-lg border border-border hover:border-primary/50 hover:bg-accent/40 transition-colors"
+                      className="btn-glass btn-glass-outline rounded-xl px-4 py-2.5 text-left text-sm font-medium"
                     >
                       {p}
                     </button>
                   ))}
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setCapsOpen(true)}
+                  className="w-fit rounded-md text-xs font-semibold text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  See everything {BRAND.agentName} can do
+                </button>
               </div>
             )}
 
@@ -886,16 +901,14 @@ export const ThriveAgentFab = () => {
               <div key={i} className="space-y-2">
                 <div
                   className={cn(
-                    "max-w-[90%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
+                    "w-fit rounded-2xl px-3.5 py-2 text-sm leading-relaxed text-foreground break-words",
                     m.role === "user"
-                      ? "ml-auto bg-primary text-primary-foreground"
-                      : "mr-auto bg-accent/60 text-foreground",
+                      ? "ml-auto max-w-[85%] rounded-br-sm border border-[hsl(var(--energy)/0.25)] bg-[hsl(var(--energy)/0.12)]"
+                      : "mr-auto max-w-[92%] rounded-bl-sm border border-border bg-muted/40",
                   )}
                 >
                   {m.role === "assistant" ? (
-                    <div className="prose prose-sm dark:prose-invert max-w-none [&_p]:my-1 [&_ul]:my-1 [&_ol]:my-1 [&_pre]:my-1 [&_pre]:text-xs">
-                      <p className="whitespace-pre-wrap">{kretoReplyText(stripHtml(extractActions(m.content).visible))}</p>
-                    </div>
+                    <div className="whitespace-pre-wrap">{kretoReplyText(stripHtml(extractActions(m.content).visible))}</div>
                   ) : (
                     <div className="whitespace-pre-wrap">{m.content}</div>
                   )}
@@ -996,23 +1009,24 @@ export const ThriveAgentFab = () => {
             ))}
 
             {sending && messages[messages.length - 1]?.role === "user" && (
-              <div className="mr-auto bg-accent/60 rounded-2xl px-3.5 py-2.5 text-sm text-muted-foreground inline-flex items-center gap-2">
-                <KretoMark size="xs" state="active" />
-                Thinking…
+              <div className="mr-auto flex w-fit items-center gap-2 rounded-2xl rounded-bl-sm border border-border bg-muted/40 px-3.5 py-2 text-sm text-muted-foreground">
+                <KretopiaSpinner className="h-3 w-3" />
+                {BRAND.agentName} is thinking…
               </div>
             )}
             {voiceBusy && (
-              <div className="mr-auto bg-primary/10 border border-primary/30 rounded-2xl px-3.5 py-2.5 text-sm text-foreground inline-flex items-center gap-2">
+              <div className="mr-auto flex w-fit items-center gap-2 rounded-2xl rounded-bl-sm border border-border bg-muted/40 px-3.5 py-2 text-sm text-foreground">
                 <KretoMark size="xs" state="pending" />
                 Hearing you out…
               </div>
             )}
             {speaking && !voiceMuted && (
-              <div className="mr-auto bg-accent/60 rounded-2xl px-3.5 py-2.5 text-xs text-muted-foreground inline-flex items-center gap-2">
+              <div className="mr-auto flex w-fit items-center gap-2 rounded-2xl rounded-bl-sm border border-border bg-muted/40 px-3.5 py-2 text-xs text-muted-foreground">
                 <KretoMark size="xs" state="active" />
                 Kreto is speaking…
                 <button
-                  className="ml-1 underline text-primary"
+                  type="button"
+                  className="ml-1 font-semibold text-foreground underline underline-offset-2"
                   onClick={() => { stopPlayback(); setSpeaking(false); }}
                 >
                   stop
@@ -1023,130 +1037,138 @@ export const ThriveAgentFab = () => {
   );
 
   const composerArea = (
-          <div className="border-t border-border bg-background p-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shrink-0">
-            {recording ? (
-              <div className="flex items-center gap-2 rounded-2xl border border-destructive/40 bg-destructive/10 px-3 py-2.5">
-                <KretoMark size="xs" state="recording" className="shrink-0" />
-                <div className="flex-1 text-sm">
-                  <div className="font-medium text-foreground">Listening…</div>
-                  <div className="text-[11px] text-muted-foreground tabular-nums">
-                    {Math.floor(recordSec / 60)}:{(recordSec % 60).toString().padStart(2, "0")} · max 60s
-                  </div>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-9 px-3 text-muted-foreground"
-                  onClick={handleCancelVoice}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  size="sm"
-                  className="h-9 px-3 gap-1.5 bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  onClick={handleStopVoice}
-                >
-                  <Square className="h-3.5 w-3.5 fill-current" /> Send
-                </Button>
-              </div>
-            ) : (
-              <div className="flex items-end gap-2">
-                <Textarea
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      send();
-                    }
-                  }}
-                  placeholder={`Ask or tap mic to talk…`}
-                  rows={2}
-                  className="resize-none text-sm flex-1 min-h-[44px]"
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-11 w-11 shrink-0 text-muted-foreground hover:text-foreground"
-                  onClick={toggleMute}
-                  aria-label={voiceMuted ? "Unmute Kreto's voice" : "Mute Kreto's voice"}
-                  title={voiceMuted ? "Voice replies muted" : "Voice replies on"}
-                >
-                  {voiceMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4 text-primary" />}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="h-11 w-11 shrink-0 border-primary/40 text-primary hover:bg-primary/10"
-                  onClick={handleStartVoice}
-                  disabled={voiceBusy || sending}
-                  aria-label="Talk to Kreto"
-                  title="Tap to talk · 60s max"
-                >
-                  {voiceBusy ? <KretopiaSpinner className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-                </Button>
-                <Button
-                  onClick={() => send()}
-                  disabled={!text.trim() || sending}
-                  size="icon"
-                  className="h-11 w-11 shrink-0"
-                >
-                  {sending ? (
-                    <KretopiaSpinner className="h-4 w-4" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
-                </Button>
-              </div>
-            )}
-            {!recording && messages.length === 0 && historyLoaded && (
-              <div className="mt-2 flex items-center justify-center gap-1.5 text-[10px] text-muted-foreground">
-                <Crown className="h-2.5 w-2.5" />
-                <span>Free: 2 min/day voice · Creator: 15 min · Creator+: 60 min</span>
-              </div>
-            )}
+    <div className="shrink-0 border-t border-border px-3 pb-2.5 pt-2.5 transition-colors focus-within:border-[hsl(var(--energy)/0.45)] motion-reduce:transition-none">
+      {recording ? (
+        <div className="flex items-center gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2">
+          <KretoMark size="xs" state="recording" className="shrink-0" />
+          <div className="min-w-0 flex-1 text-sm">
+            <div className="font-medium text-foreground">Listening…</div>
+            <div className="text-[11px] tabular-nums text-muted-foreground">
+              {Math.floor(recordSec / 60)}:{(recordSec % 60).toString().padStart(2, "0")} · max 60s
+            </div>
           </div>
+          <Button variant="ghost" size="sm" className="h-9 px-3 text-muted-foreground" onClick={handleCancelVoice}>
+            Cancel
+          </Button>
+          <Button
+            size="sm"
+            className="h-9 gap-1.5 bg-destructive px-3 text-destructive-foreground hover:bg-destructive/90"
+            onClick={handleStopVoice}
+          >
+            <Square className="h-3.5 w-3.5 fill-current" /> Send
+          </Button>
+        </div>
+      ) : (
+        <form onSubmit={(e) => { e.preventDefault(); send(); }}>
+          <textarea
+            ref={inputRef}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                send();
+              }
+            }}
+            rows={2}
+            placeholder={`Ask ${BRAND.agentName} anything…`}
+            aria-label={`Message ${BRAND.agentName}`}
+            className="max-h-32 w-full resize-none bg-transparent px-1 py-1.5 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:!outline-none focus-visible:!ring-0 focus-visible:!ring-offset-0 focus-visible:!shadow-none"
+          />
+          {/* One quiet control row, as on the Kreto page: talk, voice replies, what Kreto can do, start over, then Send. */}
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              className={COMPOSER_CHIP}
+              onClick={handleStartVoice}
+              disabled={voiceBusy || sending}
+              aria-label="Talk to Kreto"
+              title="Tap to talk · 60s max"
+            >
+              {voiceBusy ? <KretopiaSpinner className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" aria-hidden />}
+              Talk
+            </button>
+            <button
+              type="button"
+              className={cn(COMPOSER_CHIP, "w-7 justify-center px-0", voiceMuted && "text-muted-foreground")}
+              onClick={toggleMute}
+              aria-pressed={!voiceMuted}
+              aria-label={voiceMuted ? "Unmute Kreto's voice" : "Mute Kreto's voice"}
+              title={voiceMuted ? "Voice replies muted" : "Voice replies on"}
+            >
+              {voiceMuted ? <VolumeX className="h-3.5 w-3.5" aria-hidden /> : <Volume2 className="h-3.5 w-3.5" aria-hidden />}
+            </button>
+            <button
+              type="button"
+              className={cn(COMPOSER_CHIP, "w-7 justify-center px-0")}
+              onClick={() => setCapsOpen(true)}
+              aria-label="What can Kreto do?"
+              title="What Kreto can do"
+            >
+              <Compass className="h-3.5 w-3.5" aria-hidden />
+            </button>
+            {messages.length > 0 && (
+              <button
+                type="button"
+                className={cn(COMPOSER_CHIP, "w-7 justify-center px-0")}
+                onClick={clearHistory}
+                aria-label="Reset chat memory"
+                title="Start over — the next message starts fresh"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            )}
+            <button
+              type="submit"
+              disabled={!text.trim() || sending}
+              className="btn-glass btn-glass-primary ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full disabled:opacity-40"
+              aria-label="Send"
+            >
+              {sending ? <KretopiaSpinner className="h-4 w-4" /> : <ArrowUp className="h-4 w-4" aria-hidden />}
+            </button>
+          </div>
+        </form>
+      )}
+      {!recording && messages.length === 0 && historyLoaded && (
+        <p className="mt-2 text-[10px] text-muted-foreground">Voice: 2 min a day on Free · 15 on Creator · 60 on Creator+</p>
+      )}
+    </div>
   );
+
+  const panelStyle: CSSProperties | undefined = anchor
+    ? { right: anchor.right, bottom: anchor.bottom, height: anchor.height }
+    : undefined;
 
   return (
     <>
-      {/* Entry point: the KretoLauncher mascot (bottom-right on desktop, above the bottom nav on mobile).
-          Desktop opens a compact panel anchored above the launcher button;
-          mobile keeps the full-height bottom Sheet, which fits the platform's
-          own drawer conventions. Both render the exact same chat content. */}
-
-      {isDesktop ? (
-        open && (
-          <div
-            ref={desktopPanelRef}
-            role="dialog"
-            aria-label="Kreto chat"
-            className="hidden lg:flex fixed z-40 flex-col rounded-2xl border border-border bg-background shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200"
-            style={{
-              right: "max(1.25rem, env(safe-area-inset-right))",
-              bottom: "calc(max(1.25rem, env(safe-area-inset-bottom)) + 4.25rem)",
-              width: "380px",
-              height: "min(600px, 75vh)",
-            }}
-          >
-            {chatHeader(true)}
+      {/* Entry point: the KretoLauncher mascot. Kreto opens as one floating card above it at every size: the Kreto page
+          in miniature (same card frame as Scout, same bubbles, same quiet composer row), never a sheet over the mascot. */}
+      {open && (
+        <div
+          ref={panelRef}
+          role="dialog"
+          aria-label="Kreto chat"
+          data-testid="kreto-mini"
+          className={cn(
+            "fixed bottom-4 right-3 z-40 h-[min(36rem,calc(100dvh-5.5rem))] w-[min(26rem,calc(100vw-1.5rem))] origin-bottom-right",
+            "animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-200 motion-reduce:animate-none",
+          )}
+          style={panelStyle}
+        >
+          <div className={cn("relative z-[1] flex h-full flex-col overflow-hidden border border-border bg-card text-card-foreground", CARD_RADIUS, CARD_SHADOW)}>
+            {chatHeader}
             {messagesArea}
             {composerArea}
           </div>
-        )
-      ) : (
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetContent
-            side="bottom"
-            className="rounded-t-3xl p-0 h-[85vh] flex flex-col"
-          >
-            {chatHeader(false)}
-            {messagesArea}
-            {composerArea}
-          </SheetContent>
-        </Sheet>
+          {anchor?.pointer != null && (
+            <span
+              aria-hidden
+              data-testid="kreto-mini-pointer"
+              className="absolute -bottom-[7px] z-[2] h-3.5 w-3.5 rotate-45 rounded-[3px] border-b border-r border-border bg-card"
+              style={{ right: anchor.pointer }}
+            />
+          )}
+        </div>
       )}
 
       <CopilotCapabilities

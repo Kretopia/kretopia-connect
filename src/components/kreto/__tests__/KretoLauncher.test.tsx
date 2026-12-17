@@ -29,5 +29,7 @@ describe("KretoLauncher", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open Kreto" }));
     window.removeEventListener("thrive-copilot:open", seen);
     expect(seen).toHaveBeenCalledTimes(1);
+    // The mascot asks to toggle, so a second click on it puts Kreto away instead of leaving it stuck open.
+    expect((seen.mock.calls[0][0] as CustomEvent).detail).toEqual({ toggle: true });
   });
 });

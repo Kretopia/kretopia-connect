@@ -25,8 +25,9 @@ import { Button } from "@/components/ui/button";
 export function KretoLauncher({ showOnMobile = false }: { showOnMobile?: boolean }) {
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  // Hide while any Sheet/Dialog (Kreto itself, menu, notifications,
-  // messages, etc.) is open, so it never sits on top of a drawer.
+  // Hide while any Sheet/Dialog (menu, notifications, messages, etc.) is open,
+  // so it never sits on top of a drawer. Kreto's own card is not one of them:
+  // it floats above the mascot, and a second click here puts it away.
   useEffect(() => {
     if (typeof document === "undefined") return;
     const check = () => {
@@ -52,7 +53,7 @@ export function KretoLauncher({ showOnMobile = false }: { showOnMobile?: boolean
     <Button
       variant="link"
       type="button"
-      onClick={() => window.dispatchEvent(new CustomEvent("thrive-copilot:open", { detail: {} }))}
+      onClick={() => window.dispatchEvent(new CustomEvent("thrive-copilot:open", { detail: { toggle: true } }))}
       aria-label="Open Kreto"
       title="Open Kreto"
       className={cn(

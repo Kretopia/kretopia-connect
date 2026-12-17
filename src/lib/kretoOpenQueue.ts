@@ -9,6 +9,8 @@ export interface KretoOpenDetail {
   prompt?: string;
   mode?: "plan" | "chat" | "voice";
   context?: Record<string, unknown>;
+  /** Only the mascot sets this: a click on it while Kreto is open puts Kreto away. */
+  toggle?: boolean;
 }
 
 const EVENT = "thrive-copilot:open";
