@@ -151,7 +151,9 @@ describe("TodayRadar", () => {
   });
 
   it("shows real counts as links to where they lead", async () => {
-    Object.assign(db, { stageCount: 2, stages: [{ id: "s1", title: "Colour grading office hours", vibe_tag: "learn", participant_count: 7, started_at: past(1) }], newGigs: 4, weekCount: 3, joined: 9 });
+    Object.assign(db, { stageCount: 2, stages: [{ id: "s1", title: "Colour grading office hours", vibe_tag: "learn", participant_count: 7, started_at: past(1) }], weekCount: 3, joined: 9 });
+    // The count is of the gigs Scout would actually show, found in the last day: four fresh ones and one from last week.
+    db.gigs = [...["n1", "n2", "n3", "n4"].map((id) => ({ ...goodGig, id, title: `Motion Designer ${id}`, source_url: `https://jobicy.com/jobs/${id}` })), { ...goodGig, id: "old", title: "Motion Designer old", scouted_at: past(24 * 6) }];
     renderRadar();
     await waitFor(() => expect(within(signal(/Stages live now/)).getByText("2")).toBeInTheDocument());
     await waitFor(() => expect(within(signal(/new gigs for you/)).getByText("4")).toBeInTheDocument());
@@ -214,7 +216,7 @@ describe("TodayRadar", () => {
 
   it("lists the gigs Scout found, hides empty shells and dismissed ones, and links to Scout", async () => {
     db.gigs = [goodGig, thinGig, dismissedGig];
-    db.dismissed = [{ scouted_gig_id: "g3" }];
+    db.dismissed = [{ scouted_gig_id: "g3", action: "dismissed" }];
     renderRadar();
     const list = await screen.findByRole("region", { name: "Gigs for you" });
     const row = await within(list).findByRole("link", { name: "Motion Designer / Video Editor. Open Scout." });
