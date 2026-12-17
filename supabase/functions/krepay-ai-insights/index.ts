@@ -7,7 +7,8 @@
 // to the LLM. Never initiates, approves, or alters any financial record;
 // purely explanatory/suggestive text for the client to render.
 //
-// Body: {} (no input — always summarizes the caller's own current state)
+// Body: { consent: "per_use" } — the person asked, in the app, to have their own totals explained and confirmed that they go to an
+// outside model provider (P13). Without that marker nothing is read and nothing is sent. Totals are per currency, never added across.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
@@ -15,6 +16,8 @@ import { GEMINI_FLASH } from "../_shared/aiModels.ts";
 import { checkAiFeatureRateLimit } from "../_shared/aiRateLimit.ts";
 
 import { corsFor } from '../_shared/guard.ts';
+import { EXTERNAL_READ_CONSENT } from "../_shared/externalReadConsent.ts";
+import { currencyLines, totalsByCurrency } from "../_shared/moneyDraft.ts";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -43,13 +46,18 @@ serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
+    const body = await req.json().catch(() => ({}));
+    if (body?.consent !== EXTERNAL_READ_CONSENT) {
+      return json({ error: "Nothing was sent. The app asks before your totals are explained, update the page and try again.", code: "CONSENT_REQUIRED" }, 400);
+    }
+
     const rateLimit = await checkAiFeatureRateLimit(admin, userId, "krepay-ai-insights");
     if (!rateLimit.allowed) return rateLimit.response;
 
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
 
-    const [sentRes, recvRes, expRes, walletRes] = await Promise.all([
+    const [sentRes, recvRes, expRes] = await Promise.all([
       admin.from("invoices")
         .select("id,invoice_number,brand_name,total_amount,amount,currency,status,paid_at,due_date,created_at")
         .eq("issued_by", userId),
@@ -57,38 +65,36 @@ serve(async (req) => {
         .select("total_amount,amount,currency,status,due_date")
         .eq("issued_to", userId),
       admin.from("expenses")
-        .select("amount,category,date")
+        .select("amount,currency,category,date")
         .eq("user_id", userId)
         .gte("date", monthStart),
-      admin.from("wallets")
-        .select("balance")
-        .eq("user_id", userId)
-        .maybeSingle(),
     ]);
 
+    // A failed read is a failure, never "no activity" (unknown is not zero).
+    if (sentRes.error || recvRes.error || expRes.error) {
+      console.error("krepay-ai-insights read failed");
+      return json({ error: "Couldn't read your totals right now. Nothing was sent." }, 500);
+    }
     const sent = sentRes.data || [];
     const recv = recvRes.data || [];
     const expenses = expRes.data || [];
 
-    const earnedThisMonth = sent
-      .filter((i: any) => i.status === "paid" && i.paid_at && new Date(i.paid_at) >= new Date(monthStart))
-      .reduce((s: number, i: any) => s + Number(i.total_amount ?? i.amount ?? 0), 0);
-
-    const overdueSent = sent.filter(
-      (i: any) => i.status !== "paid" && i.status !== "cancelled" && i.due_date && new Date(i.due_date) < now
+    // Per currency, never added across: a row with no readable currency or amount is counted, not summed (P13).
+    type Row = Record<string, unknown>;
+    const amountOf = (i: Row) => i.total_amount ?? i.amount;
+    const asMoney = (i: Row) => ({ amount: amountOf(i), currency: i.currency });
+    const monthStartDate = new Date(monthStart);
+    const open = (i: Row) => i.status !== "paid" && i.status !== "cancelled";
+    const earned = totalsByCurrency(
+      (sent as Row[]).filter((i) => i.status === "paid" && i.paid_at && new Date(String(i.paid_at)) >= monthStartDate).map(asMoney),
     );
-    const overdueAmount = overdueSent.reduce((s: number, i: any) => s + Number(i.total_amount ?? i.amount ?? 0), 0);
-
-    const owedByYou = recv
-      .filter((i: any) => i.status !== "paid" && i.status !== "cancelled")
-      .reduce((s: number, i: any) => s + Number(i.total_amount ?? i.amount ?? 0), 0);
-
-    const spentThisMonth = expenses.reduce((s: number, e: any) => s + Number(e.amount || 0), 0);
-    const walletBalance = Number(walletRes.data?.balance || 0);
-    const currency = sent[0]?.currency || "USD";
+    const overdueSent = (sent as Row[]).filter((i) => open(i) && i.due_date && new Date(String(i.due_date)) < now);
+    const overdue = totalsByCurrency(overdueSent.map(asMoney));
+    const owed = totalsByCurrency((recv as Row[]).filter(open).map(asMoney));
+    const spent = totalsByCurrency((expenses as Row[]).map((e) => ({ amount: e.amount, currency: e.currency })));
 
     // Nothing to say yet — a brand-new account with no activity at all.
-    if (sent.length === 0 && recv.length === 0 && expenses.length === 0 && walletBalance === 0) {
+    if (sent.length === 0 && recv.length === 0 && expenses.length === 0) {
       return json({
         summary: "No payment activity yet — once you send an invoice or get paid, this'll summarize how things are going.",
         anomaly: null,
@@ -97,15 +103,7 @@ serve(async (req) => {
       });
     }
 
-    const facts = {
-      currency,
-      walletBalance,
-      earnedThisMonth,
-      spentThisMonth,
-      overdueInvoiceCount: overdueSent.length,
-      overdueAmount,
-      owedByYou,
-    };
+    const facts = { earnedThisMonth: earned, spentThisMonth: spent, overdue, owedByYou: owed, overdueInvoiceCount: overdueSent.length };
 
     const tools = [{
       type: "function",
@@ -124,14 +122,17 @@ serve(async (req) => {
       },
     }];
 
-    const userPrompt = `Here is this user's current KrePay activity (all amounts in ${currency}):
-- Wallet balance: ${walletBalance}
-- Earned this month (paid invoices): ${earnedThisMonth}
-- Spent this month (expenses): ${spentThisMonth}
-- Overdue invoices: ${overdueSent.length} totaling ${overdueAmount}
-- Owed by you (unpaid invoices you received): ${owedByYou}
+    const lines = [
+      ...currencyLines("Earned this month (paid invoices)", earned),
+      ...currencyLines("Spent this month (expenses)", spent),
+      `- Overdue invoices: ${overdueSent.length}`,
+      ...currencyLines("Overdue", overdue),
+      ...currencyLines("Owed by you (unpaid invoices you received)", owed),
+    ];
+    const userPrompt = `Here is this user's current KrePay activity. Amounts are listed per currency and are never added across currencies:
+${lines.join("\n")}
 
-Write the summary now. Be specific with the numbers given. Never invent a number not listed above.`;
+Write the summary now. Be specific with the numbers given, always with their currency. Never invent a number not listed above, and never convert between currencies.`;
 
     const aiRes = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

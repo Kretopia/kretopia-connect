@@ -6,7 +6,7 @@
 //
 // Returns: {
 //   email: { subject, body, recipient_suggestion },
-//   invoice: { line_items: [{ description, quantity, unit_price }], total_suggestion, currency },
+//   invoice: { line_items: [{ description, quantity }], currency },   (no prices: the model is given none, the person sets them)
 //   highlights: string[],
 // }
 
@@ -15,6 +15,7 @@ import { GEMINI_FLASH } from "../_shared/aiModels.ts";
 
 
 import { corsFor } from '../_shared/guard.ts';
+import { normalizeRecapInvoice } from "../_shared/moneyDraft.ts";
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -26,7 +27,7 @@ interface Activity {
   files_added: Array<{ name: string; added_at: string }>;
   notes: Array<{ content: string; created_at: string }>;
   messages_count: number;
-  invoices_unpaid: Array<{ amount: number; currency: string; status: string }>;
+  invoices_unpaid: Array<{ status: string }>;
 }
 
 Deno.serve(async (req) => {
@@ -104,7 +105,7 @@ Deno.serve(async (req) => {
         .then((r: any) => r, () => ({ data: [] })),
       supabase
         .from("invoices")
-        .select("project_id, total_amount, currency, status")
+        .select("project_id, status")
         .in("project_id", ids)
         .in("status", ["pending", "sent", "overdue"]),
     ]);
@@ -145,11 +146,8 @@ Deno.serve(async (req) => {
       if (a) a.messages_count += 1;
     }
     for (const inv of (invRes.data || []) as any[]) {
-      byProject.get(inv.project_id)?.invoices_unpaid.push({
-        amount: Number(inv.total_amount) || 0,
-        currency: inv.currency || "USD",
-        status: inv.status,
-      });
+      // Only that an invoice is outstanding: no amount is read here at all (P13).
+      byProject.get(inv.project_id)?.invoices_unpaid.push({ status: inv.status });
     }
 
     const activity = Array.from(byProject.values()).filter(
@@ -169,7 +167,7 @@ Deno.serve(async (req) => {
             body: "No activity in the last " + days + " days. Nothing to recap.",
             recipient_suggestion: null,
           },
-          invoice: { line_items: [], total_suggestion: 0, currency: "USD" },
+          invoice: { line_items: [], currency: null },
           highlights: [],
         }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -188,10 +186,9 @@ Deno.serve(async (req) => {
           tasks ? `Completed:\n${tasks}` : "",
           files ? `Files delivered:\n${files}` : "",
           notes ? `Notes:\n${notes}` : "",
+          // Counts only: no amount or currency reaches the model (P13).
           a.invoices_unpaid.length > 0
-            ? `Outstanding invoices: ${a.invoices_unpaid
-                .map((i) => `${i.currency} ${i.amount} (${i.status})`)
-                .join(", ")}`
+            ? `Outstanding invoices: ${a.invoices_unpaid.length}`
             : "",
         ]
           .filter(Boolean)
@@ -200,7 +197,7 @@ Deno.serve(async (req) => {
       .join("\n\n");
 
     const targetCcy =
-      (projectList[0] as any)?.currency?.toUpperCase?.() || "USD";
+      (projectList[0] as any)?.currency?.toUpperCase?.() || null;
 
     const prompt = `You are writing a warm, professional weekly client update on behalf of a creative freelancer. Tone: friendly, confident, no fluff. Use the creator's first-person voice ("I"). Reference specific work done.
 
@@ -215,17 +212,14 @@ Return JSON only matching this schema:
     "recipient_suggestion": "best guess at who to send this to, or null"
   },
   "invoice": {
-    "line_items": [{ "description": "string", "quantity": 1, "unit_price": 0 }],
-    "total_suggestion": 0,
-    "currency": "${targetCcy}"
+    "line_items": [{ "description": "string", "quantity": 1 }]
   },
   "highlights": ["3 to 5 short bullets summarizing the week"]
 }
 
 Rules:
 - Email body: <= 1200 chars total, easy to skim, no markdown headers.
-- Invoice line items: only include if real billable work was done this week. If nothing billable, return empty array and total 0.
-- Currency must be "${targetCcy}".
+- Invoice line items: only include if real billable work was done this week, as a description and a quantity. You are given no prices, so never write a price, a total or a currency. If nothing billable, return an empty array.
 - Never invent client names. Use the names provided or fall back to "your team".`;
 
     const aiRes = await fetch(
@@ -270,10 +264,11 @@ Rules:
       console.error("[weekly-recap] parse fail", content.slice(0, 300));
       parsed = {
         email: { subject: "Weekly update", body: content, recipient_suggestion: null },
-        invoice: { line_items: [], total_suggestion: 0, currency: targetCcy },
+        invoice: { line_items: [], currency: targetCcy },
         highlights: [],
       };
     }
+    parsed.invoice = normalizeRecapInvoice(parsed.invoice, targetCcy);
 
     return new Response(JSON.stringify(parsed), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

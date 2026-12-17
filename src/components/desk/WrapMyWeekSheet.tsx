@@ -27,8 +27,8 @@ interface WrapMyWeekSheetProps {
 interface RecapResponse {
   email: { subject: string; body: string; recipient_suggestion: string | null };
   invoice: {
-    line_items: Array<{ description: string; quantity: number; unit_price: number }>;
-    total_suggestion: number;
+    // What to bill for, not how much: the recap is given no prices, so the person sets them in KrePay.
+    line_items: Array<{ description: string; quantity: number }>;
     currency: string;
   };
   highlights: string[];
@@ -261,17 +261,9 @@ export const WrapMyWeekSheet = ({ open, onOpenChange, projectId }: WrapMyWeekShe
                           <span className="text-muted-foreground">× {li.quantity}</span>
                         )}
                       </span>
-                      <span className="font-semibold tabular-nums">
-                        {data.invoice.currency} {Number(li.unit_price * (li.quantity || 1)).toFixed(0)}
-                      </span>
                     </div>
                   ))}
-                  <div className="flex items-center justify-between pt-2 text-sm">
-                    <span className="font-bold">Total</span>
-                    <span className="font-bold text-primary tabular-nums">
-                      {data.invoice.currency} {Number(data.invoice.total_suggestion).toFixed(0)}
-                    </span>
-                  </div>
+                  <p className="pt-2 text-xs text-muted-foreground">Prices are yours to set: open the invoice in KrePay and add them.</p>
                 </Card>
               </section>
             )}

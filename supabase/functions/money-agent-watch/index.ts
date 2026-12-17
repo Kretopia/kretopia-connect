@@ -11,6 +11,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { requireAdminOrCron, adminGuardCorsHeaders } from "../_shared/admin-guard.ts";
 import { GEMINI_FLASH } from "../_shared/aiModels.ts";
 import { TOKENS_STRUCTURED_SMALL } from "../_shared/aiLimits.ts";
+import { CHASE_RULES, chaseFallback, fillChaseDraft, formatAmount, hasWrittenFigure, isUsableChaseDraft, type ChaseValues } from "../_shared/moneyDraft.ts";
 
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -57,10 +58,16 @@ serve(async (req) => {
         .filter("source_signal->>invoice_id", "eq", inv.id);
       if ((existing ?? 0) > 0) continue;
 
-      // Draft the chase via Lovable AI directly (no auth needed - we're system)
-      let subject = `Friendly nudge — Invoice ${inv.invoice_number}`;
-      let body =
-        `Hi ${inv.brand_name || "there"},\n\nJust circling back on invoice ${inv.invoice_number} for ${inv.currency} ${inv.amount}, which was due ${inv.due_date}. Could you confirm when payment will go out?\n\nThanks!`;
+      // Draft the chase. The model is told only how many days late it is and how to write it: the amount, invoice reference, client
+      // and date are filled in from the invoice afterwards (P13), so no figure or recipient reaches the provider.
+      const daysLate = Math.floor((now.getTime() - new Date(inv.due_date!).getTime()) / 86400000);
+      const values: ChaseValues = {
+        client: inv.brand_name || null,
+        invoice: inv.invoice_number || null,
+        amount: formatAmount(inv.currency, inv.amount),
+        due: inv.due_date || null,
+      };
+      let { subject, body } = chaseFallback(values);
 
       if (LOVABLE_API_KEY) {
         try {
@@ -70,8 +77,8 @@ serve(async (req) => {
             body: JSON.stringify({
               model: GEMINI_FLASH,
               messages: [
-                { role: "system", content: "You write warm, professional invoice chase emails. 3-4 short sentences, no emojis." },
-                { role: "user", content: `Invoice ${inv.invoice_number}, ${inv.currency} ${inv.amount}, due ${inv.due_date} (overdue). Brand: ${inv.brand_name || "client"}. Draft subject + body. Output JSON: {"subject":"...","body":"..."}` },
+                { role: "system", content: `You write warm, professional invoice chase emails.\n${CHASE_RULES}` },
+                { role: "user", content: `The invoice is ${daysLate} days overdue. Draft subject + body. Output JSON: {"subject":"...","body":"..."}` },
               ],
               response_format: { type: "json_object" },
               max_tokens: TOKENS_STRUCTURED_SMALL,
@@ -80,10 +87,14 @@ serve(async (req) => {
           if (aiRes.ok) {
             const d = await aiRes.json();
             const parsed = JSON.parse(d?.choices?.[0]?.message?.content || "{}");
-            if (parsed.subject) subject = parsed.subject;
-            if (parsed.body) body = parsed.body;
+            const filledBody = isUsableChaseDraft(parsed.body) ? fillChaseDraft(parsed.body, values) : null;
+            const filledSubject = typeof parsed.subject === "string" && !hasWrittenFigure(parsed.subject) ? fillChaseDraft(parsed.subject, values) : null;
+            if (filledBody) {
+              body = filledBody;
+              if (filledSubject) subject = filledSubject;
+            }
           }
-        } catch (e) { console.error("ai chase err", e); }
+        } catch (e) { console.error("ai chase err", e instanceof Error ? e.message : "unknown"); }
       }
 
       // Insert outreach_draft
@@ -98,7 +109,7 @@ serve(async (req) => {
           subject: subject.slice(0, 200),
           body: body.slice(0, 4000),
           status: "draft",
-          meta: { invoice_id: inv.id, days_overdue: Math.floor((now.getTime() - new Date(inv.due_date!).getTime()) / 86400000) },
+          meta: { invoice_id: inv.id, days_overdue: daysLate },
         })
         .select("id")
         .single();

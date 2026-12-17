@@ -5,6 +5,8 @@ import { GEMINI_3_FLASH } from "../_shared/aiModels.ts";
 
 
 import { corsFor } from '../_shared/guard.ts';
+import { EXTERNAL_READ_CONSENT } from "../_shared/externalReadConsent.ts";
+import { currencyLines, totalsByCurrency } from "../_shared/moneyDraft.ts";
 serve(async (req) => {
   const corsHeaders = corsFor(req);
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -28,7 +30,7 @@ serve(async (req) => {
     const rateLimit = await checkAiFeatureRateLimit(supabase, userId, "ai-finance");
     if (!rateLimit.allowed) return rateLimit.response;
 
-    const { action, expenses, invoices, expense } = await req.json();
+    const { action, expenses, invoices, expense, consent } = await req.json();
 
     if (action === "categorize") {
       // Auto-categorize a single expense from title/vendor
@@ -86,26 +88,39 @@ serve(async (req) => {
     }
 
     if (action === "insights") {
-      // Generate financial insights from expense + invoice data
-      const totalIncome = (invoices || []).filter((i: any) => i.status === "paid").reduce((s: number, i: any) => s + Number(i.total_amount || i.amount || 0), 0);
-      const totalExpenses = (expenses || []).reduce((s: number, e: any) => s + Number(e.amount), 0);
-      const categoryBreakdown: Record<string, number> = {};
-      (expenses || []).forEach((e: any) => {
-        categoryBreakdown[e.category] = (categoryBreakdown[e.category] || 0) + Number(e.amount);
-      });
-      const recurringTotal = (expenses || []).filter((e: any) => e.is_recurring).reduce((s: number, e: any) => s + Number(e.amount), 0);
-      const taxDeductibleTotal = (expenses || []).filter((e: any) => e.tax_deductible).reduce((s: number, e: any) => s + Number(e.amount), 0);
+      // The person asked to have their totals explained and confirmed they go to an outside model provider (P13).
+      if (consent !== EXTERNAL_READ_CONSENT) {
+        return new Response(JSON.stringify({ error: "Nothing was sent. The app asks before your totals are explained, update the page and try again.", code: "CONSENT_REQUIRED" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      // Per currency, never added across; a row with no readable currency or amount is counted, not summed.
+      const expenseList: any[] = Array.isArray(expenses) ? expenses.slice(0, 2000) : [];
+      const invoiceList: any[] = Array.isArray(invoices) ? invoices.slice(0, 2000) : [];
+      const asRow = (e: any) => ({ amount: e?.amount, currency: e?.currency });
+      const income = totalsByCurrency(invoiceList.filter((i) => i?.status === "paid").map((i) => ({ amount: i?.total_amount ?? i?.amount, currency: i?.currency })));
+      const spending = totalsByCurrency(expenseList.map(asRow));
+      const recurring = totalsByCurrency(expenseList.filter((e) => e?.is_recurring).map(asRow));
+      const deductible = totalsByCurrency(expenseList.filter((e) => e?.tax_deductible).map(asRow));
+      const categories: Record<string, Record<string, number>> = {};
+      for (const e of expenseList) {
+        const code = typeof e?.currency === "string" ? e.currency.trim().toUpperCase() : "";
+        const n = Number(e?.amount);
+        if (!/^[A-Z]{3}$/.test(code) || !Number.isFinite(n)) continue;
+        const category = typeof e?.category === "string" ? e.category.slice(0, 40) : "other";
+        categories[category] ??= {};
+        categories[category][code] = Math.round(((categories[category][code] ?? 0) + n) * 100) / 100;
+      }
 
-      const summary = `
-Income: $${totalIncome.toFixed(2)}
-Expenses: $${totalExpenses.toFixed(2)}
-Net: $${(totalIncome - totalExpenses).toFixed(2)}
-Recurring monthly: $${recurringTotal.toFixed(2)}
-Tax deductible: $${taxDeductibleTotal.toFixed(2)}
-Category breakdown: ${JSON.stringify(categoryBreakdown)}
-Number of invoices: ${(invoices || []).length}
-Number of expenses: ${(expenses || []).length}
-`.trim();
+      const summary = [
+        ...currencyLines("Income (paid invoices)", income),
+        ...currencyLines("Expenses", spending),
+        ...currencyLines("Recurring", recurring),
+        ...currencyLines("Tax deductible", deductible),
+        `Category breakdown (per currency): ${JSON.stringify(categories)}`,
+        `Number of invoices: ${invoiceList.length}`,
+        `Number of expenses: ${expenseList.length}`,
+      ].join("\n");
 
       const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
@@ -125,7 +140,7 @@ Number of expenses: ${(expenses || []).length}
 
 Be specific, practical, and encouraging. Use emoji for visual appeal. Each insight should be 1-2 sentences max. Format as a JSON array of objects with "title" (short heading), "insight" (the advice), "type" (one of: saving, tax, cashflow, growth, warning, tip), and "priority" (high, medium, low).`
             },
-            { role: "user", content: `Here's my financial summary for analysis:\n${summary}` }
+            { role: "user", content: `Here's my financial summary for analysis. Amounts are per currency and are never added across currencies; do not convert between them:\n${summary}` }
           ],
           tools: [{
             type: "function",

@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { toast } from "sonner";
+import { useExternalReadConsent } from "@/components/thrivepay/ExternalReadConsent";
+import { EXTERNAL_READ_CONSENT } from "@/content/externalReadConsent";
 
 interface Insight {
   title: string;
@@ -42,11 +44,15 @@ export function AIFinanceInsights({ expenses, invoices }: AIFinanceInsightsProps
   const [loading, setLoading] = useState(false);
   const [generated, setGenerated] = useState(false);
 
+  const { confirm: confirmExternalRead, consentDialog } = useExternalReadConsent();
+
   const generateInsights = async () => {
+    // Totals go to an outside model provider: asked each time, nothing is sent before an explicit "Send to be read".
+    if (!(await confirmExternalRead("totals"))) return;
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("ai-finance", {
-        body: { action: "insights", expenses, invoices },
+        body: { action: "insights", expenses, invoices, consent: EXTERNAL_READ_CONSENT },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -62,6 +68,8 @@ export function AIFinanceInsights({ expenses, invoices }: AIFinanceInsightsProps
 
   if (!generated) {
     return (
+      <>
+      {consentDialog}
       <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-accent/5">
         <CardContent className="pt-6 text-center space-y-3">
           <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
@@ -82,10 +90,13 @@ export function AIFinanceInsights({ expenses, invoices }: AIFinanceInsightsProps
           )}
         </CardContent>
       </Card>
+      </>
     );
   }
 
   return (
+    <>
+    {consentDialog}
     <Card>
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
@@ -121,5 +132,6 @@ export function AIFinanceInsights({ expenses, invoices }: AIFinanceInsightsProps
         })}
       </CardContent>
     </Card>
+    </>
   );
 }

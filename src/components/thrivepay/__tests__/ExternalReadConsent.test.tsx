@@ -11,6 +11,7 @@ vi.mock("@/lib/moneyStreak", () => ({ recordMoneyAction: vi.fn() }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), loading: vi.fn(), dismiss: vi.fn() }) }));
 
 import { SnapReceiptFAB } from "../SnapReceiptFAB";
+import { KrePayAIInsights } from "../KrePayAIInsights";
 import { EXTERNAL_READ_CONSENT, externalReadLine } from "@/content/externalReadConsent";
 import { EXTERNAL_READ_CONSENT as SERVER_CONSENT } from "../../../../supabase/functions/_shared/externalReadConsent";
 
@@ -92,5 +93,43 @@ describe("every place that sends a receipt, a document or invoice text to a mode
 describe("the confirmation marker", () => {
   it("is the same value on the client and on the server", () => {
     expect(EXTERNAL_READ_CONSENT).toBe(SERVER_CONSENT);
+  });
+});
+
+describe("every place that sends the person's totals to be explained asks first", () => {
+  const callers = sources("src").filter((f) => {
+    const src = readFileSync(f, "utf8");
+    return /invoke\(\s*["']krepay-ai-insights["']/.test(src) || /invoke\(\s*["']ai-finance["']/.test(src) && /action:\s*["']insights["']/.test(src);
+  });
+  it("finds the known call sites", () => {
+    expect(callers.map((f) => path.basename(f)).sort()).toEqual(["AIFinanceInsights.tsx", "KrePayAIInsights.tsx"]);
+  });
+  for (const f of callers) {
+    it(`${path.basename(f)} confirms before the request, sends the marker, and renders the notice`, () => {
+      const src = readFileSync(f, "utf8");
+      expect(src).toContain("useExternalReadConsent");
+      expect(src).toContain("{consentDialog}");
+      expect(src).toContain('confirmExternalRead("totals")');
+      expect(src).toContain("consent: EXTERNAL_READ_CONSENT");
+      expect(src.indexOf('confirmExternalRead("totals")')).toBeLessThan(src.indexOf("functions.invoke("));
+    });
+  }
+  it("on screen: nothing is sent when the card opens or on Cancel; Send sends the totals once, with the marker", async () => {
+    h.invoke.mockResolvedValue({ data: { summary: "Fine.", anomaly: null, nextAction: null, overdueInvoices: [], generatedAt: "2026-12-17T10:00:00Z" }, error: null });
+    render(<KrePayAIInsights />);
+    expect(h.invoke).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Explain my numbers/ }));
+    expect((await screen.findByTestId("external-read-consent")).textContent).toContain("a summary of your totals, per currency");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByTestId("external-read-consent")).toBeNull());
+    expect(h.invoke).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Explain my numbers/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Send to be read" }));
+    await waitFor(() => expect(h.invoke).toHaveBeenCalledTimes(1));
+    expect(h.invoke).toHaveBeenCalledWith("krepay-ai-insights", { body: { consent: EXTERNAL_READ_CONSENT } });
+    expect(await screen.findByText("Fine.")).toBeInTheDocument();
+  });
+  it("KrePay's explanation no longer runs on its own when the page opens", () => {
+    expect(readFileSync(path.resolve(__dirname, "../KrePayAIInsights.tsx"), "utf8")).not.toMatch(/useEffect\(/);
   });
 });
