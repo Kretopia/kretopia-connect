@@ -62,7 +62,7 @@ describe("the tools that confirm, vouch, publish or move money always wait for a
 
   it("the tools that write to the person's own records on their own are known and listed; none verifies, publishes or moves money (add_credit records a self-reported claim)", () => {
     const autoWritesToRecords = Object.entries(TOOL_POLICY).filter(([, p]) => p.risk === "own_record" && p.floor === "safe_auto").map(([t]) => t).sort();
-    expect(autoWritesToRecords).toEqual(["add_credit", "create_task", "mark_lead", "mark_task_done", "remember", "scan_receipt", "schedule_reminder"]);
+    expect(autoWritesToRecords).toEqual(["add_credit", "create_task", "mark_lead", "mark_task_done", "remember", "schedule_reminder"]);
   });
 });
 

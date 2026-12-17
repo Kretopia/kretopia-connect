@@ -6,6 +6,8 @@
 // nowhere to put it, and any such key in a model reply is refused. Everything returned is a draft for the person to review;
 // nothing is written to their invoices here. Text from a scan, photo or paste is data: it is fenced, never obeyed.
 
+import { EXTERNAL_READ_CONSENT } from "./externalReadConsent.ts";
+
 export const PREFILL_SOURCES = ["scan", "photo", "text", "project", "milestone"] as const;
 export type PrefillSource = (typeof PREFILL_SOURCES)[number];
 
@@ -60,9 +62,11 @@ export function parsePrefillRequest(raw: unknown): RequestCheck {
   if (!isObject(raw)) return { ok: false, error: "Send a JSON object." };
   const source = raw.source;
   if (source !== "scan" && source !== "photo" && source !== "text") return { ok: false, error: "Unknown source." };
-  const allowed = source === "text" ? ["source", "text"] : ["source", "image_base64"];
+  const allowed = source === "text" ? ["source", "text", "consent"] : ["source", "image_base64", "consent"];
   const extra = Object.keys(raw).filter((k) => !allowed.includes(k));
   if (extra.length) return { ok: false, error: `Unexpected field: ${extra[0]}.` };
+  // The person confirmed "send to be read" in the app; a request without that marker reads nothing (see receiptScan.ts).
+  if (raw.consent !== EXTERNAL_READ_CONSENT) return { ok: false, error: "Nothing was read. The app asks before a document is sent, update the page and try again." };
 
   if (source === "text") {
     const text = typeof raw.text === "string" ? raw.text.trim() : "";
@@ -300,13 +304,13 @@ export function buildPrefillMessages(request: PrefillRequest) {
 }
 
 /** The arguments of the forced tool call, or null when the reply did not make exactly that call. Free text is ignored. */
-export function toolArguments(completion: unknown): unknown {
+export function toolArguments(completion: unknown, toolName: string = PREFILL_TOOL.function.name): unknown {
   const choices = isObject(completion) && Array.isArray(completion.choices) ? completion.choices : [];
   const message = isObject(choices[0]) && isObject(choices[0].message) ? choices[0].message : null;
   const calls = message && Array.isArray(message.tool_calls) ? message.tool_calls : [];
   if (calls.length !== 1 || !isObject(calls[0]) || !isObject(calls[0].function)) return null;
   const fn = calls[0].function;
-  if (fn.name !== PREFILL_TOOL.function.name || typeof fn.arguments !== "string") return null;
+  if (fn.name !== toolName || typeof fn.arguments !== "string") return null;
   try {
     return JSON.parse(fn.arguments);
   } catch {

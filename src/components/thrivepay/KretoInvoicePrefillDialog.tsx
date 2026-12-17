@@ -10,6 +10,7 @@ import { KretoMark } from "@/components/brand/KretoMark";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { useExternalReadConsent } from "@/components/thrivepay/ExternalReadConsent";
+import { EXTERNAL_READ_CONSENT } from "@/content/externalReadConsent";
 import { imageToBase64, prefillFromOwnRecords, UNCERTAIN_BELOW, type InvoicePrefill } from "@/lib/invoicePrefill";
 
 type Mode = "text" | "photo" | "project";
@@ -93,7 +94,7 @@ export function KretoInvoicePrefillDialog({ open, onOpenChange, onUse }: Props) 
     setBusy(true);
     setError(null);
     try {
-      const { data, error: e } = await supabase.functions.invoke("kreto-invoice-prefill", { body });
+      const { data, error: e } = await supabase.functions.invoke("kreto-invoice-prefill", { body: { ...body, consent: EXTERNAL_READ_CONSENT } });
       if (e || !data?.prefill) {
         setError(typeof data?.error === "string" ? data.error : "I couldn't read that. Nothing was changed.");
         return;

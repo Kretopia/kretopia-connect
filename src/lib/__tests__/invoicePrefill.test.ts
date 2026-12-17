@@ -12,6 +12,7 @@ import {
   toolArguments,
   validatePrefill,
 } from "../../../supabase/functions/_shared/invoicePrefill";
+import { EXTERNAL_READ_CONSENT } from "../../../supabase/functions/_shared/externalReadConsent";
 import { dispatchWhenHandled, prefillFromOwnRecords, prefillToFormValues } from "@/lib/invoicePrefill";
 import { governedTier, toolPolicy } from "../../../supabase/functions/_shared/kretoToolPolicy";
 
@@ -81,11 +82,18 @@ describe("schema validation", () => {
   });
 
   it("accepts only the three model sources, with exactly the fields each needs", () => {
-    expect(parsePrefillRequest({ source: "text", text: "Two days at 400 EUR" }).ok).toBe(true);
-    expect(parsePrefillRequest({ source: "photo", image_base64: "A".repeat(200) }).ok).toBe(true);
-    for (const bad of [null, [], { source: "project", project_id: "x" }, { source: "text" }, { source: "text", text: "hello there", status: "paid" }, { source: "photo", image_base64: "short" }, { source: "text", text: "x".repeat(20_001) }]) {
+    const consent = { consent: EXTERNAL_READ_CONSENT };
+    expect(parsePrefillRequest({ source: "text", text: "Two days at 400 EUR", ...consent }).ok).toBe(true);
+    expect(parsePrefillRequest({ source: "photo", image_base64: "A".repeat(200), ...consent }).ok).toBe(true);
+    for (const bad of [null, [], { source: "project", project_id: "x", ...consent }, { source: "text", ...consent }, { source: "text", text: "hello there", status: "paid", ...consent }, { source: "photo", image_base64: "short", ...consent }, { source: "text", text: "x".repeat(20_001), ...consent }]) {
       expect(parsePrefillRequest(bad).ok).toBe(false);
     }
+  });
+
+  it("reads nothing unless the request says the person confirmed it", () => {
+    expect(parsePrefillRequest({ source: "text", text: "Two days at 400 EUR" }).ok).toBe(false);
+    expect(parsePrefillRequest({ source: "text", text: "Two days at 400 EUR", consent: true }).ok).toBe(false);
+    expect(parsePrefillRequest({ source: "photo", image_base64: "A".repeat(200), consent: "yes" }).ok).toBe(false);
   });
 });
 

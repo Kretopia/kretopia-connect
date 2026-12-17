@@ -102,7 +102,8 @@ export type AiCreditFeature =
   | "match_generation"
   | "scout_scan"
   | "attachment_parse"
-  | "invoice_prefill";
+  | "invoice_prefill"
+  | "receipt_scan";
 
 export type AiGateDenialReason = "allowance" | "budget";
 

@@ -60,6 +60,20 @@ What reaches the model, and how a test keeps it that way:
 Not covered here (P13, needs your go): the other features that summarise money with a model (KrePay insights, weekly recap, daily briefing, chase drafts, finance advisor).
 Not verified: the legal wording, what the outside provider retains (not claimed anywhere in the notice), anything on the real backend, and a redeploy of the functions that import the context (`thrive-ai-chat`, `desk-ai`, `desk-agent`, `copilot-planner`, `thrive-memory-extract`).
 
+### 3.3a Extraction functions (slice C6, built; the server side of E4)
+
+C4 put the question on the screen. C6 makes the two functions that send a document to a model hold to the same rules as every other metered model call, and refuse to read without the question having been asked.
+
+- **A confirmation marker, checked by the server.** Both functions refuse a request that does not carry `consent: "per_use"` (`scan-receipt` answers 400 with code `CONSENT_REQUIRED`). The three screens send it only after the "Send to be read" dialog. This is not proof against the account owner (who could set it by hand and is the one consenting): it stops an old page, a script or a Kreto tool from reading a document with no question asked. The value is the same on both sides (`_shared/externalReadConsent.ts`, mirrored in `src/content/externalReadConsent.ts`, a test keeps them equal).
+- **`scan-receipt` now matches `kreto-invoice-prefill`** (`_shared/receiptScan.ts`, pure and tested): who is asking is validated first; the request takes one base64 image and the marker, nothing else (it used to accept an `image_url`, which made the provider fetch any link, and nothing used it); a daily allowance is reserved before the call and released if it fails (`receipt_scan` in the credit ledger); the provider's receipt is recorded; the model may only call one forced tool; every returned field is checked.
+- **Unknown is not zero, and not USD.** A receipt amount that is zero, negative or absurd comes back `null`; a currency that is not a real code comes back `null` (it used to default to USD); a date that is not a real day, is more than a day ahead or older than five years comes back `null`. The review form names what to check ("Check before saving: amount, date."), because the form still fills today's date or a default currency so the person can save quickly, and that must not look like something Kreto read.
+- **A reply that tries to act is refused whole** (a key such as status, payout, send, owner). Items are bounded (30, text cleaned of hidden characters).
+- **`scan_receipt` is a Kreto tool that asks each time** (`kretoToolPolicy.ts`, risk `external`). It was `auto("own_record")`, which would let the orchestrator send a receipt to a provider without the question. No executor runs it today, so nothing changed in behaviour; the floor stops one being added by accident.
+
+Not changed: the model and what the provider retains; the invoice prefill's own validation (already strict); the tax-deductible tick, which is still the model's suggestion for the person to review.
+Order for Noé: paste `docs/security/RECEIPT_SCAN_CREDIT_FEATURE_PASTE.sql` on the Cloud backend first (without its row the receipt scanner refuses every call, fail closed), then let the app publish, then redeploy `scan-receipt` and `kreto-invoice-prefill`. Deploying a function before the page is published makes the old page's scan fail with a plain error until the page updates.
+Not verified: anything on the real backend, the legal wording, a real receipt through the real provider, and the new line on screen at 390 and 1440 (covered by a component test only).
+
 ### 3.4 Plans and destinations
 
 Every proposal must have a reviewable destination. For an action: the approval card (exists). For a plan: a "Review plan" link to the page that already renders `CopilotPlanCard` with whole-plan approval (to be confirmed in slice C3), instead of the current dead-end note.
@@ -79,7 +93,7 @@ Every proposal must have a reviewable destination. For an action: the approval c
 | C3 | Plans lead to a reviewable destination (E8) | no | low |
 | C4 | Sensitive-data boundary for the chat context (E3) | **built (P8 option A)** | medium |
 | C5 | Measurement table + RPC + estimated time saved + cost per person view | **yes, P9** (schema + RLS) | medium |
-| C6 | Extraction features (E4) | **yes, P8 decision** | high |
+| C6 | Extraction features (E4) | **built (server side of P8)** | high |
 
 ## 5. Decisions that are not engineering's
 
