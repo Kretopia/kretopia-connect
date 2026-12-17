@@ -25,6 +25,13 @@ describe("role art lookup", () => {
     expect(roleArtFor({ category: "design-brand", title: "Brand designer" }).scene).toBe("studio");
   });
 
+  it("gives gigs of one family different rooms when the title says enough, and leaves exact scenes alone", () => {
+    const scenes = ["Senior Software Engineer", "Engineering Manager", "Frontend Engineer", "Full-Stack Engineer"].map((title) => roleArtFor({ category: "engineering", title }).scene);
+    expect(scenes).toEqual(["workspace", "office", "studio", "coworking"]);
+    expect(roleArtFor({ category: "social-community", title: "Social Media Manager" })).toEqual({ scene: "social", fit: "exact" });
+    expect(roleArtFor({ category: "marketing", title: "Marketing Manager" }).scene).toBe("campaign");
+  });
+
   it("classifies by title when it was not", () => {
     expect(roleArtFor({ title: "Music producer for an indie label" }).scene).toBe("music-studio");
     expect(roleArtFor({ title: "Senior Software Engineer" }).scene).toBe("workspace");

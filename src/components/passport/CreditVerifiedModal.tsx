@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import Confetti from "react-dom-confetti";
+import Confetti from "@/components/ui/confetti";
 import { Check } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -45,7 +45,7 @@ export function CreditVerifiedModal({ reward, totalXp, onClose }: CreditVerified
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[hsl(var(--energy)/0.4)] bg-[hsl(var(--energy)/0.12)] px-3 py-1 text-xs font-semibold">
               <Check className="h-3.5 w-3.5 text-[hsl(var(--energy))]" aria-hidden />{CREDIT_TRUST_LABEL[creditTrust(reward?.status)]}
             </span>
-            <span className="k-gradient-text text-2xl font-extrabold tabular-nums" aria-label={`${reward?.points} points earned`}>+{reward?.points} pts</span>
+            <span className="text-foreground text-2xl font-extrabold tabular-nums" aria-label={`${reward?.points} points earned`}>+{reward?.points} pts</span>
           </div>
           {typeof totalXp === "number" ? <p className="text-xs text-muted-foreground">You now have {totalXp.toLocaleString()} points.</p> : null}
           <Button variant="hero" className="min-h-11 w-full" onClick={onClose}>Keep building</Button>

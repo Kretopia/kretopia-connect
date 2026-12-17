@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import Confetti from "react-dom-confetti";
+import Confetti from "@/components/ui/confetti";
 import { CheckCircle2, Trophy, Calendar, Sparkles } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";

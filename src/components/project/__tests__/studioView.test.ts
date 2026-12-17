@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseDeepLinkTab } from "@/lib/studioNotifications";
 import { moreTabsOf, studioViewOf } from "../StudioProjectBar";
+import { studioNavGroups, studioSectionLabel } from "../StudioSidebar";
 
 describe("the two Studio views", () => {
   it("puts the crew's tabs under Together and everything else under Build", () => {
@@ -20,5 +21,18 @@ describe("the two Studio views", () => {
       for (const id of shown) expect(more).not.toContain(id);
       expect(new Set(more).size).toBe(more.length);
     }
+  });
+
+  it("lists every section once in the sidebar: the work, the people, then the rest", () => {
+    for (const ws of ["general", "music_project", "event_production"] as const) {
+      const groups = studioNavGroups(ws, "paid");
+      expect(groups.slice(0, 2).map((g) => g.id)).toEqual(["build", "together"]);
+      expect(groups[0].items.map((i) => i.id)).toEqual(["today", "brief", "tasks", "files", "approvals", "snapshot"]);
+      expect(groups[1].items.map((i) => i.id)).toEqual(["messages", "schedule", "crew"]);
+      const ids = groups.flatMap((g) => g.items.map((i) => i.id));
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+    expect(studioSectionLabel("messages", "general", "paid")).toBe("Chat");
+    expect(studioSectionLabel("today", "general", "paid")).toBe("Overview");
   });
 });

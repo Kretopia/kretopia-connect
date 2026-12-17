@@ -72,7 +72,7 @@ export function EarningsKpiStrip({ sym, stats, currency }: { sym: string; stats:
           <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             <c.icon className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> {c.label}
           </p>
-          <p className="k-gradient-text mt-1.5 truncate font-mono text-2xl font-black tabular-nums tracking-tight">{c.value}</p>
+          <p className="text-foreground mt-1.5 truncate font-mono text-2xl font-black tabular-nums tracking-tight">{c.value}</p>
           <p className={cn("mt-1 line-clamp-2 text-[11px]", c.warn ? "font-semibold text-destructive" : "text-muted-foreground")}>{c.detail}</p>
         </div>
       ))}

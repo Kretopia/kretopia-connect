@@ -148,7 +148,7 @@ function Stat({ label, value }: { label: string; value: number | string }) {
   return (
     <div>
       <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="text-lg font-black k-gradient-text tabular-nums">{value}</dd>
+      <dd className="text-lg font-black text-foreground tabular-nums">{value}</dd>
     </div>
   );
 }

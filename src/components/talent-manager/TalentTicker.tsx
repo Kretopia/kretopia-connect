@@ -69,7 +69,7 @@ export function TalentTicker({ cells, loading, onSelect }: { cells: TalentTicker
               </span>
               <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-bold text-muted-foreground">{c.symbol}</span>
             </span>
-            <span className="k-gradient-text mt-2 block truncate font-mono text-3xl font-black tabular-nums tracking-tight">{loading ? "—" : c.value}</span>
+            <span className="text-foreground mt-2 block truncate font-mono text-3xl font-black tabular-nums tracking-tight">{loading ? "—" : c.value}</span>
             <span className="mt-1 block">{c.change !== undefined ? <Delta change={c.change} /> : <span className="text-[11px] text-muted-foreground">{c.detail}</span>}</span>
             <span className="mt-2 block">
               {c.trend ? (

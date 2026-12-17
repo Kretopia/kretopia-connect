@@ -34,8 +34,8 @@ export function TalentEarnings({ commissions, totals, rate, formatAmount }: Tale
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-2xl border border-border/70 bg-card p-3"><p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Paid</p><p className="k-gradient-text font-mono text-2xl font-black tabular-nums">{formatAmount(totals.paid)}</p></div>
-        <div className="rounded-2xl border border-border/70 bg-card p-3"><p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Pending</p><p className="k-gradient-text font-mono text-2xl font-black tabular-nums">{formatAmount(totals.pending)}</p></div>
+        <div className="rounded-2xl border border-border/70 bg-card p-3"><p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Paid</p><p className="text-foreground font-mono text-2xl font-black tabular-nums">{formatAmount(totals.paid)}</p></div>
+        <div className="rounded-2xl border border-border/70 bg-card p-3"><p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Pending</p><p className="text-foreground font-mono text-2xl font-black tabular-nums">{formatAmount(totals.pending)}</p></div>
       </div>
       {totals.otherCurrency > 0 && <p className="text-xs text-muted-foreground">{totals.otherCurrency} commission{totals.otherCurrency === 1 ? " is" : "s are"} in another currency: listed below, not added to these totals.</p>}
       <div className="flex items-center gap-1 rounded-full bg-muted p-1 w-fit" role="group" aria-label="Filter commissions">
@@ -54,7 +54,7 @@ export function TalentEarnings({ commissions, totals, rate, formatAmount }: Tale
                 <p className="truncate text-xs text-muted-foreground">{format(new Date(c.created_at), "MMM d, yyyy")} · {c.commission_rate}% of {formatCurrencyAmount(c.gross_amount, c.currency) ?? c.gross_amount.toFixed(2)}</p>
               </div>
               <div className="shrink-0 text-right">
-                <p className="k-gradient-text font-mono text-base font-black tabular-nums">{formatCurrencyAmount(c.commission_amount, c.currency) ?? c.commission_amount.toFixed(2)}</p>
+                <p className="text-foreground font-mono text-base font-black tabular-nums">{formatCurrencyAmount(c.commission_amount, c.currency) ?? c.commission_amount.toFixed(2)}</p>
                 <Badge variant={c.status === "paid" ? "default" : "secondary"} className="rounded-full text-[10px] capitalize">{c.status}</Badge>
               </div>
             </li>

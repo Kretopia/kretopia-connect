@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { extractInvokeError } from "@/lib/extractInvokeError";
 import { isThinListing } from "@/lib/scoutListing";
 import { readDiscoveryPages } from "@/lib/discoveryPages";
+import { loadScoutPassportFacts, passportFieldIds, personalizeGigs, type ScoutPassportFacts } from "@/lib/scoutPersonalization";
 import {
   LIVE_INTERVAL_MS,
   degradedNote,
@@ -41,6 +42,7 @@ export function ScoutScanProvider({ embedded = false, children }: ScoutScanProvi
   const queryClient = useQueryClient();
   const userId = user?.id;
   const queryKey = ["scouted-gigs", userId] as const;
+  const passportKey = ["scout-passport-facts", userId] as const;
 
   const [scanning, setScanning] = useState(false);
   const [liveRefreshing, setLiveRefreshing] = useState(false);
@@ -58,13 +60,15 @@ export function ScoutScanProvider({ embedded = false, children }: ScoutScanProvi
     refetchInterval: scanning ? 3_000 : 60_000,
     queryFn: async () => {
       if (!userId) return [];
-      const { data: dismissedRows, error: dismissedError } = await supabase
+      // One read of this person's own actions: what they dismissed leaves the list, what they saved or applied to nudges its order.
+      const { data: actionRows, error: dismissedError } = await supabase
         .from("scouted_gig_actions")
         .select("scouted_gig_id, action")
         .eq("user_id", userId)
-        .eq("action", "dismissed");
+        .in("action", ["dismissed", "saved", "applied"])
+        .limit(2000);
       if (dismissedError) throw dismissedError;
-      const dismissed = new Set((dismissedRows || []).map((a) => a.scouted_gig_id));
+      const dismissed = new Set((actionRows || []).filter((a) => a.action === "dismissed").map((a) => a.scouted_gig_id));
       const usable = (g: ScoutedGig) => !dismissed.has(g.id) && !isThinListing(g);
       const now = new Date().toISOString();
       const { data, error } = await readDiscoveryPages<ScoutedGig>((from, to) => supabase
@@ -77,10 +81,35 @@ export function ScoutScanProvider({ embedded = false, children }: ScoutScanProvi
         .order("id", { ascending: true })
         .range(from, to), { pageSize: 100, enough: rows => rows.filter(usable).length >= 300 });
       if (error) throw error;
-      return data.filter(usable);
+      // The Passport as it is now, read once and shared (the list re-reads every minute; the Passport does not need to).
+      // If it cannot be read the list is shown as stored: an error is not a verdict on anyone's skills.
+      const facts = await queryClient
+        .fetchQuery({ queryKey: passportKey, queryFn: () => loadScoutPassportFacts(userId), staleTime: 5 * 60_000 })
+        .catch(() => null);
+      return personalizeGigs(data.filter(usable), facts, { actions: actionRows ?? [] });
     },
     enabled: !!userId,
   });
+
+  // The same facts, for what is drawn around the list (which fields come first). Filled by the list's own read above.
+  const { data: passportFacts = null } = useQuery<ScoutPassportFacts | null>({
+    queryKey: passportKey,
+    queryFn: () => loadScoutPassportFacts(userId!),
+    enabled: !!userId,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+
+  // An edit to the Passport changes who the list is for: read both again.
+  useEffect(() => {
+    const refresh = () => {
+      void queryClient.invalidateQueries({ queryKey: passportKey });
+      void queryClient.invalidateQueries({ queryKey });
+    };
+    window.addEventListener("kretopia:profile-updated", refresh);
+    return () => window.removeEventListener("kretopia:profile-updated", refresh);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   // This person's own actions: the counts under the list and the Wrapped signals.
   const { data: actions = [], isFetched: actionsReady } = useQuery({
@@ -228,6 +257,7 @@ export function ScoutScanProvider({ embedded = false, children }: ScoutScanProvi
     actions,
     actionsReady,
     profile,
+    passportFields: passportFieldIds(passportFacts),
     progress,
     lastRunAt,
     scanning,

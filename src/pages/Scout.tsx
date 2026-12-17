@@ -28,6 +28,7 @@ import { refreshAfterOpportunityPost } from "@/lib/opportunityPosted";
 import { useUserRole } from "@/hooks/useUserRole";
 import { ScoutGigDialog } from "@/components/opportunity/ScoutGigDialog";
 import { ScanText } from "lucide-react";
+import { SegmentedToggle } from "@/components/ui/segmented-toggle";
 
 // The post form is large and only needed on click: load it then, and keep it mounted once opened so a draft survives closing.
 const PostOpportunityDialog = lazyWithRetry(() =>
@@ -149,9 +150,7 @@ const Scout = () => {
         {tab === "scouted" && <ScoutedGigsSection scanSurface="wrapped" />}
         {tab === "all" && <ScoutAllSources initialQuery={contextQuery} />}
         {tab === "shortlist" && <div className="space-y-4">
-          <div role="group" aria-label="Shortlist lists" className="flex w-fit items-center gap-1 rounded-full bg-muted p-1">
-            {([ ["saved", "Saved gigs"], ["open", "Open gigs"] ] as const).map(([id, label]) => <Button key={id} variant="ghost" size="sm" aria-pressed={shortlistView === id} onClick={() => setShortlistView(id)} className={`min-h-9 rounded-full px-4 text-xs font-semibold ${shortlistView === id ? "bg-primary text-primary-foreground shadow-[var(--shadow-glow)] hover:bg-primary" : "text-muted-foreground"}`}>{label}</Button>)}
-          </div>
+          <SegmentedToggle label="Shortlist lists" value={shortlistView} onChange={setShortlistView} options={[{ id: "saved", label: "Saved gigs" }, { id: "open", label: "Open gigs" }]} />
           {shortlistView === "saved" ? <ShortlistedGigs onOpenForYou={() => switchTab("scouted")} /> : <OpportunitiesFeed onOpenForYou={() => switchTab("scouted")} scoutCards />}
         </div>}
         </ScoutResultsWrapped>

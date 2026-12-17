@@ -7,6 +7,7 @@ import { ProjectSettingsMenu } from "@/components/project/ProjectSettingsMenu";
 import { SimpleProjectHeader } from "@/components/project/SimpleProjectHeader";
 import { WorkspaceSidebar } from "@/components/project/WorkspaceSidebar";
 import { StudioProjectBar } from "@/components/project/StudioProjectBar";
+import { StudioSidebar } from "@/components/project/StudioSidebar";
 import { InviteCollaboratorDialog } from "@/components/project/InviteCollaboratorDialog";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { KretoMark } from "@/components/brand/KretoMark";
@@ -263,9 +264,9 @@ const ThriveDesk = () => {
     <div className="flex flex-col overflow-hidden bg-background h-[calc(100dvh-4rem)] pb-[calc(8.5rem+env(safe-area-inset-bottom))] touch-pan-y lg:h-[100dvh] lg:pb-16">
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
-        {/* One header for the whole Studio: the Studios switcher, the project's identity (title, status, the crew, calls), the Build /
-            Together switch, a Tools menu with every other tab, and the one primary action, Invite. The global features stay in the main top
-            bar. Where the project stands lives in the progress dock at the bottom of the room (StudioProgressDock). */}
+        {/* One header for the whole Studio: the Studios switcher, the project's identity (title, status, the crew, calls) and the one
+            primary action, Invite. Its sections (Build, Together, More tools) are the sidebar below. The global features stay in the main
+            top bar. Where the project stands lives in the progress dock at the bottom of the room (StudioProgressDock). */}
         <StudioProjectBar
           leading={
             <Popover open={switcherOpen} onOpenChange={setSwitcherOpen}>
@@ -338,8 +339,18 @@ const ThriveDesk = () => {
           />
         )}
 
-        {/* Content */}
+        {/* The sidebar on the left (from tablet width up), the section that is open on the right. */}
         <div className="flex-1 flex min-h-0 overflow-hidden">
+          <StudioSidebar
+            className="hidden md:flex"
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            workspaceType={project?.workspace_type ?? "general"}
+            dealType={project?.deal_type ?? "paid"}
+            taskCount={tasks.filter((t) => t.status !== "done").length}
+            messageCount={messages.length}
+          />
+          <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
           {isStudioRoom ? (
             <StudioRoom
               project={project}
@@ -369,6 +380,7 @@ const ThriveDesk = () => {
               onUpdate={fetchProjectData}
             />
           )}
+          </div>
         </div>
       </div>
 

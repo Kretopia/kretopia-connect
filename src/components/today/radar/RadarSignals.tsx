@@ -56,7 +56,7 @@ function SignalTile({ s }: { s: Signal }) {
           ) : s.state === "error" ? (
             <span className="block text-4xl font-extrabold leading-none text-muted-foreground" title="Couldn't load this one">–</span>
           ) : (
-            <span className="k-gradient-text block text-4xl font-extrabold leading-none tabular-nums" aria-label={String(s.value)}>{shown}</span>
+            <span className="text-foreground block text-4xl font-extrabold leading-none tabular-nums" aria-label={String(s.value)}>{shown}</span>
           )}
           <span className="mt-1.5 block text-xs font-semibold text-foreground">{s.label}</span>
           {hint ? <span className="block font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground">{hint}</span> : null}

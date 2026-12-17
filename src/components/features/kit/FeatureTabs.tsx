@@ -15,9 +15,9 @@ export interface FeatureTabDef {
 }
 
 /**
- * The three sections as illustrated cards: a Kreto scene thumbnail, the name and one line each. The one that is on is lifted
- * by a Kretopia-gradient outline, a soft glow, a gradient icon chip and a live dot; the others stay quiet. Nothing is drawn
- * under a tab (no bar, no dark wash), so the cards read the same on Daylight and Midnight.
+ * The three sections as illustrated cards: a Kreto scene thumbnail, the name and one line each. The one that is on has a solid
+ * raised surface, an ink outline and a dot; the others stay quiet. No gradient, no glow and nothing drawn under a tab, so the
+ * cards read the same on Daylight and Midnight and the choice is told by contrast alone.
  */
 export function FeatureTabBar({ tabs, label }: { tabs: FeatureTabDef[]; value?: string; label?: string }) {
   return (
@@ -29,10 +29,9 @@ export function FeatureTabBar({ tabs, label }: { tabs: FeatureTabDef[]; value?: 
           // The page draws the panel itself, so there is nothing for aria-controls to point at.
           aria-controls={undefined}
           className={cn(
-            "group relative min-h-16 justify-start gap-3 rounded-2xl border border-border/70 bg-card p-2.5 text-left font-normal text-foreground shadow-none transition-all sm:p-3",
-            "hover:border-primary/40 hover:bg-card",
-            "data-[state=active]:border-transparent data-[state=active]:bg-card data-[state=active]:shadow-[var(--shadow-glow)]",
-            "data-[state=active]:[background:linear-gradient(hsl(var(--card)),hsl(var(--card)))_padding-box,var(--k-text-gradient)_border-box]",
+            "group relative min-h-16 justify-start gap-3 rounded-2xl border border-border/70 bg-card p-2.5 text-left font-normal text-muted-foreground shadow-none transition-colors duration-200 sm:p-3",
+            "hover:border-foreground/30 hover:bg-card hover:text-foreground",
+            "data-[state=active]:border-foreground/70 data-[state=active]:bg-muted data-[state=active]:text-foreground data-[state=active]:shadow-none",
           )}
         >
           <span className="relative hidden size-11 shrink-0 overflow-hidden rounded-xl border border-border/60 sm:block">
@@ -42,13 +41,13 @@ export function FeatureTabBar({ tabs, label }: { tabs: FeatureTabDef[]; value?: 
             <t.icon className="h-4 w-4" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-1.5 text-xs font-bold group-data-[state=active]:[background-image:var(--k-text-gradient)] group-data-[state=active]:[-webkit-background-clip:text] group-data-[state=active]:[background-clip:text] group-data-[state=active]:[-webkit-text-fill-color:transparent] sm:text-sm">
-              <t.icon className="hidden h-4 w-4 shrink-0 text-primary sm:block" aria-hidden="true" />
+            <span className="flex items-center gap-1.5 text-xs font-bold text-foreground sm:text-sm">
+              <t.icon className="hidden h-4 w-4 shrink-0 text-muted-foreground group-data-[state=active]:text-foreground sm:block" aria-hidden="true" />
               <span className="truncate">{t.label}</span>
             </span>
             <span aria-hidden="true" className="hidden truncate text-[11px] text-muted-foreground sm:block">{t.hint}</span>
           </span>
-          <span aria-hidden className="absolute right-2.5 top-2.5 hidden size-2 rounded-full bg-primary motion-safe:animate-pulse group-data-[state=active]:block" />
+          <span aria-hidden className="absolute right-2.5 top-2.5 hidden size-2 rounded-full bg-foreground group-data-[state=active]:block" />
         </TabsTrigger>
       ))}
     </TabsList>

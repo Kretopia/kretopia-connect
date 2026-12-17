@@ -453,7 +453,7 @@ export default function ThrivePay() {
           <Card className="rounded-2xl border-border/60 shadow-none">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
-                <div className="k-gradient-text inline-block text-4xl font-black tracking-tight">{getFeeDisplayText(subscriptionTier)}</div>
+                <div className="text-foreground inline-block text-4xl font-black tracking-tight">{getFeeDisplayText(subscriptionTier)}</div>
                 <p className="text-xs text-muted-foreground">per transaction · Stripe fees (~2.9% + 30¢) separate</p>
               </div>
               {subscriptionTier === "free" && (

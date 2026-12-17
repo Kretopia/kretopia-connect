@@ -5,8 +5,8 @@ import { CATEGORY_IDS, classifyOpportunity, type CategoryId } from "@/lib/opport
  * Which Kretopia illustration an opportunity wears, by the kind of role it is. One lookup, two small tables:
  *
  *  - ROLE_ART maps each family of the opportunity taxonomy (the same one Scout's filters use) to one of Kreto's scenes.
- *  - TITLE_ART names the few roles whose scene is more exact than their family's (a podcast host is "Audio & music" or "Writing", but
- *    the microphone scene is theirs), matched on the title.
+ *  - TITLE_ART names the roles whose scene is truer than their family's (a podcast host is "Audio & music" or "Writing", but the
+ *    microphone scene is theirs; an engineering manager sits in the office, a front-end engineer at the design desk), matched on the title.
  *
  * Every picture is a local asset in src/assets/brand/kreto: nothing is fetched from anywhere else, and a listing's own (third-party)
  * image is never used for the cover. Each scene is a different room, so the card's background changes with the role.
@@ -58,6 +58,15 @@ export const ROLE_ART: Record<CategoryId, RoleArt> = {
 export const TITLE_ART: Array<{ match: RegExp; art: RoleArt }> = [
   { match: /\b(podcast\w*|voice[- ]?over|voiceover|radio|broadcast\w*|announcer|live audio)\b/i, art: { scene: "soundstages", fit: "exact" } },
   { match: /\b(recruit\w*|talent (acquisition|partner|sourc\w+)|casting|headhunt\w*)\b/i, art: { scene: "talent-search", fit: "exact" } },
+  // The same family would otherwise put one picture on a whole row of cards. These titles say enough to choose a truer room, so a row
+  // of engineering or marketing gigs reads as different jobs. Each is "close": the right kind of place, not Kreto at that exact job.
+  { match: /\b(event|events|festival|conference|venue|tour|stage manager|live production)\b/i, art: { scene: "event", fit: "close" } },
+  { match: /\b(investor relations|fundrais\w*|venture|partnerships?|business development|account executive)\b/i, art: { scene: "investor-deck", fit: "close" } },
+  { match: /\b(customer (success|support|experience)|support (engineer|specialist|agent)|onboarding|implementation)\b/i, art: { scene: "onboarding", fit: "close" } },
+  { match: /\b(launch|go[- ]to[- ]market|growth|product marketing)\b/i, art: { scene: "product-launch", fit: "close" } },
+  { match: /\b((engineering|technical|software|development|platform|data|it) (manager|director|lead)|head of (engineering|technology|data)|vp,? (of )?engineering|cto|chief technology officer|tech lead|(staff|principal) engineer)\b/i, art: { scene: "office", fit: "close" } },
+  { match: /\b(front[- ]?end|ui (engineer|developer)|react|vue|angular|web (designer|developer)|design engineer|creative (developer|technologist))\b/i, art: { scene: "studio", fit: "close" } },
+  { match: /\b(full[- ]?stack|product engineer|founding engineer)\b/i, art: { scene: "coworking", fit: "close" } },
 ];
 
 export interface RoleArtInput {

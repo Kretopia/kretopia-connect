@@ -4,7 +4,7 @@ import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { MessageCircle, Sparkles, Rocket, Send, Check } from 'lucide-react';
 import { KretopiaSpinner } from '@/components/brand/KretopiaLoader';
 import { useNavigate } from 'react-router-dom';
-import Confetti from 'react-dom-confetti';
+import Confetti from '@/components/ui/confetti';
 import { useState, useEffect, useMemo } from 'react';
 import { StartProjectFromMatchDialog } from '@/components/project/StartProjectFromMatchDialog';
 import { supabase } from '@/integrations/supabase/client';

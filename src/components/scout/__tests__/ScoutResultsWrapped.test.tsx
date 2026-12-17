@@ -17,6 +17,7 @@ const value = (over: Partial<ScoutScanValue> = {}): ScoutScanValue => ({
   gigs: [{ id: "a" }, { id: "b" }, { id: "c" }] as never,
   loading: false,
   listError: false,
+  passportFields: [],
   queryKey: ["scouted-gigs", "u1"],
   actions: [],
   actionsReady: true,

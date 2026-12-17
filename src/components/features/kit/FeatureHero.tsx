@@ -41,7 +41,7 @@ export function FeatureHero({ kicker, figure, figureLabel, note, primary, second
           {figure !== undefined && (
             <div>
               {figureLabel && <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{figureLabel}</p>}
-              <p className="k-gradient-text max-w-full truncate text-4xl font-black tracking-tight sm:text-5xl" aria-label={`${figureLabel ?? "Total"} ${figure}`}>{figure}</p>
+              <p className="text-foreground max-w-full truncate text-4xl font-black tracking-tight sm:text-5xl" aria-label={`${figureLabel ?? "Total"} ${figure}`}>{figure}</p>
               {note && (
                 <p className={cn("mt-1.5 flex items-center justify-center gap-1.5 text-xs", note.warn ? "font-medium text-destructive" : "text-muted-foreground")}>
                   {note.warn ? <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" /> : <Clock className="h-3.5 w-3.5" aria-hidden="true" />}

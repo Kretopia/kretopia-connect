@@ -20,7 +20,7 @@ function Ranked({ rows, empty }: { rows: RankRow[]; empty: string }) {
         <li key={r.id}>
           <div className="mb-1 flex items-baseline justify-between gap-3 text-xs">
             <span className="truncate font-medium">{r.label}</span>
-            <span className="k-gradient-text shrink-0 font-mono font-black tabular-nums">{r.count} <span className="font-sans font-normal text-muted-foreground">· {Math.round(r.share * 100)}%</span></span>
+            <span className="text-foreground shrink-0 font-mono font-black tabular-nums">{r.count} <span className="font-sans font-normal text-muted-foreground">· {Math.round(r.share * 100)}%</span></span>
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${r.label}: ${r.count}, ${Math.round(r.share * 100)} percent`}>
             <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(2, (r.count / max) * 100)}%` }} />
@@ -43,7 +43,7 @@ function Funnel({ steps }: { steps: FunnelStep[] }) {
           <div className="h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${s.label}: ${s.count} of ${top}`}>
             <div className="h-full rounded-full bg-primary" style={{ width: `${s.count ? Math.max(3, (s.count / top) * 100) : 0}%`, opacity: 1 - i * 0.12 }} />
           </div>
-          <span className="k-gradient-text w-8 shrink-0 text-right font-mono text-sm font-black tabular-nums">{s.count}</span>
+          <span className="text-foreground w-8 shrink-0 text-right font-mono text-sm font-black tabular-nums">{s.count}</span>
         </li>
       ))}
     </ol>

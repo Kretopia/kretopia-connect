@@ -230,9 +230,59 @@ describe("VoiceFirstCreateModal", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("moves initial focus to the close button", () => {
+  it("moves initial focus to the project name, the first thing to fill in", () => {
     renderModal();
-    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+    expect(screen.getByLabelText("Project name")).toHaveFocus();
+  });
+
+  describe("the short way in: a project from its name alone", () => {
+    it("creates the project in one action, without asking Kreto and without a review step", async () => {
+      renderModal();
+      fireEvent.change(screen.getByLabelText("Project name"), { target: { value: "  Autumn   lookbook shoot " } });
+      fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+
+      await waitFor(() => expect(mocks.projectsInsert).toHaveBeenCalledTimes(1));
+      expect(mocks.projectsInsert.mock.calls[0][0]).toMatchObject({
+        title: "Autumn lookbook shoot", created_by: "test-user-id", status: "active", workspace_type: "general", deal_type: "personal", cover_url: null,
+      });
+      expect(mocks.invoke).not.toHaveBeenCalled();
+      expect(mocks.tasksInsert).not.toHaveBeenCalled();
+      // a clear success state, then the room
+      expect((await screen.findAllByText(/Autumn lookbook shoot/)).length).toBeGreaterThan(0);
+      await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith(expect.stringContaining("new-project-id"), { state: { kretoJustCreated: true } }), { timeout: 4000 });
+    });
+
+    it("says what is missing next to the field, and creates nothing", () => {
+      renderModal();
+      fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+      const field = screen.getByLabelText("Project name");
+      expect(screen.getByRole("alert")).toHaveTextContent("Give your project a name to create it.");
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveFocus();
+      expect(mocks.projectsInsert).not.toHaveBeenCalled();
+      fireEvent.change(field, { target: { value: "Shoot" } });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("keeps type and money as options that are never required", async () => {
+      renderModal();
+      fireEvent.change(screen.getByLabelText("Project name"), { target: { value: "Paid campaign" } });
+      fireEvent.click(screen.getByText("More options"));
+      fireEvent.click(screen.getByLabelText(/Money is involved/));
+      fireEvent.click(screen.getByRole("button", { name: "Create project" }));
+      await waitFor(() => expect(mocks.projectsInsert).toHaveBeenCalledTimes(1));
+      expect(mocks.projectsInsert.mock.calls[0][0]).toMatchObject({ title: "Paid campaign", deal_type: "paid" });
+    });
+
+    it("creates one project however fast Create is pressed twice", async () => {
+      renderModal();
+      fireEvent.change(screen.getByLabelText("Project name"), { target: { value: "Double tap" } });
+      const create = screen.getByRole("button", { name: "Create project" });
+      fireEvent.click(create);
+      fireEvent.click(create);
+      await waitFor(() => expect(mocks.projectsInsert).toHaveBeenCalled());
+      expect(mocks.projectsInsert).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("the Kreto composer is the primary entry point, always visible with no mode toggle needed", () => {

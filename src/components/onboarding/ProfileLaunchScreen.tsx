@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sparkles, Copy, MessageCircle, Twitter, Instagram, ArrowRight, DollarSign, Briefcase, Check, Share2 } from "lucide-react";
-import Confetti from "react-dom-confetti";
+import Confetti from "@/components/ui/confetti";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { kGlow } from "@/lib/kGradient";

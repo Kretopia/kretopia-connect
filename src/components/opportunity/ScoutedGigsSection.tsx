@@ -17,7 +17,7 @@ import {
   CheckCircle2, Trophy, Banknote,
 } from "lucide-react";
 import { ScoutPreferencesDialog } from "./ScoutPreferencesDialog";
-import { ScoutEvidence } from "./ScoutEvidence";
+import { ScoutEvidence, ScoutMatchDetail } from "./ScoutEvidence";
 import { ScoutScanProvider } from "@/components/scout/ScoutScanProvider";
 import { useOptionalScoutScan, useScoutScan } from "@/components/scout/scoutScanContext";
 import type { ScoutedGig } from "@/components/scout/scout.types";
@@ -38,6 +38,7 @@ import { KretoScene } from "@/components/brand/KretoScene";
 import { ScoutGigCard, ScoutPill, ScoutSaveButton, compactDetails } from "@/components/scout/ScoutGigCard";
 import { CardIconButton } from "@/components/cards/CardShell";
 import { buildApplicationPrompt, draftWithKreto, loadPassportContext, type OpportunityFacts } from "@/lib/kretoDraft";
+import { freshnessOf, rawDates } from "../../../supabase/functions/_shared/scoutFreshness";
 
 const SOURCE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
   web: Globe, linkedin: Linkedin, instagram: Instagram, ats: Briefcase, gigboard: Briefcase,
@@ -73,6 +74,9 @@ function SourceLine({ gig, className }: { gig: ScoutedGig; className?: string })
       <span className="shrink-0">
         {gig.posted_at ? "posted" : "found"} {formatDistanceToNow(new Date(gig.posted_at || gig.scouted_at), { addSuffix: true }).replace("about ", "")}
       </span>
+      {freshnessOf(gig).tier === "week" && gig.posted_at ? (
+        <span className="shrink-0 rounded border border-border px-1 py-px text-[9px] font-semibold uppercase tracking-wide text-foreground">New this week</span>
+      ) : null}
     </div>
   );
 }
@@ -161,7 +165,7 @@ function ScoutedGigsBody({ limit, scanSurface = "inline" }: ScoutedGigsSectionPr
     setBrokenImageIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
   const {
     gigs, loading, listError, queryKey, actions, progress, lastRunAt, scanning, liveRefreshing,
-    scanElapsed, scanUnavailable, scanNote, scanNow, profile,
+    scanElapsed, scanUnavailable, scanNote, scanNow, profile, passportFields,
   } = useScoutScan();
   const gigStates = useMemo(() => gigStatesById(actions), [actions]);
   const savedIds = useMemo(() => new Set(actions.filter((a) => a.action === "saved").map((a) => a.scouted_gig_id)), [actions]);
@@ -325,6 +329,7 @@ function ScoutedGigsBody({ limit, scanSurface = "inline" }: ScoutedGigsSectionPr
     const saved = savedIds.has(g.id);
     const brief = g.full_description ?? g.description;
     const found = formatDistanceToNow(new Date(g.posted_at || g.scouted_at), { addSuffix: true }).replace("about ", "");
+    const verifiedAt = rawDates(g.raw).verified_at;
     // Only the fields this gig really has.
     const details = compactDetails([
       g.company && { label: "Company", value: g.company },
@@ -332,7 +337,10 @@ function ScoutedGigsBody({ limit, scanSurface = "inline" }: ScoutedGigsSectionPr
       hasRealCompensation(g.compensation) && { label: "Pay", value: g.compensation },
       { label: "Source", value: `${g.source_name || g.source} (external, unclaimed)` },
       { label: g.posted_at ? "Posted" : "Found by Scout", value: found },
+      // The last time the posting's own page was seen open. A different fact from when it was posted, and said as such.
+      verifiedAt && { label: "Last seen open", value: formatDistanceToNow(new Date(verifiedAt), { addSuffix: true }).replace("about ", "") },
       g.deadline && { label: "Closes", value: g.deadline },
+      g.match && { label: "Matched to your Passport", value: <ScoutMatchDetail match={g.match} /> },
     ]);
     return (
       <ScoutGigCard
@@ -377,7 +385,7 @@ function ScoutedGigsBody({ limit, scanSurface = "inline" }: ScoutedGigsSectionPr
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="k-gradient-text inline-flex items-center gap-2 text-base font-black tracking-tight">
+          <h2 className="inline-flex items-center gap-2 text-base font-black tracking-tight text-foreground">
             <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
             Scouted for you
           </h2>
@@ -531,12 +539,12 @@ function ScoutedGigsBody({ limit, scanSurface = "inline" }: ScoutedGigsSectionPr
               </>
             ) : (
               <>
-                No scouted gigs yet. Tap <span className="font-semibold text-foreground">Scan now</span> to check the job boards for roles that match your skills.
+                No gigs match your Passport right now. Tap <span className="font-semibold text-foreground">Scan now</span> to check the job boards for roles that match your skills.
                 <span className="mt-2 block text-xs">
                   Scout only lists gigs that fit your Passport, so nothing is added to fill the list.{" "}
-                  {profile && !profile.role?.trim() && (
+                  {profile && (!profile.role?.trim() || passportFields.length === 0) && (
                     <>
-                      <Link to="/profile" className="font-semibold text-foreground underline underline-offset-2">Add your role</Link> to your Passport so it knows what to look for.
+                      <Link to="/profile" className="font-semibold text-foreground underline underline-offset-2">Add your role and professional skills</Link> to your Passport so Scout knows what work is yours. Every opening stays in All Sources meanwhile.
                     </>
                   )}
                 </span>
@@ -576,7 +584,7 @@ function ScoutedGigsBody({ limit, scanSurface = "inline" }: ScoutedGigsSectionPr
       ) : (
         <>
         {/* Every gig, one card each, in a carousel rather than a card wall. */}
-        {visibleGigs.length > GROUPING_THRESHOLD && <ScoutedGigsByCraft gigs={visibleGigs} renderCard={renderGigCard} />}
+        {visibleGigs.length > GROUPING_THRESHOLD && <ScoutedGigsByCraft gigs={visibleGigs} renderCard={renderGigCard} own={passportFields} />}
         {visibleGigs.length > 0 && visibleGigs.length <= GROUPING_THRESHOLD && (
           <div className="relative">
             <Carousel setApi={setCarouselApi} opts={{ align: "start", dragFree: true, duration: reducedMotion ? 0 : 20 }} className="w-full" aria-label="More scouted gigs">
@@ -725,7 +733,7 @@ function ScoutedGigsBody({ limit, scanSurface = "inline" }: ScoutedGigsSectionPr
                   </Button>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
-                  <Button size="sm" variant="ghost" className="min-h-11 text-xs" onClick={() => setOutcome("won")}>🎉 Won</Button>
+                  <Button size="sm" variant="ghost" className="min-h-11 text-xs" onClick={() => setOutcome("won")}>Won</Button>
                   <Button size="sm" variant="ghost" className="min-h-11 text-xs" onClick={() => setOutcome("lost")}>Lost</Button>
                   <Button size="sm" variant="ghost" className="min-h-11 text-xs" onClick={() => setOutcome("ghosted")}>Ghosted</Button>
                 </div>

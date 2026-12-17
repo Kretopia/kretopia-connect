@@ -52,6 +52,8 @@ function builder(table: string) {
       table === "scouted_gigs" ? gigRows
       : table === "scout_preferences" ? { last_run_at: hoursAgo(0.05) }
       : table === "scouted_gig_actions" ? (wantsDismissed ? actionRows.filter((a) => a.action === "dismissed") : actionRows)
+      // The Passport these gigs are matched against today.
+      : table === "profiles" ? { role: "Motion Designer", sub_roles: ["Video Editor"], professional_skills: ["Motion Design", "After Effects"], passion_skills: [], location: "Lyon, France", bio: "" }
       : [];
     return Promise.resolve({ data, error: null }).then(res, rej);
   };
@@ -95,7 +97,7 @@ describe("Scout results", () => {
     for (const gone of GONE) expect(screen.queryByText(gone)).not.toBeInTheDocument();
     expect(document.body.textContent ?? "").not.toMatch(/\d+% fit/);
     // the stored sentence's relative date is not shown inside any evidence block
-    for (const heading of screen.getAllByText("Relevant evidence")) {
+    for (const heading of screen.getAllByText("Your match")) {
       expect(heading.parentElement?.textContent ?? "").not.toMatch(/posted|yesterday|\bago\b/i);
     }
   });
@@ -103,15 +105,16 @@ describe("Scout results", () => {
   it("keeps what Scout matched, as evidence", async () => {
     renderSection();
     await screen.findAllByText("Motion Designer");
-    expect(screen.getAllByText("Relevant evidence").length).toBeGreaterThan(0);
-    expect(screen.getByText(/Matches your “motion design” · Remote/)).toBeInTheDocument();
+    expect(screen.getAllByText("Your match").length).toBeGreaterThan(0);
+    // Matched again against today's Passport: the field it holds and the evidence for it, not the sentence stored by the scan.
+    expect(screen.getAllByText(/In your field, Video & motion: your role, Motion Designer/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Matches your “motion design” · Remote/)).not.toBeInTheDocument();
   });
 
-  it("labels model-written evidence as summarised from the listing, and engine matches as not", async () => {
+  it("explains every gig from the Passport by code: nothing on the list is a model's summary", async () => {
     renderSection();
     await screen.findAllByText("Video Editor");
-    const summarised = screen.getAllByText(/Summarised from the listing/);
-    expect(summarised).toHaveLength(1); // only the web-sourced gig
+    expect(screen.queryAllByText(/Summarised from the listing/)).toHaveLength(0);
   });
 
   it("keeps the source and a live age on the lead card and on the others", async () => {
@@ -189,7 +192,10 @@ describe("Scout results", () => {
     const [title] = await screen.findAllByText("Motion Designer");
     fireEvent.click(title);
     const dialog = await screen.findByRole("dialog");
-    await waitFor(() => expect(within(dialog).getByText("Relevant evidence")).toBeInTheDocument());
+    await waitFor(() => expect(within(dialog).getByText("Matched to your Passport")).toBeInTheDocument());
+    // What is met, what is missing and how the score was reached are stated; the score is never a "% fit".
+    expect(within(dialog).getByTestId("scout-match-detail")).toHaveTextContent(/In your field, Video & motion/);
+    expect(within(dialog).getByText(/How this was scored/)).toBeInTheDocument();
     expect(within(dialog).queryByText(/% fit/)).not.toBeInTheDocument();
     expect(within(dialog).queryByText(/why this fits you/i)).not.toBeInTheDocument();
     expect(within(dialog).getByText(/Verify on Remote OK/)).toBeInTheDocument();

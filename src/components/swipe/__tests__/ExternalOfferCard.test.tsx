@@ -186,7 +186,7 @@ describe("ExternalOfferCard: the shared card shape", () => {
     expect(pass().className).toContain("h-11");
     expect(screen.getByRole("link", { name: /at the source/i }).className).toContain("rounded-[9px]");
     expect(interested().className).toContain("rounded-[9px]");
-    expect(interested().className).toContain("border-transparent");
+    expect(interested().className).toContain("bg-foreground");
     expect(interested().className).not.toContain("cta-solid");
     // the action row wraps instead of squeezing "Interested" on a narrow phone (measured at 320 and 360px in the browser run)
     expect(interested().parentElement!.className).toContain("flex-wrap");

@@ -217,6 +217,12 @@ export const VoiceFirstCreateModal = ({
   // Onboarding's ProfileLaunchScreen pattern instead of the previous
   // silent setTimeout(navigate) close.
   const [createdProject, setCreatedProject] = useState<{ id: string; title: string; taskCount: number } | null>(null);
+  // The short way in: a name is all a project needs. Everything else (type, money, cover, brief, tasks) has a sensible start and stays
+  // editable inside the room, so nothing here is a step to get through.
+  const [quickName, setQuickName] = useState("");
+  const [quickError, setQuickError] = useState<string | null>(null);
+  const [quickPaid, setQuickPaid] = useState(false);
+  const quickNameRef = useRef<HTMLInputElement | null>(null);
 
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
@@ -247,6 +253,9 @@ export const VoiceFirstCreateModal = ({
       chunksRef.current = [];
       setMode("prompt");
       setTextInput("");
+      setQuickName("");
+      setQuickError(null);
+      setQuickPaid(false);
       setSeconds(0);
       setBrief(null);
       setSelected(new Set());
@@ -715,13 +724,19 @@ export const VoiceFirstCreateModal = ({
     });
   };
 
-  const createProject = async (mode: "all" | "selected" | "none" = "all") => {
-    if (!user || !brief) return;
+  /**
+   * `direct` is the short way in: create from a name alone, with no draft to review. The room then shows its own cover (Kreto's
+   * workspace scene with the project's monogram, see ProjectCard) until the person adds a picture, so every project still has an image
+   * in the Studio view.
+   */
+  const createProject = async (mode: "all" | "selected" | "none" = "all", direct?: { title: string }) => {
+    const source: ExtractedBrief | null = direct ? ({ project: { title: direct.title, summary: "" }, deliverables: [] } as unknown as ExtractedBrief) : brief;
+    if (!user || !source) return;
     if (creatingRef.current) return;
     // CEO hotfix: "every project must have an image on Studio view" --
     // blocks here, not just at the button's disabled state, since a few
     // callers can reach createProject() directly (e.g. Enter-to-submit).
-    if (!coverUrl) {
+    if (!direct && !coverUrl) {
       setCoverError("Please add an image for your project.");
       return;
     }
@@ -733,13 +748,13 @@ export const VoiceFirstCreateModal = ({
       const { data: project, error } = await supabase
         .from("projects")
         .insert({
-          title: brief.project.title.slice(0, 120),
-          description: brief.project.summary || null,
+          title: source.project.title.slice(0, 120),
+          description: source.project.summary || null,
           created_by: user.id,
           status: "active",
           workspace_type: workspaceType,
           cover_url: coverUrl,
-          deal_type: paymentsInvolved ? "paid" : "personal",
+          deal_type: (direct ? quickPaid : paymentsInvolved) ? "paid" : "personal",
           track_as_credit: trackAsCredit,
           deadline: deadline || null,
           budget: budget.trim() || null,
@@ -766,7 +781,7 @@ export const VoiceFirstCreateModal = ({
       if (engagementError) console.error("[NewRoom] engagement insert failed", engagementError);
 
       // Pick which deliverables to seed. A task the person emptied while editing is not a task.
-      const all = (brief.deliverables ?? []).slice(0, 8);
+      const all = (source.deliverables ?? []).slice(0, 8);
       const picked = (
         mode === "all"
           ? all
@@ -831,7 +846,7 @@ export const VoiceFirstCreateModal = ({
       // close this modal yet: several callers' onCreated also flips their
       // own `open` state, which would otherwise unmount this component
       // (and the celebration with it) the instant the insert succeeds.
-      setCreatedProject({ id: project.id, title: brief.project.title, taskCount: seeded });
+      setCreatedProject({ id: project.id, title: source.project.title, taskCount: seeded });
     } catch (err: any) {
       console.error(err);
       analytics.newRoomCreationFailed('project_insert');
@@ -845,6 +860,18 @@ export const VoiceFirstCreateModal = ({
       creatingRef.current = false;
       setCreating(false);
     }
+  };
+
+  /** Create from the name alone. The one thing that can be missing is the name, and the form says so next to the field. */
+  const quickCreate = () => {
+    const title = quickName.trim().replace(/\s+/g, " ");
+    if (title.length < 2) {
+      setQuickError(title ? "Use at least two characters for the name." : "Give your project a name to create it.");
+      quickNameRef.current?.focus();
+      return;
+    }
+    setQuickError(null);
+    void createProject("none", { title });
   };
 
   /** The only exit from the celebration screen -- clicking "Open the room",
@@ -924,7 +951,9 @@ export const VoiceFirstCreateModal = ({
   useEffect(() => {
     if (open) {
       previouslyFocusedRef.current = document.activeElement as HTMLElement | null;
-      closeButtonRef.current?.focus();
+      // The name is the first thing to fill in, so the cursor starts there. When a saved draft reopens on the review step there is no
+      // name field, and focus goes to Close as before.
+      (quickNameRef.current ?? closeButtonRef.current)?.focus();
       analytics.newRoomOpened('desk');
     } else {
       previouslyFocusedRef.current?.focus();
@@ -1066,7 +1095,7 @@ export const VoiceFirstCreateModal = ({
               className="mb-4"
               state={isOffline ? "offline" : composerFocused || showLinkInput ? "attentive" : "idle"}
             />
-            <h1 className="landing-h1 landing-glow text-3xl sm:text-4xl mb-3 leading-[1.05]">
+            <h1 className="landing-h1 !text-foreground text-3xl sm:text-4xl mb-3 leading-[1.05]">
               What are you <span className="landing-accent">making?</span>
             </h1>
             {isOffline && (
@@ -1074,12 +1103,105 @@ export const VoiceFirstCreateModal = ({
                 You're offline — reconnect before Kreto can read a brief.
               </p>
             )}
-            <p className="landing-sub max-w-sm mb-3 text-sm">
-              Share what you're working on :<br></br> voice, text, a file or a link. 
+            <p className="landing-sub max-w-sm mb-5 text-sm">
+              Name it and you're in. Or describe it and Kreto drafts the brief and the first tasks.
             </p>
 
+            {/* The short way in: one field, one button. Type, money and the rest start with a sensible value and stay editable in the room. */}
+            <form
+              noValidate
+              aria-label="Create a project from its name"
+              className="w-full max-w-md text-left"
+              onSubmit={(e) => { e.preventDefault(); quickCreate(); }}
+            >
+              <label htmlFor="new-room-name" className="mb-1.5 block text-xs font-semibold text-foreground">Project name</label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  id="new-room-name"
+                  ref={quickNameRef}
+                  type="text"
+                  value={quickName}
+                  maxLength={120}
+                  autoComplete="off"
+                  onChange={(e) => { setQuickName(e.target.value); if (quickError) setQuickError(null); }}
+                  placeholder="e.g. Autumn lookbook shoot"
+                  aria-invalid={quickError ? true : undefined}
+                  aria-describedby={quickError ? "new-room-name-error" : undefined}
+                  className={cn(
+                    "h-12 min-w-0 flex-1 rounded-xl border bg-card px-3.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    quickError ? "border-destructive" : "border-border",
+                  )}
+                />
+                <button
+                  type="submit"
+                  disabled={creating}
+                  className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-foreground px-5 text-sm font-bold text-background transition-colors hover:bg-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-60"
+                >
+                  {creating ? <KretopiaSpinner className="h-4 w-4" /> : null}
+                  {creating ? "Creating" : "Create project"}
+                </button>
+              </div>
+              {quickError ? (
+                <p id="new-room-name-error" role="alert" className="mt-1.5 text-xs font-medium text-destructive">{quickError}</p>
+              ) : creationError ? (
+                <p role="alert" className="mt-1.5 text-xs font-medium text-destructive">Couldn't create the project. {creationError}</p>
+              ) : (
+                <p className="mt-1.5 text-[11px] text-muted-foreground">That's all it needs. You can add the brief, tasks, people and a cover inside.</p>
+              )}
+
+              <details className="group mt-3 rounded-xl border border-border bg-card/60 px-3.5 py-2.5">
+                <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  More options
+                  <ArrowRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-90" aria-hidden />
+                </summary>
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <p id="new-room-type-label" className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Type of project</p>
+                    <div role="radiogroup" aria-labelledby="new-room-type-label" className="flex flex-wrap gap-1.5">
+                      {(Object.keys(WORKSPACE_CONFIGS) as WorkspaceType[]).map((t) => {
+                        const on = workspaceType === t;
+                        return (
+                          <button
+                            key={t}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            onClick={() => { setWorkspaceType(t); setWorkspaceOrigin("chosen"); }}
+                            className={cn(
+                              "inline-flex min-h-9 items-center rounded-full border px-3 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                              on ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground",
+                            )}
+                          >
+                            {WORKSPACE_CONFIGS[t].label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-xs text-foreground">
+                    <span>
+                      <span className="block font-semibold">Money is involved</span>
+                      <span className="block text-[11px] text-muted-foreground">Adds the finance tools to the room. Nothing is charged or sent.</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={quickPaid}
+                      onChange={(e) => setQuickPaid(e.target.checked)}
+                      className="h-5 w-5 shrink-0 rounded border-border accent-[hsl(var(--foreground))]"
+                    />
+                  </label>
+                </div>
+              </details>
+            </form>
+
+            <div className="my-6 flex w-full max-w-md items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground" role="separator">
+              <span className="h-px flex-1 bg-border" aria-hidden />
+              Or let Kreto set it up
+              <span className="h-px flex-1 bg-border" aria-hidden />
+            </div>
+
             {/* Trust copy — required up front, not buried in a tooltip */}
-            <p className="text-[11px] text-muted-foreground/80 max-w-md mb-4 mt-4 leading-relaxed">
+            <p className="text-[11px] text-muted-foreground/80 max-w-md mb-4 leading-relaxed">
               Nothing becomes a Project until you confirm the draft. Kreto will not invite
               collaborators, send messages or emails, or trigger payments without your approval.
             </p>
@@ -1134,7 +1256,6 @@ export const VoiceFirstCreateModal = ({
                  
                   <input
                     type="text"
-                    autoFocus
                     value={textInput}
                     maxLength={PROJECT_BRIEF_MAX}
                     onChange={(e) => setTextInput(e.target.value)}

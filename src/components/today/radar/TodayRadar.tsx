@@ -111,18 +111,16 @@ export function TodayRadar({ userId, profile }: TodayRadarProps) {
           <RadarSignals signals={signals} />
           <RadarLive stages={radar.stages} total={radar.liveCount} />
 
-          <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
-            <div className="space-y-6 lg:col-span-7">
-              {status.nextEvent === "loading" ? (
-                <div className="h-44 animate-pulse rounded-2xl bg-muted/50" aria-busy="true" />
-              ) : (
-                <RadarLead event={radar.nextEvent} />
-              )}
-              <RadarEvents events={radar.nearbyEvents} state={status.events} total={radar.nextEvent ? 1 : 0} />
-            </div>
-            <div className="lg:col-span-5">
-              <RadarGigs gigs={radar.gigs} state={status.gigs} now={new Date(now)} />
-            </div>
+          {/* The person's next event leads: one editorial card across the whole panel, never a small widget in a column. */}
+          {status.nextEvent === "loading" ? (
+            <div className="h-56 w-full animate-pulse rounded-2xl bg-muted/50 md:h-72" aria-busy="true" />
+          ) : (
+            <RadarLead event={radar.nextEvent} />
+          )}
+
+          <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
+            <RadarEvents events={radar.nearbyEvents} state={status.events} total={radar.nextEvent ? 1 : 0} />
+            <RadarGigs gigs={radar.gigs} state={status.gigs} now={new Date(now)} />
           </div>
 
           <RadarPeople people={radar.people} credits={radar.credits} state={status.people} />

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ArrowRight, Check, Share2 } from "lucide-react";
-import Confetti from "react-dom-confetti";
+import Confetti from "@/components/ui/confetti";
 import { KretoCharacter } from "@/components/brand/KretoCharacter";
 import type { WorkspaceType } from "@/lib/workspaceConfigs";
 import { WORKSPACE_CONFIGS } from "@/lib/workspaceConfigs";
@@ -103,7 +103,7 @@ export function NewRoomLaunchScreen({
               <KretoCharacter size={96} state="success" />
             </div>
 
-            <h2 className="landing-h2 landing-glow text-2xl mb-0.5">{projectTitle}</h2>
+            <h2 className="landing-h2 !text-foreground text-2xl mb-0.5">{projectTitle}</h2>
             <p className="text-foreground/70 text-sm font-medium inline-flex items-center gap-1.5">
               <RoomIcon className="h-3.5 w-3.5" />
               {config.label}

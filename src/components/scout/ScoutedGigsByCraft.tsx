@@ -9,8 +9,8 @@ import { ScoutFieldCarousel } from "./ScoutFieldCarousel";
 const FIRST_CARDS = 12;
 
 /** A long For You list: one rail per craft, the person's own craft first, each rail opening with its best matches. */
-export function ScoutedGigsByCraft({ gigs, renderCard }: { gigs: ScoutedGig[]; renderCard: (gig: ScoutedGig) => ReactNode }) {
-  const groups = groupGigsByCraft(gigs);
+export function ScoutedGigsByCraft({ gigs, renderCard, own = [] }: { gigs: ScoutedGig[]; renderCard: (gig: ScoutedGig) => ReactNode; own?: readonly string[] }) {
+  const groups = groupGigsByCraft(gigs, own);
   const [opened, setOpened] = useState<Set<string>>(new Set());
   return (
     <div className="space-y-6">

@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import { loadTopPersonalGigs } from "@/lib/scoutPersonalization";
 import { Link } from "react-router-dom";
 import {
   PenLine, IdCard, Compass, Send, ArrowUpRight,
@@ -101,13 +102,8 @@ export default function KretoTab() {
     (async () => {
       const [{ data: profile }, { data: gigs }, { data: actionRows }] = await Promise.all([
         supabase.from("profiles").select("full_name, avatar_url, role").eq("user_id", user.id).maybeSingle(),
-        supabase
-          .from("scouted_gigs")
-          .select("id, title, company")
-          .eq("target_user_id", user.id)
-          .gt("expires_at", new Date().toISOString())
-          .order("fit_score", { ascending: false })
-          .limit(1),
+        // Scout's own reading (today's Passport), so Kreto opens on a gig the For You list also shows.
+        loadTopPersonalGigs(user.id, 1).then((rows) => ({ data: rows }), () => ({ data: [] as Array<{ id: string; title: string; company: string | null }> })),
         supabase
           .from("orch_actions")
           .select("id, preview_title, tool_name, status, result, orch_runs(status), orch_approvals(decision, user_id)")

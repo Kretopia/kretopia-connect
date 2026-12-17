@@ -11,7 +11,8 @@ import {
   parseJobicy,
   parseRemoteOk,
   parseWeWorkRemotely,
-  profileTerms,
+  passportFor,
+  feedSectionsFor,
   rankCandidates,
   scoreCandidate,
   toTextList,
@@ -77,7 +78,7 @@ describe("toTextList: the skills columns are not always strings", () => {
     expect(scoreCandidate(job(), asObjects, PREFS, NOW)).not.toBeNull();
     // and even a raw, un-normalised column cannot crash the term builder any more
     const raw = { ...MOTION, skills: [{ skill: "After Effects" }, null, 3] } as unknown as ScoutProfile;
-    expect(() => profileTerms(raw, PREFS)).not.toThrow();
+    expect(() => passportFor(raw)).not.toThrow();
     expect(scoreCandidate(job(), raw, PREFS, NOW)).not.toBeNull();
   });
 });
@@ -160,8 +161,10 @@ describe("scoreCandidate", () => {
   it("scores a title match to the person's craft highly and says why", () => {
     const s = scoreCandidate(job(), MOTION, PREFS, NOW)!;
     expect(s.fit_score).toBeGreaterThanOrEqual(75);
-    expect(s.fit_reason).toMatch(/motion designer/i);
-    expect(s.fit_reason).toMatch(/posted yesterday/);
+    expect(s.fit_reason).toMatch(/In your field, Video & motion: your role, Motion Designer/);
+    // A relative date goes stale the day after the scan: the card prints its own, live.
+    expect(s.fit_reason).not.toMatch(/posted|yesterday/);
+    expect(s.match?.matchedSkills).toContain("After Effects");
   });
 
   it("drops work that has nothing to do with the profile", () => {
@@ -172,14 +175,18 @@ describe("scoreCandidate", () => {
     expect(scoreCandidate(job({ title: "Regional Sales Manager", tags: ["Sales", "Director"], description: "" }), THIN, PREFS, NOW)).toBeNull();
   });
 
-  it("a new profile with no skills still gets work that names a craft", () => {
-    const s = scoreCandidate(job({ title: "Senior Video Editor", tags: [] }), THIN, PREFS, NOW)!;
-    expect(s.fit_score).toBeGreaterThanOrEqual(60);
-    expect(s.fit_reason).toMatch(/kind of work you do/);
+  it("an empty Passport is given nothing: missing information is not evidence of a craft", () => {
+    expect(scoreCandidate(job({ title: "Senior Video Editor", tags: [] }), THIN, PREFS, NOW)).toBeNull();
+    expect(scoreCandidate(job({ title: "UX Designer", tags: ["design"] }), THIN, PREFS, NOW)).toBeNull();
   });
 
-  it("drops anything older than two weeks and never labels an unknown date", () => {
-    expect(scoreCandidate(job({ posted_at: daysAgo(20) }), MOTION, PREFS, NOW)).toBeNull();
+  it("prefers this week, keeps up to 30 days, drops anything older and never labels an unknown date", () => {
+    const fresh = scoreCandidate(job({ posted_at: daysAgo(1) }), MOTION, PREFS, NOW)!;
+    const twoWeeks = scoreCandidate(job({ posted_at: daysAgo(12) }), MOTION, PREFS, NOW)!;
+    const older = scoreCandidate(job({ posted_at: daysAgo(20) }), MOTION, PREFS, NOW)!;
+    expect(fresh.fit_score).toBeGreaterThan(twoWeeks.fit_score);
+    expect(twoWeeks.fit_score).toBeGreaterThan(older.fit_score);
+    expect(scoreCandidate(job({ posted_at: daysAgo(31) }), MOTION, PREFS, NOW)).toBeNull();
     const unknown = scoreCandidate(job({ posted_at: null }), MOTION, PREFS, NOW)!;
     expect(unknown.fit_reason).not.toMatch(/posted/);
   });
@@ -224,13 +231,31 @@ describe("rankCandidates", () => {
   it("de-duplicates, applies the minimum fit and puts the best first", () => {
     const a = job();
     const dup = job();
-    const weaker = job({ source_url: "https://remoteok.com/remote-jobs/designer-9", apply_url: "https://remoteok.com/remote-jobs/designer-9", title: "Designer", tags: [], posted_at: daysAgo(3) });
+    const weaker = job({ source_url: "https://remoteok.com/remote-jobs/animator-9", apply_url: "https://remoteok.com/remote-jobs/animator-9", title: "2D Animator", company: "Other", description: "", tags: [], posted_at: daysAgo(9) });
     const belowMinimum = job({ source_url: "https://remoteok.com/remote-jobs/designer-10", apply_url: "https://remoteok.com/remote-jobs/designer-10", title: "Designer", tags: [], posted_at: daysAgo(10), location: "USA" });
     const junk = job({ source_url: "https://remoteok.com/remote-jobs/sales-1", apply_url: "https://remoteok.com/remote-jobs/sales-1", title: "Sales Rep", tags: [] });
     const listing = job({ source_url: "https://remoteok.com/jobs", apply_url: "https://remoteok.com/jobs", title: "Motion Designer" });
     const out = rankCandidates([weaker, a, dup, junk, listing, belowMinimum], MOTION, PREFS, NOW);
-    expect(out.map((g) => g.title)).toEqual(["Motion Designer", "Designer"]);
+    expect(out.map((g) => g.title)).toEqual(["Motion Designer", "2D Animator"]);
     expect(out[0].fit_score).toBeGreaterThan(out[1].fit_score);
+  });
+
+  it("keeps one copy of the same role at the same company found on two boards: the one with a date", () => {
+    const undated = job({ source_name: "example.com", source_url: "https://example.com/careers/motion-designer-acme", apply_url: "https://example.com/careers/motion-designer-acme", posted_at: null, company: "Acme Inc." });
+    const dated = job({ source_url: "https://remoteok.com/remote-jobs/motion-designer-777", apply_url: "https://remoteok.com/remote-jobs/motion-designer-777", company: "ACME" });
+    const out = rankCandidates([undated, dated], MOTION, PREFS, NOW);
+    expect(out).toHaveLength(1);
+    expect(out[0].source_url).toBe(dated.source_url);
+  });
+
+  it("reads the board sections of the person's own field, not design and marketing for everyone", () => {
+    const engineer: ScoutProfile = { role: "Software Engineer", sub_roles: null, skills: ["TypeScript", "React"], location: null, bio: null };
+    const names = feedSectionsFor(engineer).map((f) => f.name);
+    expect(names).toContain("We Work Remotely (full-stack)");
+    expect(names).toContain("Jobicy (development)");
+    expect(names).not.toContain("We Work Remotely (marketing)");
+    expect(feedSectionsFor(MOTION).map((f) => f.name)).toContain("We Work Remotely (design)");
+    expect(feedSectionsFor(MOTION).map((f) => f.name)).not.toContain("Jobicy (development)");
   });
 });
 
@@ -309,16 +334,16 @@ describe("Scout covers the whole creative OS, not only design and engineering bo
     });
     const scored = scoreCandidate(casting, MODEL, PREFS, NOW);
     expect(scored).not.toBeNull();
-    expect(scored!.fit_reason).toMatch(/Matches your “model”/);
+    expect(scored!.fit_reason).toMatch(/In your field, Modeling & talent: your role, Model/);
   });
 
-  it("uses the craft's own words only as a related match, below the person's own words", () => {
+  it("a title that only hints at the craft scores below one that names it", () => {
     const own = scoreCandidate(job({ title: "Fashion model", tags: [], location: "Paris, France", remote: false, source_url: "https://backstage.com/c/own", apply_url: "https://backstage.com/c/own" }), MODEL, PREFS, NOW);
     const related = scoreCandidate(job({ title: "Lookbook shoot talent", tags: [], location: "Paris, France", remote: false, source_url: "https://backstage.com/c/rel", apply_url: "https://backstage.com/c/rel" }), MODEL, PREFS, NOW);
     expect(own).not.toBeNull();
     expect(related).not.toBeNull();
     expect(related!.fit_score).toBeLessThan(own!.fit_score);
-    expect(related!.fit_reason).toMatch(/Fits the craft you work in/);
+    expect(related!.fit_reason).toMatch(/Modeling & talent/);
   });
 
   it("matches a tattoo artist with a guest-spot posting, and not a software job", () => {

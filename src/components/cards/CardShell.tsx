@@ -5,6 +5,7 @@ import { HoloCard } from "@/components/passport/HoloCard";
 import { cn } from "@/lib/utils";
 import {
   CARD_ABOVE, CARD_BACK_LABEL, CARD_BACK_SCROLL, CARD_BODY, CARD_BODY_BACK, CARD_BTN, CARD_BTN_PRIMARY, CARD_BTN_PRIMARY_STYLE, CARD_BUDGET, CARD_COVER, CARD_COVER_OVERLAY,
+  CARD_BACK_TRANSFORM, CARD_FLIP_MS, CARD_FRONT_TRANSFORM,
   CARD_COVER_SCRIM, CARD_PORTRAIT_COVER, CARD_DESCRIPTION, CARD_FACE, CARD_FACE_BACK, CARD_FACE_STYLE, CARD_FLIP_INNER, CARD_FLIP_OUTER, CARD_FOOTER, CARD_ICON_BTN,
   CARD_ICON_BTN_ON, CARD_META, CARD_PILL, CARD_PILL_TONE, CARD_STRETCH, CARD_TAGS, CARD_TEXT_ACTION, CARD_TITLE, CARD_TRUST, clampClass,
   type CardPillTone,
@@ -152,6 +153,11 @@ export function CardShell({ landscape = false, portrait = false, onFlipChange, t
   const backScroll = useRef<HTMLDivElement>(null);
   const [backOverflows, setBackOverflows] = useState(false);
   const moved = useRef(false);
+  // True only while the card is turning. Both faces are drawn during the turn (each hides its own back); once it has ended, the face
+  // that is turned away is taken out of rendering altogether, so it can never be seen mirrored through the face in front.
+  const [turning, setTurning] = useState(false);
+  const turnTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(turnTimer.current), []);
 
   // A scrolling region is a tab stop only while it really has more to show, so a keyboard can reach the rest of a long back and a short
   // one adds nothing to the tab order.
@@ -174,6 +180,11 @@ export function CardShell({ landscape = false, portrait = false, onFlipChange, t
     }
     setFlipped(on);
     onFlipChange?.(on);
+    // The turn ends on the transition's own event; the timer covers the cases with no transition (reduced motion, a hidden tab).
+    const still = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    clearTimeout(turnTimer.current);
+    setTurning(!still);
+    if (!still) turnTimer.current = setTimeout(() => setTurning(false), CARD_FLIP_MS + 120);
   };
 
   // The face that is turned away is inert (no focus, no clicks), and focus follows the flip.
@@ -221,9 +232,23 @@ export function CardShell({ landscape = false, portrait = false, onFlipChange, t
           }
         }}
       >
-        <div className={CARD_FLIP_INNER} style={{ transform: flipped ? "rotateY(180deg)" : undefined }}>
+        <div
+          className={CARD_FLIP_INNER}
+          style={{ transform: flipped ? CARD_BACK_TRANSFORM : CARD_FRONT_TRANSFORM }}
+          onTransitionEnd={(event) => {
+            if (event.target !== event.currentTarget || event.propertyName !== "transform") return;
+            clearTimeout(turnTimer.current);
+            setTurning(false);
+          }}
+        >
           {/* FRONT */}
-          <div ref={front} className={cn(CARD_FACE, landscape && "lg:grid lg:grid-cols-2")} style={CARD_FACE_STYLE} aria-hidden={flipped || undefined}>
+          <div
+            ref={front}
+            data-card-face="front"
+            className={cn(CARD_FACE, landscape && "lg:grid lg:grid-cols-2")}
+            style={{ ...CARD_FACE_STYLE, transform: CARD_FRONT_TRANSFORM, visibility: flipped && !turning ? "hidden" : undefined }}
+            aria-hidden={flipped || undefined}
+          >
             <div className={cn(CARD_COVER, portrait && CARD_PORTRAIT_COVER, landscape && "lg:aspect-auto lg:min-h-[350px]")} data-card-part="cover">
               {cover}
               <div className={CARD_COVER_SCRIM} />
@@ -255,8 +280,9 @@ export function CardShell({ landscape = false, portrait = false, onFlipChange, t
             <div
               ref={backFace}
               id={backId}
+              data-card-face="back"
               className={cn(CARD_FACE, CARD_FACE_BACK)}
-              style={{ ...CARD_FACE_STYLE, transform: "rotateY(180deg)" }}
+              style={{ ...CARD_FACE_STYLE, transform: CARD_BACK_TRANSFORM, visibility: !flipped && !turning ? "hidden" : undefined }}
               aria-hidden={!flipped}
               aria-label={`${title}: ${back.label}`}
               role="group"

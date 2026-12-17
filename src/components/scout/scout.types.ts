@@ -1,3 +1,5 @@
+import type { MatchResult } from "../../../supabase/functions/_shared/scoutMatch";
+
 /** One row of `scouted_gigs` as Scout's For You list reads it. */
 export interface ScoutedGig {
   id: string;
@@ -23,6 +25,12 @@ export interface ScoutedGig {
   /** A real closing date when the listing gave one; Scout's own retention (`expires_at`) is not a deadline. */
   deadline?: string | null;
   details_fetched_at: string | null;
+  /** The skills the posting names, as the scan stored them. */
+  skills?: string[] | null;
+  /** What the scan recorded about the row (free-form JSON): read its dates with `rawDates` from scoutFreshness. */
+  raw?: unknown;
+  /** How this gig matches the Passport as it is today (see scoutPersonalization.ts). Absent when the Passport could not be read. */
+  match?: MatchResult;
 }
 
 /** One of this person's own actions on a scouted gig (`scouted_gig_actions`). */

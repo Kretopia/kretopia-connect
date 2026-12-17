@@ -1759,6 +1759,61 @@ svg.k-gradient-icon {
 .btn-glass.hero-passport-cta {
   color: hsl(var(--landing-hero-foreground)) !important;
 }
+/* A glass button that is given a solid fill takes that fill's own text colour.
+   The rule above forces the glass ink (white in Midnight, near-black in Daylight) on every
+   button; on a call site that adds a solid fill of the same tone (`bg-primary` is white in
+   Midnight, near-black in Daylight) the label was the colour of its own background: Scout's
+   "Saved gigs / Open gigs", the card's primary action, and every other button built that way.
+   Matched on the exact utility (`[class~=…]`), so tints such as `bg-primary/10` and hover-only
+   fills keep the glass ink. The glass wash and its pink glow are dropped: a solid is a solid. */
+.btn-glass[class~="bg-primary"],
+.btn-glass[class~="bg-primary"]:hover,
+.btn-glass[class~="bg-primary"]:focus,
+.btn-glass[class~="bg-primary"]:active,
+.btn-glass[class~="bg-primary"]:disabled {
+  color: hsl(var(--primary-foreground)) !important;
+}
+.btn-glass[class~="bg-foreground"],
+.btn-glass[class~="bg-foreground"]:hover,
+.btn-glass[class~="bg-foreground"]:focus,
+.btn-glass[class~="bg-foreground"]:active,
+.btn-glass[class~="bg-foreground"]:disabled {
+  color: hsl(var(--background)) !important;
+}
+.btn-glass[class~="bg-energy"],
+.btn-glass[class~="bg-energy"]:hover,
+.btn-glass[class~="bg-energy"]:focus,
+.btn-glass[class~="bg-energy"]:active,
+.btn-glass[class~="bg-energy"]:disabled {
+  color: hsl(var(--energy-foreground)) !important;
+}
+.btn-glass[class~="bg-primary"],
+.btn-glass[class~="bg-foreground"],
+.btn-glass[class~="bg-energy"] {
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.btn-glass[class~="bg-primary"]:hover,
+.btn-glass[class~="bg-foreground"]:hover,
+.btn-glass[class~="bg-energy"]:hover {
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  filter: brightness(0.92);
+}
+.btn-glass[class~="bg-primary"]:focus-visible,
+.btn-glass[class~="bg-foreground"]:focus-visible,
+.btn-glass[class~="bg-energy"]:focus-visible {
+  box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring));
+}
+.btn-glass[class~="bg-primary"]::before,
+.btn-glass[class~="bg-foreground"]::before,
+.btn-glass[class~="bg-energy"]::before {
+  display: none;
+}
 .btn-glass > * {
   position: relative;
   z-index: 2;

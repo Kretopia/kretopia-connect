@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { cn } from "@/lib/utils";
+import { CHOICE_CHIP, CHOICE_CHIP_OFF, CHOICE_CHIP_ON } from "@/components/ui/choice-chip";
 import { ProfileActivationGate } from "@/components/ProfileActivationGate";
 import { getDiscoveryMissingFields } from "@/lib/profileCompletion";
 import { buildMyMatchContext, computeMatchScore, extractCity, extractSkillsArray, fetchPastCollaboratorIds } from "@/lib/matchScoring";
@@ -542,10 +543,8 @@ export function BrowseCreators() {
                     const on = (shown ? craft : "all") === chip.id;
                     return (
                       <button key={chip.id} type="button" role="radio" aria-checked={on} onClick={() => setCraft(chip.id)}
-                        className={cn("k-grid-chip inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                          on ? "border-transparent text-white" : "border-border bg-card text-foreground/80 hover:border-primary/40 hover:bg-primary/5")}
-                        style={on ? { background: "linear-gradient(135deg, var(--k-g-1), var(--k-g-2) 40%, var(--k-g-3) 75%, var(--k-g-4))" } : undefined}>
-                        {chip.label}<span className={cn("tabular-nums", on ? "text-white/80" : "text-muted-foreground")}>{chip.count}</span>
+                        className={cn("k-grid-chip shrink-0", CHOICE_CHIP, on ? CHOICE_CHIP_ON : CHOICE_CHIP_OFF)}>
+                        {chip.label}<span className={cn("tabular-nums", on ? "text-background/70" : "text-muted-foreground")}>{chip.count}</span>
                       </button>
                     );
                   })}

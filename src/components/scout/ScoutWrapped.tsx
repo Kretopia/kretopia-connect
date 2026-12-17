@@ -57,11 +57,8 @@ export function ScoutWrapped({ onPostOpportunity, extraActions }: ScoutWrappedPr
   return (
     <section aria-label="Scout" className="relative isolate overflow-hidden rounded-[2rem] border border-primary/25 bg-card shadow-[var(--shadow-glow)]">
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute -left-24 -top-24 size-80 rounded-full bg-primary/15 blur-3xl" />
-        <div className="absolute -bottom-28 -right-20 size-80 rounded-full bg-accent/15 blur-3xl" />
         <div className="absolute inset-0 bg-grid-quadrille opacity-60" />
         <KretoMark className="absolute -right-6 -top-6 h-40 w-40 opacity-[0.06]" />
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
       </div>
 
       <div className="p-5 sm:p-8">
@@ -93,9 +90,9 @@ export function ScoutWrapped({ onPostOpportunity, extraActions }: ScoutWrappedPr
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Gigs on your list</p>
             {loading ? (
-              <p className="k-gradient-text text-5xl font-black tracking-tight sm:text-6xl" aria-hidden>&nbsp;</p>
+              <p className="text-foreground text-5xl font-black tracking-tight sm:text-6xl" aria-hidden>&nbsp;</p>
             ) : (
-              <p className="k-gradient-text max-w-full truncate text-5xl font-black leading-none tracking-tight sm:text-6xl" aria-label={`Gigs on your list ${gigs.length}`}>{gigs.length}</p>
+              <p className="text-foreground max-w-full truncate text-5xl font-black leading-none tracking-tight sm:text-6xl" aria-label={`Gigs on your list ${gigs.length}`}>{gigs.length}</p>
             )}
             <p className="mt-2 text-sm text-muted-foreground">Real openings, matched to your Passport.</p>
           </div>

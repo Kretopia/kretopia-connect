@@ -203,9 +203,9 @@ describe("HingeStyleCard: the shared card shape", () => {
     }
     const connect = screen.getByRole("button", { name: /connect/i });
     expect(connect.className).toContain("rounded-[9px]");
-    expect(connect.className).toContain("border-transparent");
+    expect(connect.className).toContain("bg-foreground");
     expect(connect.className).not.toContain("cta-solid");
-    // the brand-gradient border is an inline background that jsdom cannot parse; it is checked in the browser run instead
+    // the primary is a solid ink fill with the page colour as its text: no gradient border, no glow
   });
 
   it("keeps every action and the keyboard shortcuts in the shared shape", async () => {

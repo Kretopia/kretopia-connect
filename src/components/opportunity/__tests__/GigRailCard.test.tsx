@@ -103,10 +103,10 @@ describe("GigRailCard: what it does", () => {
     expect(apply).toHaveAttribute("data-opportunity", "g1");
     expect(apply.parentElement).toHaveAttribute("data-card-part", "primary");
     expect(apply.parentElement!.className).toContain("z-[3]");
-    // the shared look: the card's save icon button, and its primary button with the brand-gradient border
+    // the shared look: the card's save icon button, and its primary button, a solid ink fill
     expect(save.className).toContain("rounded-[10px]");
     expect(apply.className).toContain("rounded-[9px]");
-    expect(apply.className).toContain("border-transparent");
+    expect(apply.className).toContain("bg-foreground");
     expect(apply).toHaveAttribute("data-has-style", "yes");
   });
 

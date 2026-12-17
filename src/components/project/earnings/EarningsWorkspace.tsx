@@ -102,7 +102,7 @@ export function EarningsWorkspace({ rows, formatAmount, expenseCount, expenses, 
                       <span className={cn(DONE.has(tx.status) ? "text-success" : BAD.has(tx.status) ? "text-destructive" : "")}>{tx.status}</span>
                     </p>
                   </div>
-                  <p className="k-gradient-text shrink-0 font-mono text-sm font-black tabular-nums">{tx.isIncome ? "+" : "−"}{formatAmount(tx.amount, tx.currency)}</p>
+                  <p className="text-foreground shrink-0 font-mono text-sm font-black tabular-nums">{tx.isIncome ? "+" : "−"}{formatAmount(tx.amount, tx.currency)}</p>
                 </li>
               );
             })}

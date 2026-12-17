@@ -65,7 +65,7 @@ export function ScoutFoundChart({ range, onRangeChange, series, previous }: Scou
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Found · {range}</p>
           <div className="flex flex-wrap items-baseline gap-2">
-            <p className="k-gradient-text font-mono text-3xl font-black tabular-nums tracking-tight">{total}</p>
+            <p className="text-foreground font-mono text-3xl font-black tabular-nums tracking-tight">{total}</p>
             {change !== null && (
               <span className={cn("inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 font-mono text-xs font-semibold tabular-nums", up ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive")}>
                 {up ? <ArrowUpRight className="h-3 w-3" aria-hidden="true" /> : <ArrowDownRight className="h-3 w-3" aria-hidden="true" />}

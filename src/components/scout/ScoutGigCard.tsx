@@ -13,7 +13,7 @@ import { ApplyWithKreto } from "./ApplyWithKreto";
 export function ScoutPayChip({ compensation }: { compensation?: string | null }) {
   return hasRealCompensation(compensation) ? (
     <span title={compensation ?? undefined} className="inline-flex max-w-full items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-[7px] py-[3px] text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-      <Banknote className="h-3 w-3 shrink-0" aria-hidden /><span className="k-gradient-text truncate font-black">{compensation}</span>
+      <Banknote className="h-3 w-3 shrink-0" aria-hidden /><span className="truncate font-black text-foreground">{compensation}</span>
     </span>
   ) : <span className="rounded-full border border-dashed border-border px-[7px] py-[3px] text-[11px] font-medium text-muted-foreground">Pay not listed</span>;
 }
@@ -116,6 +116,8 @@ export function ScoutGigCard({ title, company, art, href, onOpen, pills, save, p
 
   return (
     <CardShell
+      // A flat Kretopia surface: a hairline border on a solid card, no tilt shell, so no edge highlight and no drop shadow around it.
+      flat
       testId={testId}
       title={title}
       open={open}

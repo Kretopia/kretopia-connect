@@ -19,14 +19,23 @@
 // Remotive is deliberately NOT used: its terms forbid showing its jobs behind a
 // sign-up wall.
 
+import { buildPassport, matchListing, matchSentence, type FieldId, type MatchContext, type MatchResult, type PassportModel } from "./scoutMatch.ts";
+
 export type ScoutSource = "web" | "linkedin" | "instagram" | "ats" | "gigboard";
 
 export interface ScoutProfile {
   role: string | null;
   sub_roles: string[] | null;
+  /** Professional skills only. Interests go in `interests`: they are never read as ability. */
   skills: string[] | null;
   location: string | null;
   bio: string | null;
+  /** Passion skills and interests. */
+  interests?: string[] | null;
+  /** Roles held on the person's credits. */
+  experience_roles?: string[] | null;
+  /** Whole years the dated credits span, or null when there are none. */
+  experience_years?: number | null;
 }
 
 export interface ScoutPrefsLite {
@@ -61,6 +70,8 @@ export interface ScoutCandidate {
 export interface ScoredCandidate extends ScoutCandidate {
   fit_score: number;
   fit_reason: string;
+  /** How the score was reached: field, matched skills, requirements met and missing, each part of the score. */
+  match?: MatchResult;
 }
 
 // ── text helpers ────────────────────────────────────────────────────────────
@@ -157,33 +168,15 @@ export const CRAFT_FAMILIES: CraftFamily[] = [
 export function craftFamiliesFor(words: string[]): CraftFamily[] {
   const lowered = words.map((w) => w.toLowerCase());
   return CRAFT_FAMILIES
-    .map((f) => ({ f, hits: f.triggers.filter((t) => lowered.some((w) => hasTerm(w, t) || hasTerm(t, w))).length }))
+    // The profile's word has to contain the craft's word ("fashion model" has "model"). The reverse ("product" inside "production")
+    // used to place a product person in film crew.
+    .map((f) => ({ f, hits: f.triggers.filter((t) => lowered.some((w) => hasTerm(w, t))).length }))
     .filter((x) => x.hits > 0)
     .sort((a, b) => b.hits - a.hits)
     .map((x) => x.f);
 }
 
-/** Work Scout is for. Used when the profile is thin, and as a weak signal otherwise. */
-export const CREATIVE_TERMS = [
-  "designer", "illustrat", "animat", "motion", "videograph", "video editor", "video producer", "film", "cinemat",
-  "photograph", "copywrit", "writer", "content creator", "content designer", "content producer", "producer",
-  "music", "audio", "sound", "composer", "artist", "art director", "creative director", "brand designer",
-  "graphic", "ux", "ui", "3d", "vfx", "podcast", "social media", "storyboard", "influencer", "colorist",
-  "stylist", "casting", "voice", "narrator", "concept art", "typograph", "packaging", "editor",
-  // Kretopia is a creative OS, not a tech board: unambiguous names of the other crafts it hosts.
-  // (Looser words such as "set", "host" or "content" only count for people whose own profile is in that craft; see CRAFT_FAMILIES.)
-  "model", "fashion model", "tattoo", "piercer", "barber", "hairstylist", "makeup", "make-up", "nail technician",
-  "actor", "actress", "dancer", "choreograph", "performer", "singer", "vocalist", "dj", "musician", "drummer", "guitarist",
-  "costume", "wardrobe", "seamstress", "tailor", "jewel", "ceramic", "sculpt", "muralist", "painter", "curator",
-  "gaffer", "camera operator", "stagehand", "stage manager", "florist", "set design", "scenograph", "ugc",
-];
-
 const GENERIC_ROLES = new Set(["creative", "creator", "freelancer", "freelance", "professional", "artist", "other"]);
-const STOP_WORDS = new Set([
-  "the", "and", "for", "with", "from", "that", "this", "your", "you", "are", "all", "any", "work", "worker",
-  "senior", "junior", "lead", "head", "manager", "team", "remote", "full", "time", "part", "contract",
-]);
-
 /**
  * A list of words from a database column that is not always a list of strings.
  * profiles.professional_skills is jsonb: 31 profiles hold strings, 53 hold
@@ -206,35 +199,6 @@ export function toTextList(value: unknown): string[] {
     }
   }
   return out;
-}
-
-/** `related` are the craft's own title words added for the person; the rest are words they wrote themselves. */
-export function profileTerms(profile: ScoutProfile, prefs: ScoutPrefsLite): { strong: string[]; weak: boolean; related: Set<string> } {
-  const out = new Set<string>();
-  const add = (value: unknown) => {
-    if (typeof value !== "string") return; // never trust a column's shape
-    const phrase = value.toLowerCase().replace(/\s+/g, " ").trim();
-    if (phrase.length < 2 || phrase.length > 40) return;
-    if (GENERIC_ROLES.has(phrase)) return;
-    out.add(phrase);
-    // also the individual words, so "Motion Designer" matches "Designer, Motion"
-    for (const word of phrase.split(/[\s/,&+-]+/)) {
-      if (word.length >= 4 && !STOP_WORDS.has(word) && !GENERIC_ROLES.has(word)) out.add(word);
-    }
-  };
-  (prefs.job_types ?? []).forEach(add);
-  add(profile.role);
-  (profile.sub_roles ?? []).forEach(add);
-  (profile.skills ?? []).slice(0, 12).forEach(add);
-  (prefs.extra_keywords ?? []).forEach(add);
-  const own = Array.from(out);
-  // Someone placed in a craft (a model, a tattoo artist, a DJ) is also matched on that craft's own title words,
-  // after their own words so those still rank first.
-  const families = craftFamiliesFor(own).slice(0, 2);
-  for (const f of families) for (const t of f.terms) if (t.length >= 4 || f.id === "music-dj") out.add(t);
-  const ownKept = own.slice(0, 30);
-  const related = Array.from(out).filter((t) => !own.includes(t)).slice(0, 24);
-  return { strong: [...ownKept, ...related], weak: own.length < 2, related: new Set(related) };
 }
 
 // ── eligibility (moved from scout-gigs so it is testable) ───────────────────
@@ -317,11 +281,12 @@ export function postedLabel(postedAt: string | null, now: Date): string {
 
 // ── scoring ─────────────────────────────────────────────────────────────────
 
-const MAX_AGE_DAYS = 14;
+/** Older than this and a posting is left out: the brief is that Scout shows what is current. */
+export const MAX_AGE_DAYS = 30;
 
 const OPEN_LOCATION = /^$|\b(worldwide|anywhere|global|international|distributed|remote)\b/i;
 
-function locationFit(c: ScoutCandidate, profile: ScoutProfile, prefs: ScoutPrefsLite): { ok: boolean; bonus: number; note: string } {
+export function locationFit(c: Pick<ScoutCandidate, "location" | "remote">, profile: Pick<ScoutProfile, "location">, prefs: Pick<ScoutPrefsLite, "locations" | "remote_only" | "travel_ok">): { ok: boolean; bonus: number; note: string } {
   const wanted = (prefs.locations ?? []).filter(Boolean);
   const own = (profile.location ?? "").trim();
   const places = (wanted.length ? wanted : own ? [own] : []).map((p) => p.toLowerCase());
@@ -345,23 +310,41 @@ function locationFit(c: ScoutCandidate, profile: ScoutProfile, prefs: ScoutPrefs
   return { ok: !!prefs.travel_ok, bonus: 0, note: c.location ?? "" };
 }
 
+// One Passport is read once per scan, not once per posting.
+const passports = new WeakMap<ScoutProfile, PassportModel>();
+export function passportFor(profile: ScoutProfile): PassportModel {
+  let model = passports.get(profile);
+  if (!model) {
+    model = buildPassport({
+      role: profile.role, sub_roles: toTextList(profile.sub_roles), skills: toTextList(profile.skills), interests: toTextList(profile.interests),
+      experience_roles: toTextList(profile.experience_roles), experience_years: profile.experience_years ?? null,
+    });
+    passports.set(profile, model);
+  }
+  return model;
+}
+
+export type ScoutFeedback = MatchContext["feedback"];
+
 /**
  * Score one candidate against the profile. Returns null when it should not be
- * shown at all (stale, excluded, ineligible, wrong place, not relevant).
+ * shown at all (stale, excluded, ineligible, wrong place, not the person's work).
+ *
+ * The decision and the explanation are scoutMatch's: the field the Passport holds, the skills it lists, the requirements
+ * the posting states. This function adds what only the scan knows (age, place, the person's exclusions).
  */
 export function scoreCandidate(
   c: ScoutCandidate,
   profile: ScoutProfile,
   prefs: ScoutPrefsLite,
   now: Date = new Date(),
+  feedback?: ScoutFeedback,
 ): ScoredCandidate | null {
   const age = ageInDays(c.posted_at, now);
   if (age !== null && age > MAX_AGE_DAYS) return null;
 
   const title = c.title || "";
-  const tagText = c.tags.join(" ");
-  const body = `${c.description ?? ""} ${c.company ?? ""}`;
-  const everything = `${title} ${tagText} ${body}`;
+  const everything = `${title} ${c.tags.join(" ")} ${c.description ?? ""} ${c.company ?? ""}`;
 
   if ((prefs.exclude_keywords ?? []).some((kw) => kw && everything.toLowerCase().includes(kw.toLowerCase()))) return null;
   if (!isEligible(everything, profileBlob(profile))) return null;
@@ -369,43 +352,17 @@ export function scoreCandidate(
   const loc = locationFit(c, profile, prefs);
   if (!loc.ok) return null;
 
-  const { strong, weak, related } = profileTerms(profile, prefs);
-  const titleHits = strong.filter((t) => hasTerm(title, t));
-  const tagHits = strong.filter((t) => !titleHits.includes(t) && hasTerm(tagText, t));
-  const bodyHits = strong.filter((t) => !titleHits.includes(t) && !tagHits.includes(t) && hasTerm(body, t));
-  // The job's own title has to name a craft; tags and levels ("Director") do not count.
-  const lexTitle = CREATIVE_TERMS.find((t) => hasTerm(title, t));
+  const match = matchListing(passportFor(profile), { title, description: c.description, tags: c.tags, company: c.company }, {
+    locationBonus: loc.bonus,
+    locationNote: loc.note,
+    ageDays: age,
+    wantedRoles: [...(prefs.job_types ?? []), ...(prefs.extra_keywords ?? [])],
+    hasPay: !!c.compensation,
+    feedback,
+  });
+  if (!match.include) return null;
 
-  // Relevance gate: something about the work itself has to line up.
-  if (!titleHits.length && !tagHits.length && !(weak && lexTitle)) return null;
-
-  let score = 40;
-  const ownTitle = titleHits.filter((t) => !related.has(t));
-  const relatedTitle = titleHits.filter((t) => related.has(t));
-  score += Math.min(ownTitle.length, 2) * 14 + (ownTitle.length < 2 ? Math.min(relatedTitle.length, 2 - ownTitle.length) * 8 : 0);
-  score += Math.min(tagHits.length, 3) * 5;
-  score += Math.min(bodyHits.length, 3) * 3;
-  if (!titleHits.length && !tagHits.length) score += 20; // thin profile, matched on the vocabulary of the craft
-  else if (lexTitle) score += 3;
-  score += loc.bonus;
-  if (c.compensation) score += 4;
-  if (age !== null) score += age <= 2 ? 8 : age <= 7 ? 5 : 2;
-  score = Math.max(0, Math.min(96, Math.round(score)));
-
-  // "motion designer" already says "motion" and "designer": show the longest phrase only.
-  const hits = [...titleHits, ...tagHits];
-  const ownHits = hits.filter((t) => !related.has(t));
-  const matched = ownHits.filter((t) => !ownHits.some((o) => o !== t && o.includes(t))).slice(0, 3);
-  const bits: string[] = [];
-  if (matched.length) bits.push(`Matches your ${matched.map((m) => `“${m}”`).join(", ")}`);
-  else if (hits.length) bits.push(`Fits the craft you work in (“${hits[0]}”)`);
-  else if (lexTitle) bits.push(`Fits the kind of work you do (“${lexTitle}”)`);
-  if (loc.note) bits.push(loc.note);
-  const when = postedLabel(c.posted_at, now);
-  if (when) bits.push(`posted ${when}`);
-  if (c.compensation) bits.push(c.compensation);
-
-  return { ...c, fit_score: score, fit_reason: `${bits.join(" · ")}.` };
+  return { ...c, fit_score: match.score, fit_reason: matchSentence(match), match };
 }
 
 // ── feed parsers ────────────────────────────────────────────────────────────
@@ -582,10 +539,69 @@ export interface FeedResult {
   report: FeedReport[];
 }
 
-/** Query terms a feed can use to narrow itself (Jobicy takes a tag). */
+/** Query terms a feed can use to narrow itself (Jobicy takes a tag): the person's own role and first skills, whole. */
 function feedTags(profile: ScoutProfile, prefs: ScoutPrefsLite): string[] {
-  const { strong } = profileTerms(profile, prefs);
-  return strong.filter((t) => /^[a-z0-9 -]{3,24}$/.test(t)).slice(0, 2).map((t) => t.replace(/\s+/g, "-"));
+  const own = [...(prefs.job_types ?? []), profile.role ?? "", ...toTextList(profile.sub_roles), ...toTextList(profile.skills).slice(0, 4)]
+    .map((t) => String(t).toLowerCase().replace(/\s+/g, " ").trim())
+    .filter((t) => /^[a-z0-9 .+#-]{3,24}$/.test(t) && !GENERIC_ROLES.has(t));
+  return Array.from(new Set(own)).slice(0, 3).map((t) => t.replace(/\s+/g, "-"));
+}
+
+const WWR = "https://weworkremotely.com/categories";
+const JOBICY = "https://jobicy.com/api/v2/remote-jobs?count=50";
+
+interface FeedDef {
+  name: string;
+  kind: "wwr" | "jobicy";
+  url: string;
+  /** The fields of work this board section lists. Empty: every scan reads it. */
+  fields: FieldId[];
+}
+
+/**
+ * Sections of the boards Scout already reads, by the field of work they list. A scan reads the general boards plus the
+ * sections for the fields the Passport holds, so an engineer is given engineering boards and a designer design boards,
+ * instead of everyone being given the design and marketing sections.
+ */
+export const FEED_SECTIONS: FeedDef[] = [
+  { name: "We Work Remotely (design)", kind: "wwr", url: `${WWR}/remote-design-jobs.rss`, fields: ["design-brand", "product-ux", "creative-direction", "illustration-art", "video-motion", "games-3d"] },
+  { name: "We Work Remotely (marketing)", kind: "wwr", url: `${WWR}/remote-sales-and-marketing-jobs.rss`, fields: ["marketing", "social-community", "writing-content", "sales-accounts"] },
+  { name: "We Work Remotely (full-stack)", kind: "wwr", url: `${WWR}/remote-full-stack-programming-jobs.rss`, fields: ["engineering"] },
+  { name: "We Work Remotely (front-end)", kind: "wwr", url: `${WWR}/remote-front-end-programming-jobs.rss`, fields: ["engineering"] },
+  { name: "We Work Remotely (back-end)", kind: "wwr", url: `${WWR}/remote-back-end-programming-jobs.rss`, fields: ["engineering", "data-ai"] },
+  { name: "We Work Remotely (devops)", kind: "wwr", url: `${WWR}/remote-devops-sysadmin-jobs.rss`, fields: ["engineering"] },
+  { name: "We Work Remotely (product)", kind: "wwr", url: `${WWR}/remote-product-jobs.rss`, fields: ["product-program", "product-ux"] },
+  { name: "We Work Remotely (management)", kind: "wwr", url: `${WWR}/remote-management-and-finance-jobs.rss`, fields: ["ops-finance-people", "product-program"] },
+  { name: "We Work Remotely (support)", kind: "wwr", url: `${WWR}/remote-customer-support-jobs.rss`, fields: ["ops-finance-people", "sales-accounts"] },
+  { name: "We Work Remotely (other)", kind: "wwr", url: `${WWR}/all-other-remote-jobs.rss`, fields: ["audio-music", "photo", "performance", "modeling-talent", "beauty-body", "fashion-craft", "events-production", "writing-content"] },
+  { name: "Jobicy (design)", kind: "jobicy", url: `${JOBICY}&industry=design-multimedia`, fields: ["design-brand", "product-ux", "creative-direction", "illustration-art", "video-motion", "photo", "games-3d", "audio-music"] },
+  { name: "Jobicy (web design)", kind: "jobicy", url: `${JOBICY}&industry=web-app-design`, fields: ["product-ux", "design-brand"] },
+  { name: "Jobicy (marketing)", kind: "jobicy", url: `${JOBICY}&industry=marketing`, fields: ["marketing", "social-community"] },
+  { name: "Jobicy (social media)", kind: "jobicy", url: `${JOBICY}&industry=smm`, fields: ["social-community", "marketing"] },
+  { name: "Jobicy (SEO)", kind: "jobicy", url: `${JOBICY}&industry=seo`, fields: ["marketing"] },
+  { name: "Jobicy (writing)", kind: "jobicy", url: `${JOBICY}&industry=copywriting`, fields: ["writing-content"] },
+  { name: "Jobicy (development)", kind: "jobicy", url: `${JOBICY}&industry=dev`, fields: ["engineering", "games-3d"] },
+  { name: "Jobicy (engineering)", kind: "jobicy", url: `${JOBICY}&industry=engineering`, fields: ["engineering"] },
+  { name: "Jobicy (data)", kind: "jobicy", url: `${JOBICY}&industry=data-science`, fields: ["data-ai"] },
+  { name: "Jobicy (management)", kind: "jobicy", url: `${JOBICY}&industry=management`, fields: ["product-program", "ops-finance-people"] },
+  { name: "Jobicy (business)", kind: "jobicy", url: `${JOBICY}&industry=business`, fields: ["sales-accounts", "ops-finance-people"] },
+  { name: "Jobicy (people)", kind: "jobicy", url: `${JOBICY}&industry=hr`, fields: ["ops-finance-people"] },
+  { name: "Jobicy (finance)", kind: "jobicy", url: `${JOBICY}&industry=accounting-finance`, fields: ["ops-finance-people"] },
+  { name: "Jobicy (support)", kind: "jobicy", url: `${JOBICY}&industry=supporting`, fields: ["ops-finance-people"] },
+];
+
+/** A scan never reads more than this many board sections: each is one request to someone else's server. */
+const MAX_SECTIONS = 10;
+
+/** The sections for a Passport: those of its fields, strongest field first. A Passport with no field keeps the two general creative sections. */
+export function feedSectionsFor(profile: ScoutProfile): FeedDef[] {
+  const held = passportFor(profile).fields.map((f) => f.id);
+  if (held.length === 0) return FEED_SECTIONS.filter((f) => f.name === "We Work Remotely (design)" || f.name === "Jobicy (design)");
+  const rank = (f: FeedDef) => {
+    const at = held.findIndex((id) => f.fields.includes(id));
+    return at < 0 ? Infinity : at * 10 + f.fields.indexOf(held[at]);
+  };
+  return FEED_SECTIONS.filter((f) => rank(f) !== Infinity).sort((a, b) => rank(a) - rank(b)).slice(0, MAX_SECTIONS);
 }
 
 /**
@@ -597,17 +613,18 @@ export async function loadPublicFeeds(
   prefs: ScoutPrefsLite,
   fetchImpl: typeof fetch = fetch,
 ): Promise<FeedResult> {
-  const jobicyBase = "https://jobicy.com/api/v2/remote-jobs?count=50";
   const jobs: Array<{ name: string; run: () => Promise<ScoutCandidate[]> }> = [
+    // The two general boards: every field is posted on them.
     { name: "Remote OK", run: async () => parseRemoteOk(await fetchBody("https://remoteok.com/api", "json", fetchImpl)) },
-    { name: "We Work Remotely (design)", run: async () => parseWeWorkRemotely(String(await fetchBody("https://weworkremotely.com/categories/remote-design-jobs.rss", "text", fetchImpl))) },
-    { name: "We Work Remotely (marketing)", run: async () => parseWeWorkRemotely(String(await fetchBody("https://weworkremotely.com/categories/remote-sales-and-marketing-jobs.rss", "text", fetchImpl))) },
-    { name: "Jobicy (design)", run: async () => parseJobicy(await fetchBody(`${jobicyBase}&industry=design-multimedia`, "json", fetchImpl)) },
-    { name: "Jobicy (marketing)", run: async () => parseJobicy(await fetchBody(`${jobicyBase}&industry=marketing`, "json", fetchImpl)) },
     { name: "Arbeitnow", run: async () => parseArbeitnow(await fetchBody("https://www.arbeitnow.com/api/job-board-api", "json", fetchImpl)) },
   ];
+  for (const section of feedSectionsFor(profile)) {
+    jobs.push(section.kind === "wwr"
+      ? { name: section.name, run: async () => parseWeWorkRemotely(String(await fetchBody(section.url, "text", fetchImpl))) }
+      : { name: section.name, run: async () => parseJobicy(await fetchBody(section.url, "json", fetchImpl)) });
+  }
   for (const tag of feedTags(profile, prefs)) {
-    jobs.push({ name: `Jobicy (${tag})`, run: async () => parseJobicy(await fetchBody(`${jobicyBase}&tag=${encodeURIComponent(tag)}`, "json", fetchImpl)) });
+    jobs.push({ name: `Jobicy (${tag})`, run: async () => parseJobicy(await fetchBody(`${JOBICY}&tag=${encodeURIComponent(tag)}`, "json", fetchImpl)) });
   }
 
   const settled = await Promise.allSettled(jobs.map((j) => j.run()));
@@ -624,22 +641,40 @@ export async function loadPublicFeeds(
   return { candidates, report };
 }
 
-/** Score, filter, de-duplicate and rank. Best first. */
+/** The same posting on two boards: same role at the same company. Null when the company is unknown (a title alone is not one posting). */
+export function postingKey(c: { title: string; company: string | null }): string | null {
+  const company = (c.company ?? "").toLowerCase().replace(/\b(inc|llc|ltd|gmbh|corp|co|sa|sas|plc)\b\.?/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const title = (c.title ?? "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9+#]+/g, " ").trim();
+  return company && title ? `${company}::${title}` : null;
+}
+
+/** Score, filter, de-duplicate (same URL, or same role at the same company on another board) and rank. Best first. */
 export function rankCandidates(
   candidates: ScoutCandidate[],
   profile: ScoutProfile,
   prefs: ScoutPrefsLite,
   now: Date = new Date(),
+  feedback?: ScoutFeedback,
 ): ScoredCandidate[] {
   const seen = new Set<string>();
+  const postings = new Map<string, number>();
   const scored: ScoredCandidate[] = [];
   for (const c of candidates) {
     if (isGenericListingUrl(c.apply_url) && isGenericListingUrl(c.source_url)) continue;
     const key = dedupeKey(c);
     if (seen.has(key)) continue;
-    const s = scoreCandidate(c, profile, prefs, now);
+    const s = scoreCandidate(c, profile, prefs, now, feedback);
     if (!s || s.fit_score < prefs.min_fit_score) continue;
     seen.add(key);
+    const posting = postingKey(c);
+    const at = posting ? postings.get(posting) : undefined;
+    if (at !== undefined) {
+      // Keep the copy that says more: a date, then pay.
+      const kept = scored[at];
+      if ((!kept.posted_at && s.posted_at) || (!kept.compensation && s.compensation && !!kept.posted_at === !!s.posted_at)) scored[at] = s;
+      continue;
+    }
+    if (posting) postings.set(posting, scored.length);
     scored.push(s);
   }
   return scored.sort((a, b) => b.fit_score - a.fit_score || Date.parse(b.posted_at ?? "") - Date.parse(a.posted_at ?? ""));

@@ -26,13 +26,15 @@ const invoke = vi.fn();
 function builder(table: string) {
   let wantsDismissed = false;
   const q: Record<string, unknown> = {};
-  for (const m of ["select", "gt", "order", "limit", "range", "maybeSingle"]) q[m] = () => q;
+  for (const m of ["select", "gt", "order", "limit", "range", "maybeSingle", "in"]) q[m] = () => q;
   q.eq = (col: string, val: unknown) => {
     if (col === "action" && val === "dismissed") wantsDismissed = true;
     return q;
   };
   q.then = (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) => {
     if (db.failList && table === "scouted_gigs") return Promise.resolve({ data: null, error: { message: "boom" } }).then(res, rej);
+    // This file is about the top section, not about matching: with no readable Passport the list is shown as stored.
+    if (table === "profiles") return Promise.resolve({ data: null, error: { message: "not in this test" } }).then(res, rej);
     let data: unknown = [];
     if (table === "scouted_gigs") data = db.gigs;
     else if (table === "scouted_gig_actions") data = wantsDismissed ? db.actions.filter((a) => a.action === "dismissed") : db.actions;

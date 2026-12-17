@@ -1,4 +1,5 @@
 import { ROUTES } from "@/lib/routes";
+import { loadTopPersonalGigs } from "@/lib/scoutPersonalization";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
@@ -46,15 +47,8 @@ export const PersonaCardsRow = ({ className }: Props) => {
       };
 
       const [scoutRes, dealRes, clipsRes, orchRes] = await Promise.all([
-        safe(
-          supabase
-            .from("scouted_gigs")
-            .select("id, title", { count: "exact" })
-            .eq("target_user_id", user.id)
-            .gt("expires_at", new Date().toISOString())
-            .order("scouted_at", { ascending: false })
-            .limit(3),
-        ),
+        // Scout's own reading (today's Passport), so this card counts what the For You list shows.
+        safe(loadTopPersonalGigs(user.id, 80).then((rows) => ({ data: rows.slice(0, 3), count: rows.length }))),
         safe(
           supabase
             .from("invoices")

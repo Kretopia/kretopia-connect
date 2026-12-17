@@ -21,6 +21,8 @@ export interface ScoutScanValue {
   actionsReady: boolean;
   /** The two Passport fields Scout's top section compares gigs with. Null until read, or when absent. */
   profile: { role: string | null; location: string | null } | null;
+  /** The fields of work the Passport holds, strongest first: the order For You follows. Empty until read, or when it holds none. */
+  passportFields: string[];
   progress: { saved: number; applied: number; won: number };
   /** When Scout last checked the boards, whatever started it. */
   lastRunAt: string | null;

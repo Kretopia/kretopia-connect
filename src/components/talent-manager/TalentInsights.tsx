@@ -20,7 +20,7 @@ function Ranked({ rows, empty, format }: { rows: (RankRow & { display?: string }
         <li key={r.id}>
           <div className="mb-1 flex items-baseline justify-between gap-3 text-xs">
             <span className="truncate font-medium">{r.label}</span>
-            <span className="k-gradient-text shrink-0 font-mono font-black tabular-nums">{format ? format(r) : r.count} <span className="font-sans font-normal text-muted-foreground">· {Math.round(r.share * 100)}%</span></span>
+            <span className="text-foreground shrink-0 font-mono font-black tabular-nums">{format ? format(r) : r.count} <span className="font-sans font-normal text-muted-foreground">· {Math.round(r.share * 100)}%</span></span>
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${r.label}: ${format ? format(r) : r.count}, ${Math.round(r.share * 100)} percent`}>
             <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(2, (r.count / max) * 100)}%` }} />

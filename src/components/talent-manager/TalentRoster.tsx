@@ -88,7 +88,7 @@ export function TalentRoster({ referrals, profiles, profilesLoading, earnings, f
                   <p className="truncate text-xs text-muted-foreground">{[p?.role, `Joined ${format(new Date(r.referred_at), "MMM d, yyyy")}`].filter(Boolean).join(" · ")}</p>
                   <div className="mt-1 flex items-center gap-2">
                     <Badge variant={r.status === "active" ? "default" : "secondary"} className="rounded-full text-[10px] capitalize">{r.status.replace(/_/g, " ")}</Badge>
-                    {e && <span className="k-gradient-text font-mono text-xs font-black tabular-nums">{formatAmount(e.amount)}<span className="font-sans font-normal text-muted-foreground"> · {e.bookings} booking{e.bookings === 1 ? "" : "s"}</span></span>}
+                    {e && <span className="text-foreground font-mono text-xs font-black tabular-nums">{formatAmount(e.amount)}<span className="font-sans font-normal text-muted-foreground"> · {e.bookings} booking{e.bookings === 1 ? "" : "s"}</span></span>}
                   </div>
                 </div>
                 {p && (

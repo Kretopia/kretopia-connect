@@ -10,6 +10,7 @@ import { DEFAULT_SWIPE_FILTERS, type SwipeFiltersState } from "@/components/circ
 import { MatchDeck } from "./MatchDeck";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
+import { CHOICE_CHIP, CHOICE_CHIP_OFF, CHOICE_CHIP_ON } from "@/components/ui/choice-chip";
 
 /** What Match promises, each one true of how the deck behaves. */
 const PROMISES: { Icon: LucideIcon; label: string }[] = [
@@ -19,10 +20,10 @@ const PROMISES: { Icon: LucideIcon; label: string }[] = [
 ];
 
 /** The three steps, in words that match the deck: Connect and Pass are its two actions, a match opens messaging. */
-const STEPS: { Icon: LucideIcon; title: string; body: string; color: [string, string] }[] = [
-  { Icon: Sparkles, title: "Discover real Passports", body: "Your deck follows craft, city, past collaborations and shared interests. Nobody is hidden for scoring low.", color: ["--k-g-1", "--k-g-2"] },
-  { Icon: Heart, title: "Connect or Pass", body: "Connect shows interest. Pass is private: nobody is told when you pass, and a pass can come back later.", color: ["--k-g-2", "--k-g-3"] },
-  { Icon: MessageCircle, title: "Match and talk", body: "When the interest is mutual you are connected, and messaging opens. Nothing is ever sent without you.", color: ["--k-g-3", "--k-g-4"] },
+const STEPS: { Icon: LucideIcon; title: string; body: string }[] = [
+  { Icon: Sparkles, title: "Discover real Passports", body: "Your deck follows craft, city, past collaborations and shared interests. Nobody is hidden for scoring low." },
+  { Icon: Heart, title: "Connect or Pass", body: "Connect shows interest. Pass is private: nobody is told when you pass, and a pass can come back later." },
+  { Icon: MessageCircle, title: "Match and talk", body: "When the interest is mutual you are connected, and messaging opens. Nothing is ever sent without you." },
 ];
 
 /** Who you want to meet, as the intent values the deck already filters on (see SwipeFilters). */
@@ -38,7 +39,8 @@ const INTENTS: { value: string; label: string }[] = [
 const ANY_CRAFT = "__any";
 
 /**
- * One Match component: the brand and the way you steer discovery on the left, the live deck on the right, in a single Kretopia surface.
+ * One Match component: the brand and the way you steer discovery on the left, the live deck on the right, in a single Kretopia surface:
+ * a solid card with one border and one radius, no gradient bar and no glow.
  * The lenses (who you want to meet, which craft) only narrow the deck the member already has -- the same client-side filters Match always
  * had -- so nothing is hidden for good, nothing is refetched, and clearing a lens brings everyone back. No AI request, no credits.
  */
@@ -79,8 +81,6 @@ export function MatchUniverse() {
 
   return (
     <section aria-label="Kretopia Match" className="relative min-w-0 overflow-hidden rounded-3xl border border-border bg-card">
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-px" style={{ background: "linear-gradient(90deg, var(--k-g-1), var(--k-g-2) 35%, var(--k-g-3) 65%, var(--k-g-4))" }} />
-      <span aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full opacity-30 blur-3xl" style={{ background: "radial-gradient(closest-side, var(--k-g-2), transparent)" }} />
 
       <div className="relative grid min-w-0 items-start lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)]">
         {/* Left: who Match is, and the lenses that steer it. */}
@@ -116,9 +116,7 @@ export function MatchUniverse() {
                 const on = filters.collabIntent === value;
                 return (
                   <button key={value} type="button" role="radio" aria-checked={on} onClick={() => setIntent(value)}
-                    className={cn("h-8 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                      on ? "border-transparent text-white" : "border-border bg-card text-foreground/80 hover:border-primary/40 hover:bg-primary/5")}
-                    style={on ? { background: "linear-gradient(135deg, var(--k-g-1), var(--k-g-2) 40%, var(--k-g-3) 75%, var(--k-g-4))" } : undefined}>
+                    className={cn(CHOICE_CHIP, on ? CHOICE_CHIP_ON : CHOICE_CHIP_OFF)}>
                     {label}
                   </button>
                 );
@@ -149,9 +147,9 @@ export function MatchUniverse() {
               How Match works<ArrowRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" aria-hidden />
             </summary>
             <ol className="mt-4 space-y-4">
-              {STEPS.map(({ Icon, title, body, color }, i) => (
+              {STEPS.map(({ Icon, title, body }, i) => (
                 <li key={title} className="flex gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm" style={{ background: `linear-gradient(135deg, var(${color[0]}), var(${color[1]}))` }}>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-muted text-foreground">
                     <Icon className="h-5 w-5" aria-hidden />
                   </span>
                   <div className="min-w-0">

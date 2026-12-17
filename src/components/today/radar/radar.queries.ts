@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
+import { loadTopPersonalGigs } from "@/lib/scoutPersonalization";
 import type { CreditEvidenceInput } from "@/lib/creditEvidence";
 import { pickNextEvent, type EventRow, type NextEvent } from "@/lib/nextEvent";
-import { isThinListing } from "@/lib/scoutListing";
 import type { NearbyEvent, PersonRow, RadarGig } from "./radar.logic";
 
 /**
@@ -86,27 +86,11 @@ export async function fetchNearbyEvents(country: string | null): Promise<{ rows:
 
 export async function fetchGigs(userId: string): Promise<{ top: RadarGig[]; newCount: number }> {
   const now = Date.now();
-  const nowIso = new Date(now).toISOString();
-  const dayAgo = new Date(now - DAY).toISOString();
 
-  const [list, fresh, dismissed] = await Promise.all([
-    supabase
-      .from("scouted_gigs")
-      .select("id, title, company, location, remote, source_name, compensation, posted_at, scouted_at, description, apply_url, source_url")
-      .eq("target_user_id", userId)
-      .gt("expires_at", nowIso)
-      .order("fit_score", { ascending: false })
-      .order("scouted_at", { ascending: false })
-      .limit(12),
-    supabase.from("scouted_gigs").select("id", { count: "exact", head: true }).eq("target_user_id", userId).gt("expires_at", nowIso).gte("scouted_at", dayAgo),
-    supabase.from("scouted_gig_actions").select("scouted_gig_id").eq("user_id", userId).eq("action", "dismissed"),
-  ]);
-
-  must(list);
-  const gone = new Set(((dismissed.data as Array<{ scouted_gig_id: string }> | null) ?? []).map((a) => a.scouted_gig_id));
-  type Row = RadarGig & { description: string | null; apply_url: string | null; source_url: string | null };
-  const top = ((list.data as unknown as Row[] | null) ?? [])
-    .filter((g) => !gone.has(g.id) && !isThinListing(g))
+  // The same reading as Scout's For You list (today's Passport, dismissed and thin listings left out), so the Radar and Scout agree.
+  const matched = await loadTopPersonalGigs(userId, 80, new Date(now));
+  const fresh = { count: matched.filter((g) => Date.parse(g.scouted_at) >= now - DAY).length };
+  const top = matched
     .slice(0, 3)
     .map(
       (g): RadarGig => ({

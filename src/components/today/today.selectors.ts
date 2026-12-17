@@ -1,4 +1,5 @@
 import { ROUTES } from "@/lib/routes";
+import { loadTopPersonalGigs } from "@/lib/scoutPersonalization";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { checkProfileCompletion } from "@/lib/profileCompletion";
@@ -129,13 +130,8 @@ export function useTodaySignals(
           .order("created_at", { ascending: false })
           .limit(1)
           .then((r) => { if (r.error) failed.push("approvals"); return (r.data?.[0] as unknown as RawApprovalRow) ?? null; }, () => { failed.push("approvals"); return null; }),
-        supabase
-          .from("scouted_gigs")
-          .select("id, title, company, location, remote, source_name, compensation, posted_at, scouted_at")
-          .eq("target_user_id", userId)
-          .order("fit_score", { ascending: false })
-          .limit(1)
-          .then((r) => { if (r.error) failed.push("gigs"); return r.data?.[0] ?? null; }, () => { failed.push("gigs"); return null; }),
+        // The same reading as Scout's For You list, so Today never puts forward a gig Scout no longer recommends.
+        loadTopPersonalGigs(userId, 1).then((rows) => rows[0] ?? null, () => { failed.push("gigs"); return null; }),
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- RPC not in generated types yet, matches the existing call site this replaces
         supabase.rpc("get_unread_message_count" as any).then((r: { data: unknown; error?: unknown }) => { if (r?.error) failed.push("messages"); return Number(r?.data) || 0; }, () => { failed.push("messages"); return 0; }),
         supabase

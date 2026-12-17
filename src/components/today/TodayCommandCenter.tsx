@@ -298,10 +298,10 @@ function TodayActivityCard({ signals }: { signals: TodaySignals }) {
       <StateRow status="This week" freshness={freshness} />
       {hasActivity ? (
         <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
-          <div className="k-stat-tile rounded-xl border border-border px-3 py-2"><strong className="k-gradient-text block text-xl font-extrabold tabular-nums sm:text-2xl">{activeProjects}</strong><span>active project{activeProjects === 1 ? "" : "s"}</span></div>
-          <div className="k-stat-tile rounded-xl border border-border px-3 py-2"><strong className="k-gradient-text block text-xl font-extrabold tabular-nums sm:text-2xl">{upcomingCount}</strong><span>due in the next 7 days</span></div>
-          <div className="k-stat-tile rounded-xl border border-border px-3 py-2"><strong className="k-gradient-text block text-xl font-extrabold tabular-nums sm:text-2xl">{completedThisWeek}</strong><span>completed this week</span></div>
-          <div className="k-stat-tile rounded-xl border border-border px-3 py-2"><strong className="k-gradient-text block text-xl font-extrabold tabular-nums sm:text-2xl">{signals.unreadMessages}</strong><span>unread message{signals.unreadMessages === 1 ? "" : "s"}</span></div>
+          <div className="k-stat-tile rounded-xl border border-border px-3 py-2"><strong className="text-foreground block text-xl font-extrabold tabular-nums sm:text-2xl">{activeProjects}</strong><span>active project{activeProjects === 1 ? "" : "s"}</span></div>
+          <div className="k-stat-tile rounded-xl border border-border px-3 py-2"><strong className="text-foreground block text-xl font-extrabold tabular-nums sm:text-2xl">{upcomingCount}</strong><span>due in the next 7 days</span></div>
+          <div className="k-stat-tile rounded-xl border border-border px-3 py-2"><strong className="text-foreground block text-xl font-extrabold tabular-nums sm:text-2xl">{completedThisWeek}</strong><span>completed this week</span></div>
+          <div className="k-stat-tile rounded-xl border border-border px-3 py-2"><strong className="text-foreground block text-xl font-extrabold tabular-nums sm:text-2xl">{signals.unreadMessages}</strong><span>unread message{signals.unreadMessages === 1 ? "" : "s"}</span></div>
         </div>
       ) : (signals.degraded?.length ?? 0) > 0 ? <p role="status" className="mt-4 text-sm text-muted-foreground">Some of your activity could not load, so this is not zero. Refresh to try again.</p> : <p className="mt-4 text-sm text-muted-foreground">No recent activity yet.</p>}
       {hasActivity && (signals.degraded?.length ?? 0) > 0 && <p role="status" className="mt-2 text-[11px] text-muted-foreground">Some numbers could not load and may be higher.</p>}

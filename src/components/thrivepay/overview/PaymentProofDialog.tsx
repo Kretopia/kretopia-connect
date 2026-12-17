@@ -104,7 +104,7 @@ export function PaymentProofDialog({ proof, onOpenChange }: PaymentProofDialogPr
               <DialogDescription>Reference {proof.reference}</DialogDescription>
             </DialogHeader>
 
-            <p className="k-gradient-text truncate text-4xl font-black tracking-tight" aria-label={`Amount ${money}`}>{money}</p>
+            <p className="text-foreground truncate text-4xl font-black tracking-tight" aria-label={`Amount ${money}`}>{money}</p>
 
             {proof.providerConfirmed ? (
               <p role="status" className="flex items-start gap-2 rounded-xl border border-success/30 bg-success/5 p-3 text-xs">

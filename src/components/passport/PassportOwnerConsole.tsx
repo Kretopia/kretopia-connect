@@ -28,7 +28,7 @@ function OpportunityTile({ to, Icon, value, label, loading }: { to: string; Icon
           <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />
         </span>
         <span>
-          <span className="k-gradient-text block text-2xl font-extrabold leading-none tabular-nums">{loading ? "–" : value}</span>
+          <span className="text-foreground block text-2xl font-extrabold leading-none tabular-nums">{loading ? "–" : value}</span>
           <span className="mt-1 block text-[11px] leading-tight text-muted-foreground">{label}</span>
         </span>
       </Link>
