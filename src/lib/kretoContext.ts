@@ -16,7 +16,7 @@ export const CONTEXT_SECTION_LABEL: Record<KretoContextSection, string> = {
 export const CONTEXT_SECTION_HINT: Record<KretoContextSection, string> = {
   passport: "Bio, skills and credits.",
   projects: "Active projects, tasks and the open project's facts.",
-  money: "Invoices, drafts and payments.",
+  money: "How many invoices are waiting or in draft. Amounts stay in KrePay.",
   events: "Events you are hosting.",
 };
 

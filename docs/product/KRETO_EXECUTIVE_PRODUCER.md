@@ -66,10 +66,19 @@ Reading it (administrators): `select public.kreto_usefulness_report(30);` return
 
 Not built: cost per run (separate change, see P9), and a screen for the report (it is an administrator query for now).
 
-### 3.3 Sensitive data boundary
+### 3.3 Sensitive data boundary (slice C4, built; option A of P8)
 
-- Default for the model context: money as counts and states only ("2 invoices waiting, 1 draft"), never amounts, invoice numbers, recipients or receipt content; no Kreto loader reads health data (a grep of the chat, context, orchestrator, memory-extractor and resources modules finds no health field), and a test will keep it that way. What a person types themselves can still reach the model and the memory extractor, which excludes secrets and limits money and contact details to an explicit "remember" but has no rule for health details: slice C4 adds one (never stored unless explicitly asked, and then flagged), pending Noé's reading of P8.
-- The existing user-initiated extraction features (E4) keep working only after a decision (P8): consent screen per use, or a no-model path.
+What reaches the model, and how a test keeps it that way:
+
+- **Chat context (`_shared/copilotContext.ts`)**: money is counts and states only. The loader selects `status` for the invoice counts, a date and a confirmed-by-provider flag for paid invoices, and a date for sent ones; no amount, currency, invoice number or client name enters the context object, so none can be printed (tested twice: the loader source has none of those columns, and a fixture that still carries them renders none). The preamble tells the model it is not given any figure and that amounts are shown in KrePay, so it points there instead of estimating. "Paid" keeps its rule: only a provider reference makes an invoice provider-confirmed.
+- **Notifications** read out in "what's new" skip any whose type is money-related or whose title quotes an amount. (Not caught: an invoice number or client name in an otherwise non-money title.)
+- **Extraction (E4)**: `scan-receipt` (receipt photo), `kreto-invoice-prefill` (document photo, pasted text) and the expense form each ask first, every time: "To read the details, this receipt is sent to an outside AI model provider. Kretopia keeps only the details you choose to save, not the file." Buttons "Cancel" and "Send to be read"; nothing is remembered, cancel sends nothing. Neither function nor the three screens store the image or the text (checked in the code). The prefill's "Project" source reads the person's own records and calls no model, so it asks nothing. A guard test fails if a new call site invokes either function without asking.
+- **Memory extractor**: health details (a condition, medication, diagnosis, therapy, pregnancy, disability) are never stored, even when the person says "remember". The plan said "unless asked, then flagged"; flagging needs a column, so the stricter rule ships now and can be loosened with a schema change. The extractor's prompt says the same.
+- **Health fields**: a test scans the chat, context, orchestrator, resources, planner and extractor modules and fails if any reads a table or column named for health.
+- **What a person types** in the chat still reaches the model and the memory extractor, as before (secrets excluded, money and contact details only on "remember").
+
+Not covered here (P13, needs your go): the other features that summarise money with a model (KrePay insights, weekly recap, daily briefing, chase drafts, finance advisor).
+Not verified: the legal wording, what the outside provider retains (not claimed anywhere in the notice), anything on the real backend, and a redeploy of the functions that import the context (`thrive-ai-chat`, `desk-ai`, `desk-agent`, `copilot-planner`, `thrive-memory-extract`).
 
 ### 3.4 Plans and destinations
 
@@ -78,7 +87,7 @@ Every proposal must have a reviewable destination. For an action: the approval c
 ### 3.5 Enforcement tests
 
 - A test that fails when a tool that can write a credit's verification state, a vouch, a ledger or payment record is `safe_auto` (E9).
-- A test that fails when the preamble contains a currency amount, an invoice number or a recipient while the money section is below "detail with amounts" (E3).
+- Tests that fail when the preamble prints a currency amount, an invoice number or a client name at any depth, or when the context loader reads those columns again (E3, done in C4).
 - The Kreto UI guard (no AI/assistant wording, no hard-coded colours) keeps covering the new card.
 
 ## 4. Slices (each behind a flag or additive; each ends with a report and a stop)
@@ -88,7 +97,7 @@ Every proposal must have a reviewable destination. For an action: the approval c
 | C1 | Copy fix E5 + enforcement tests E9 (no behaviour change except the header word) | no | low |
 | C2 | Signals + deterministic next move + proposal card on the Kreto surface (`FEATURE_KRETO_PRODUCER`, off), events fired through a function that does nothing while the table is missing | no (client only) | medium |
 | C3 | Plans lead to a reviewable destination (E8) | no | low |
-| C4 | Sensitive-data boundary for the chat context (E3) | **yes, P8** (it changes what Kreto can answer about money) | medium |
+| C4 | Sensitive-data boundary for the chat context (E3) | **built (P8 option A)** | medium |
 | C5 | Measurement table + RPC + estimated time saved + cost per person view | **yes, P9** (schema + RLS) | medium |
 | C6 | Extraction features (E4) | **yes, P8 decision** | high |
 

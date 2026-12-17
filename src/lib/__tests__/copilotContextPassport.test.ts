@@ -98,7 +98,7 @@ describe("the context Kreto is given about the person", () => {
   });
 
   it("bounds the bio", () => {
-    const text = renderContextPreamble({ user_id: "u", full_name: "A", first_name: "A", username: null, role: null, sub_roles: null, location: null, account_type: null, bio: "word ".repeat(400), skills: [], top_credits: [], active_projects: [], unpaid_invoices_count: 0, unpaid_invoices_total: 0, invoice_currency: null, draft_invoices_count: 0, draft_invoices_total: 0, draft_invoices_currency: null, upcoming_events: [], recent_credits_count: 0, recent_activity: { tasks_completed: [], tasks_due_soon: [], credits_added: [], new_connections: 0, invoices_paid: [], invoices_sent: [], unread_notifications: 0, last_notification_titles: [] } } as never, "home");
+    const text = renderContextPreamble({ user_id: "u", full_name: "A", first_name: "A", username: null, role: null, sub_roles: null, location: null, account_type: null, bio: "word ".repeat(400), skills: [], top_credits: [], active_projects: [], unpaid_invoices_count: 0, draft_invoices_count: 0, upcoming_events: [], recent_credits_count: 0, recent_activity: { tasks_completed: [], tasks_due_soon: [], credits_added: [], new_connections: 0, invoices_paid: [], invoices_sent: [], unread_notifications: 0, last_notification_titles: [] } } as never, "home");
     const bioLine = text.split("\n").find((l) => l.startsWith("Bio (written"))!;
     expect(bioLine.length).toBeLessThan(560);
   });

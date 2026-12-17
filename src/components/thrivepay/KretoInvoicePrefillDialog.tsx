@@ -9,6 +9,7 @@ import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { KretoMark } from "@/components/brand/KretoMark";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import { useExternalReadConsent } from "@/components/thrivepay/ExternalReadConsent";
 import { imageToBase64, prefillFromOwnRecords, UNCERTAIN_BELOW, type InvoicePrefill } from "@/lib/invoicePrefill";
 
 type Mode = "text" | "photo" | "project";
@@ -53,6 +54,7 @@ export function KretoInvoicePrefillDialog({ open, onOpenChange, onUse }: Props) 
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ prefill: InvoicePrefill; warnings: string[] } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const { confirm: confirmExternalRead, consentDialog } = useExternalReadConsent();
 
   const projects = useQuery({
     queryKey: ["prefill-projects"],
@@ -104,9 +106,14 @@ export function KretoInvoicePrefillDialog({ open, onOpenChange, onUse }: Props) 
     }
   };
 
-  const fromText = () => void callModel({ source: "text", text });
+  // Pasted text and photos go to an outside model provider: asked each time, nothing is sent before an explicit "Send to be read".
+  const fromText = async () => {
+    if (!(await confirmExternalRead("text"))) return;
+    await callModel({ source: "text", text });
+  };
   const fromPhoto = async (file: File | undefined) => {
     if (!file) return;
+    if (!(await confirmExternalRead("document"))) return;
     setBusy(true);
     setError(null);
     try {
@@ -155,6 +162,8 @@ export function KretoInvoicePrefillDialog({ open, onOpenChange, onUse }: Props) 
   const stepIndex = p ? 1 : 0;
 
   return (
+    <>
+    {consentDialog}
     <Dialog open={open} onOpenChange={close}>
       {/* One fixed size for every state (source, reading, review, error): the modal never grows or shrinks under the person. */}
       <DialogContent brand blurBackdrop className="flex h-[min(42rem,88dvh)] w-[calc(100%-2rem)] max-w-xl flex-col gap-0 overflow-hidden p-0 sm:p-0">
@@ -323,6 +332,7 @@ export function KretoInvoicePrefillDialog({ open, onOpenChange, onUse }: Props) 
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 }
 
