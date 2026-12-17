@@ -84,3 +84,6 @@ export function parseBriefMessage(message: string | null | undefined): CollabBri
   const reason = message.slice(split + REASON_MARK.length).trim();
   return summary && reason ? { summary, reason } : null;
 }
+
+/** The two fields as one string, only to compare a draft with what the person ends up sending. It is never sent anywhere. */
+export const briefText = (b: { summary: string; reason: string }) => `${b.summary}\n${b.reason}`;

@@ -19,6 +19,8 @@ import {
 } from "@/lib/collabBrief";
 import { buildCollabBriefPrompt, draftWithKreto, loadPassportContext, parseCollabDraft, type ProjectFacts, type RecipientFacts } from "@/lib/kretoDraft";
 import { cn } from "@/lib/utils";
+import { noteDrafted, noteEdited } from "@/lib/kretoDraftEvents";
+import { briefText } from "@/lib/collabBrief";
 
 interface CollabBriefFieldsProps {
   value: BriefValue;
@@ -62,6 +64,7 @@ export function CollabBriefFields({ value, onChange, recipient, project, showErr
       if (!brief) throw new Error("Kreto's draft could not be read. Try again, or write it yourself.");
       setBefore(value);
       onChange({ summary: brief.summary, reason: brief.reason });
+      noteDrafted("collab_brief_draft", "collab_request", briefText(brief));
     } catch (e) {
       setDraftError(e instanceof Error ? e.message : "Kreto could not draft this. Write it yourself or try again.");
     } finally {
@@ -81,7 +84,11 @@ export function CollabBriefFields({ value, onChange, recipient, project, showErr
         <Textarea
           id={id}
           value={value[name]}
-          onChange={(e) => onChange({ ...value, [name]: e.target.value.slice(0, BRIEF_MAX_CHARS * 2) })}
+          onChange={(e) => {
+            const next = { ...value, [name]: e.target.value.slice(0, BRIEF_MAX_CHARS * 2) };
+            onChange(next);
+            noteEdited("collab_brief_draft", briefText(next));
+          }}
           placeholder={PLACEHOLDER[name]}
           rows={3}
           required

@@ -16,6 +16,8 @@ import { trackEvent, EventCategory } from "@/lib/analytics";
 import { z } from "zod";
 import { useProjectLimit } from "@/hooks/useProjectLimit";
 import { CollabBriefFields } from "@/components/collab/CollabBriefFields";
+import { briefText } from "@/lib/collabBrief";
+import { noteUsed } from "@/lib/kretoDraftEvents";
 import { EMPTY_BRIEF, composeBriefMessage, validateCollabBrief, type BriefValue } from "@/lib/collabBrief";
 
 const projectSchema = z.object({
@@ -314,6 +316,7 @@ export function StartProjectFromMatchDialog({
           actionUrl: `${ROUTES.studio}/${project.id}`,
           actionText: 'Review invitation',
         });
+        noteUsed("collab_brief_draft", briefText(checkedBrief.brief));
 
         // Send email notification if we have their email
         if (matchedUserEmail) {

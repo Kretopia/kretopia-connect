@@ -44,7 +44,27 @@ Status: 16 Dec 2026, read-only audit of `origin/main` (after #496). Nothing here
 
 Events (append-only, no free text, no content): `proposal_shown | opened | accepted | edited | dismissed | completed`, with `kind` (an enum), `surface`, `tool_run_id` or `destination`, `draft_changed` (boolean plus a 0-1 edit ratio computed on the client, the text itself never leaves the browser), `created_at`. Derived: accepted vs edited vs dismissed rate per kind; actions completed (joined to `orch_actions.status = executed`); cost per person from `ai_model_calls` joined by `run_id` once added.
 - **Time saved is an estimate, labelled so**: a fixed minutes-per-kind table (for example 5 minutes for an accepted application draft) multiplied by accepted events. Never shown as measured; the dashboard says "estimated".
-- Needs a table and an RPC: proposal P9, SQL not written until Noé's go.
+- **Built in C5** (migration written, not applied; see P9): the table and its write function, the fixed minutes table, and the administrators' report.
+
+What is recorded, and what each event means:
+
+| Event | When | Where it is sent |
+|---|---|---|
+| shown | the Next move card appears (once per kind per visit, and the database ignores a repeat within 30 minutes) | `KretoNextMoveCard` (already wired in C2) |
+| opened | the person follows the move's link | same |
+| dismissed | the person dismisses the card | same |
+| drafted | Kreto produced an application or a collaboration brief | `ApplyWithKreto`, `CollabBriefFields` |
+| edited | the person changed the draft (once per draft) | same |
+| accepted | the person used the draft: copied the application, or sent the request that carries the brief; with `draft_changed` and `edit_ratio` (0 as drafted, 1 rewritten, computed in the browser) | `ApplyWithKreto` (Copy), `InviteToProjectDialog` and `StartProjectFromMatchDialog` (after the invitation is created) |
+| completed | reserved; "completed" for an action is read from `orch_actions.status`, not claimed by a client | the report |
+
+Honest limits: "accepted" for an application means the text was copied, because the application itself happens on another page that Kreto does not see. A person who writes by hand with no Kreto draft records nothing. Only people who use these screens appear.
+
+Reading it (administrators): `select public.kreto_usefulness_report(30);` returns counts per kind and event, open and dismiss rates of what was shown, accept and edit rates of what was drafted (each `null` when nothing was shown or drafted, never 0%), the average edit ratio of accepted drafts, Kreto's approvals by status from `orch_actions`, and `estimated_minutes_saved`.
+
+**Time saved is an estimate until Jeff approves the table.** `kreto_time_estimates` holds proposed figures (application draft 5, collaboration brief 5, Co-Sign to answer 2, enquiry 3, Passport gap 5, intent step 2, ask a Co-Sign 3, session 1) all unapproved. The report counts only approved figures and lists any accepted kind without one under `accepted_kinds_without_approved_figure`, so a missing figure is never a silent zero. Approve with `select public.kreto_approve_time_estimate('application_draft', 5);` (administrators; stamps who and when). The report labels the result "estimated from an approved fixed table, not measured".
+
+Not built: cost per run (separate change, see P9), and a screen for the report (it is an administrator query for now).
 
 ### 3.3 Sensitive data boundary
 
