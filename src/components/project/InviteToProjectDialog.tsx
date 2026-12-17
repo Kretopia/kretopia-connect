@@ -12,6 +12,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { storedRoleFor } from "@/lib/projectInvites";
 import { CollabBriefFields } from "@/components/collab/CollabBriefFields";
+import { briefText } from "@/lib/collabBrief";
+import { noteUsed } from "@/lib/kretoDraftEvents";
 import { EMPTY_BRIEF, composeBriefMessage, validateCollabBrief, type BriefValue } from "@/lib/collabBrief";
 import { notifyUser } from "@/lib/notifyUser";
 
@@ -166,6 +168,7 @@ export const InviteToProjectDialog = ({
         actionUrl: `${ROUTES.studio}/${selectedProjectId}`,
         actionText: "Review invitation",
       });
+      noteUsed("collab_brief_draft", briefText(checkedBrief.brief));
 
       await supabase.functions
         .invoke("send-project-invitation", {

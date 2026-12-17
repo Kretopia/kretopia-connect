@@ -8,6 +8,7 @@ import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { useAuth } from "@/hooks/useAuth";
 import { buildApplicationPrompt, describeBasis, draftWithKreto, loadPassportContext, type OpportunityFacts } from "@/lib/kretoDraft";
 import { signInHref } from "@/lib/entryChoice";
+import { noteDrafted, noteEdited, noteUsed } from "@/lib/kretoDraftEvents";
 
 interface ApplyWithKretoProps {
   opportunity: OpportunityFacts;
@@ -46,6 +47,7 @@ export function ApplyWithKreto({ opportunity, value, onChange }: ApplyWithKretoP
         surfaceContext: { intent: "application_draft", opportunity_title: opportunity.title, opportunity_company: opportunity.company ?? null },
       });
       setText(result);
+      noteDrafted("application_draft", "scout", result);
       setBasis(describeBasis(passport));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Kreto could not draft this. Try again, or write it yourself.");
@@ -58,6 +60,7 @@ export function ApplyWithKreto({ opportunity, value, onChange }: ApplyWithKretoP
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
+      noteUsed("application_draft", text);
     } catch {
       setError("Copy did not work here. Select the text and copy it yourself.");
     }
@@ -102,6 +105,7 @@ export function ApplyWithKreto({ opportunity, value, onChange }: ApplyWithKretoP
         value={text}
         onChange={(e) => {
           setText(e.target.value);
+          noteEdited("application_draft", e.target.value);
           setCopied(false);
         }}
         rows={7}
