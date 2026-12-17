@@ -11,7 +11,8 @@ vi.mock("@/lib/moneyStreak", () => ({ recordMoneyAction: vi.fn() }));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), loading: vi.fn(), dismiss: vi.fn() }) }));
 
 import { SnapReceiptFAB } from "../SnapReceiptFAB";
-import { externalReadLine } from "@/content/externalReadConsent";
+import { EXTERNAL_READ_CONSENT, externalReadLine } from "@/content/externalReadConsent";
+import { EXTERNAL_READ_CONSENT as SERVER_CONSENT } from "../../../../supabase/functions/_shared/externalReadConsent";
 
 beforeEach(() => {
   h.invoke.mockReset();
@@ -49,7 +50,13 @@ describe("the receipt scanner asks every time", () => {
     h.invoke.mockResolvedValue({ data: { title: "Cafe", vendor: "Cafe", amount: 4.5, currency: "EUR", date: null, category: "food", tax_deductible: false, line_items: [], notes: "" }, error: null });
     pickReceipt();
     fireEvent.click(await screen.findByRole("button", { name: "Send to be read" }));
-    await waitFor(() => expect(h.invoke).toHaveBeenCalledWith("scan-receipt", { body: { image_base64: "AAAA" } }));
+    await waitFor(() => expect(h.invoke).toHaveBeenCalledWith("scan-receipt", { body: { image_base64: "AAAA", consent: "per_use" } }));
+  });
+  it("names what Kreto could not read, so a default is never taken for something it read", async () => {
+    h.invoke.mockResolvedValue({ data: { title: "Cafe", vendor: "Cafe", amount: null, currency: null, date: null, category: "food", tax_deductible: false, line_items: [], notes: "", uncertain: ["amount", "currency", "date"] }, error: null });
+    pickReceipt();
+    fireEvent.click(await screen.findByRole("button", { name: "Send to be read" }));
+    expect(await screen.findByText(/Check before saving: amount, currency, date\./)).toBeInTheDocument();
   });
 });
 
@@ -74,8 +81,16 @@ describe("every place that sends a receipt, a document or invoice text to a mode
       const calls = [...src.matchAll(/confirmExternalRead\("/g)].map((m) => m.index!);
       const invokes = [...src.matchAll(/invoke\(\s*["'](scan-receipt|kreto-invoice-prefill)["']/g)].map((m) => m.index!);
       expect(calls.length).toBeGreaterThan(0);
+      // The server refuses a request that does not say the person confirmed it.
+      expect(src).toContain("consent: EXTERNAL_READ_CONSENT");
       // The prefill dialog sends through one helper defined above its callers; the others invoke inline after the confirm.
       if (!/callModel/.test(src)) for (const i of invokes) expect(Math.min(...calls)).toBeLessThan(i);
     });
   }
+});
+
+describe("the confirmation marker", () => {
+  it("is the same value on the client and on the server", () => {
+    expect(EXTERNAL_READ_CONSENT).toBe(SERVER_CONSENT);
+  });
 });

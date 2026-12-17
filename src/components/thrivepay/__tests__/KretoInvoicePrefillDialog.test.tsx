@@ -77,7 +77,7 @@ describe("KretoInvoicePrefillDialog", () => {
     fireEvent.change(screen.getByLabelText(/Paste an email/), { target: { value: "Photo shoot for Acme, 2 days at 400 EUR" } });
     await readIt();
     expect(await screen.findByText(/Draft only\. Nothing is saved, sent or paid/)).toBeInTheDocument();
-    expect(m.invoke).toHaveBeenCalledWith("kreto-invoice-prefill", { body: { source: "text", text: "Photo shoot for Acme, 2 days at 400 EUR" } });
+    expect(m.invoke).toHaveBeenCalledWith("kreto-invoice-prefill", { body: { source: "text", text: "Photo shoot for Acme, 2 days at 400 EUR", consent: "per_use" } });
     expect(screen.getByText("Acme Studio")).toBeInTheDocument();
     expect(screen.getAllByText("Check").length).toBe(4);
     expect(screen.getAllByText("Not found").length).toBeGreaterThan(0);

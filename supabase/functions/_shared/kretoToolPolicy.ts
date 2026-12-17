@@ -79,7 +79,6 @@ export const TOOL_POLICY: Readonly<Record<string, ToolPolicy>> = {
   mark_lead: auto("own_record", "Mark a lead"),
   mark_task_done: auto("own_record", "Mark a task done"),
   remember: auto("own_record", "Remember this"),
-  scan_receipt: auto("own_record", "Read a receipt"),
   schedule_reminder: auto("own_record", "Set a reminder"),
 
   // Shared state
@@ -96,6 +95,7 @@ export const TOOL_POLICY: Readonly<Record<string, ToolPolicy>> = {
   enrich_profile: ask("external", "Look up your public profiles", WEB),
   find_sponsors: ask("external", "Research sponsors", WEB),
   research_web: ask("external", "Research the web", WEB),
+  scan_receipt: ask("external", "Read a receipt", "It sends the receipt to be read, so I ask each time."),
   search_scouted_gigs: ask("external", "Search gigs outside Kretopia", WEB),
   refresh_profile: lock("external", "Refresh profile suggestions", "It can write suggestions onto other people's Passports, so I can't run it until that is fixed."),
 

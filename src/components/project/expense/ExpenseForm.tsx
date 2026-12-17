@@ -1,4 +1,6 @@
 import { useExternalReadConsent } from "@/components/thrivepay/ExternalReadConsent";
+import { EXTERNAL_READ_CONSENT } from "@/content/externalReadConsent";
+import { receiptCheckLine } from "@/lib/receiptUncertain";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -57,6 +59,7 @@ export function ExpenseForm({ projectId, onExpenseAdded }: ExpenseFormProps) {
   const [scanning, setScanning] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
+  const [scanCheck, setScanCheck] = useState<string | null>(null);
   const [debugSteps, setDebugSteps] = useState<DebugStep[]>([]);
   const [form, setForm] = useState({
     title: "",
@@ -179,6 +182,7 @@ export function ExpenseForm({ projectId, onExpenseAdded }: ExpenseFormProps) {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl(URL.createObjectURL(file));
     setScanError(null);
+    setScanCheck(null);
     setOpen(true);
     setScanning(true);
     try {
@@ -208,7 +212,7 @@ export function ExpenseForm({ projectId, onExpenseAdded }: ExpenseFormProps) {
       addDebug("Calling receipt scanner function");
 
       const { data, error } = await supabase.functions
-        .invoke("scan-receipt", { body: { image_base64: base64 } })
+        .invoke("scan-receipt", { body: { image_base64: base64, consent: EXTERNAL_READ_CONSENT } })
         .catch((err) => {
           addDebug("Receipt scanner request failed", formatErrorDetail(err), "error");
           return { data: null, error: err };
@@ -218,6 +222,7 @@ export function ExpenseForm({ projectId, onExpenseAdded }: ExpenseFormProps) {
       if (data?.error) throw new Error(data.error);
 
       setScanError(null);
+      setScanCheck(receiptCheckLine(data.uncertain));
       addDebug("Receipt data extracted", JSON.stringify(data, null, 2), "success");
 
       // Auto-fill the form
@@ -305,6 +310,7 @@ export function ExpenseForm({ projectId, onExpenseAdded }: ExpenseFormProps) {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       setPreviewUrl(null);
       setScanError(null);
+      setScanCheck(null);
       setForm({
         title: "", amount: "", currency: "USD", category: "other", vendor: "",
         date: new Date().toISOString().split("T")[0], notes: "", tax_deductible: false,
@@ -382,6 +388,9 @@ export function ExpenseForm({ projectId, onExpenseAdded }: ExpenseFormProps) {
                 <ScanLine className="h-3.5 w-3.5" /> Upload
               </button>
             </div>
+            {scanCheck && !scanning && !scanError && (
+              <p className="rounded-md bg-muted/50 p-2 text-[11px] text-muted-foreground">{scanCheck}</p>
+            )}
             {scanError && !scanning && (
               <p className="rounded-md bg-destructive/10 p-2 text-[11px] text-destructive">
                 {scanError}

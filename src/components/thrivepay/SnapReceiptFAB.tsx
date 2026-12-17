@@ -14,6 +14,8 @@ import { toast } from "sonner";
 import { recordMoneyAction } from "@/lib/moneyStreak";
 import { EXPENSE_CATEGORIES, getCategoryInfo } from "@/components/project/expense/ExpenseCategories";
 import { useExternalReadConsent } from "@/components/thrivepay/ExternalReadConsent";
+import { EXTERNAL_READ_CONSENT } from "@/content/externalReadConsent";
+import { receiptCheckLine } from "@/lib/receiptUncertain";
 import { Capacitor } from "@capacitor/core";
 import { Camera as NativeCamera, CameraResultType, CameraSource } from "@capacitor/camera";
 
@@ -54,6 +56,7 @@ interface ScannedReceipt {
   tax_deductible?: boolean;
   notes?: string;
   line_items?: Array<{ description: string; amount: number }>;
+  uncertain?: string[];
 }
 
 interface DebugStep {
@@ -301,7 +304,7 @@ export function SnapReceiptFAB({ projectId, mobileOnly = false }: SnapReceiptFAB
       addDebug("Image ready for scanner", `Base64 payload length: ${image.base64.length.toLocaleString()} characters`);
       addDebug("Calling receipt scanner function");
       const { data, error } = await supabase.functions
-        .invoke("scan-receipt", { body: { image_base64: image.base64 } })
+        .invoke("scan-receipt", { body: { image_base64: image.base64, consent: EXTERNAL_READ_CONSENT } })
         .catch((err) => {
           addDebug("Receipt scanner request failed", formatErrorDetail(err), "error");
           return { data: null, error: err };
@@ -649,6 +652,10 @@ export function SnapReceiptFAB({ projectId, mobileOnly = false }: SnapReceiptFAB
                 </div>
                 <Switch checked={form.tax_deductible} onCheckedChange={(v) => setForm({ ...form, tax_deductible: v })} />
               </div>
+
+              {receiptCheckLine(scanned?.uncertain) && (
+                <p className="rounded-md bg-muted/50 p-2 text-xs text-muted-foreground">{receiptCheckLine(scanned?.uncertain)}</p>
+              )}
 
               {scanned?.line_items && scanned.line_items.length > 0 && (
                 <div className="rounded-lg border bg-muted/30 p-3">

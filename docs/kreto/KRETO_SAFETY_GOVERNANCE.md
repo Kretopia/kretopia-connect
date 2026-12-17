@@ -10,8 +10,8 @@ Status: Phase 1 design, 2026-11-15. Read from the repository on `main`; nothing 
 |---|---|---|---|---|
 | Read own data | `get_project_summary`, `list_my_projects`, `recall_memory`, `weekly_money_summary`, `find_user` | none | auto | auto |
 | Draft (nothing leaves the user) | `draft_outreach`, `draft_gig_application`, `draft_milestone_invoice`, `negotiate_rate`, `chase_followups` | low | auto | auto, recorded |
-| Write own records | `add_credit` (self-reported), `create_task` the user named, `schedule_reminder`, `remember`, `mark_lead`, `scan_receipt` | low | auto | auto, recorded, Undo where possible |
-| External research | `research_web`, `find_sponsors`, `search_scouted_gigs`, `enrich_profile`, `refresh_profile` | medium (cost, consent, injection) | auto | consent setting; sources and dates; cache |
+| Write own records | `add_credit` (self-reported), `create_task` the user named, `schedule_reminder`, `remember`, `mark_lead` | low | auto | auto, recorded, Undo where possible |
+| External research | `research_web`, `find_sponsors`, `search_scouted_gigs`, `enrich_profile`, `refresh_profile`, `scan_receipt` (sends the receipt to a model provider, asked each time) | medium (cost, consent, injection) | auto | consent setting; sources and dates; cache |
 | Change shared state | `assign_task`, `generate_milestones`, `mark_task_done` on someone else's task, `match_event_guests` (if it writes) | medium | auto | approval |
 | Send a message | `send_message`, `send_message_to_collaborator`, `send_outreach_email`, `send_reminder`, `send_chase_email`, `send_triage_reply`, `send_event_invite`, `apply_to_gig` | high | approval | approval |
 | Publish | `publish_credit`, `create_gig`, `create_event`, `vouch_credit`, `refresh_epk` | high | approval, except `refresh_epk` (auto) | approval |

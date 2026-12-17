@@ -21,3 +21,6 @@ export const externalReadLine = (kind: ExternalReadKind) =>
 
 export const EXTERNAL_READ_CONFIRM = "Send to be read";
 export const EXTERNAL_READ_CANCEL = "Cancel";
+
+/** Sent with every request that hands a document to be read; the server refuses a request without it. Mirrors supabase/functions/_shared/externalReadConsent.ts (a test keeps them equal). */
+export const EXTERNAL_READ_CONSENT = "per_use";
