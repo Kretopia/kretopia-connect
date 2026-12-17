@@ -67,7 +67,7 @@ describe("the tools that confirm, vouch, publish or move money always wait for a
 });
 
 describe("Kreto's words never invite it to verify", () => {
-  const ctx = { user_id: "u", full_name: "Jane Doe", first_name: "Jane", username: null, role: "Editor", sub_roles: null, location: null, account_type: null, bio: "I am the best editor.", skills: [], top_credits: [], active_projects: [], upcoming_events: [], unpaid_invoices_count: 0, unpaid_invoices_total: 0, invoice_currency: null, draft_invoices_count: 0, draft_invoices_total: 0, draft_invoices_currency: null, recent_credits_count: 0, recent_activity: { credits_added: [], tasks_completed: [], tasks_due_soon: [], new_connections: 0, unread_notifications: 0, last_notification_titles: [], invoices_paid: [], invoices_sent: [] } } as never;
+  const ctx = { user_id: "u", full_name: "Jane Doe", first_name: "Jane", username: null, role: "Editor", sub_roles: null, location: null, account_type: null, bio: "I am the best editor.", skills: [], top_credits: [], active_projects: [], upcoming_events: [], unpaid_invoices_count: 0, draft_invoices_count: 0, recent_credits_count: 0, recent_activity: { credits_added: [], tasks_completed: [], tasks_due_soon: [], new_connections: 0, unread_notifications: 0, last_notification_titles: [], invoices_paid: [], invoices_sent: [] } } as never;
 
   it("the facts block is not titled 'verified' and marks the person's own text as theirs", () => {
     const text = renderContextPreamble(ctx, "profile");

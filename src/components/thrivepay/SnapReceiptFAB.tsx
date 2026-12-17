@@ -13,6 +13,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { recordMoneyAction } from "@/lib/moneyStreak";
 import { EXPENSE_CATEGORIES, getCategoryInfo } from "@/components/project/expense/ExpenseCategories";
+import { useExternalReadConsent } from "@/components/thrivepay/ExternalReadConsent";
 import { Capacitor } from "@capacitor/core";
 import { Camera as NativeCamera, CameraResultType, CameraSource } from "@capacitor/camera";
 
@@ -84,6 +85,7 @@ type ReceiptImageInput = {
  */
 export function SnapReceiptFAB({ projectId, mobileOnly = false }: SnapReceiptFABProps) {
   const { user } = useAuth();
+  const { confirm: confirmExternalRead, consentDialog } = useExternalReadConsent();
   const cameraRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -275,6 +277,15 @@ export function SnapReceiptFAB({ projectId, mobileOnly = false }: SnapReceiptFAB
       return;
     }
 
+    // Every receipt is a fresh decision: it goes to an outside model provider only after an explicit "Send to be read".
+    if (!(await confirmExternalRead("receipt"))) {
+      addDebug("Scan cancelled", "The receipt was not sent to be read.");
+      if (image.previewUrl.startsWith("blob:")) URL.revokeObjectURL(image.previewUrl);
+      if (cameraRef.current) cameraRef.current.value = "";
+      if (uploadRef.current) uploadRef.current.value = "";
+      return;
+    }
+
     setPickerOpen(false);
     setDebugOpen(false);
     addDebug("Image received", `${image.label} • image/jpeg • ${image.sizeKb ? `${image.sizeKb.toFixed(1)} KB` : "ready"}`);
@@ -436,6 +447,7 @@ export function SnapReceiptFAB({ projectId, mobileOnly = false }: SnapReceiptFAB
 
   return (
     <>
+      {consentDialog}
       <Button
         type="button"
         disabled={scanning}
