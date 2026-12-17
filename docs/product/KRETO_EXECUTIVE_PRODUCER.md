@@ -74,6 +74,24 @@ Not changed: the model and what the provider retains; the invoice prefill's own 
 Order for Noé: paste `docs/security/RECEIPT_SCAN_CREDIT_FEATURE_PASTE.sql` on the Cloud backend first (without its row the receipt scanner refuses every call, fail closed), then let the app publish, then redeploy `scan-receipt` and `kreto-invoice-prefill`. Deploying a function before the page is published makes the old page's scan fail with a plain error until the page updates.
 Not verified: anything on the real backend, the legal wording, a real receipt through the real provider, and the new line on screen at 390 and 1440 (covered by a component test only).
 
+### 3.3b The other money features (slice P13, built; option A)
+
+Rule: anything that runs on its own, or drafts to another person, gives the model counts, states and days, never an amount, an invoice number or a recipient. The model writes the words with `{{client}}`, `{{invoice}}`, `{{amount}}`, `{{due}}`; the function fills them in from the person's own invoice (`_shared/moneyDraft.ts`, pure and tested). A draft that writes a figure itself, forgets `{{amount}}` or uses another placeholder is thrown away and the fixed wording is used, so a made-up amount never goes out. When the person asks to have their own totals explained, a per-use "Send your totals to be explained?" comes first and the totals go per currency, never added across.
+
+| Function | Before | Now |
+|---|---|---|
+| `money-agent-watch` (daily, automatic) | invoice number, amount, currency, due date and brand to the model | days overdue only; placeholders filled from the invoice; fixed wording when the model fails |
+| `thrive-creative-tools` chase drafts | client name, amount, currency, due date to the model; USD assumed | same as above; no assumed currency; one failed draft no longer fails the batch |
+| `weekly-recap` | unpaid amounts and currencies to the model; the model also invented prices and a total for an "invoice draft" | unpaid invoices as a count (no amount is read at all); the suggestion lists what to bill for, with no price; "Prices are yours to set" in the sheet |
+| `ep-daily-briefing` | invoice numbers in the one-line brief | an invoice is "an invoice"; the number stays in the app's list |
+| `krepay-ai-insights` (explain my numbers) | ran on its own whenever the card mounted; one total mixed all currencies and was labelled with the first one (or USD); wallet balance included | button "Explain my numbers", asks each time, server refuses without the marker; totals per currency, unreadable rows counted not summed; wallet balance no longer sent; a failed read is an error, not "no activity". (The card is not mounted on any page today; this makes it safe when it is.) |
+| `ai-finance` insights (explain my numbers) | totals added across currencies and printed with a `$`; trusted what the page sent | asks each time, server refuses without the marker; per currency; `$` gone |
+| `desk-ai` | milestone amounts, only for members allowed to see money | not changed (already limited to those members; Jeff's "workspace" decision applies) |
+
+Left as is, on purpose: `ai-finance` "categorize" sends an expense title and vendor, no amount, on a button the person presses; `negotiate_rate` takes the rate the person typed into the request.
+Needs: redeploy `money-agent-watch`, `thrive-creative-tools`, `weekly-recap`, `ep-daily-briefing`, `krepay-ai-insights`, `ai-finance`. For the last two, publish the app first (an old page would be refused with a plain message until it updates). No SQL.
+Not verified: a real provider reply following the placeholder instructions (the fallback covers a reply that does not, but how often that happens is unknown), the new wording on a real device, anything on the real backend, Legal's reading of the "totals" notice.
+
 ### 3.4 Plans and destinations
 
 Every proposal must have a reviewable destination. For an action: the approval card (exists). For a plan: a "Review plan" link to the page that already renders `CopilotPlanCard` with whole-plan approval (to be confirmed in slice C3), instead of the current dead-end note.

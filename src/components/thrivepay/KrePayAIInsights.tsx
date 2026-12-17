@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Sparkles, AlertTriangle, ArrowRight, RefreshCw } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { InvoiceChaseDrawer } from "./InvoiceChaseDrawer";
+import { useExternalReadConsent } from "@/components/thrivepay/ExternalReadConsent";
+import { EXTERNAL_READ_CONSENT } from "@/content/externalReadConsent";
 
 interface OverdueInvoice {
   id: string;
@@ -39,17 +41,20 @@ interface Insight {
 export function KrePayAIInsights() {
   const { user } = useAuth();
   const [insight, setInsight] = useState<Insight | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const { confirm: confirmExternalRead, consentDialog } = useExternalReadConsent();
   const [error, setError] = useState<string | null>(null);
   const [chaseInvoiceId, setChaseInvoiceId] = useState<string | null>(null);
   const [chaseLabel, setChaseLabel] = useState<string | undefined>();
 
   const load = async () => {
     if (!user) return;
+    // Totals go to an outside model provider only when the person asks, and confirms, each time (P13).
+    if (!(await confirmExternalRead("totals"))) return;
     setLoading(true);
     setError(null);
     try {
-      const { data, error: fnError } = await supabase.functions.invoke("krepay-ai-insights", { body: {} });
+      const { data, error: fnError } = await supabase.functions.invoke("krepay-ai-insights", { body: { consent: EXTERNAL_READ_CONSENT } });
       if (fnError) throw fnError;
       if (data?.error) throw new Error(data.error);
       setInsight(data);
@@ -60,15 +65,11 @@ export function KrePayAIInsights() {
     }
   };
 
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
-
   if (!user) return null;
 
   return (
     <>
+      {consentDialog}
       <Card className="p-4 border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
         <div className="flex items-center gap-2 mb-3">
           <Sparkles className="h-4 w-4 text-primary" />
@@ -85,6 +86,15 @@ export function KrePayAIInsights() {
             {loading ? <KretopiaSpinner className="h-3.5 w-3.5" /> : <RefreshCw className="h-3.5 w-3.5" />}
           </Button>
         </div>
+
+        {!insight && !loading && !error && (
+          <div className="space-y-2 py-1">
+            <p className="text-sm text-muted-foreground">Nothing leaves your account until you ask.</p>
+            <Button size="sm" className="min-h-12 gap-1.5" onClick={load}>
+              <Sparkles className="h-3.5 w-3.5" /> Explain my numbers
+            </Button>
+          </div>
+        )}
 
         {loading && !insight && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">

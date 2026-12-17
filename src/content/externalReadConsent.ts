@@ -6,18 +6,21 @@
  *    them, and neither scan-receipt nor kreto-invoice-prefill stores the image or the pasted text.
  *  - NOT claimed (unknown, depends on the provider's terms): how long the provider keeps it. Do not add that sentence without checking.
  */
-export type ExternalReadKind = "receipt" | "document" | "text";
+export type ExternalReadKind = "receipt" | "document" | "text" | "totals";
 
 const WHAT: Record<ExternalReadKind, string> = {
   receipt: "this receipt",
   document: "this document",
   text: "this text",
+  totals: "your totals",
 };
 
-export const externalReadTitle = (kind: ExternalReadKind) => `Send ${WHAT[kind]} to be read?`;
+export const externalReadTitle = (kind: ExternalReadKind) => (kind === "totals" ? "Send your totals to be explained?" : `Send ${WHAT[kind]} to be read?`);
 
 export const externalReadLine = (kind: ExternalReadKind) =>
-  `To read the details, ${WHAT[kind]} is sent to an outside AI model provider. Kretopia keeps only the details you choose to save, not ${kind === "text" ? "the text" : "the file"}.`;
+  kind === "totals"
+    ? "To explain your numbers, a summary of your totals, per currency, is sent to an outside AI model provider. Kretopia keeps only what you choose to save, not the totals."
+    : `To read the details, ${WHAT[kind]} is sent to an outside AI model provider. Kretopia keeps only the details you choose to save, not ${kind === "text" ? "the text" : "the file"}.`;
 
 export const EXTERNAL_READ_CONFIRM = "Send to be read";
 export const EXTERNAL_READ_CANCEL = "Cancel";

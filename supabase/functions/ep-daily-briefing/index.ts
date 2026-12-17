@@ -219,7 +219,8 @@ Deno.serve(async (req) => {
               ": " +
               s.items
                 .slice(0, 4)
-                .map((i) => i.label + (i.detail ? " (" + i.detail + ")" : ""))
+                // An invoice is "an invoice" to the model: its number stays in the app's own list (P13).
+                .map((i) => (i.href === "/krepay" ? "An invoice" : i.label) + (i.detail ? " (" + i.detail + ")" : ""))
                 .join("; "),
           )
           .join(" • ");

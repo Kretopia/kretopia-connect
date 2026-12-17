@@ -12,6 +12,7 @@ import { GEMINI_FLASH } from "../_shared/aiModels.ts";
 import { checkAiFeatureRateLimit } from "../_shared/aiRateLimit.ts";
 import { TOKENS_SHORT_DRAFT } from "../_shared/aiLimits.ts";
 import { corsFor } from '../_shared/guard.ts';
+import { CHASE_RULES, chaseFallback, fillChaseDraft, formatAmount, isUsableChaseDraft, type ChaseValues } from "../_shared/moneyDraft.ts";
 
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -146,16 +147,34 @@ No "just checking in".`,
       }
 
       for (const inv of invoices) {
-        const text = await llm(
-          `Draft a 3-sentence collection nudge to ${inv.client_name || "the client"} for invoice of ${inv.currency || "USD"} ${inv.total_amount}.
-Status: ${inv.status}${inv.due_date ? `, due ${inv.due_date}` : ""}.
-Polite, direct, no apology. Restate the amount, ask for payment date, offer to resend the link.`,
-        );
+        // The model writes the words; the client, amount and date are filled in from the invoice afterwards (P13), so no figure or
+        // recipient reaches the provider.
+        const values: ChaseValues = {
+          client: inv.client_name || null,
+          invoice: null,
+          amount: formatAmount(inv.currency, inv.total_amount),
+          due: inv.due_date || null,
+        };
+        const fallback = chaseFallback(values);
+        let text = fallback.body;
+        try {
+          const drafted = await llm(
+            `Draft a 3-sentence collection nudge for an unpaid invoice (status: ${inv.status}).
+${CHASE_RULES}
+Use {{client}} for the greeting name, {{amount}} for the amount and {{due}} for the due date. Do not use {{invoice}}.
+Ask for a payment date and offer to resend the link.
+Return only the message text.`,
+          );
+          const filled = isUsableChaseDraft(drafted) ? fillChaseDraft(drafted, values) : null;
+          if (filled) text = filled;
+        } catch (e) {
+          console.error("chase draft error", e instanceof Error ? e.message : "unknown");
+        }
         items.push({
           kind: "invoice",
           ref_id: inv.id,
           to: inv.client_email || inv.client_name || "",
-          subject: `Invoice ${inv.currency} ${inv.total_amount}`,
+          subject: values.amount ? `Invoice ${values.amount}` : "Invoice reminder",
           draft: text,
         });
       }
