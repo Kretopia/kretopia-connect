@@ -39,7 +39,7 @@ export function NotificationBell({ projectId }: NotificationBellProps) {
       
       // Real-time subscription
       const channel = supabase
-        .channel(`project-notifications-${projectId}`)
+        .channel(`project-notifications-${projectId}-${Math.random().toString(36).slice(2)}`)
         .on('postgres_changes', {
           event: '*',
           schema: 'public',

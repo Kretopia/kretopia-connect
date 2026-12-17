@@ -60,7 +60,7 @@ export function useStorageQuota() {
   useEffect(() => {
     if (!user) return;
     const channel = supabase
-      .channel(`storage-quota-${user.id}`)
+      .channel(`storage-quota-${user.id}-${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "profiles", filter: `user_id=eq.${user.id}` },

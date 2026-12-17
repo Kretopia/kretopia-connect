@@ -44,7 +44,8 @@ export function StudioDeskHero({ project, clientDisplayName, isOwner, currentUse
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(project.title);
   const status = STATUS[project.status ?? "active"] ?? STATUS.active;
-  const due = project.deadline ? new Date(project.deadline) : null;
+  const parsedDue = project.deadline ? new Date(project.deadline) : null;
+  const due = parsedDue && !Number.isNaN(parsedDue.getTime()) ? parsedDue : null;
   const clientName = clientDisplayName ?? project.client_name;
 
   const saveTitle = async () => {

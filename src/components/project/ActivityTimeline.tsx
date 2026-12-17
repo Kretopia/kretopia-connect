@@ -40,8 +40,9 @@ export function ActivityTimeline({ projectId }: ActivityTimelineProps) {
     fetchActivities();
     
     // Real-time subscriptions for activity updates
+    const instanceId = Math.random().toString(36).slice(2);
     const messagesChannel = supabase
-      .channel(`timeline-messages-${projectId}`)
+      .channel(`timeline-messages-${projectId}-${instanceId}`)
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
@@ -51,7 +52,7 @@ export function ActivityTimeline({ projectId }: ActivityTimelineProps) {
       .subscribe();
 
     const tasksChannel = supabase
-      .channel(`timeline-tasks-${projectId}`)
+      .channel(`timeline-tasks-${projectId}-${instanceId}`)
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
@@ -61,7 +62,7 @@ export function ActivityTimeline({ projectId }: ActivityTimelineProps) {
       .subscribe();
 
     const milestonesChannel = supabase
-      .channel(`timeline-milestones-${projectId}`)
+      .channel(`timeline-milestones-${projectId}-${instanceId}`)
       .on('postgres_changes', {
         event: '*',
         schema: 'public',

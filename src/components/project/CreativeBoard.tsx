@@ -70,7 +70,7 @@ export function CreativeBoard({ projectId, currentUserId }: CreativeBoardProps) 
   useEffect(() => {
     fetchItems();
     const channel = supabase
-      .channel(`board:${projectId}`)
+      .channel(`board:${projectId}:${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "board_items", filter: `project_id=eq.${projectId}` }, () => fetchItems())
       .subscribe();
     return () => { supabase.removeChannel(channel); };

@@ -70,7 +70,7 @@ export const CreativeAssetLibrary = ({ projectId, currentUserId }: CreativeAsset
   useEffect(() => {
     fetchData();
     const channel = supabase
-      .channel(`assets:${projectId}`)
+      .channel(`assets:${projectId}:${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'creative_assets', filter: `project_id=eq.${projectId}` }, () => fetchData())
       .subscribe();
     return () => { supabase.removeChannel(channel); };

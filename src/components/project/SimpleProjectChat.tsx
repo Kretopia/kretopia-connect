@@ -125,7 +125,7 @@ export const SimpleProjectChat = ({ projectId, messages, currentUserId, onMessag
 
     // Subscribe to reaction changes
     const channel = supabase
-      .channel(`reactions:${projectId}`)
+      .channel(`reactions:${projectId}:${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, () => {
         fetchReactions();
       })
@@ -539,7 +539,8 @@ export const SimpleProjectChat = ({ projectId, messages, currentUserId, onMessag
   };
 
   // Render @mentions in message text
-  const renderMessageText = (text: string) => {
+  const renderMessageText = (text: string | null | undefined) => {
+    if (typeof text !== "string" || !text) return null;
     const parts = text.split(/(@\w[\w\s]*?)(?=\s@|\s|$)/g);
     return parts.map((part, i) => {
       const isMention = collaborators.some(c => part === `@${c.full_name}`);
@@ -564,8 +565,8 @@ export const SimpleProjectChat = ({ projectId, messages, currentUserId, onMessag
   };
 
   // Quick check: does this message @ me?
-  const messageMentionsMe = (text: string) =>
-    !!currentUserName && text.includes(`@${currentUserName}`);
+  const messageMentionsMe = (text: string | null | undefined) =>
+    !!currentUserName && typeof text === "string" && text.includes(`@${currentUserName}`);
 
   // Group messages by date
   const groupedMessages: { date: string; messages: Message[] }[] = [];

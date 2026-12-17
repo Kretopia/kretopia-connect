@@ -79,7 +79,7 @@ export const DeliverableCommentsSheet = ({
     });
 
     const channel = supabase
-      .channel(`deliverable-comments:${deliverable.id}`)
+      .channel(`deliverable-comments:${deliverable.id}:${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes",
         {

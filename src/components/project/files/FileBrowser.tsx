@@ -150,7 +150,7 @@ export const FileBrowser = ({ projectId, files, onFileUploaded }: FileBrowserPro
   useEffect(() => {
     fetchFolders();
     const channel = supabase
-      .channel(`folders:${projectId}`)
+      .channel(`folders:${projectId}:${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "project_file_folders", filter: `project_id=eq.${projectId}` },

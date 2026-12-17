@@ -41,7 +41,7 @@ export const MyPendingInvitations = ({ compact = false }: { compact?: boolean })
       
       // Real-time subscription
       const channel = supabase
-        .channel('my-invitations')
+        .channel(`my-invitations-${Math.random().toString(36).slice(2)}`)
         .on('postgres_changes', {
           event: '*',
           schema: 'public',

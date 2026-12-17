@@ -127,7 +127,7 @@ export const FileCommentsSheet = ({
     });
 
     const channel = supabase
-      .channel(`file-comments:${file.id}`)
+      .channel(`file-comments:${file.id}:${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "file_comments", filter: `file_id=eq.${file.id}` },

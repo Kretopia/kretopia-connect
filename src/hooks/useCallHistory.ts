@@ -108,7 +108,7 @@ export function useCallHistory() {
   useEffect(() => {
     if (!user?.id) return;
     const ch = supabase
-      .channel(`call-history:${user.id}`)
+      .channel(`call-history:${user.id}:${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "direct_video_calls" },
@@ -155,7 +155,7 @@ export function useMissedCallBadge() {
   useEffect(() => {
     if (!user?.id) return;
     const ch = supabase
-      .channel(`missed-calls:${user.id}`)
+      .channel(`missed-calls:${user.id}:${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes",
         {

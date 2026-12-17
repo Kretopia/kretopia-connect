@@ -278,7 +278,7 @@ export function useProjectData(projectId: string | undefined) {
   useEffect(() => {
     if (!projectId) return;
     const channel = supabase
-      .channel(`project:${projectId}`)
+      .channel(`project:${projectId}:${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "project_files", filter: `project_id=eq.${projectId}` }, () => fetchProjectData())
       .on("postgres_changes", { event: "*", schema: "public", table: "project_messages", filter: `project_id=eq.${projectId}` }, () => fetchProjectData())
       .on("postgres_changes", { event: "*", schema: "public", table: "project_tasks", filter: `project_id=eq.${projectId}` }, () => fetchProjectData())

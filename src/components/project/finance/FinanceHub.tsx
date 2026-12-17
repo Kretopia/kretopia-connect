@@ -102,7 +102,7 @@ export function FinanceHub({
     fetchInvoices();
     // Realtime sync so embedded clients see new invoices immediately
     const channel = supabase
-      .channel(`finance-invoices-${projectId}`)
+      .channel(`finance-invoices-${projectId}-${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "invoices", filter: `project_id=eq.${projectId}` },

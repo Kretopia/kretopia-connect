@@ -239,7 +239,9 @@ export const PendingInvitations = ({ projectId, showAll = false }: PendingInvita
                   </div>
                   
                   <p className="text-xs text-muted-foreground">
-                    Sent {formatDistanceToNow(new Date(invitation.invited_at), { addSuffix: true })}
+                    {invitation.invited_at && !Number.isNaN(new Date(invitation.invited_at).getTime())
+                      ? `Sent ${formatDistanceToNow(new Date(invitation.invited_at), { addSuffix: true })}`
+                      : "Sent recently"}
                   </p>
 
                   {invitation.user_id && (

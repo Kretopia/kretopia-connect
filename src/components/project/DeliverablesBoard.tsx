@@ -480,7 +480,7 @@ export const DeliverablesBoard = ({ projectId, projectTitle, currentUserId, onEm
   useEffect(() => {
     load();
     const channel = supabase
-      .channel(`deliverables-${projectId}`)
+      .channel(`deliverables-${projectId}-${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "project_deliverables", filter: `project_id=eq.${projectId}` },
