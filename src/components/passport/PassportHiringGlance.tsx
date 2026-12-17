@@ -40,8 +40,8 @@ export function PassportHiringGlance({ glance, firstName, className, actions, ow
       <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">At a glance</p>
 
       {since && (
-        <div className="rounded-xl border border-border/60 bg-muted/30 px-3 py-2.5">
-          <div className="text-lg font-black leading-none">{since.value}</div>
+        <div className="passport-frame px-3 py-2.5">
+          <div className="passport-figure text-2xl">{since.value}</div>
           <div className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Since</div>
           <div className="mt-0.5 text-[11px] text-muted-foreground">{since.sub}</div>
         </div>

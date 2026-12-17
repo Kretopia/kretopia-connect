@@ -9,6 +9,7 @@ import { AvailabilityIndicator } from "@/components/profile/AvailabilityIndicato
 import { TrustSignals } from "@/components/profile/TrustSignals";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { cn } from "@/lib/utils";
+import type { PassportDetailsSource } from "@/lib/passport/passportDetails";
 import { BrandLogo } from "@/components/BrandLogo";
 import { FoundingCircleBadgeSlot } from "@/components/founding-circle/FoundingCircleBadge";
 import {
@@ -67,6 +68,8 @@ export interface PublicPassportOwner {
    * the reach), drawn inside the card at the card's own width, under the actions (see PassportOwnerConsole).
    */
   ownerConsole?: ReactNode;
+  /** The owner's own profile row, for the fields of Edit Profile the public view does not carry (rates, some links). */
+  ownProfile?: PassportDetailsSource;
   /** The credits tile of the action dock ("Manage credits", or "Add your first credit"); it links to /credits. */
   credits?: { label: string };
 }

@@ -17,9 +17,9 @@ interface PassportCreditsTrustProps {
 
 function Figure({ Icon, value, label, note }: { Icon: typeof BadgeCheck; value: string; label: string; note?: string }) {
   return (
-    <li className="min-w-0 rounded-xl border border-border bg-background p-3">
+    <li className="passport-frame min-w-0 p-3">
       <span className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground"><Icon className="h-3.5 w-3.5 text-[hsl(var(--energy))]" aria-hidden />{label}</span>
-      <span className="k-gradient-text mt-1 block text-3xl font-extrabold leading-none tabular-nums">{value}</span>
+      <span className="passport-figure mt-1 block text-3xl">{value}</span>
       {note ? <span className="mt-1 block text-[11px] leading-tight text-muted-foreground">{note}</span> : null}
     </li>
   );

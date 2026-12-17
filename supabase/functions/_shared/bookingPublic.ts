@@ -237,7 +237,7 @@ export function parseBookingRequest(body: unknown): Parsed {
 // ── secrets: always from the platform's secure random source ───────────────────────────────────────────────────────────
 
 /** A six-digit code without modulo bias (values from the top of the range that would skew the draw are discarded). */
-export function generateVerificationCode(fill: (a: Uint32Array) => Uint32Array = (a) => globalThis.crypto.getRandomValues(a)): string {
+export function generateVerificationCode(fill: (a: Uint32Array) => Uint32Array = (a) => { globalThis.crypto.getRandomValues(a as never); return a; }): string {
   const limit = Math.floor(0x1_0000_0000 / 1_000_000) * 1_000_000;
   for (;;) {
     const n = fill(new Uint32Array(1))[0];
@@ -246,7 +246,7 @@ export function generateVerificationCode(fill: (a: Uint32Array) => Uint32Array =
 }
 
 /** 32 random bytes as URL-safe text, prefixed so a leaked value is recognisable: `bkg_...` (47 characters). */
-export function generateGuestToken(fill: (a: Uint8Array) => Uint8Array = (a) => globalThis.crypto.getRandomValues(a)): string {
+export function generateGuestToken(fill: (a: Uint8Array) => Uint8Array = (a) => { globalThis.crypto.getRandomValues(a as never); return a; }): string {
   const bytes = fill(new Uint8Array(32));
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);

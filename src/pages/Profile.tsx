@@ -548,6 +548,7 @@ const ProfileContent = () => {
       onChangePhoto: () => fileInputRef.current?.click(),
       isUploadingAvatar,
       taggedCount,
+      ownProfile: profile as never,
       // What only the owner sees, inside the Passport card (see PassportOwnerConsole): Get paid, the opportunities around them, then the
       // private tools as tabs: Kreto and the next move, the Passport intelligence, the press to confirm and the reach.
       ownerConsole: (

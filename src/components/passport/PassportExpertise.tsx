@@ -51,7 +51,7 @@ export function PassportExpertise({ expertise, onEditRoles }: PassportExpertiseP
           No roles, skills or recognition on your Passport yet. Add your roles so people know what to hire you for.
         </p>
       ) : (
-        <dl className="divide-y divide-border/60 rounded-lg border border-border/60 bg-card/40 px-4">
+        <dl className="passport-frame divide-y divide-foreground/15 px-4">
           {expertise.roles.length > 0 && <Row label="Roles">{expertise.roles.join(" · ")}</Row>}
           {expertise.skills.length > 0 && (
             <Row label="Skills">

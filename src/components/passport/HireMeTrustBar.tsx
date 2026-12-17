@@ -134,19 +134,12 @@ export function HireMeTrustBar({
         return (
           <div
             key={i}
-            className="rounded-xl border border-border bg-card px-3 py-2.5 flex flex-col gap-0.5"
+            className="passport-frame px-3 py-2.5 flex flex-col gap-1"
           >
-            <Icon
-              className={cn(
-                "h-3.5 w-3.5",
-                c.tone === "teal" && "text-[hsl(var(--signal-teal))]",
-                c.tone === "yellow" && "text-[hsl(var(--signal-amber))]",
-                c.tone === "green" && "text-[hsl(var(--money-green,142_71%_45%))]"
-              )}
-            />
-            <div className="text-sm font-bold leading-tight truncate">{c.label}</div>
+            <Icon className="h-3.5 w-3.5 text-foreground/70" aria-hidden />
+            <div className="passport-figure truncate text-base">{c.label}</div>
             <div className="text-[10px] uppercase tracking-wider text-muted-foreground leading-none flex items-center gap-1">
-              {c.sub === "Repeat-booked" && <ShieldCheck className="h-3 w-3 text-[hsl(var(--money-green,142_71%_45%))]" />}
+              {c.sub === "Repeat-booked" && <ShieldCheck className="h-3 w-3 text-foreground/70" />}
               {c.sub}
             </div>
           </div>

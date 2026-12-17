@@ -12,6 +12,8 @@ import { PassportShowcase } from "@/components/passport/PassportShowcase";
 import { ClaimProfileDialog } from "@/components/profile/ClaimProfileDialog";
 import { EPKShareToolbar } from "@/components/epk/EPKShareToolbar";
 import { PassportExpertise } from "@/components/passport/PassportExpertise";
+import { PassportDetails } from "@/components/passport/PassportDetails";
+import { buildPassportDetails } from "@/lib/passport/passportDetails";
 import { PassportPageHeader } from "@/components/passport/PassportPageHeader";
 import { passportNavFor } from "@/lib/passport/passportNav";
 import { PassportCreditsTrust } from "@/components/passport/PassportCreditsTrust";
@@ -583,6 +585,11 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
     awards,
     press: pressLinks.map((press) => ({ id: press.id, title: decodeHtmlEntities(press.title), publication: press.publication, url: press.url })),
   });
+  // What Edit Profile holds (Basics, Rates, Links). The owner's own row fills what the public view does not carry.
+  const ownFields = isOwner && owner?.ownProfile
+    ? Object.fromEntries(Object.entries(owner.ownProfile).filter(([, value]) => value !== null && value !== undefined && value !== ""))
+    : {};
+  const details = buildPassportDetails({ ...(profile as any), ...ownFields });
   // Message, Start a project and Claim Credits can only be taken by a signed-in member on somebody else's Passport: for the owner the
   // buttons are not drawn and the dialogs behind them are not mounted, so there is no self-message, self-project or self-claim to make.
   const canAct = Boolean(currentUserId) && !isOwner;
@@ -683,7 +690,7 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
           const body = profile.headline
             || (longBio && !bioExpanded ? `${profile.bio?.slice(0, 277)}…` : profile.bio);
           return (
-            <div className="rounded-md border border-border bg-secondary p-5">
+            <div className="passport-frame p-5">
               <h3 className="text-sm font-semibold text-energy uppercase mb-2">
                 Why work with me
               </h3>
@@ -702,7 +709,7 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
               )}
             </div>
           );
-        })() : <div className="rounded-md border border-border bg-secondary p-5"><h3 className="text-sm font-semibold uppercase text-energy">Why work with me</h3><p className="mt-2 text-sm text-muted-foreground">This creator has not added an introduction yet.</p></div>}
+        })() : <div className="passport-frame p-5"><h3 className="text-sm font-semibold uppercase text-energy">Why work with me</h3><p className="mt-2 text-sm text-muted-foreground">This creator has not added an introduction yet.</p></div>}
 
           </PublicPassportHero>
           }
@@ -716,6 +723,8 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
           />
           {/* Expertise, CV-style, from what the record already holds: roles, skills, credentials, awards and where the work was featured. */}
           <PassportExpertise expertise={expertise} onEditRoles={heroOwner ? owner?.onEdit : undefined} />
+          {/* Everything from Edit Profile (identity, rates, links), once, in white frames. */}
+          <PassportDetails details={details} onEdit={heroOwner ? owner?.onEdit : undefined} />
           {/* Published services, when there are any: nothing at all is drawn otherwise. */}
           {!embedded && <PassportServices handle={profile.username} />}
           {/* The credits, once: the cards below are the record, and each opens its project. */}
