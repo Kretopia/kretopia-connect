@@ -68,6 +68,16 @@ export const CallRecapSheet = ({ open, onOpenChange, transcriptId }: Props) => {
   const [items, setItems] = useState<ActionItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [pushingId, setPushingId] = useState<string | null>(null);
+  // A failed read is not "no recap": the person must be able to tell the two apart and try again.
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Another recap was chosen: the previous one's summary and action items must not stay on screen while the new one loads.
+  useEffect(() => {
+    setT(null);
+    setItems([]);
+    setLoadError(false);
+  }, [transcriptId]);
 
   useEffect(() => {
     if (!open || !transcriptId) return;
@@ -82,17 +92,21 @@ export const CallRecapSheet = ({ open, onOpenChange, transcriptId }: Props) => {
       // supabase/migrations/20260915100000_document_call_transcript_host_only_visibility.sql),
       // so a non-host opening this sheet for one of those simply gets no row
       // back (tRow stays null) rather than a 403.
-      const [{ data: tRow }, { data: aRows }] = await Promise.all([
+      const [{ data: tRow, error: tError }, { data: aRows, error: aError }] = await Promise.all([
         supabase.from("call_transcripts").select("*").eq("id", transcriptId).maybeSingle(),
         supabase.from("call_action_items").select("*").eq("transcript_id", transcriptId).order("created_at"),
       ]);
       if (!mounted) return;
+      if (tError || aError) throw tError ?? aError;
+      setLoadError(false);
       setT((tRow as Transcript) ?? null);
       setItems((aRows as ActionItem[]) ?? []);
       setLoading(false);
     };
     void load().catch((e) => {
       console.error("[CallRecapSheet load]", e);
+      if (!mounted) return;
+      setLoadError(true);
       setLoading(false);
     });
 
@@ -115,7 +129,7 @@ export const CallRecapSheet = ({ open, onOpenChange, transcriptId }: Props) => {
       mounted = false;
       try { supabase.removeChannel(channel); } catch {}
     };
-  }, [open, transcriptId]);
+  }, [open, transcriptId, reloadKey]);
 
   const accept = async (item: ActionItem) => {
     setPushingId(item.id);
@@ -124,12 +138,14 @@ export const CallRecapSheet = ({ open, onOpenChange, transcriptId }: Props) => {
         body: { action_item_id: item.id },
       });
       if (error) throw error;
+      // Say where it went. When there was no project to add it to, nothing was added anywhere, and the words must not claim otherwise.
+      const destination = data?.pushed_to_kind;
       toast({
-        title: "Added",
+        title: destination ? "Added" : "Marked as done",
         description:
-          data?.pushed_to_kind === "project_tasks" ? "Task created in this project."
-          : data?.pushed_to_kind === "project_notes" ? "Note saved to this project."
-          : "Marked as actioned.",
+          destination === "project_tasks" ? "Task created in this project."
+          : destination === "project_notes" ? "Note saved to this project."
+          : "This call has no project, so nothing was added to one.",
       });
       setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, status: "pushed" } : i)));
     } catch (e: any) {
@@ -189,9 +205,16 @@ export const CallRecapSheet = ({ open, onOpenChange, transcriptId }: Props) => {
           <div className="flex-1 flex items-center justify-center">
             <KretopiaSpinner className="h-6 w-6 text-muted-foreground" />
           </div>
+        ) : loadError && !t ? (
+          <div role="alert" className="flex-1 flex flex-col items-center justify-center gap-3 px-6 text-center">
+            <p className="text-sm font-medium">Couldn't load this recap</p>
+            <p className="text-xs text-muted-foreground">Check your connection and try again. Nothing was changed.</p>
+            <Button variant="outline" size="sm" onClick={() => setReloadKey((k) => k + 1)}>Try again</Button>
+          </div>
         ) : !t ? (
-          <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">
-            Recap not found.
+          <div className="flex-1 flex flex-col items-center justify-center gap-2 px-6 text-center">
+            <p className="text-sm font-medium">This recap isn't available to you</p>
+            <p className="text-xs text-muted-foreground">It may have been removed, or it is only visible to the host of the call.</p>
           </div>
         ) : isProcessing ? (
           <div className="flex-1 flex flex-col items-center justify-center gap-3 px-6 text-center">

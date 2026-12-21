@@ -138,9 +138,11 @@ export async function guardProjectAccess(
 const OPERATOR_ROLES: ProjectRole[] = ["owner", "collaborator", "creative"];
 
 /**
- * Can `userId` act on a call/recording? Granted to the call's host, to a
- * recorded participant (only when `allowParticipant`), or to a non-guest
- * accepted member of the call's project. Everything else is denied.
+ * Can `userId` act on a call/recording?
+ *
+ * A call that belongs to a project is governed by the project: only a current, accepted, non-guest member may act on it. Having hosted
+ * or joined the call is not enough, because a person removed from the project must lose its recordings and recaps with it (SEC-04).
+ * A call with no project is governed by the call itself: its host, or a recorded participant when `allowParticipant` is set.
  */
 export async function userMayActOnCall(
   admin: AdminClient,
@@ -148,16 +150,6 @@ export async function userMayActOnCall(
   call: { host_id?: string | null; project_id?: string | null; participants?: unknown },
   opts: { allowParticipant?: boolean; cache?: Map<string, boolean> } = {},
 ): Promise<boolean> {
-  if (call.host_id && call.host_id === userId) return true;
-
-  if (opts.allowParticipant && Array.isArray(call.participants)) {
-    for (const p of call.participants) {
-      if (p === userId || (p && typeof p === "object" && ((p as any).user_id === userId || (p as any).id === userId))) {
-        return true;
-      }
-    }
-  }
-
   if (call.project_id) {
     const cached = opts.cache?.get(call.project_id);
     if (cached !== undefined) return cached;
@@ -170,6 +162,16 @@ export async function userMayActOnCall(
     }
     opts.cache?.set(call.project_id, allowed);
     return allowed;
+  }
+
+  if (call.host_id && call.host_id === userId) return true;
+
+  if (opts.allowParticipant && Array.isArray(call.participants)) {
+    for (const p of call.participants) {
+      if (p === userId || (p && typeof p === "object" && ((p as any).user_id === userId || (p as any).id === userId))) {
+        return true;
+      }
+    }
   }
 
   return false;

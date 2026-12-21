@@ -61,9 +61,19 @@ serve(async (req) => {
       .update({ status: "transcribing", error: null })
       .eq("id", transcript_id)
       .in("status", ["pending", "failed"])
-      .select("id");
+      .select("id, recording_id");
     if (claimErr) throw new Error(`Could not claim the transcript row: ${claimErr.message}`);
     if (claimed?.length) claimedId = transcript_id;
+    // The recording to transcribe is the one stored on the row, never the one the request names: a caller that pairs a transcript
+    // with another call's recording would otherwise attach that call's words (and its brief) to this one.
+    const storedRecordingId = (claimed?.[0] as { recording_id?: string | null } | undefined)?.recording_id ?? null;
+    if (claimed?.length && storedRecordingId && storedRecordingId !== recording_id) {
+      await admin.from("call_transcripts").update({ status: "failed", error: "Recording does not match this transcript" }).eq("id", transcript_id);
+      claimedId = null;
+      return new Response(JSON.stringify({ error: "recording_mismatch", transcript_id }), {
+        status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     if (!claimed?.length) {
       // Not ours to run; leave the row exactly as it is.
       return new Response(JSON.stringify({ ok: true, skipped: "claimed", transcript_id }), {
@@ -586,7 +596,8 @@ async function distributeBrief(admin: any, transcriptId: string, parsed: ParsedB
     const fullName = (prof?.full_name ?? "").trim().toLowerCase();
 
     const mine = (parsed.action_items ?? []).filter(
-      (a) => a.assignee_name && fullName && a.assignee_name.toLowerCase().includes(fullName.split(" ")[0]),
+      // The whole name, exactly: matching on a first name told every "Alex" on the call that another Alex's tasks were theirs.
+      (a) => a.assignee_name && fullName && a.assignee_name.trim().toLowerCase().replace(/\s+/g, " ") === fullName.replace(/\s+/g, " "),
     );
 
     const isHost = uid === t.created_by;

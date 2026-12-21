@@ -11,6 +11,7 @@ import {
 } from "@/lib/ambassadorAttribution";
 import { useAuth } from "@/hooks/useAuth";
 import { APP_URL } from "@/lib/constants";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 interface Props {
@@ -87,9 +88,11 @@ export function AmbassadorAttributionVerifier({ ownAmbassadorCode }: Props) {
   const testOwnLink = async () => {
     if (!ownAmbassadorCode) return;
     try {
-      sessionStorage.setItem("thrivein_amb_code", ownAmbassadorCode);
-      try { localStorage.setItem("thrivein_amb_code_persist", ownAmbassadorCode); } catch { /* ignore */ }
-      toast.success("Simulated capture — refreshing");
+      // A dry run: the code is checked, never stored. Storing it attached the partner's own code to their account at the next sign-in.
+      const { data } = await supabase.rpc("get_ambassador_by_code", { _code: ownAmbassadorCode });
+      const found = Array.isArray(data) ? data.length > 0 : !!data;
+      if (found) toast.success("Your link resolves to your partner account. Nothing was stored: your own link never counts as a referral.");
+      else toast.error("Your link did not resolve to a partner account.");
       await refresh();
     } catch {
       toast.error("Could not simulate capture");

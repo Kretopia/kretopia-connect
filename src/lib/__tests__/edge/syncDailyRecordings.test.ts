@@ -55,7 +55,8 @@ const rows = () => world.db.rows("call_transcripts");
 const dispatches = () => fetchMock.mock.calls.filter((c) => String(c[0]).endsWith("/functions/v1/transcribe-call"));
 
 beforeEach(() => {
-  world.db = new MemoryDb().seed("project_video_calls", [projectCall]);
+  // The host owns the call's project: a project call is governed by the project, so the host must still be a member of it.
+  world.db = new MemoryDb().seed("project_video_calls", [projectCall]).seed("projects", [{ id: projectCall.project_id, created_by: "host-1" }]);
   world.user = "host-1";
   world.pending = [];
   fetchMock.mockReset();
@@ -173,10 +174,13 @@ describe("sync-daily-recordings: only the caller's own calls", () => {
     expect(dispatches()).toHaveLength(0);
   });
 
-  it("a listed participant may; an unauthenticated caller may not", async () => {
+  it("a current member of the call's project may; someone only listed on the call, or unauthenticated, may not", async () => {
     world.user = "guest-in-call";
     world.db.tables.project_video_calls[0].participants = [{ user_id: "host-1" }, { user_id: "guest-in-call" }];
     daily([rec("r1")]);
+    // Listed on the call but not (or no longer) a member of its project: the project decides, so nothing is scanned.
+    expect((await sync()).json.scanned).toBe(0);
+    world.db.seed("project_collaborators", [{ project_id: projectCall.project_id, user_id: "guest-in-call", status: "accepted", role: "creative" }]);
     expect((await sync()).json.scanned).toBe(1);
     world.user = null;
     expect((await sync({ room_name: ROOM }, false)).res.status).toBe(401);

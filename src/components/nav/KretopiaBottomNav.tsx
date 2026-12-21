@@ -1,6 +1,7 @@
 import { ROUTES } from "@/lib/routes";
 import { Link, useLocation } from "react-router-dom";
-import { Home, BadgeCheck, Briefcase, Heart, LayoutGrid, UserSearch, Wallet } from "lucide-react";
+import { Home, BadgeCheck, Briefcase, Heart, Inbox, LayoutGrid, MoreHorizontal, UserSearch, Wallet } from "lucide-react";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { memo, useEffect, useState } from "react";
 import { useAccountTone } from "@/hooks/useAccountTone";
@@ -13,7 +14,8 @@ import { SCOUT_PATH, OPPORTUNITIES_PATH, isOpportunitySpace } from "@/lib/opport
  * full word (see `name`).
  *
  * Equal entries on a frosted-glass bar: the active entry gets the same soft translucent pill the top bar uses on hover.
- * Company/business accounts keep their existing B2B nav unchanged (four entries; it has no Today to put Match after).
+ * Company accounts get Home · Jobs · Studio · Inbox · More: the four places a hiring decision cannot wait for, and a More sheet that keeps
+ * the rest of the company menu (Hire, Match, Pay) one tap away, so nothing a company could reach on a phone before is lost.
  */
 const CREATIVE_ITEMS = [
   { path: "/", icon: Home, label: "Home", hint: "Today, insights, and Kreto's brief" },
@@ -24,10 +26,15 @@ const CREATIVE_ITEMS = [
 ];
 
 const COMPANY_ITEMS = [
-  { path: ROUTES.studio, icon: LayoutGrid, label: "Studios", hint: "Your briefs & active projects" },
-  { path: "/opportunities", icon: Briefcase, label: "Gigs", hint: "Roles you've posted & talent pool" },
-  { path: "/talent-finder", icon: UserSearch, label: "Hire", name: "Hire talent", hint: "Find creatives to hire" },
-  { path: "/match", icon: Heart, label: "Match", hint: "Swipe to meet creatives, matched to your brief" },
+  { path: "/", icon: Home, label: "Home", hint: "What needs a decision today" },
+  { path: OPPORTUNITIES_PATH, icon: Briefcase, label: "Jobs", hint: "Jobs you've posted and their applicants" },
+  { path: ROUTES.studio, icon: LayoutGrid, label: "Studio", hint: "Your briefs & active projects" },
+  { path: "/inbox", icon: Inbox, label: "Inbox", hint: "Messages, invitations and requests" },
+];
+
+const COMPANY_MORE = [
+  { path: "/talent-finder", icon: UserSearch, label: "Hire talent", hint: "Find creatives to hire" },
+  { path: "/match", icon: Heart, label: "Match", hint: "Meet creatives matched to your brief" },
   { path: ROUTES.krepay, icon: Wallet, label: "Pay", hint: "Pay creators & manage invoices" },
 ];
 
@@ -38,6 +45,9 @@ const KretopiaBottomNav = memo(() => {
   const { isBusiness } = useAccountTone();
 
   const items = isBusiness ? COMPANY_ITEMS : CREATIVE_ITEMS;
+  const [moreOpen, setMoreOpen] = useState(false);
+  // A new page closes the sheet, so choosing a destination never leaves it covering the page.
+  useEffect(() => { setMoreOpen(false); }, [location.pathname]);
 
   // Hide when a Radix dialog/sheet/drawer is open (keeps parity with legacy BottomNav).
   const [overlayOpen, setOverlayOpen] = useState(false);
@@ -63,7 +73,7 @@ const KretopiaBottomNav = memo(() => {
   }, []);
 
   if (location.pathname === "/auth") return null;
-  if (overlayOpen) return null;
+  if (overlayOpen && !moreOpen) return null;
 
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";
@@ -79,8 +89,11 @@ const KretopiaBottomNav = memo(() => {
       );
     }
     if (path === ROUTES.studio) return location.pathname.startsWith(ROUTES.studio);
+    if (path === "/inbox") return location.pathname.startsWith("/inbox") || location.pathname.startsWith("/messages");
     return location.pathname === path;
   };
+
+  const moreActive = isBusiness && COMPANY_MORE.some((item) => location.pathname.startsWith(item.path));
 
   const renderItem = (item: NavItem) => {
     const active = isActive(item.path);
@@ -116,9 +129,58 @@ const KretopiaBottomNav = memo(() => {
       aria-label="Mobile navigation"
       style={{ paddingBottom: "max(env(safe-area-inset-bottom), 10px)" }}
     >
-      <div data-testid="nav-grid" className={cn("grid items-stretch gap-1 px-3 pt-1.5", items.length === 5 ? "grid-cols-5" : "grid-cols-4")}>
+      <div data-testid="nav-grid" className="grid grid-cols-5 items-stretch gap-1 px-3 pt-1.5">
         {items.map(renderItem)}
+        {isBusiness && (
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={moreOpen}
+            aria-label="More — Hire talent, Match and Pay"
+            data-active={moreActive ? "true" : undefined}
+            className={cn(
+              "relative flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-1 pb-1.5 pt-2 transition-[background-color,color,box-shadow,transform] duration-200",
+              "touch-manipulation select-none active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              moreActive
+                ? "bg-foreground/10 text-foreground shadow-[inset_0_1px_0_hsl(0_0%_100%/0.18),0_1px_6px_hsl(0_0%_0%/0.12)] ring-1 ring-foreground/10 backdrop-blur-md"
+                : "text-muted-foreground hover:bg-foreground/[0.07] hover:text-foreground"
+            )}
+            style={{ WebkitTapHighlightColor: "transparent" }}
+          >
+            <MoreHorizontal className="h-[22px] w-[22px] shrink-0" strokeWidth={moreActive ? 2.2 : 1.8} aria-hidden />
+            <span className={cn("max-w-full truncate text-[10px] leading-none", moreActive ? "font-semibold" : "font-medium")}>More</span>
+          </button>
+        )}
       </div>
+      {isBusiness && (
+        <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+          <SheetContent side="bottom" className="pb-[max(env(safe-area-inset-bottom),1.25rem)]">
+            <SheetHeader className="text-left">
+              <SheetTitle>More</SheetTitle>
+              <SheetDescription>The rest of your company menu.</SheetDescription>
+            </SheetHeader>
+            <ul className="mt-4 space-y-2">
+              {COMPANY_MORE.map((item) => (
+                <li key={item.path}>
+                  <Link
+                    to={item.path}
+                    onClick={() => setMoreOpen(false)}
+                    aria-current={location.pathname.startsWith(item.path) ? "page" : undefined}
+                    className="flex min-h-[56px] items-center gap-3 rounded-2xl border border-border bg-background px-4 py-3 text-foreground transition-colors hover:bg-foreground/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <item.icon className="h-5 w-5 shrink-0" aria-hidden />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold">{item.label}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{item.hint}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </SheetContent>
+        </Sheet>
+      )}
     </nav>
   );
 });

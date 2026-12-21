@@ -25,8 +25,8 @@ Deno.serve(async (req) => {
 
   // Verify the caller is authorized with LOVABLE_API_KEY
   const authHeader = req.headers.get('Authorization')
-  const token = authHeader?.replace(/^Bearer\s+/i, '')
-  if (!token || !(await constantTimeEqual(token, apiKey))) {
+  // The whole header is compared: a bare key without the Bearer scheme is not a valid credential.
+  if (!authHeader || !(await constantTimeEqual(authHeader, `Bearer ${apiKey}`))) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

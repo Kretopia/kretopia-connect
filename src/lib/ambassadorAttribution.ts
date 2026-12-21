@@ -74,6 +74,13 @@ export async function attachAmbassadorCodeToProfile(userId: string) {
       clearCaptured();
       return;
     }
+    // A partner's own link never attributes the partner to themselves: that would count a self-referral as a referred sign-up.
+    const owner = (Array.isArray(amb) ? amb[0] : amb) as { user_id?: string | null } | null;
+    if (owner?.user_id && owner.user_id === userId) {
+      console.info("[ambassadorAttribution] own code, not attached");
+      clearCaptured();
+      return;
+    }
     // Don't overwrite if already set
     const { data: profile } = await supabase
       .from("profiles")

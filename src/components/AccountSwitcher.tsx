@@ -1,6 +1,8 @@
 import { ROUTES } from "@/lib/routes";
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { isModeScopedQuery, routeAfterAccountSwitch } from "@/lib/accountSwitch";
 import { Building2, User, ArrowRightLeft, Users } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { Button } from "@/components/ui/button";
@@ -33,6 +35,8 @@ export const AccountSwitcher = ({ currentAccountType, onSwitch, onManagerModeCha
   const { updateAccountType } = useAccountTone();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
   const [showConfirm, setShowConfirm] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [isManagerMode, setIsManagerMode] = useState(false);
@@ -93,13 +97,15 @@ export const AccountSwitcher = ({ currentAccountType, onSwitch, onManagerModeCha
       if (error) throw error;
 
       await updateAccountType(targetType);
+      // Nothing cached for the mode being left may stay on screen: drop it all and let the new mode's pages read their own data.
+      queryClient.removeQueries({ predicate: (query) => isModeScopedQuery(query.queryKey) });
       toast({
         title: `Switched to ${targetLabel}`,
         description: `Your profile is now displaying as a ${targetLabel.toLowerCase()} account.`,
       });
 
       onSwitch?.();
-      navigate(ROUTES.studio);
+      navigate(routeAfterAccountSwitch(location.pathname));
     } catch (error: any) {
       toast({
         title: "Switch failed",

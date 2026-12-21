@@ -1,3 +1,5 @@
+import { isInAppPath } from "@/lib/inAppPath";
+
 /**
  * Round-trip contract for unauthenticated RSVP → /auth → back to event.
  *
@@ -20,6 +22,9 @@ export function buildEventAuthUrl(eventId: string): string {
  * sets -- was previously read nowhere, so every CTA's promised destination
  * silently dropped to "/" after signup), `?redirect=`, a sessionStorage
  * stash, then a default.
+ *
+ * `next`, `redirect` and the stash arrive from the address bar or storage, so each is used only when it is an address inside this app:
+ * a link such as /auth?next=//elsewhere.example must never send a freshly signed-in person off-site.
  */
 export function computePostAuthRedirect(opts: {
   eventId?: string | null;
@@ -31,5 +36,8 @@ export function computePostAuthRedirect(opts: {
 }): string {
   if (opts.claimProfileId) return `/profile/${opts.claimProfileId}?showClaim=true`;
   if (opts.eventId) return `/event/${opts.eventId}`;
-  return opts.nextParam || opts.redirectParam || opts.stashedRedirect || opts.fallback || "/";
+  for (const candidate of [opts.nextParam, opts.redirectParam, opts.stashedRedirect]) {
+    if (candidate && isInAppPath(candidate) && candidate.length <= 400) return candidate;
+  }
+  return opts.fallback || "/";
 }

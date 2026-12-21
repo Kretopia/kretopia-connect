@@ -1,18 +1,27 @@
-# Roadmap — product overhaul (Dec 2026 brief)
+# Roadmap — total product overhaul (brief of 2026-12-21)
 
-Done and checked (tests + browser, desktop and phone, Midnight and Daylight):
+Traceability matrix for every card read: `docs/roadmap/trello-traceability-2026-12-21.md`.
 
-- [x] Scout intelligence: Passport-grounded match engine, used by the scan, the For You list, Today, the Radar and Kreto's start screen
-- [x] Scout sources: boards chosen by the person's own field, deduplication, freshness (7/14/30 days), "last seen open" date
-- [x] Scout visuals: white numbers, flat For You cards, flip fix, card image by job title
-- [x] Shortlist toggle and every solid button readable in both themes
-- [x] Today: full-width event card
-- [x] Match: no gradient on the Creative Universe bar, plain lens and craft chips
-- [x] Studio: collapsible left sidebar (drawer on phones), solid selected state, project from a name alone
-- [x] Crash right after creating a project (celebration effect), white-on-white titles in Daylight
+Done and checked this pass (tests; company phone navigation and company badge also in a browser):
+
+- [x] Second board read from the owner's export (49 cards, 40 open) and mapped to the first
+- [x] Audit: 150 cards of the Features Improvement Sprint board read and compared with the repository (87 open, 63 on archived lists)
+- [x] Sign-in: password-recovery form stays on screen, expired links say so, post-sign-in destination stays inside the app
+- [x] Applicant review: board on every plan, Accepted and Closed views, confirmation before a rejection, no opaque match labels
+- [x] Workspace switch: cached data of the previous mode dropped, page kept, acting company named in the top bar
+- [x] Company phone navigation: Home / Jobs / Studio / Inbox / More
+- [x] Call recap: load error vs no access, reset between recaps, honest "added" message
+- [x] Studio approvals no longer behind a plan gate; invented company "response time" removed; dead upgrade dialog removed
+- [x] Rules written and tested, not wired: company plans (Free / Pro / evaluation / downgrade), referral commission
+- [x] Self-referral blocked on the client
+- [x] Server code hardened, not deployed: project-call access after removal, transcript-recording binding, exact-name action items, invitation duplicates, preview-email auth
 
 Open:
 
-- [ ] Scout scan + weekly refresh on production: `scout-gigs` and `scout-weekly-refresh` are written but not deployed, and the weekly schedule is a draft (`docs/security/SCOUT_WEEKLY_REFRESH_PASTE.sql`). Waits on whoever can deploy to and run SQL on the production backend.
-- [ ] Studio: simplify what is inside Build and Together (the Overview page itself is unchanged). Waits on a decision about which Overview blocks stay.
-- [ ] The assistant-facing "list scouted gigs" tool still returns the stored order, not the Passport-matched one.
+- [ ] Second board (Product Intelligence Sprint): read and mapped; its own product cards KT-08, KT-10, KT-11, KT-13 and KT-17 still need a code audit, and KT-07 a check on the published site
+- [ ] Deploy today's edge-function changes through kretopia-app (waits on whoever can deploy to production)
+- [ ] Every card whose remaining work is production SQL (company tables and policies, quota counters, ledger, consent records, SEC-06 to SEC-16): waits on production database access and review
+- [ ] Founder decisions: company semantics D1 to D5, referral terms, Kreto cost ceiling, 7-day card trial on the individual checkout, ambassador tier rewards
+- [ ] Next code slices that need no database: local "leave" must not end the call log (needs a server-side end first), host-only record button and invite link, job post guided in three steps with required fields, lapsed Stripe subscriber kept on a paid tier, Kreto project creation without approval, company overview counts, unsaved-changes warning on workspace switch
+- [ ] Scout scan + weekly refresh on production (from the previous brief): still waits on deployment and the schedule script
+- [ ] Studio Overview simplification (from the previous brief): waits on a decision

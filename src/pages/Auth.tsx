@@ -122,7 +122,7 @@ const Auth = () => {
     if (typeof window === "undefined") return;
     const back = readOAuthReturn(window.location.search, window.location.hash);
     if (back) {
-      toast({ title: back.kind === "cancelled" ? "Sign-in cancelled" : "Sign-in not completed", description: back.message, variant: back.kind === "cancelled" ? "default" : "destructive" });
+      toast({ title: back.kind === "cancelled" ? "Sign-in cancelled" : back.kind === "expired" ? "Link expired" : "Sign-in not completed", description: back.message, variant: back.kind === "cancelled" ? "default" : "destructive" });
       window.history.replaceState(window.history.state, "", withoutOAuthReturn(new URL(window.location.href)));
     }
     let refused: string | null = null;
@@ -210,7 +210,9 @@ const Auth = () => {
       trackPage();
     }
 
-    if (user) {
+    // A password-recovery link signs the person in so they can choose a new password. Leaving for the dashboard or onboarding here
+    // took the form away before they could type one, and the old password stayed in place.
+    if (user && !isPasswordReset) {
       if (connectUserId) {
         handleAutoConnect(connectUserId);
       } else {
@@ -682,7 +684,12 @@ const Auth = () => {
     setLoading(true);
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     if (error) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      const noSession = /session/i.test(error.message);
+      toast({
+        title: noSession ? "Link expired" : "Password not changed",
+        description: noSession ? "This reset link has expired or was already used. Request a new one from Sign in." : error.message,
+        variant: "destructive",
+      });
     } else {
       toast({ title: "Password Reset Successful", description: "Your password has been updated. Start matching!" });
       setTimeout(() => navigate(ROUTES.stages), 1500);

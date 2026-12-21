@@ -48,3 +48,13 @@ describe("which Google sign-ins are kept", () => {
     expect(googleSignInVerdict(null)).toEqual({ ok: true });
   });
 });
+
+describe("an email link that expired is not a cancelled sign-in", () => {
+  it("says the link expired, from the query or the hash", () => {
+    expect(readOAuthReturn("?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired", "")?.kind).toBe("expired");
+    expect(readOAuthReturn("", "#error=access_denied&error_code=otp_expired")?.kind).toBe("expired");
+  });
+  it("still reads a refused consent screen as cancelled", () => {
+    expect(readOAuthReturn("?error=access_denied", "")?.kind).toBe("cancelled");
+  });
+});

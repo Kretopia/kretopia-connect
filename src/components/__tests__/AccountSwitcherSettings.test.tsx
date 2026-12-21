@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { AccountSwitcher } from "@/components/AccountSwitcher";
 
@@ -18,9 +19,11 @@ vi.mock("@/integrations/supabase/client", () => {
 describe("AccountSwitcher in Settings", () => {
   it("keeps the Switch button and the toggle at full size beside text that may wrap", () => {
     render(
-      <MemoryRouter>
-        <AccountSwitcher currentAccountType="individual" variant="settings" />
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AccountSwitcher currentAccountType="individual" variant="settings" />
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
     const switchButton = screen.getByRole("button", { name: "Switch" });
     // As a whole class (the button's own base class has an svg-scoped shrink-0 that must not count).

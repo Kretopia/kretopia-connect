@@ -119,7 +119,9 @@ serve(async (req) => {
       await admin
         .from("project_collaborators")
         .update({ status: "rejected" })
-        .in("id", extras.map((r) => r.id));
+        .in("id", extras.map((r) => r.id))
+        // Only rows that are still pending: a duplicate the owner withdrew or changed meanwhile keeps the state the owner gave it.
+        .eq("status", "pending");
     }
 
     // Tell the person who invited them (best effort: never fail the join).
@@ -144,6 +146,7 @@ serve(async (req) => {
     return json(corsHeaders, { status: "accepted", projectId, role: chosen.role });
   } catch (e) {
     console.error("accept-project-invitation error:", e);
-    return json(corsHeaders, { error: e instanceof Error ? e.message : "Failed to accept the invitation", code: "server_error" }, 500);
+    // The cause stays in the server log: a database or provider message is never sent to the browser.
+    return json(corsHeaders, { error: "Failed to accept the invitation", code: "server_error" }, 500);
   }
 });

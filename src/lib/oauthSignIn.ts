@@ -2,10 +2,12 @@
 // The provider exchange and any linking of identities happen on the backend; nothing here holds a provider secret.
 
 /** What the address says when a person comes back from the provider without signing in. */
-export type OAuthReturn = { kind: "cancelled" | "failed"; message: string };
+export type OAuthReturn = { kind: "cancelled" | "failed" | "expired"; message: string };
 
 const CANCELLED = "Sign-in was cancelled. Nothing was changed. You can try again, or use your email.";
 const FAILED = "Sign-in could not be completed. Nothing was changed. Try again, or use your email.";
+
+const EXPIRED = "This link has expired or was already used. Request a new one and open it on this device.";
 
 const PARAMS = ["error", "error_code", "error_description"] as const;
 
@@ -20,6 +22,10 @@ export function readOAuthReturn(search: string, hash: string): OAuthReturn | nul
   const error = fromQuery.get("error") ?? fromHash.get("error");
   if (!error) return null;
   const code = fromQuery.get("error_code") ?? fromHash.get("error_code") ?? "";
+  // An email link (confirmation, magic link, password recovery) that expired or was already used comes back as access_denied with
+  // error_code=otp_expired. The person cancelled nothing, and "try again" would not help: they need a new link.
+  const description = (fromQuery.get("error_description") ?? fromHash.get("error_description") ?? "").toLowerCase();
+  if (code === "otp_expired" || code === "flow_state_expired" || /expired|invalid.*link/.test(description)) return { kind: "expired", message: EXPIRED };
   const cancelled = error === "access_denied" || code === "access_denied" || code === "user_cancelled_authorize";
   return cancelled ? { kind: "cancelled", message: CANCELLED } : { kind: "failed", message: FAILED };
 }

@@ -184,9 +184,8 @@ export const DeskTabContent = memo(({
         )}
 
         {activeTab === "approvals" && (
-          <FreeTierGate feature="approvalRequests" featureLabel="Approval Workflows" description="Upgrade to Pro for unlimited approval workflows, visual feedback, and status tracking.">
-            <ApprovalWorkflows projectId={projectId} currentUserId={currentUserId} collaborators={collaborators} userRole={userRole} />
-          </FreeTierGate>
+          // Approvals are part of the Free loop (a company must be able to approve the work it commissioned), so there is no plan gate here.
+          <ApprovalWorkflows projectId={projectId} currentUserId={currentUserId} collaborators={collaborators} userRole={userRole} />
         )}
 
         {activeTab === "assets" && (

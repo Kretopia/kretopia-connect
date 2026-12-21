@@ -297,8 +297,10 @@ const Navbar = memo(({ user }: NavbarProps) => {
       </div>
       ) : (
       <div className="container mx-auto flex items-center justify-between gap-1 px-2 py-2.5 sm:px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-x-[clamp(24px,3vw,48px)]">
-        <div className="shrink-0">
+        <div className="flex shrink-0 items-center gap-3">
           <BrandLogo size="md" showBeta linkToHome="/landing" onDark={isDarkChromeRoute} />
+          {/* Which company the next action is made as, on every page (the menu repeats it on smaller screens). */}
+          {user && isCompany && <CompanyModeBadge className="hidden xl:inline-flex" />}
         </div>
 
         {/* Desktop Navigation - Authenticated users: visible on every route, including /landing */}

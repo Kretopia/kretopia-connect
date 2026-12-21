@@ -122,7 +122,7 @@ export const CompanyProfileView = ({
         activeJobs: activeCount || 0,
         talentsHired, 
         completedHires,
-        avgResponseDays: talentsHired > 0 ? 2 : 0 // placeholder
+        avgResponseDays: 0 // not measured: no figure is shown rather than an invented one
       });
     };
 

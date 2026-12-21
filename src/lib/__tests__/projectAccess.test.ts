@@ -136,6 +136,14 @@ describe("userMayActOnCall", () => {
     expect(await userMayActOnCall(db(), U, { host_id: OWNER, participants: [U] }, { allowParticipant: true })).toBe(true);
   });
 
+  it("a project call follows the project: a host or participant removed from the project loses it", async () => {
+    const removed = () => fake({ projects: { id: P, created_by: OWNER }, collabs: [{ status: "removed", role: "collaborator" }] });
+    expect(await userMayActOnCall(removed(), U, { host_id: U, project_id: P })).toBe(false);
+    expect(await userMayActOnCall(removed(), U, { host_id: OWNER, project_id: P, participants: [U] }, { allowParticipant: true })).toBe(false);
+    const member = () => fake({ projects: { id: P, created_by: OWNER }, collabs: [{ status: "accepted", role: "creative" }] });
+    expect(await userMayActOnCall(member(), U, { host_id: OWNER, project_id: P })).toBe(true);
+  });
+
   it("denies a call with no host, project or participant proof", async () => {
     expect(await userMayActOnCall(db(), U, { host_id: OWNER })).toBe(false);
   });

@@ -25,6 +25,7 @@ import { CompBoard } from "@/components/opportunity/CompBoard";
 import { OpportunityAnalytics } from "@/components/opportunity/OpportunityAnalytics";
 import { hasProAccess } from "@/lib/subscriptionConfig";
 import { cn } from "@/lib/utils";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { FeaturePageHeader } from "@/components/features/FeaturePageHeader";
 import { StudioFeatureShell } from "@/components/studio-reference/StudioFeatureShell";
 
@@ -67,6 +68,8 @@ const OpportunityDashboard = () => {
   const [editingOpportunityId, setEditingOpportunityId] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<'date' | 'score'>('date');
   const [viewMode, setViewMode] = useState<'list' | 'pipeline'>('list');
+  // A rejection notifies the applicant at once and cannot be taken back from here, so it waits for an explicit confirmation.
+  const [pendingRejectId, setPendingRejectId] = useState<string | null>(null);
   const [dashboardTab, setDashboardTab] = useState<'applicants' | 'analytics'>('applicants');
   const autoAnalyzedRef = useRef<Set<string>>(new Set());
   const { user, loading: authLoading, subscriptionInfo } = useAuth();
@@ -369,9 +372,16 @@ Return ONLY valid JSON array:
     }
   };
 
-  const updateApplicationStatus = async (applicationId: string, newStatus: string) => {
+  const updateApplicationStatus = async (applicationId: string, newStatus: string, confirmed = false) => {
     const applicant = applicants.find(a => a.id === applicationId);
     const opp = opportunities.find(o => o.id === selectedOppId);
+
+    // Every way of rejecting (the button, a drag to the Rejected column, the comp board) passes through here: nothing is written or
+    // sent until the person has read what the applicant will receive and confirmed it.
+    if (newStatus === 'rejected' && !confirmed) {
+      setPendingRejectId(applicationId);
+      return;
+    }
 
     // Canonical acceptance: one atomic server-side step
     // (authorize -> create Studio -> grant access -> single deduped notification)
@@ -449,13 +459,8 @@ Return ONLY valid JSON array:
     toast.success(`Application ${newStatus}`);
   };
 
-  const getMatchBadge = (score?: number) => {
-    if (!score) return null;
-    if (score >= 80) return <Badge className="bg-primary text-primary-foreground"><Star className="w-3 h-3 mr-1" />Perfect Match</Badge>;
-    if (score >= 70) return <Badge className="bg-accent text-accent-foreground">Great Match</Badge>;
-    if (score >= 60) return <Badge variant="outline" className="border-primary/50 text-primary">Good Match</Badge>;
-    return <Badge variant="secondary">Fair Match</Badge>;
-  };
+  // No score label on an applicant: "Perfect Match" from a model says nothing a reviewer can check (owner decision: no % or fit label).
+  const getMatchBadge = (_score?: number) => null;
 
   const renderApplicantCard = (applicant: Applicant) => (
     <ApplicantCard
@@ -598,7 +603,7 @@ Return ONLY valid JSON array:
               </div>
             </div>
             <div className="flex gap-2 flex-wrap">
-              {isPro ? (
+              {(
                 <div className="flex rounded-md border border-input overflow-hidden">
                   <Button
                     variant={viewMode === 'list' ? 'default' : 'ghost'}
@@ -617,17 +622,6 @@ Return ONLY valid JSON array:
                     <LayoutGrid className="w-4 h-4" />
                   </Button>
                 </div>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="opacity-60"
-                  onClick={() => toast.info('Upgrade to Pro for Pipeline view')}
-                >
-                  <LayoutGrid className="w-4 h-4 mr-1" />
-                  Pipeline
-                  <Crown className="w-3 h-3 ml-1 text-primary" />
-                </Button>
               )}
               <Select value={sortBy} onValueChange={(v) => {
                 setSortBy(v as 'date' | 'score');
@@ -706,7 +700,7 @@ Return ONLY valid JSON array:
         />
       )}
 
-      {viewMode === 'pipeline' && isPro ? (
+      {viewMode === 'pipeline' ? (
         <ApplicantPipeline
           applicants={applicants}
           onStatusChange={updateApplicationStatus}
@@ -723,6 +717,9 @@ Return ONLY valid JSON array:
             </TabsTrigger>
             <TabsTrigger value="accepted">
               Accepted ({applicants.filter(a => a.status === 'accepted').length})
+            </TabsTrigger>
+            <TabsTrigger value="closed">
+              Closed ({applicants.filter(a => a.status === 'rejected').length})
             </TabsTrigger>
           </TabsList>
 
@@ -742,7 +739,7 @@ Return ONLY valid JSON array:
             <div className="grid gap-4">
               {applicants.filter(a => a.status === 'shortlisted').map(renderApplicantCard)}
               {applicants.filter(a => a.status === 'shortlisted').length === 0 && (
-                <p className="text-center text-muted-foreground py-8">No shortlisted applicants yet. Use AI ranking to find the best matches.</p>
+                <p className="text-center text-muted-foreground py-8">No shortlisted applicants yet. Shortlisting keeps someone in view; it does not send an offer.</p>
               )}
             </div>
           </TabsContent>
@@ -750,6 +747,18 @@ Return ONLY valid JSON array:
           <TabsContent value="accepted" className="mt-6">
             <div className="grid gap-4">
               {applicants.filter(a => a.status === 'accepted').map(renderApplicantCard)}
+              {applicants.filter(a => a.status === 'accepted').length === 0 && (
+                <p className="text-center text-muted-foreground py-8">No one accepted yet.</p>
+              )}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="closed" className="mt-6">
+            <div className="grid gap-4">
+              {applicants.filter(a => a.status === 'rejected').map(renderApplicantCard)}
+              {applicants.filter(a => a.status === 'rejected').length === 0 && (
+                <p className="text-center text-muted-foreground py-8">No closed applications.</p>
+              )}
             </div>
           </TabsContent>
         </Tabs>
@@ -768,6 +777,37 @@ Return ONLY valid JSON array:
           }}
         />
       )}
+      <AlertDialog open={!!pendingRejectId} onOpenChange={(open) => !open && setPendingRejectId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Close this application?</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3 text-sm text-muted-foreground">
+                <p>
+                  {applicants.find(a => a.id === pendingRejectId)?.full_name ?? 'This applicant'} will be told now, in Kretopia and by email,
+                  that their application for {opportunities.find(o => o.id === selectedOppId)?.title ? `"${opportunities.find(o => o.id === selectedOppId)?.title}"` : 'this job'} was not selected.
+                </p>
+                <p className="rounded-xl border border-border bg-muted/40 p-3 text-foreground">
+                  Application update: your application was not selected this time. Thank you for applying.
+                </p>
+                <p>It moves to Closed. Nothing is sent if you cancel.</p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep reviewing</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const id = pendingRejectId;
+                setPendingRejectId(null);
+                if (id) void updateApplicationStatus(id, 'rejected', true);
+              }}
+            >
+              Close and notify
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       </StudioFeatureShell>
     </div>
   );

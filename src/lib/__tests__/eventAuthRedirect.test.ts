@@ -57,3 +57,19 @@ describe("event RSVP auth round-trip", () => {
     expect(target).toBe(`/event/${id}`);
   });
 });
+
+describe("post-sign-in destination stays inside the app", () => {
+  it("keeps an in-app next, redirect or stash, in that order", () => {
+    expect(computePostAuthRedirect({ nextParam: "/scout?q=editor", redirectParam: "/studio" })).toBe("/scout?q=editor");
+    expect(computePostAuthRedirect({ redirectParam: "/studio", stashedRedirect: "/pay" })).toBe("/studio");
+    expect(computePostAuthRedirect({ stashedRedirect: "/pay" })).toBe("/pay");
+  });
+  it.each(["//evil.example", "https://evil.example/x", "javascript:alert(1)", "/\\evil.example", "evil.example", "/a?to=https://evil.example"])(
+    "never follows %s",
+    (bad) => {
+      expect(computePostAuthRedirect({ nextParam: bad })).toBe("/");
+      expect(computePostAuthRedirect({ redirectParam: bad, stashedRedirect: "/studio" })).toBe("/studio");
+      expect(computePostAuthRedirect({ stashedRedirect: bad, fallback: "/today" })).toBe("/today");
+    },
+  );
+});
