@@ -20,7 +20,7 @@ Open:
 
 - [ ] Second board (Product Intelligence Sprint): read and mapped; its own product cards KT-08, KT-10, KT-11, KT-13 and KT-17 still need a code audit, and KT-07 a check on the published site
 - [ ] Deploy today's edge-function changes through kretopia-app (waits on whoever can deploy to production)
-- [ ] Every card whose remaining work is production SQL (company tables and policies, quota counters, ledger, consent records, SEC-06 to SEC-16): waits on production database access and review
+- [ ] Production SQL: nine lots written and rehearsed on a throwaway database in `docs/security/overhaul-2026-12-21/` (S1 to S9; run `scripts/test-overhaul-sql.sh`). Waits on someone running them in the kretopia-app SQL Editor, one lot at a time, and pasting each preflight and verify result back. Not in the pack: SEC-13 (app must change first), private Circles (founder decision), SEC-09/SEC-11 (deployment only), and the server code that calls S6 to S9
 - [ ] Founder decisions: company semantics D1 to D5, referral terms, Kreto cost ceiling, 7-day card trial on the individual checkout, ambassador tier rewards
 - [ ] Next code slices that need no database: local "leave" must not end the call log (needs a server-side end first), host-only record button and invite link, job post guided in three steps with required fields, lapsed Stripe subscriber kept on a paid tier, Kreto project creation without approval, company overview counts, unsaved-changes warning on workspace switch
 - [ ] Scout scan + weekly refresh on production (from the previous brief): still waits on deployment and the schedule script
