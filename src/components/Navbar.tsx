@@ -47,6 +47,8 @@ const Navbar = memo(({ user }: NavbarProps) => {
   const { toast } = useToast();
   const { subscriptionInfo } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
+  // The visitor's menu (a phone and a tablet: the four rubrics do not fit in the bar below lg).
+  const [guestMenuOpen, setGuestMenuOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const { isBusiness: isCompany } = useAccountTone();
   const accountType = isCompany ? "company" : "individual";
@@ -251,16 +253,16 @@ const Navbar = memo(({ user }: NavbarProps) => {
       }}
     >
       {guestBar ? (
-      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-4 gap-y-1 sm:grid-cols-[minmax(0,1fr)_5.5rem] px-4 py-2 sm:px-[clamp(20px,4vw,64px)] lg:min-h-20 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-x-[clamp(30px,4vw,64px)] lg:gap-y-0">
-        {/* Row 1 on a phone: the lockup. The designer's is 166 px wide from the sm breakpoint, the smaller mark below it. */}
-        <div className="col-start-1 row-start-1 shrink-0">
+      <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-3 px-4 py-2 sm:px-[clamp(20px,4vw,64px)] lg:grid lg:min-h-20 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-x-[clamp(30px,4vw,64px)]">
+        {/* The lockup. The designer's is 166 px wide from the sm breakpoint, the smaller mark below it. */}
+        <div className="min-w-0 shrink-0">
           <span className="sm:hidden"><BrandLogo size="md" showBeta linkToHome="/landing" /></span>
           <span className="hidden sm:block"><BrandLogo size="lg" showBeta linkToHome="/landing" /></span>
         </div>
 
-        {/* The rubrics: row 2 on a phone and tablet (a row that scrolls sideways if it ever outgrows the screen, as the
-            designer's does), the middle of the bar from lg, centred on the screen. */}
-        <div className="k-site-nav col-start-1 row-start-2 flex lg:col-start-2 lg:row-start-1">
+        {/* The rubrics: the middle of the bar from lg, centred on the screen. Below lg they are in the menu (the hamburger),
+            because four links never fit beside the lockup and the buttons on a phone. */}
+        <div className="k-site-nav hidden lg:flex">
           {guestNavItems.map(({ path, label }) => (
             <Link
               key={label}
@@ -276,23 +278,51 @@ const Navbar = memo(({ user }: NavbarProps) => {
           ))}
         </div>
 
-        {/* Below lg this wrapper is display: contents, so search and the theme sit at the end of the rubrics' row (row 2) and
-            Sign in and Join at the end of the lockup's row (row 1), spanning both columns (the second is a fixed 4.5 or 5.5rem, just
-            wide enough for the two icons, so the actions cannot squeeze the rubrics);
-            from lg they are one group on the right. */}
-        <div className="contents lg:col-start-3 lg:row-start-1 lg:flex lg:items-center lg:justify-end lg:gap-2.5">
-          <div className="col-start-2 row-start-2 flex items-center justify-self-end gap-0.5 sm:gap-1 lg:col-auto lg:row-auto lg:justify-self-auto">
-            {/* No magnifying glass for a visitor: the search is the hero's own field, and the bar keeps only the theme. */}
-            <ThemeToggle />
-          </div>
-          <div className="col-span-2 col-start-1 row-start-1 flex items-center gap-2 justify-self-end lg:col-auto lg:row-auto lg:justify-self-auto">
-            <Link to="/auth?tab=signin" className="k-nav-signin inline-flex items-center justify-center">
-              Sign in
-            </Link>
-            <Link to="/auth?tab=signup" className="k-nav-join inline-flex items-center justify-center">
-              Join Kretopia
-            </Link>
-          </div>
+        <div className="flex shrink-0 items-center gap-2 lg:justify-end lg:gap-2.5">
+          {/* Sign in sits in the bar from sm; on a phone it is in the menu, so the lockup, Join Kretopia and the menu button fit at 360 px. */}
+          <Link to="/auth?tab=signin" className="k-nav-signin hidden items-center justify-center sm:inline-flex">
+            Sign in
+          </Link>
+          <Link to="/auth?tab=signup" className="k-nav-join inline-flex items-center justify-center">
+            Join Kretopia
+          </Link>
+          {/* No magnifying glass for a visitor: the search is the hero's own field, and the bar keeps only the theme
+              (from sm; on a phone it moves into the menu to leave room for the two buttons). */}
+          <span className="hidden sm:block"><ThemeToggle /></span>
+          <Sheet open={guestMenuOpen} onOpenChange={setGuestMenuOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Open menu" className={cn(NAV_ICON_BUTTON, "h-10 w-10 lg:hidden")}>
+                <HamburgerIcon open={guestMenuOpen} />
+              </Button>
+            </SheetTrigger>
+            <SheetContent
+              side="right"
+              className="k-menu-sheet flex pt-[max(1.5rem,env(safe-area-inset-top))] h-[100dvh] max-h-[100dvh] w-[85vw] max-w-[400px] flex-col overflow-y-auto text-foreground lg:hidden"
+            >
+              <SheetHeader className="shrink-0 text-left">
+                <BrandLogo size="sm" showBeta />
+                <SheetTitle className="font-serif text-2xl font-normal mt-1">Menu</SheetTitle>
+              </SheetHeader>
+              <div className="k-guest-menu mt-6 flex flex-col gap-1" role="group" aria-label="Public pages">
+                {guestNavItems.map(({ path, label }) => (
+                  <Link
+                    key={label}
+                    to={path}
+                    onClick={() => setGuestMenuOpen(false)}
+                    aria-current={location.pathname === path ? "page" : undefined}
+                  >
+                    {label}
+                  </Link>
+                ))}
+              </div>
+              <div className="mt-6 flex items-center gap-3 sm:hidden">
+                <Link to="/auth?tab=signin" onClick={() => setGuestMenuOpen(false)} className="k-nav-signin inline-flex flex-1 items-center justify-center">
+                  Sign in
+                </Link>
+                <ThemeToggle />
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
       ) : (
