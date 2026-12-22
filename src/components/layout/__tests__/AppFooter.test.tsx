@@ -15,9 +15,9 @@ describe("AppFooter: the Landing page's own footer, in the app's layout", () => 
   it("is the Landing footer: the same four link groups, with the legal links, and one footer element", () => {
     const { container } = render(inRouter(<AppFooter variant="balanced" />));
     expect(container.querySelectorAll("footer")).toHaveLength(1);
-    expect(screen.getAllByRole("navigation").map((nav) => nav.getAttribute("aria-label"))).toEqual(["Product", "Explore", "For", "Legal"]);
-    const legal = within(screen.getByRole("navigation", { name: "Legal" }));
-    for (const [name, href] of [["Terms of Service", "/terms"], ["Privacy Policy", "/privacy"], ["Community", "/community-guidelines"]]) {
+    expect(screen.getAllByRole("navigation").map((nav) => nav.getAttribute("aria-label"))).toEqual(["Product", "Explore", "For", "Company"]);
+    const legal = within(screen.getByRole("navigation", { name: "Company" }));
+    for (const [name, href] of [["Terms of Service", "/terms"], ["Privacy Policy", "/privacy"], ["Community Guidelines", "/community-guidelines"]]) {
       expect(legal.getByRole("link", { name })).toHaveAttribute("href", href);
     }
   });
@@ -70,7 +70,7 @@ describe("a page ends in one footer, not two", () => {
     );
     expect(container.querySelectorAll("footer")).toHaveLength(1);
     expect(container.querySelector("footer")).toBe(container.querySelector("[data-app-footer] footer"));
-    expect(screen.getByRole("navigation", { name: "Legal" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Company" })).toBeInTheDocument();
   });
 
   it("a panel that opted out of its brand footer still has none, with or without the shared footer", () => {

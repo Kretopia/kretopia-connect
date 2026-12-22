@@ -11,17 +11,17 @@ describe("EditorialFooter legal column", () => {
         <EditorialFooter />
       </MemoryRouter>,
     );
-    const legal = screen.getByRole("navigation", { name: "Legal" });
-    const links = within(legal).getAllByRole("link");
+    const company = screen.getByRole("navigation", { name: "Company" });
+    const links = within(company).getAllByRole("link");
     expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
       ["About", "/about"],
       ["Contact", "/contact"],
       ["Terms of Service", "/terms"],
       ["Privacy Policy", "/privacy"],
-      ["Community", "/community-guidelines"],
+      ["Community Guidelines", "/community-guidelines"],
     ]);
-    expect(within(legal).queryByRole("link", { name: "Legal" })).not.toBeInTheDocument();
-    expect(within(legal).queryByRole("link", { name: "Privacy" })).not.toBeInTheDocument();
+    expect(within(company).queryByRole("link", { name: "Company" })).not.toBeInTheDocument();
+    expect(within(company).queryByRole("link", { name: "Privacy" })).not.toBeInTheDocument();
   });
 });
 
@@ -67,13 +67,13 @@ describe("EditorialFooter for a visitor", () => {
         <EditorialFooter />
       </MemoryRouter>,
     );
-    expect(screen.getAllByRole("navigation").map((nav) => nav.getAttribute("aria-label"))).toEqual(["Product", "For", "Explore", "Legal"]);
+    expect(screen.getAllByRole("navigation").map((nav) => nav.getAttribute("aria-label"))).toEqual(["Product", "For", "Explore", "Company"]);
     const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
     expect(href("Creative Passport")).toBe("/creative-passport");
     expect(href("Kreto")).toBe("/meet-kreto");
     expect(href("KrePay")).toBe("/meet-krepay");
-    expect(href("For creatives")).toBe("/for-creatives");
-    expect(href("For companies")).toBe("/for-companies");
+    expect(href("Creatives")).toBe("/for-creatives");
+    expect(href("Companies")).toBe("/for-companies");
   });
 
   it("offers Back to top just before the seam", () => {

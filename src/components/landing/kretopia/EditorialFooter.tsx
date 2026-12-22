@@ -48,8 +48,8 @@ const COLUMNS: FooterColumn[] = [
   {
     heading: "For",
     links: [
-      { label: "For creatives", to: "/auth?tab=signup&src=footer" },
-      { label: "For companies", to: "/post-opportunity" },
+      { label: "Creatives", to: "/auth?tab=signup&src=footer" },
+      { label: "Companies", to: "/post-opportunity" },
       { label: "Pricing", to: "/pricing" },
     ],
   },
@@ -63,13 +63,13 @@ const COLUMNS: FooterColumn[] = [
     ],
   },
   {
-    heading: "Legal",
+    heading: "Company",
     links: [
       { label: "About", to: "/about" },
       { label: "Contact", to: "/contact" },
       { label: "Terms of Service", to: "/terms" },
       { label: "Privacy Policy", to: "/privacy" },
-      { label: "Community", to: "/community-guidelines" },
+      { label: "Community Guidelines", to: "/community-guidelines" },
     ],
   },
 ];
@@ -83,7 +83,7 @@ const BALANCED_COLUMNS: FooterColumn[] = [
   { heading: "Product", links: COLUMNS[0].links.filter((l) => l.label !== "KrePay") },
   { heading: "Explore", links: COLUMNS[2].links },
   { heading: "For", links: [...COLUMNS[1].links, COLUMNS[0].links.find((l) => l.label === "KrePay")!] },
-  { heading: "Legal", links: COLUMNS[3].links },
+  { heading: "Company", links: COLUMNS[3].links },
 ];
 
 /** A visitor's footer opens the public pages; a signed-in member's opens the product pages they already had. */
@@ -91,8 +91,8 @@ const VISITOR_LINKS: Record<string, string> = {
   "Creative Passport": "/creative-passport",
   Kreto: "/meet-kreto",
   KrePay: "/meet-krepay",
-  "For creatives": "/for-creatives",
-  "For companies": "/for-companies",
+  Creatives: "/for-creatives",
+  Companies: "/for-companies",
 };
 
 
