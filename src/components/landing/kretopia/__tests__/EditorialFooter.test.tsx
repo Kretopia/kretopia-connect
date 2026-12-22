@@ -59,3 +59,29 @@ describe("EditorialFooter balanced variant", () => {
   });
 });
 
+
+describe("EditorialFooter for a visitor", () => {
+  it("keeps the site's column order and sends the product links to the public pages", () => {
+    render(
+      <MemoryRouter>
+        <EditorialFooter />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByRole("navigation").map((nav) => nav.getAttribute("aria-label"))).toEqual(["Product", "For", "Explore", "Legal"]);
+    const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+    expect(href("Creative Passport")).toBe("/creative-passport");
+    expect(href("Kreto")).toBe("/meet-kreto");
+    expect(href("KrePay")).toBe("/meet-krepay");
+    expect(href("For creatives")).toBe("/for-creatives");
+    expect(href("For companies")).toBe("/for-companies");
+  });
+
+  it("offers Back to top just before the seam", () => {
+    render(
+      <MemoryRouter>
+        <EditorialFooter />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("button", { name: "Back to top" })).toBeInTheDocument();
+  });
+});

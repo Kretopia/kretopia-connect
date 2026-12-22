@@ -22,7 +22,7 @@ export const KretopiaLanding = (_props: KretopiaLandingProps) => (
     <Suspense fallback={<div aria-hidden className="min-h-[60vh]" />}>
       <LandingBelowFold />
     </Suspense>
-    <EditorialFooter variant="balanced" />
+    <EditorialFooter />
     <LandingFunnelTracker />
   </div>
 );

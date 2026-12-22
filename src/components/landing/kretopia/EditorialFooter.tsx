@@ -21,6 +21,7 @@ import { Link } from "react-router-dom";
 import { SCOUT_PATH } from "@/lib/opportunityRoutes";
 import { useAuth } from "@/contexts/AuthContext";
 import { BrandLogo } from "@/components/BrandLogo";
+import { KretopiaIcon } from "@/components/pricing/KretopiaIcon";
 
 interface FooterLink {
   label: string;
@@ -94,6 +95,20 @@ const VISITOR_LINKS: Record<string, string> = {
   "For companies": "/for-companies",
 };
 
+
+/** The app scrolls inside its own container, not the window: return whichever one the visitor has scrolled. */
+const scrollToTop = (from: HTMLElement) => {
+  const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  for (let node = from.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if ((overflowY === "auto" || overflowY === "scroll") && node.scrollTop > 0) {
+      node.scrollTo({ top: 0, behavior });
+      return;
+    }
+  }
+  window.scrollTo({ top: 0, behavior });
+};
+
 export const EditorialFooter = ({ variant = "default" }: { variant?: "default" | "balanced" }) => {
   const balanced = variant === "balanced";
   const { user } = useAuth();
@@ -162,11 +177,25 @@ export const EditorialFooter = ({ variant = "default" }: { variant?: "default" |
           ))}
         </div>
 
+        {!user && (
+          <div className="mt-10 flex justify-end">
+            <button
+              type="button"
+              onClick={(event) => scrollToTop(event.currentTarget)}
+              className="inline-flex min-h-11 items-center gap-2 rounded text-sm text-white/55 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              style={{ fontFamily: "'Satoshi', 'Inter', sans-serif" }}
+            >
+              Back to top
+              <KretopiaIcon name="arrow-up" size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
         {/* Full-width brand gradient seam — same stops as the logo, opacity
             dialed back so it reads as a quiet seam, not a glowing band. */}
         <div
           aria-hidden
-          className="mt-14 h-px w-full"
+          className={user ? "mt-14 h-px w-full" : "mt-4 h-px w-full"}
           style={{
             background:
               "linear-gradient(90deg, #2A0FD9, #4812F5, #9413D2, #E0179C, #FF3D7A, #FEA61A)",
