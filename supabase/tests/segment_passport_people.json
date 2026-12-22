@@ -1,0 +1,10 @@
+[
+  {"credits": 0},
+  {"full_name": "New User", "role": "Creator", "bio": "", "avatar_url": "", "location": "", "credits": 0},
+  {"full_name": "Ada Test", "role": "Producer", "bio": "twenty-one characters", "avatar_url": "a.png", "location": "Nowhere", "professional_skills": ["a", "b", "c"], "credits": 1},
+  {"full_name": "Ben Test", "bio": "exactly twenty chars", "credits": 3},
+  {"full_name": "Cat Test", "role": "Editor", "professional_skills": ["a"], "passion_skills": ["b", "c"], "credits": 0},
+  {"full_name": "Dov Test", "professional_skills": ["a", "b"], "passion_skills": [], "location": "Nowhere", "credits": 0},
+  {"full_name": "Eve Test", "professional_skills": {"a": 1, "b": 2, "c": 3}, "avatar_url": "a.png", "credits": 1},
+  {"role": "Producer", "bio": "a bio that is long enough to count", "location": "Nowhere", "passion_skills": ["a", "b", "c", "d"], "credits": 2}
+]

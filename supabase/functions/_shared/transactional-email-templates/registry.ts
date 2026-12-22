@@ -11,6 +11,9 @@ export interface TemplateEntry {
   bulk?: true
   /** Sent as the founder (configured name, address and Reply-To; fails closed when unset) instead of `Kretopia <noreply@>`. Only a bulk template may declare it, and it only sends while BULK_EMAIL_GATE is on. */
   sender?: 'founder'
+  /** Copy that nobody has approved yet: send-transactional-email and the campaign command both refuse it. Approving a text means removing this line (and its name from
+   *  DRAFT_TEMPLATES in fcEmailCampaign.ts; a test keeps the two in step). */
+  draft?: true
 }
 
 import { template as applicationConfirmation } from './application-confirmation.tsx'
@@ -30,6 +33,10 @@ import { template as reEngagement } from './re-engagement.tsx'
 import { template as welcome } from './welcome.tsx'
 import { template as fcUpdatePassport } from './fc-update-passport.tsx'
 import { template as fcRequestCosign } from './fc-request-cosign.tsx'
+import { template as segmentDormantThrivein } from './segment-dormant-thrivein.tsx'
+import { template as segmentDormantKretopia } from './segment-dormant-kretopia.tsx'
+import { template as segmentLowActivity } from './segment-low-activity.tsx'
+import { template as segmentActive } from './segment-active.tsx'
 import { template as speedSessionRecap } from './speed-session-recap.tsx'
 import { template as speedSessionReminder } from './speed-session-reminder.tsx'
 import { template as speedSessionRsvpConfirmed } from './speed-session-rsvp-confirmed.tsx'
@@ -44,6 +51,11 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   // Prepared for the Founding Circle pilot, NOT sent: no function sends them, and the browser policy (transactionalEmailPolicy.ts) refuses them.
   'fc-update-passport': fcUpdatePassport,
   'fc-request-cosign': fcRequestCosign,
+  // DRAFTS for CEO and legal review: refused by both senders while they carry `draft: true` (docs/product/SEGMENT_EMAILS.md).
+  'segment-dormant-thrivein': segmentDormantThrivein,
+  'segment-dormant-kretopia': segmentDormantKretopia,
+  'segment-low-activity': segmentLowActivity,
+  'segment-active': segmentActive,
   'universe-scan-findings': universeScanFindings,
   're-engagement': reEngagement,
   'application-confirmation': applicationConfirmation,

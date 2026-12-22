@@ -196,6 +196,12 @@ Deno.serve(async (req) => {
     )
   }
 
+  // 1b. Copy nobody has approved is never sent, whoever asks and whatever the switches say. No other template carries this flag.
+  if (template.draft === true) {
+    console.warn('Draft template refused', { templateName })
+    return new Response(JSON.stringify({ error: 'template_is_draft' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+  }
+
   // Resolve effective recipient: template-level `to` takes precedence over
   // the caller-provided recipientEmail. This allows notification templates
   // to always send to a fixed address (e.g., site owner from env var).
