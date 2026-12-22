@@ -1,6 +1,6 @@
 # Christmas Kreto (slice 6)
 
-**Status: built, switched off.** When on, the public home's hero shows Kreto with a Christmas hat and a present instead of the usual waving Kreto, in Midnight and Daylight. **He waves exactly as before.**
+**Status: switched on in code (Noé, 22 December 2026); visitors see it once this is merged and published.** While on, the public home's hero shows Kreto with a Christmas hat and a present instead of the usual waving Kreto, in Midnight and Daylight. **He waves exactly as before.**
 
 | | |
 |---|---|
@@ -9,9 +9,9 @@
 | Last day | 1 January 2027 included, on the visitor's own clock. From 2 January the usual Kreto is back at the next page load, even if the switch stays on |
 | Same as before | One wave on arrival, one on hover or touch, the turn toward the pointer, still under reduced motion. It is the same component (`KretoWave` in `KretopiaHero.tsx`) with another drawing; his helmet has the same size and place |
 
-## Switch it on
+## The switch
 
-A published build receives no build variables, so the switch is in code: in `src/config/christmasKreto.ts` set `enabled: true`, merge, publish. Another last day: change `lastDay` in the same place. `VITE_FEATURE_CHRISTMAS_KRETO=true` works for local runs and tests only.
+A published build receives no build variables, so the switch is in code: `enabled` in `src/config/christmasKreto.ts`; a change needs a merge and a publish. Another last day: change `lastDay` in the same place. `VITE_FEATURE_CHRISTMAS_KRETO=true` works for local runs and tests only.
 
 **Roll back:** `enabled: false`, merge, publish. Or do nothing and wait for 2 January.
 

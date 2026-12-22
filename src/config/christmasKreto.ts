@@ -5,7 +5,7 @@ import { isFeatureEnabled } from "@/lib/featureFlags";
  *   enabled  true shows it
  *   lastDay  the last calendar day it shows, in the visitor's own time zone; from the next day the usual waving Kreto is back, with nothing to publish
  */
-export const CHRISTMAS_KRETO = { enabled: false, lastDay: "2027-01-01" } as const;
+export const CHRISTMAS_KRETO = { enabled: true, lastDay: "2027-01-01" } as const;
 
 const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 

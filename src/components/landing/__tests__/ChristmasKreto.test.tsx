@@ -48,11 +48,6 @@ describe("the hero", () => {
     return [start + (left / canvasW) * w, start + ((left + width) / canvasW) * w];
   };
 
-  it.runIf(!CHRISTMAS_KRETO.enabled)("off: the usual drawing, and the Christmas one is not even requested", () => {
-    const { html, body, arm } = hero();
-    expect(body.src).toContain("hero-wave-hd-body"); expect(arm.src).toContain("hero-wave-hd-arm");
-    expect(html).not.toContain("christmas");
-  });
   it("on: the Christmas drawing instead, in the same place, decorative as before", () => {
     vi.setSystemTime(at(2027, 1, 2)); const usual = hero(); cleanup();
     vi.setSystemTime(at(2026, 12, 24)); flag("true"); const { html, wave, body, arm, figure } = hero();
@@ -87,7 +82,9 @@ describe("the hero", () => {
   });
   it("after the last day: the usual Kreto is back although the switch is still on", () => {
     flag("true"); vi.setSystemTime(at(2027, 1, 2, 0, 1));
-    expect(hero().html).not.toContain("christmas");
+    const { html, body, arm } = hero();
+    expect(body.src).toContain("hero-wave-hd-body"); expect(arm.src).toContain("hero-wave-hd-arm");
+    expect(html).not.toContain("christmas"); // not even requested
   });
   it("the two layers stay light", () => {
     for (const n of ["body", "arm"]) expect(readFileSync(`src/assets/brand/kreto/christmas-wave-${n}.webp`).length).toBeLessThan(160_000);
