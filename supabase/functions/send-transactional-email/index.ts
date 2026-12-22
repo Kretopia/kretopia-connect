@@ -7,6 +7,7 @@ import { identifyCaller } from '../_shared/identifyCaller.ts'
 import { authorizeTransactionalSend, type EmailPolicyDeps } from '../_shared/transactionalEmailPolicy.ts'
 
 import { corsFor } from '../_shared/guard.ts';
+import { readBulkSenderEnv, senderFieldsFor } from '../_shared/bulkSenderIdentity.ts'
 import { BULK_GATE_FLAG, BULK_GATE_LOG_PREFIX, bulkGateEnabled, checkBulkGate } from '../_shared/bulkEmailPolicy.ts'
 // Configuration baked in at scaffold time — do NOT change these manually.
 // SENDER_DOMAIN / FROM_DOMAIN live in _shared/emailSender.ts: they must belong together
@@ -254,8 +255,9 @@ Deno.serve(async (req) => {
 
   // 2b. Bulk templates only, and only while BULK_EMAIL_GATE is "on" (off = nothing here runs): ask the shared gate (suppression, used unsubscribe link,
   // email preferences, one bulk email per person per cap window). Fail-closed: if the gate cannot be asked, the bulk message is not sent.
+  const bulkGateOn = bulkGateEnabled(Deno.env.get(BULK_GATE_FLAG))
   const bulkGate = await checkBulkGate(supabase, {
-    enabled: bulkGateEnabled(Deno.env.get(BULK_GATE_FLAG)),
+    enabled: bulkGateOn,
     bulk: template.bulk === true,
     email: effectiveRecipient,
     template: templateName,
@@ -275,6 +277,24 @@ Deno.serve(async (req) => {
       { status: bulkGate.retryable ? 503 : 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     )
   }
+
+  // 2c. Who the message comes from. A template that does not declare `sender: 'founder'` gets the historical line below, unchanged, and nothing else here
+  // runs. A founder template needs the gate ON (it must never go out without the opt-out and frequency checks) and a valid configured identity
+  // (BULK_SENDER_NAME / BULK_SENDER_ADDRESS / BULK_REPLY_TO, no defaults): otherwise it is not sent, and the log says why.
+  const refuseSender = async (reason: string) => {
+    await supabase.from('email_send_log').insert({
+      message_id: messageId,
+      template_name: templateName,
+      recipient_email: effectiveRecipient,
+      status: 'failed',
+      error_message: `bulk_sender:${reason}`,
+    })
+    console.error('Bulk sender identity refused', { templateName, reason })
+    return new Response(JSON.stringify({ error: reason }), { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+  }
+  if (template.sender === 'founder' && !(template.bulk === true && bulkGateOn)) return await refuseSender('bulk_gate_required')
+  const senderResult = senderFieldsFor(template.sender, readBulkSenderEnv((k) => Deno.env.get(k)), { siteName: SITE_NAME, fromDomain: FROM_DOMAIN })
+  if (!senderResult.ok) return await refuseSender(senderResult.reason)
 
   // 3. Get or create unsubscribe token (one token per email address)
   const normalizedEmail = effectiveRecipient.toLowerCase()
@@ -431,7 +451,8 @@ Deno.serve(async (req) => {
     payload: {
       message_id: messageId,
       to: effectiveRecipient,
-      from: `${SITE_NAME} <noreply@${FROM_DOMAIN}>`,
+      from: senderResult.fields.from,
+      ...(senderResult.fields.reply_to ? { reply_to: senderResult.fields.reply_to } : {}),
       sender_domain: SENDER_DOMAIN,
       subject: resolvedSubject,
       html,

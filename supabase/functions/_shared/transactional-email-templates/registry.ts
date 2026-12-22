@@ -9,6 +9,8 @@ export interface TemplateEntry {
   previewData?: Record<string, any>
   /** A bulk (non-transactional) kind: the shared gate (suppression, opt-out, one bulk email per person per window) is asked before it is sent. Keep in step with bulk_email_policy() in the SQL; a test fails if they differ. */
   bulk?: true
+  /** Sent as the founder (configured name, address and Reply-To; fails closed when unset) instead of `Kretopia <noreply@>`. Only a bulk template may declare it, and it only sends while BULK_EMAIL_GATE is on. */
+  sender?: 'founder'
 }
 
 import { template as applicationConfirmation } from './application-confirmation.tsx'
