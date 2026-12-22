@@ -1,6 +1,7 @@
 // Promotes an event into a full ThriveDesk Studio (workspace_type='event').
 // Used by CreateSessionDialog when the user picks "Full Production Workspace".
 
+import { trackProjectCreated } from "@/lib/productAnalytics";
 import { supabase } from "@/integrations/supabase/client";
 import { findArchetype, type EventArchetypeId } from "@/lib/eventArchetypes";
 
@@ -52,6 +53,7 @@ export async function createEventStudio({
     .single();
 
   if (error) throw error;
+  void trackProjectCreated(userId, project.id);
 
   return project.id as string;
 }

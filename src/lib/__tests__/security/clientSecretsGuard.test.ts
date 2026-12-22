@@ -25,6 +25,8 @@ const ALLOWED_CLIENT_ENV = new Set([
   // Paddle.js client-side token ("test_" / "live_") and its environment label: public by design, the page that hosts Paddle's default payment link needs both.
   "VITE_PADDLE_CLIENT_TOKEN",
   "VITE_PADDLE_ENV",
+  // PostHog PROJECT key ("phc_"): write-only and public by design. posthogConfig.ts refuses any other kind.
+  "VITE_POSTHOG_KEY",
   // SEE Awards hub: event start (ISO), the SoundStage id and the backup YouTube video id. Public by design (they appear on the page).
   "VITE_FEATURE_SEE_AWARDS",
   "VITE_SEE_AWARDS_START",
@@ -57,12 +59,14 @@ const SERVER_SECRET_NAMES = [
   "ELEVENLABS_API_KEY",
   "SENTRY_AUTH_TOKEN",
   "SUPABASE_ACCESS_TOKEN",
+  "POSTHOG_PERSONAL_API_KEY",
 ];
 
 /** Shapes of real credentials. A match is reported by file and line only. */
 const SECRET_SHAPES: { name: string; pattern: RegExp }[] = [
   { name: "Stripe secret or restricted key", pattern: /\b[sr]k_(live|test)_[A-Za-z0-9]{10,}/ },
   { name: "Stripe webhook secret", pattern: /\bwhsec_[A-Za-z0-9]{10,}/ },
+  { name: "PostHog personal API key", pattern: /\bphx_[A-Za-z0-9]{20,}/ },
   { name: "Resend API key", pattern: /\bre_[A-Za-z0-9]{20,}/ },
   { name: "private key block", pattern: /-----BEGIN (RSA |EC |OPENSSH |)PRIVATE KEY-----/ },
   { name: "AWS access key id", pattern: /\bAKIA[0-9A-Z]{16}\b/ },

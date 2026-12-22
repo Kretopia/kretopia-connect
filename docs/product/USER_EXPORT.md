@@ -42,7 +42,7 @@ An **empty cell means unknown, never zero and never today.** Rules worth knowing
 | Column | Where it comes from | Limits |
 |---|---|---|
 | `signup_date` | auth account creation date | |
-| `last_login` | auth last sign-in | A silent session refresh does not move it. Null stays empty. **There is no visit count anywhere**; none is stored, so none is invented. |
+| `last_login` | auth last sign-in | A silent session refresh does not move it. Null stays empty. This export has no visit count. `user_session_pings` (one row per person per day) exists in the code and could be a better "last seen"; it is not used here until production is checked (`PRODUCT_ANALYTICS.md`). |
 | `source` | `unknown` unless `--era-cutover` is given, then `before_cutover` / `on_or_after_cutover` | **No reliable field records whether an account came from ThriveIN or Kretopia**, so the file never says either. Only a date comparison, once the CEO fixes the cutover date. |
 | `opted_out` | suppressed address OR unsubscribe link used OR newsletter unsubscribed | By default these people are **left out** (count in the summary). Per-category switches (matches, messages, projects, opportunities) are not exclusions; the full preset shows `email_preferences_off`. |
 | `passport_completion_pct` | the app's own Passport completion function, fed with all credits (what Today uses) or only portfolio credits (what Profile loads) | The two pages disagree today; `--completion-input` picks one. Unknown without a profile row. |

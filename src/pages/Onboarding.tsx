@@ -1,3 +1,4 @@
+import { trackPassportStarted } from "@/lib/productAnalytics";
 import { createDirectMatch } from "@/lib/createDirectMatch";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -303,6 +304,7 @@ export default function Onboarding() {
         onboarding_started_at: new Date().toISOString(),
         onboarding_step: 1,
       }).eq("user_id", user.id);
+      void trackPassportStarted(user.id);
     }
 
     const { analytics } = await import("@/lib/analytics");
