@@ -1,0 +1,72 @@
+.kreto-perspectives {
+  --kp-grad: linear-gradient(100deg,var(--k-g-1,#4012f8),var(--k-g-2,#a516c5),var(--k-g-3,#f62489),var(--k-g-4,#ffa722));
+  --kp-surface: hsl(var(--card));
+  --kp-line: hsl(var(--border));
+  --kp-text: hsl(var(--foreground));
+  --kp-muted: hsl(var(--muted-foreground));
+  font-family: var(--font-family-brand, 'Satoshi', Inter, system-ui, sans-serif);
+  color: var(--kp-text);
+  width:100%; min-width:0;
+}
+/* Stable artboard: all 8 images use the same optical X anchor and baseline.
+   Height is based on measured alpha bounds rather than the original canvas. */
+.kp-stage {
+  --kp-body-height:80%;
+  --kp-baseline:91%;
+  --kp-eye-x:43%;
+  position:relative; isolation:isolate; aspect-ratio:1.46;
+  max-height:382px; width:100%; overflow:hidden;
+}
+.kp-frame {
+  position:absolute; inset:0; opacity:0;
+  transition:opacity .5s cubic-bezier(.4,0,.2,1);
+  pointer-events:none;
+}
+.kp-frame.is-active {opacity:1;}
+.kp-character {
+  position:absolute; display:block;
+  top:calc(var(--kp-baseline) - var(--kp-body-height) * var(--kp-foot-factor));
+  left:var(--kp-eye-x);
+  height:calc(var(--kp-body-height) * var(--kp-image-height-factor));
+  width:auto; max-width:none; max-height:none;
+  transform:translateX(calc(-1 * var(--kp-eye-anchor)));
+  object-fit:contain; user-select:none;
+}
+.kp-caption {display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 4px 13px;min-height:82px;}
+.kp-role {display:flex;flex-direction:column;gap:4px;min-width:0;}
+.kp-role-name {font-size:clamp(17px,2vw,21px);font-weight:700;line-height:1.25;}
+.kp-role-subtitle {color:var(--kp-muted);font-size:13px;line-height:1.4;}
+.kp-controls {display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.kp-controls button {display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--kp-line);border-radius:50%;background:var(--kp-surface);color:var(--kp-text);cursor:pointer;transition:background .2s,border-color .2s;}
+.kp-controls button:hover:not(:disabled){border-color:var(--kp-muted);background:hsl(var(--secondary));}
+.kp-controls button:disabled{opacity:.4;cursor:default;}
+.kp-selectors {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;}
+.kp-selectors button {padding:8px 0;min-height:44px;border:0;background:transparent;color:var(--kp-muted);cursor:pointer;font:inherit;min-width:0;}
+.kp-segment {display:block;height:3px;border-radius:9px;background:var(--kp-line);transition:background .25s;}
+.kp-selectors button:hover .kp-segment{background:var(--kp-muted);}
+.kp-selectors button.is-active .kp-segment {background:var(--kp-grad);}
+.kp-controls button:focus-visible,.kp-selectors button:focus-visible {outline:2px solid hsl(var(--ring));outline-offset:3px;}
+.kreto-perspectives--dedicated .kp-stage {max-height:450px;}
+.kreto-perspectives--dedicated .kp-selectors {grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+.kreto-perspectives--dedicated .kp-selectors button {display:flex;flex-direction:column;gap:7px;align-items:flex-start;text-align:left;border:1px solid var(--kp-line);border-radius:10px;padding:10px;min-height:52px;}
+.kreto-perspectives--dedicated .kp-selectors button.is-active {background:var(--kp-surface);color:var(--kp-text);}
+.kreto-perspectives--dedicated .kp-segment {width:100%;}
+.kp-selector-name {font-size:11px;font-weight:500;line-height:1.25;}
+.kp-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;clip-path:inset(50%);}
+@media(max-width:600px){
+  .kp-stage,.kreto-perspectives--dedicated .kp-stage{--kp-body-height:74%;--kp-baseline:88%;max-height:300px;aspect-ratio:1.38;}
+  .kp-controls button{width:44px;height:44px;}
+  .kp-caption{min-height:90px;gap:8px;}
+  .kp-role-name{font-size:17px;}
+  .kp-role-subtitle{font-size:12px;}
+  .kreto-perspectives--dedicated .kp-selectors{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(prefers-reduced-motion:reduce){
+  .kreto-perspectives *,.kreto-perspectives *::before,.kreto-perspectives *::after{animation:none!important;transition:none!important;}
+}
+
+/* Narrow embedding containers can occur on desktop layouts as well. */
+@media(max-width:380px){
+  .kp-caption{align-items:flex-start;flex-direction:column;min-height:122px;}
+  .kp-controls{align-self:flex-end;}
+}

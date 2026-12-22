@@ -210,11 +210,12 @@ describe("KretopiaHero — Kreto Universe", () => {
     expect(sky.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
-  it("draws the planet from CSS and SVG, with no <img> to download and no canvas", () => {
+  it("draws the sky from SVG plus one decorative planet image, with no canvas or video", () => {
     const { container } = renderHero();
     const sky = container.querySelector("[data-universe]") as HTMLElement;
     expect(sky.querySelector("svg")).not.toBeNull();
-    expect(sky.querySelector("img, image, canvas, video")).toBeNull();
+    expect(sky.querySelector("canvas, video")).toBeNull();
+    for (const img of Array.from(sky.querySelectorAll("img"))) expect(img.getAttribute("alt")).toBe("");
   });
 
   it("has no orbit line and no satellites: the planet stands on its own", () => {

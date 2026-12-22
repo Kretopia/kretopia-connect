@@ -97,8 +97,19 @@ describe("appFooter: the Landing page's footer, drawn once by the layout", () =>
     expect(appFooter("/", false)).toBeNull();
   });
 
-  it("leaves the pages that draw their own footer alone: the Landing page, Pricing and Subscription", () => {
-    for (const path of ["/landing", "/pricing", "/subscription"]) {
+  it("draws the one footer under the public pages, which never draw their own", () => {
+    for (const path of ["/for-creatives", "/for-companies", "/meet-kreto", "/meet-krepay", "/creative-passport", "/about", "/contact", "/pricing"]) {
+      expect(appFooter(path, true), path).toBe("balanced");
+      expect(appFooter(path, false), path).toBe("balanced");
+    }
+  });
+
+  it("leaves /krepay to the signed-in tool: the public KrePay page has its own address", () => {
+    expect(appFooter("/krepay", true)).toBeNull();
+  });
+
+  it("leaves the pages that draw their own footer alone: the Landing page and Subscription", () => {
+    for (const path of ["/landing", "/subscription"]) {
       expect(appFooter(path, true), path).toBeNull();
       expect(appFooter(path, false), path).toBeNull();
     }

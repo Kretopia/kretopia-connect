@@ -122,6 +122,13 @@ const EmailUnsubscribe = lazy(() => import("./pages/EmailUnsubscribe"));
 const CommunityGuidelines = lazy(() => import("./pages/CommunityGuidelines"));
 const About = lazy(() => import("./pages/About"));
 const Contact = lazy(() => import("./pages/Contact"));
+// The public pages: open to a visitor, none of them reads the session.
+const ForCreatives = lazy(() => import("./pages/ForCreatives"));
+const ForCompanies = lazy(() => import("./pages/ForCompanies"));
+const MeetKreto = lazy(() => import("./pages/MeetKreto"));
+const KrePay = lazy(() => import("./pages/KrePay"));
+const CreativePassport = lazy(() => import("./pages/CreativePassport"));
+const PublicPricing = lazy(() => import("./pages/Pricing"));
 const ClaimProfile = lazy(() => import("./pages/ClaimProfile"));
 const Claim = lazy(() => import("./pages/Claim"));
 const ExternalListing = lazy(() => import("./pages/ExternalListing"));
@@ -333,7 +340,7 @@ const AppContent = () => {
       </Suspense>
       <main
         id="main-content"
-        className={cn(shouldAddBottomPadding ? "pb-36 lg:pb-0" : "", PUBLIC_NO_UNDERLINE_ROUTES.has(location.pathname) && "k-public-no-underline")}
+        className={cn(shouldAddBottomPadding ? "pb-36 lg:pb-0" : "", PUBLIC_NO_UNDERLINE_ROUTES.has(location.pathname) && "k-public-no-underline", PUBLIC_SITE_ROUTES.has(location.pathname) && "k-public")}
       >
         <SharedFooterProvider value={footer !== null}>
         <Suspense fallback={<LoadingFallback />}>
@@ -438,7 +445,7 @@ const AppContent = () => {
             <Route path="/fund/:slug" element={<FundCampaign />} />
 
             {/* Subscription & Payment Routes */}
-            <Route path="/pricing" element={<Subscription publicPricing />} />
+            <Route path="/pricing" element={<PublicPricing />} />
             <Route path="/subscription" element={<ProtectedRoute redirectTo="/auth?tab=signin&next=%2Fsubscription"><Subscription /></ProtectedRoute>} />
             <Route path={ROUTES.krepay} element={<ProtectedRoute><ThrivePay /></ProtectedRoute>} />
             <Route path="/guest-pay" element={<GuestPay />} />
@@ -524,6 +531,12 @@ const AppContent = () => {
             <Route path="/community-guidelines" element={<CommunityGuidelines />} />
             <Route path="/platform" element={<Navigate to="/landing" replace />} />
             <Route path="/about" element={<About />} />
+            <Route path="/for-creatives" element={<ForCreatives />} />
+            <Route path="/for-companies" element={<ForCompanies />} />
+            <Route path="/meet-kreto" element={<MeetKreto />} />
+            {/* The public KrePay page. /krepay itself is the signed-in tool (ROUTES.krepay), so the public page has its own address. */}
+            <Route path="/meet-krepay" element={<KrePay />} />
+            <Route path="/creative-passport" element={<CreativePassport />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/unsubscribe" element={<Unsubscribe />} />
             <Route path="/email-unsubscribe" element={<Suspense fallback={null}><EmailUnsubscribe /></Suspense>} />
@@ -638,12 +651,29 @@ const PUBLIC_MARKETING_ROUTES = new Set([
   "/community-guidelines"
 ]);
 
+// The redesigned public pages: they read the public-page tokens (components/landing/kretopia/public-tokens.css).
+const PUBLIC_SITE_ROUTES = new Set([
+  "/for-creatives",
+  "/for-companies",
+  "/meet-kreto",
+  "/meet-krepay",
+  "/creative-passport",
+  "/about",
+  "/contact",
+  "/pricing"
+]);
+
 const PUBLIC_NO_UNDERLINE_ROUTES = new Set([
   ...PUBLIC_MARKETING_ROUTES,
   "/landing",
   "/pricing",
   "/about",
-  "/contact"
+  "/contact",
+  "/for-creatives",
+  "/for-companies",
+  "/meet-kreto",
+  "/meet-krepay",
+  "/creative-passport"
 ]);
 
 const App = () => {

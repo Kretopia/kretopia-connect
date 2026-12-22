@@ -81,11 +81,11 @@ import { memo, useCallback, useEffect, useRef, useState, type CSSProperties } fr
 import { Link } from "react-router-dom";
 import { motion, useMotionValue, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
-import { analytics } from "@/lib/analytics";
-import { trackLandingCta } from "@/lib/landingFunnel";
 import { BrandLogo } from "@/components/BrandLogo";
 import { UnifiedSearchDropdown } from "@/components/search/UnifiedSearchDropdown";
-import { GlassCta } from "@/components/ui/glass-cta";
+import { analytics } from "@/lib/analytics";
+import { trackLandingCta } from "@/lib/landingFunnel";
+import { GlassCta } from "@/components/public/PublicCta";
 import { HeroUniverse, type HeroTint } from "@/components/landing/kretopia/HeroUniverse";
 import { HeroPromptRotator } from "@/components/landing/kretopia/HeroPromptRotator";
 import type { HeroPrompt } from "@/lib/heroJourneys";
@@ -231,8 +231,9 @@ const KretoWave = memo(function KretoWave({
 
   // Greet once on arrival, then retain the existing hover/touch wave.
   useEffect(() => {
-    play();
-  }, [play]);
+    if (reducedMotion) waveRef.current?.cancel();
+    else play();
+  }, [play, reducedMotion]);
 
   return (
     // No opacity / transform / z-index on this wrapper on purpose: that keeps it
@@ -272,7 +273,7 @@ const KretoWave = memo(function KretoWave({
             width={ART.w}
             height={ART.h}
             loading="eager"
-            fetchPriority="high"
+            {...{ fetchpriority: "high" }}
             decoding="async"
             draggable={false}
             onLoad={checkReady}
@@ -317,9 +318,30 @@ export const KretopiaHero = () => {
   const reducedMotion = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
   const [query, setQuery] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [finePointer, setFinePointer] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  // Pause the sky in place and stop the prompt timer while the hero is out of view.
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    let inView = true;
+    const sync = () => setPaused(!inView || document.hidden);
+    const observer = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      sync();
+    });
+    observer?.observe(section);
+    document.addEventListener("visibilitychange", sync);
+    sync();
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+
   /** Where the search looks: All by default, or one area. The horizon above the planet takes the colour of People, Match and Scout. */
   const [scope, setScope] = useState<SearchScope>(DEFAULT_SEARCH_SCOPE);
   const tint: HeroTint | null = scope === "people" ? "people" : scope === "match" ? "skills" : scope === "scout" ? "opportunities" : null;
@@ -348,37 +370,35 @@ export const KretopiaHero = () => {
     setFinePointer(hasFinePointer());
   }, []);
 
-  useEffect(() => {
-    analytics.featureUsed("landing_hero_viewed", { location: "hero" });
-    // Section-view tracking for "kretopia-hero" is handled generically by
-    // LandingFunnelTracker (observes every real section[id] in the DOM) --
-    // not duplicated here.
-  }, []);
-
   // Entrance: a short staggered rise, about 1.2 s in all, every block usable from the first frame. Nothing waits on it.
   const rise = (delay: number) =>
     reducedMotion
-      ? { initial: false as const }
+      ? { initial: false as const, animate: { opacity: 1, y: 0 }, transition: { duration: 0 } }
       : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.55, delay, ease: RISE_EASE } };
 
   const word = (delay: number) =>
     reducedMotion
-      ? { initial: false as const }
+      ? { initial: false as const, animate: { opacity: 1, y: 0, filter: "blur(0px)" }, transition: { duration: 0 } }
       : {
           initial: { opacity: 0, y: "0.3em", filter: "blur(10px)" },
           animate: { opacity: 1, y: 0, filter: "blur(0px)" },
           transition: { duration: 0.9, delay, ease: RISE_EASE },
         };
 
+  useEffect(() => {
+    analytics.featureUsed("landing_hero_viewed", { location: "hero" });
+  }, []);
+
   const pickPrompt = (prompt: HeroPrompt) => {
-    trackLandingCta("hero_example_search", "hero", { label: prompt.label });
     setQuery(prompt.query);
+    trackLandingCta("hero_example_search", "hero", { label: prompt.label });
     sectionRef.current?.querySelector<HTMLInputElement>('input[role="combobox"]')?.focus();
   };
 
   return (
     <section
       id="kretopia-hero"
+      data-paused={paused || undefined}
       ref={sectionRef}
       className="relative flex min-h-[calc(100svh-4rem)] items-center sm:min-h-[calc(100svh-5rem)]"
       onMouseMove={handlePointerMove}
@@ -386,8 +406,7 @@ export const KretopiaHero = () => {
     >
       {/* Decorative background layer only -- overflow-hidden stays scoped
           here so it clips the scene to the hero's bounds without also
-          clipping UnifiedSearchDropdown's results panel below (z-[100],
-          already high enough -- this was a clipping bug, not a stacking one). */}
+          clipping the content above it. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
         {/* A calm dusk vignette (dropped in Daylight via data-hero-vignette). */}
         <div
@@ -436,8 +455,7 @@ export const KretopiaHero = () => {
           Find paid work, meet collaborators and hire creative talent for your next project.
         </motion.p>
 
-        {/* The search is the app's real UnifiedSearchDropdown: compact topic labels on the bar (All by default), the microphone, a clear
-            button and "Search". Every topic answers inside its one results panel; a guest sees that results exist and signs up to open them. */}
+        {/* The topics and the field; submitting opens the app's public search page. */}
         <motion.div
           {...rise(0.3)}
           className="relative mt-7 w-full max-w-[48rem] sm:mt-8"
@@ -464,7 +482,7 @@ export const KretopiaHero = () => {
           {...rise(0.36)}
           className="mt-3 flex w-full max-w-[56rem] flex-col items-center md:flex-row md:justify-center md:gap-4"
         >
-          <HeroPromptRotator reducedMotion={reducedMotion} paused={searchOpen || searchFocused} onPick={pickPrompt} className="md:w-[17rem] md:shrink-0 md:justify-end" />
+          <HeroPromptRotator reducedMotion={reducedMotion} paused={paused || searchOpen || searchFocused} onPick={pickPrompt} className="md:w-[17rem] md:shrink-0 md:justify-end" />
           <span aria-hidden className="hidden h-3.5 w-px shrink-0 bg-border md:block" />
           <p className="min-h-8 max-w-[22rem] text-center [text-wrap:balance] text-xs font-medium leading-4 text-foreground/85 [text-shadow:0_0_14px_hsl(var(--background)/0.9)] md:min-h-0 md:max-w-none md:shrink-0 md:whitespace-nowrap md:text-left">
             Your work, experience and creative credits. One shareable profile.
@@ -476,16 +494,14 @@ export const KretopiaHero = () => {
           <GlassCta
             to="/auth?tab=signup"
             size="md"
-            data-cta="primary"
-            className="k-cta-future"
             onClick={() => trackLandingCta("hero_create_passport", "hero", { label: "Create your free Passport" })}
           >
             Create your free Passport
           </GlassCta>
           <Link
             to="/post-opportunity"
-            data-cta="company"
             onClick={() => trackLandingCta("hero_post_opportunity", "hero", { label: "Hiring? Post an opportunity free." })}
+            data-cta="company"
             className="rounded text-sm text-muted-foreground [text-shadow:0_0_14px_hsl(var(--background)/0.9)] underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50"
           >
             Hiring? Post an opportunity free.

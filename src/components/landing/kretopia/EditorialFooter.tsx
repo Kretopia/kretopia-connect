@@ -19,6 +19,7 @@
 import { ROUTES } from "@/lib/routes";
 import { Link } from "react-router-dom";
 import { SCOUT_PATH } from "@/lib/opportunityRoutes";
+import { useAuth } from "@/contexts/AuthContext";
 import { BrandLogo } from "@/components/BrandLogo";
 
 interface FooterLink {
@@ -84,9 +85,20 @@ const BALANCED_COLUMNS: FooterColumn[] = [
   { heading: "Legal", links: COLUMNS[3].links },
 ];
 
+/** A visitor's footer opens the public pages; a signed-in member's opens the product pages they already had. */
+const VISITOR_LINKS: Record<string, string> = {
+  "Creative Passport": "/creative-passport",
+  Kreto: "/meet-kreto",
+  KrePay: "/meet-krepay",
+  "For creatives": "/for-creatives",
+  "For companies": "/for-companies",
+};
+
 export const EditorialFooter = ({ variant = "default" }: { variant?: "default" | "balanced" }) => {
   const balanced = variant === "balanced";
-  const columns = balanced ? BALANCED_COLUMNS : COLUMNS;
+  const { user } = useAuth();
+  const base = balanced ? BALANCED_COLUMNS : COLUMNS;
+  const columns = user ? base : base.map((col) => ({ ...col, links: col.links.map((link) => (VISITOR_LINKS[link.label] ? { ...link, to: VISITOR_LINKS[link.label] } : link)) }));
   return (
     <footer
       className="relative border-t border-white/[0.08]"

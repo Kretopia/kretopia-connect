@@ -48,8 +48,8 @@ describe("the signed-out top bar (the designer's KretopiaHero header)", () => {
     const links = within(rubrics).getAllByRole("link");
     expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
       ["Platform", "/landing"],
-      ["For Creatives", "/passport"],
-      ["For Companies", "/post-opportunity"],
+      ["For Creatives", "/for-creatives"],
+      ["For Companies", "/for-companies"],
       ["Discover", "/scout"],
     ]);
     expect(rubrics.querySelector("svg")).toBeNull();

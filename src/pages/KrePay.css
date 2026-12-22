@@ -1,0 +1,57 @@
+/* KrePay. The shell, section intro, timeline and closing are in landing-sections.css. */
+.krepay-page .kt-kp-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(var(--space-8),6vw,6rem);align-items:center}
+.krepay-page .kt-kp-note{display:flex;align-items:center;gap:.4rem;margin:var(--space-6) 0 0;font-size:var(--text-small);line-height:1.6;color:hsl(var(--muted-foreground))}
+.krepay-page .kt-kp-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-10)}
+.krepay-page .kt-kp-tools .kt-gi{width:2rem;height:2rem;margin-bottom:var(--space-5)}
+.krepay-page .kt-kp-tools h3,.krepay-page .kt-kp-list h3,.krepay-page .kt-kp-panel strong{font-size:var(--text-body);font-weight:500;line-height:1.4;letter-spacing:0}
+.krepay-page .kt-kp-tools p,.krepay-page .kt-kp-list p,.krepay-page .kt-kp-panel li span{margin-top:var(--space-1);font-size:var(--text-body-sm);line-height:1.5;color:hsl(var(--muted-foreground))}
+.krepay-page .kt-kp-list{display:grid;gap:var(--space-6);margin-top:var(--space-10)}
+.krepay-page .kt-kp-list li{display:flex;gap:var(--space-4)}
+.krepay-page .kt-kp-panel{margin:0;padding:clamp(var(--space-5),2.5vw,var(--space-8));border:1px solid hsl(var(--border));border-radius:var(--radius);background:hsl(var(--card))}
+.krepay-page .kt-kp-panel figcaption,.krepay-page .kt-kp-panel li{display:flex;justify-content:space-between;gap:var(--space-4)}
+.krepay-page .kt-kp-panel figcaption{align-items:center;padding-bottom:var(--space-3)}
+.krepay-page .kt-kp-panel figcaption span{padding:var(--space-1) var(--space-3);border:1px solid var(--kt-edge);border-radius:var(--kt-radius-sm);font-size:var(--text-small);color:hsl(var(--muted-foreground))}
+.krepay-page .kt-kp-panel li{padding-block:var(--space-4);border-top:1px solid hsl(var(--border))}
+.krepay-page .kt-kp-panel li strong,.krepay-page .kt-kp-panel li div>span:not(.kt-kp-status){display:block}
+.krepay-page .kt-kp-panel li div:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.krepay-page .kt-kp-panel>p{padding-top:var(--space-4);border-top:1px solid hsl(var(--border));font-size:var(--text-small);color:hsl(var(--muted-foreground))}
+@media (max-width:860px){
+  .krepay-page .kt-kp-split,.krepay-page .kt-kp-tools{grid-template-columns:minmax(0,1fr)}
+  .krepay-page .kt-kp-tools{gap:var(--space-8)}
+}
+.krepay-page .kt-kp-owed{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);padding:var(--space-4);margin-bottom:var(--space-2);border:1px solid hsl(var(--border));border-radius:var(--kt-radius-md);background:hsl(var(--secondary))}
+.krepay-page .kt-kp-owed>div span{display:block;font-size:var(--text-small);color:hsl(var(--muted-foreground))}
+.krepay-page .kt-kp-owed>div strong{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+.krepay-page .kt-kp-new{display:inline-flex;align-items:center;gap:var(--space-1-5);min-height:2.25rem;padding-inline:var(--space-3);border:1px solid var(--kt-edge);border-radius:var(--kt-radius-md);font-size:var(--text-small);font-weight:600}
+.krepay-page .kt-kp-new svg,.krepay-page .kt-kp-status svg{width:1rem;height:1rem;flex:none}
+.krepay-page .kt-kp-status{display:inline-flex;align-items:center;justify-content:flex-end;gap:var(--space-1-5);text-align:right}
+.krepay-page .kt-kp-pref{display:flex;gap:var(--space-4);text-align:left}
+.krepay-page .kt-kp-pref span{display:block}
+.krepay-page .kt-kp-panel li .kt-kp-pref,.krepay-page .kt-kp-panel li .kt-kp-pref div{text-align:left}
+
+/* Core features: a small labelled sample under each. */
+@media (min-width:861px){
+  .krepay-page .kt-kp-tools:not(.kt-kp-tools--compact){row-gap:0}
+  .krepay-page .kt-kp-tools:not(.kt-kp-tools--compact)>li{display:grid;grid-row:span 5;grid-template-rows:subgrid}
+}
+.krepay-page .kt-kp-mini{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);margin-top:var(--space-5);padding:var(--space-3) var(--space-4);border:1px solid hsl(var(--border));border-radius:calc(var(--radius) - 2px);background:hsl(var(--card))}
+.krepay-page .kt-kp-mini strong{display:block;font-size:var(--text-body-sm);font-weight:600}
+.krepay-page .kt-kp-mini div span{display:block;margin-top:var(--space-1);font-size:var(--text-caption);color:hsl(var(--muted-foreground))}
+.krepay-page .kt-kp-mini .kt-kp-status{flex:none;font-size:var(--text-caption);color:hsl(var(--muted-foreground))}
+.krepay-page .kt-kp-sample{display:block;margin-top:var(--space-2);font-size:var(--text-caption);letter-spacing:.06em;color:hsl(var(--muted-foreground))}
+.krepay-page .kt-kp-sample--c{text-align:center}
+.krepay-page .kt-kp-tools--compact{gap:var(--space-8)}
+.krepay-page .kt-kp-tools--compact .kt-gi{margin-bottom:var(--space-3)}
+/* Journey: the brand gradient fills the line as the steps light up. */
+.krepay-page .kt-kp-trail{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);width:min(100%,32rem);margin:var(--space-10) auto 0;padding:var(--space-4) var(--space-5);border:1px solid hsl(var(--border));border-radius:var(--radius);background:hsl(var(--card))}
+.krepay-page .kt-kp-trail strong{display:block;font-size:var(--text-body-sm);font-weight:600}
+.krepay-page .kt-kp-trail div span{display:block;margin-top:var(--space-1);font-size:var(--text-caption);color:hsl(var(--muted-foreground))}
+.krepay-page .kt-kp-trail .kt-kp-status{font-size:var(--text-small);text-align:right}
+/* Activity: groups for invoices and expenses, one amount column. */
+.krepay-page .kt-kp-group{margin-top:var(--space-4)}
+.krepay-page .kt-kp-group h3{margin:0 0 var(--space-1);font-size:var(--text-caption);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:hsl(var(--muted-foreground))}
+.krepay-page .kt-kp-group ul{margin:0;padding:0;list-style:none}
+.krepay-page .kt-kp-group li{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--space-3)}
+.krepay-page .kt-kp-panel li .kt-kp-grow{text-align:left}
+.krepay-page .kt-kp-badge{display:grid;place-items:center;flex:none;width:2rem;height:2rem;border:1px solid hsl(var(--border));border-radius:.5rem;color:hsl(var(--foreground))}
+.krepay-page .kt-kp-badge svg{width:1rem;height:1rem}
