@@ -178,6 +178,11 @@ const CSS = `
 .dark .k-universe .k-earth { display: block; }
 .dark .k-universe .k-rise { display: none; }
 .k-universe[data-motion] .k-earth { animation: k-fade-in 1.8s ease-out 0.2s backwards; }
+/* Daylight shows the same photographed Earth instead of the drawn pastel planet. Its night sky is dark, which would sink the headline, so
+   only the planet is kept: the mask hides everything above the limb, and the image is painted as it is (not screened) on the light page. */
+:root:not(.dark) .k-universe .k-earth { display: block; mix-blend-mode: normal;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 71%, #000 80%); mask-image: linear-gradient(to bottom, transparent 0, transparent 71%, #000 80%); }
+:root:not(.dark) .k-universe .k-rise { display: none; }
 
 /* Daylight: the same dusk, in pastels. */
 :root:not(.dark) .k-universe .k-sky { background: linear-gradient(180deg in srgb,
@@ -301,7 +306,7 @@ export const HeroUniverse = memo(function HeroUniverse({ reducedMotion, pointerX
       <motion.div className="absolute inset-0" style={moving && scroll ? { y: sink } : still}>
         <div className="k-tint" />
 
-        {/* Midnight shows the photographed Earth; Daylight keeps the drawn planet below. */}
+        {/* The photographed Earth, in Midnight and in Daylight (the drawn planet below is hidden by CSS in both). */}
         <motion.div className="absolute inset-0" style={drift ? { x: planetX, y: planetY } : still}>
           <img className="k-earth" src={earthUrl} alt="" width={1672} height={941} decoding="async" />
         </motion.div>
