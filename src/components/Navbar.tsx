@@ -192,8 +192,8 @@ const Navbar = memo(({ user }: NavbarProps) => {
     { path: "/landing", label: "Platform" },
     { path: "/for-creatives", label: "For Creatives" },
     { path: "/for-companies", label: "For Companies" },
-    // Discover opens Scout, for a visitor as for a member: the same public discovery of opportunities.
-    { path: SCOUT_PATH, label: "Discover" },
+    // Discover is the public Discover page: opportunities, people, events and SoundStages in one place.
+    { path: "/discover", label: "Discover" },
   ];
   // The signed-out bar is the designer's: always visible and never dimmed, unlike the signed-in bar below.
   const guestBar = !user;

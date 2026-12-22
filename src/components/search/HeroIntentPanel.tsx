@@ -54,6 +54,7 @@ interface HeroIntentPanelProps {
    * shown, Events has its own section, and SoundStages offers its search (its live list opens on its own page).
    */
   scope?: SearchScope;
+  scoutLabel?: string;
   events?: IntentResult[];
   /** Open the full search behind a scope (its own page, with the words in its search bar). */
   onSeeAllScope?: (scope: SearchScope) => void;
@@ -70,13 +71,13 @@ const row =
 const iconTile =
   "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/40 text-foreground/80 transition-colors group-hover:border-primary/40 group-hover:text-primary";
 
-function Section({ intent, children }: { intent: SearchIntent; children: ReactNode }) {
+function Section({ intent, caption, children }: { intent: SearchIntent; caption?: string; children: ReactNode }) {
   const meta = searchIntentMeta(intent);
   return (
     <section aria-label={meta.label} className="border-b border-border last:border-b-0">
       <header className="flex items-baseline justify-between gap-3 px-4 pb-1 pt-3">
         <h3 className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">{meta.label}</h3>
-        <span className="truncate text-[10px] text-muted-foreground/80">{meta.caption}</span>
+        <span className="truncate text-[10px] text-muted-foreground/80">{caption ?? meta.caption}</span>
       </header>
       {children}
     </section>
@@ -115,14 +116,14 @@ function ResultSkeleton() {
 }
 
 /** Nothing typed yet in a scope that has no vocabulary to browse: say what the scope searches. */
-function ScopeHint({ scope }: { scope: SearchScope }) {
+function ScopeHint({ scope, scoutLabel }: { scope: SearchScope; scoutLabel?: string }) {
   const meta = searchScopeMeta(scope);
   const Icon = scope === "events" ? CalendarDays : scope === "soundstages" ? Radio : scope === "scout" ? Briefcase : Search;
   return (
     <div className="flex items-start gap-3 px-4 py-4">
       <span className={iconTile}><Icon className="h-3.5 w-3.5" aria-hidden /></span>
       <span className="min-w-0">
-        <span className="block text-sm font-medium text-foreground">Searching {meta.label}</span>
+        <span className="block text-sm font-medium text-foreground">Searching {scope === "scout" && scoutLabel ? scoutLabel : meta.label}</span>
         <span className="block text-xs text-muted-foreground">{meta.description}. Type a name, a skill, a discipline or a keyword.</span>
       </span>
     </div>
@@ -196,12 +197,12 @@ function ExploreBy({ category, onCategoryChange, onKeyDown, onExplore }: Pick<He
  * up to three sections (People, Skills, Opportunities), each only if it has something, each saying which feature it belongs to.
  * Real, public-safe records for a guest; semantic tokens only; the loader is the shared K mark.
  */
-function HeroIntentPanelBody({ query, people, opportunities, loading, error, category, onCategoryChange, onKeyDown, onSelectResult, onExplore, onSeeAll, onRetry, scope, events = [], work = [], onSeeAllScope, onBroaden, onSeeAllResults }: HeroIntentPanelProps) {
+function HeroIntentPanelBody({ query, people, opportunities, loading, error, category, onCategoryChange, onKeyDown, onSelectResult, onExplore, onSeeAll, onRetry, scope, scoutLabel, events = [], work = [], onSeeAllScope, onBroaden, onSeeAllResults }: HeroIntentPanelProps) {
   const typed = query.trim();
   const sources = scope ? scopeSources(scope) : { people: true, skills: true, opportunities: true, events: false, work: false, stages: false };
   // The vocabulary ("Explore by") is for All and Match; the other scopes have none to browse.
   if (!typed) {
-    return !scope || sources.skills ? <ExploreBy category={category} onCategoryChange={onCategoryChange} onKeyDown={onKeyDown} onExplore={onExplore} /> : <ScopeHint scope={scope} />;
+    return !scope || sources.skills ? <ExploreBy category={category} onCategoryChange={onCategoryChange} onKeyDown={onKeyDown} onExplore={onExplore} /> : <ScopeHint scope={scope} scoutLabel={scoutLabel} />;
   }
 
   const skills = sources.skills ? searchExploreBy(typed, 4) : [];
@@ -259,9 +260,9 @@ function HeroIntentPanelBody({ query, people, opportunities, loading, error, cat
       ) : null}
 
       {shownOpportunities.length > 0 ? (
-        <Section intent="opportunities">
+        <Section intent="opportunities" caption={scoutLabel ? "Open now" : undefined}>
           {shownOpportunities.map((o) => <SearchResultRow key={`gig-${o.id}`} result={o} onSelect={onSelectResult} onKeyDown={onKeyDown} />)}
-          <SeeAll label={`Search Scout for “${typed}”`} onClick={() => onSeeAll("opportunities")} onKeyDown={onKeyDown} />
+          <SeeAll label={`Search ${scoutLabel ?? "Scout"} for “${typed}”`} onClick={() => onSeeAll("opportunities")} onKeyDown={onKeyDown} />
         </Section>
       ) : null}
 

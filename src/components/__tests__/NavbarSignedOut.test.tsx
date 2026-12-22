@@ -50,7 +50,7 @@ describe("the signed-out top bar (the designer's KretopiaHero header)", () => {
       ["Platform", "/landing"],
       ["For Creatives", "/for-creatives"],
       ["For Companies", "/for-companies"],
-      ["Discover", "/scout"],
+      ["Discover", "/discover"],
     ]);
     expect(rubrics.querySelector("svg")).toBeNull();
   });
@@ -91,7 +91,7 @@ describe("the signed-out top bar (the designer's KretopiaHero header)", () => {
       ["Platform", "/landing"],
       ["For Creatives", "/for-creatives"],
       ["For Companies", "/for-companies"],
-      ["Discover", "/scout"],
+      ["Discover", "/discover"],
     ]);
     expect(links[0]).toHaveAttribute("aria-current", "page");
     fireEvent.click(links[1]);
@@ -120,10 +120,10 @@ describe("the signed-out top bar (the designer's KretopiaHero header)", () => {
     expect(screen.getByRole("button", { name: "theme" })).toBeInTheDocument();
   });
 
-  it("Discover opens Scout for a visitor, as it does for a member", () => {
+  it("Discover opens the public Discover page for a visitor, and a member's Scout stays Scout", () => {
     renderBar();
     const rubrics = document.querySelector(".k-site-nav") as HTMLElement;
-    expect(within(rubrics).getByRole("link", { name: "Discover" })).toHaveAttribute("href", "/scout");
+    expect(within(rubrics).getByRole("link", { name: "Discover" })).toHaveAttribute("href", "/discover");
     cleanup();
     renderBar("/studio", { id: "u1" });
     const member = document.querySelector(".k-site-nav") as HTMLElement;
