@@ -85,7 +85,7 @@ const DisputeManage = lazy(() => import("./pages/DisputeManage"));
 // One surface for every live-room view (Sound Stages, curated stages, speed nights, event backstage).
 const Stages = lazy(() => import("./pages/Stages"));
 const Discover = lazy(() => import("./pages/Discover"));
-// The new public Discover page, previewed at /discover-preview while /discover stays the existing page.
+// The public Discover page: /discover for a visitor, and /discover-preview for anyone (a member too) until it is approved.
 const DiscoverPublic = lazy(() => import("./pages/DiscoverPublic"));
 
 const Match = lazy(() => import("./pages/Match"));
@@ -261,6 +261,13 @@ const DefaultRoute = () => {
   return <UnifiedHome />;
 };
 
+// /discover: a visitor sees the public Discover page; a member keeps the Discover workspace their links, nudges and onboarding lead to.
+const DiscoverRoute = () => {
+  const { user, loading } = useAuth();
+  if (loading) return <LoadingFallback />;
+  return user ? <Discover /> : <DiscoverPublic />;
+};
+
 // Catch-all: authenticated users go to mode-aware home
 const CatchAllRedirect = () => {
   const { user } = useAuth();
@@ -344,7 +351,7 @@ const AppContent = () => {
       </Suspense>
       <main
         id="main-content"
-        className={cn(shouldAddBottomPadding ? "pb-36 lg:pb-0" : "", PUBLIC_NO_UNDERLINE_ROUTES.has(location.pathname) && "k-public-no-underline", PUBLIC_SITE_ROUTES.has(location.pathname) && "k-public")}
+        className={cn(shouldAddBottomPadding ? "pb-36 lg:pb-0" : "", PUBLIC_NO_UNDERLINE_ROUTES.has(location.pathname) && "k-public-no-underline", (PUBLIC_SITE_ROUTES.has(location.pathname) || (location.pathname === "/discover" && !user)) && "k-public")}
       >
         <SharedFooterProvider value={footer !== null}>
         <Suspense fallback={<LoadingFallback />}>
@@ -578,7 +585,7 @@ const AppContent = () => {
             <Route path="/search" element={<SearchPage />} />
             <Route path="/directory" element={<Navigate to="/discover" replace />} />
 
-            <Route path="/discover" element={<Discover />} />
+            <Route path="/discover" element={<DiscoverRoute />} />
             <Route path="/discover-preview" element={<DiscoverPublic />} />
             <Route path="/match" element={<Match />} />
             {/* Retired addresses (/desk, /thrivepay, /circle, /meetup, ...): one redirector, derived from LEGACY_REDIRECTS. */}
