@@ -72,8 +72,30 @@ describe("the signed-out top bar (the designer's KretopiaHero header)", () => {
     expect(join).toHaveClass("k-nav-join");
     expect(signIn.querySelector("svg")).toBeNull();
     expect(join.querySelector("svg")).toBeNull();
-    // Sign in stays in the bar on a phone: the designer's mobile header has no hamburger.
-    expect(signIn).not.toHaveClass("hidden");
+    // Sign in is in the bar from sm; on a phone it is in the menu (see "moves Sign in into the menu on a phone").
+    expect(signIn).toHaveClass("hidden", "sm:inline-flex");
+    expect(join).not.toHaveClass("hidden");
+  });
+
+  it("gives a visitor a menu button below lg, with the same four links, and closes it on a choice", () => {
+    renderBar();
+    const rubrics = document.querySelector(".k-site-nav") as HTMLElement;
+    expect(rubrics).toHaveClass("hidden", "lg:flex");
+    const button = screen.getByRole("button", { name: "Open menu" });
+    expect(button).toHaveClass("lg:hidden");
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(button);
+    const menu = screen.getByRole("dialog");
+    const links = within(within(menu).getByRole("group", { name: "Public pages" })).getAllByRole("link");
+    expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Platform", "/landing"],
+      ["For Creatives", "/for-creatives"],
+      ["For Companies", "/for-companies"],
+      ["Discover", "/scout"],
+    ]);
+    expect(links[0]).toHaveAttribute("aria-current", "page");
+    fireEvent.click(links[1]);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("is the blurred translucent bar, and it never hides or dims on scroll", () => {
@@ -114,32 +136,38 @@ describe("the signed-out top bar (the designer's KretopiaHero header)", () => {
     expect(row.className).toContain("lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]");
   });
 
-  describe("on a phone and a tablet: the designer's two rows", () => {
-    it("has no hamburger: the rubrics are a row of their own under the lockup", () => {
+  describe("on a phone and a tablet: one row and a menu", () => {
+    it("has the menu button, and the rubrics wait for lg to appear in the bar", () => {
       renderBar();
-      expect(screen.queryByRole("button", { name: "Open menu" })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Open menu" })).toBeInTheDocument();
       const rubrics = document.querySelector(".k-site-nav") as HTMLElement;
-      expect(rubrics).not.toHaveClass("hidden");
-      expect(rubrics.className).toContain("row-start-2");
-      expect(rubrics.className).toContain("lg:row-start-1");
-      expect(rubrics.className).toContain("lg:col-start-2");
+      expect(rubrics).toHaveClass("hidden", "lg:flex");
     });
 
-    it("puts the lockup and Sign in / Join on row 1, and the theme at the end of row 2", () => {
+    it("keeps the lockup, Sign in and Join Kretopia on one row, and never lets the buttons shrink", () => {
       renderBar();
-      const signIn = screen.getByRole("link", { name: "Sign in" }).parentElement as HTMLElement;
-      expect(signIn.className).toContain("row-start-1");
-      expect(signIn.className).toContain("col-span-2");
-      const tools = screen.getByRole("button", { name: "theme" }).parentElement as HTMLElement;
-      expect(tools.className).toContain("row-start-2");
-      expect(tools.className).toContain("col-start-2");
+      const actions = screen.getByRole("link", { name: "Sign in" }).parentElement as HTMLElement;
+      expect(actions).toHaveClass("shrink-0");
+      const row = actions.parentElement as HTMLElement;
+      expect(row.className).toContain("flex");
+      expect(row.className).not.toContain("flex-wrap");
     });
 
-    it("keeps the second column a fixed icon width, so the actions cannot squeeze the rubrics", () => {
+    it("moves Sign in into the menu on a phone, next to the theme switch", () => {
       renderBar();
-      const grid = (document.querySelector(".k-site-nav") as HTMLElement).parentElement as HTMLElement;
-      expect(grid.className).toContain("grid-cols-[minmax(0,1fr)_4.5rem]");
-      expect(grid.className).toContain("sm:grid-cols-[minmax(0,1fr)_5.5rem]");
+      fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+      const menu = within(screen.getByRole("dialog"));
+      expect(menu.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/auth?tab=signin");
+      expect(menu.getByRole("link", { name: "Sign in" }).parentElement).toHaveClass("sm:hidden");
+    });
+
+    it("moves the theme switch into the menu on a phone, and keeps it in the bar from sm", () => {
+      renderBar();
+      const inBar = screen.getAllByRole("button", { name: "theme" })[0].parentElement as HTMLElement;
+      expect(inBar).toHaveClass("hidden", "sm:block");
+      fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+      const inMenu = within(screen.getByRole("dialog")).getByRole("button", { name: "theme" }).parentElement as HTMLElement;
+      expect(inMenu).toHaveClass("sm:hidden");
     });
 
     it("opens a member's search in the middle of the screen, not under whichever bar is showing", () => {

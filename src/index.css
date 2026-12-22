@@ -2043,6 +2043,32 @@ svg.k-gradient-icon {
   border-color: transparent;
 }
 /* Display and centring come from the utility classes on the links, so `hidden sm:inline-flex` can still hide Sign in on a phone. */
+/* The visitor's menu (below lg): the same four rubrics, one per row, with the bar's frames for hover, focus and the current page. */
+.k-guest-menu a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+  color: hsl(var(--k-nav-text));
+}
+.k-guest-menu a:hover,
+.k-guest-menu a:focus-visible {
+  background-color: hsl(var(--foreground) / 0.04);
+  border-color: hsl(var(--foreground) / 0.12);
+}
+.k-guest-menu a[aria-current="page"] {
+  background-color: hsl(var(--foreground) / 0.1);
+  border-color: hsl(var(--foreground) / 0.3);
+}
+.k-guest-menu a:focus-visible {
+  outline: 2px solid #ff3d7a;
+  outline-offset: 2px;
+}
 .k-nav-signin,
 .k-nav-join {
   min-height: 40px;
