@@ -51,7 +51,7 @@ const NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 const Cta = ({ label, to }: Action) => (label === JOIN_LABEL ? <JoinCta to={to} /> : <GlassCta to={to}>{label}</GlassCta>);
 
 /** A journey stage is a secondary action: only Join Kretopia carries the primary weight. */
-const StepCta = ({ label, to }: Action) => (label === JOIN_LABEL ? <JoinCta to={to} /> : <OutlineCta to={to}>{label}</OutlineCta>);
+const StepCta = ({ label, to }: Action) => (label === JOIN_LABEL ? <JoinCta to={to} /> : <GlassCta to={to}>{label}</GlassCta>);
 
 /**
  * Drives the vertical timeline from the scroll position, without taking the scroll over:

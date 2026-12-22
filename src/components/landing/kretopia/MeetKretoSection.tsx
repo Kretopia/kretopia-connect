@@ -1,7 +1,7 @@
 import { KretopiaIcon, type KretopiaIconName } from "@/components/pricing/KretopiaIcon";
 import { BrandLogo } from "@/components/BrandLogo";
 import { GlassCta } from "@/components/public/PublicCta";
-import { KretoMorph } from "./KretoMorph";
+import { KretoPerspectives } from "@/components/brand/kreto-perspectives/KretoPerspectives";
 import { SectionHead } from "./SectionHead";
 
 const PROMPTS: { icon: KretopiaIconName; name: string }[] = [
@@ -29,7 +29,7 @@ export const MeetKretoSection = () => (
               <BrandLogo size="sm" lockup />
               <span className="kt-kv-tag">Kreto</span>
             </div>
-            <KretoMorph compact />
+            <KretoPerspectives variant="home" />
             <div aria-hidden="true">
               <p className="kt-kv-q">What should we work on?</p>
               <p className="kt-kv-s">Kreto drafts, searches and prepares. Anything that goes out waits for your approval.</p>
