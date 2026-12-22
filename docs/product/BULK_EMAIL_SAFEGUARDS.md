@@ -93,3 +93,5 @@ State: the gate and the SQL are live on the backend, `BULK_EMAIL_GATE` is not se
 
 ### OPEN DECISIONS added by slice 2
 Final sender address and display name (placeholders only in code); who owns the reply inbox; cap value; option A, B or C; whether the weekly update and a newsletter are exempt or have their own cap; whether the founder monthly email is its own category; whether `send-broadcast-email` and the other direct-Resend senders go through the gate or are retired for bulk; when to set `BULK_EMAIL_GATE=on`; which sender domain pair is live on the legacy backend.
+
+**Slice 4 update:** migration `20261222140000` (review file, not applied) adds the four segment drafts to `bulk_email_policy()`, so the list holds nine names. The cap value and every other rule are unchanged. See `SEGMENT_EMAILS.md`.

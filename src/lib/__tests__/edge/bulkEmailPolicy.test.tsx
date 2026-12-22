@@ -16,6 +16,12 @@ const listIn = (sql: string, key: string) => {
   return m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]).sort() : [];
 };
 
+// A later migration may redefine a policy (create or replace), and the last one is what the database runs: 20261222140000 added the four segment drafts.
+const latest = (fn: string) => readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort().map((f) => read(`supabase/migrations/${f}`))
+  .filter((sql) => sql.includes(`create or replace function public.${fn}()`)).at(-1) ?? "";
+const definition = (fn: string) => { const sql = latest(fn); return sql.slice(sql.indexOf(`create or replace function public.${fn}()`)); };
+const LIFECYCLE = listIn(SQL, "bulk_templates"); // the first five, as 20261222100000 listed them
+
 const db = (data: unknown, error: { message?: string } | null = null) => {
   const rpc = vi.fn(async () => ({ data, error }));
   return { rpc, db: { rpc } as unknown as GateRpc };
@@ -65,15 +71,20 @@ describe("checkBulkGate when on", () => {
 });
 
 describe("in step with the SQL that decides", () => {
-  it("the templates marked bulk are the same as the list in bulk_email_policy(), and there are five", () => {
-    expect(BULK_TEMPLATES).toHaveLength(5);
-    expect(BULK_TEMPLATES).toEqual(listIn(SQL, "bulk_templates"));
+  it("the templates marked bulk are the same as the list in bulk_email_policy(), and there are nine: the first five and the four segment drafts", () => {
+    expect(LIFECYCLE).toHaveLength(5);
+    expect(BULK_TEMPLATES).toHaveLength(9);
+    expect(BULK_TEMPLATES).toEqual(listIn(definition("bulk_email_policy"), "bulk_templates"));
+    expect(BULK_TEMPLATES).toEqual(expect.arrayContaining(LIFECYCLE));
+    expect(definition("bulk_email_policy")).toMatch(/'cap_days', 30,/);
   });
   it("and it is the same set the Founding Circle cap already uses, so there is one definition of a capped email", () => {
-    expect(BULK_TEMPLATES).toEqual(listIn(FC_SQL, "capped_templates"));
+    expect(listIn(FC_SQL, "capped_templates")).toEqual(LIFECYCLE);
+    expect(BULK_TEMPLATES).toEqual(listIn(definition("fc__email_policy"), "capped_templates"));
   });
   it("the policy stays PROPOSED until a person approves it", () => {
     expect(SQL).toMatch(/'status', 'PROPOSED'/);
+    expect(definition("bulk_email_policy").slice(0, 200)).toMatch(/'status', 'PROPOSED'/);
   });
   it("every bulk template is registered and, rendered, shows the person a visible unsubscribe link to the URL it was given", async () => {
     const registry = read("supabase/functions/_shared/transactional-email-templates/registry.ts");
