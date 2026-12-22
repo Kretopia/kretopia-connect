@@ -1,0 +1,55 @@
+/* Creative Passport. The shell, section intro, timeline and closing are in landing-sections.css. Every selector is scoped to the page. */
+.passport-page .kt-cpp-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(var(--space-8),6vw,6rem);align-items:center}
+.passport-page .kt-cpp-note,.passport-page .kt-cpp-sample{margin:var(--space-8) 0 0;font-size:var(--text-small);line-height:1.6;color:hsl(var(--muted-foreground))}
+.passport-page .kt-cpp-sample{margin-top:var(--space-4);font-size:var(--text-caption);letter-spacing:.04em}
+.passport-page .kt-cpp-note{max-width:44rem;margin-inline:auto;text-align:center}
+.passport-page .kt-cpp-sample--c{text-align:center}
+
+.passport-page .kt-cpp-preview{width:min(100%,26rem);margin:0 auto}
+.passport-page .kt-cpp-gap{margin-top:var(--space-4)}
+
+/* Discipline Stamps: the artwork as supplied, five by two, no card around it. The circle only trims the dark square of the file. */
+.passport-page .kt-cpp-stamps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-6) var(--space-4);margin:var(--space-16,4rem) 0 0;padding:0;list-style:none}
+.passport-page .kt-cpp-stamps li{display:grid;justify-items:center;gap:var(--space-3);text-align:center}
+.passport-page .kt-cpp-stamps img{display:block;width:100%;max-width:6.5rem;height:auto;aspect-ratio:1;clip-path:circle(46%)}
+.passport-page .kt-cpp-stamps span{font-size:var(--text-small);font-weight:500}
+
+/* Panels: the same quiet card as the other product pages. */
+.passport-page .kt-cpp-panel{margin:0;padding:clamp(var(--space-5),2.5vw,var(--space-8));border:1px solid hsl(var(--border));border-radius:var(--radius);background:hsl(var(--card))}
+.passport-page .kt-cpp-panel figcaption{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);padding-bottom:var(--space-3)}
+.passport-page .kt-cpp-panel figcaption strong{font-size:var(--text-body);font-weight:500}
+.passport-page .kt-cpp-panel figcaption span{padding:var(--space-1) var(--space-3);border:1px solid var(--kt-edge);border-radius:var(--kt-radius-sm);font-size:var(--text-small);color:hsl(var(--muted-foreground))}
+.passport-page .kt-cpp-panel>p{margin:0;padding-top:var(--space-4);border-top:1px solid hsl(var(--border));font-size:var(--text-small);color:hsl(var(--muted-foreground))}
+
+/* The five things a Passport keeps apart. */
+.passport-page .kt-cpp-panel ul{margin:0;padding:0;list-style:none}
+.passport-page .kt-cpp-panel li{display:flex;align-items:center;gap:var(--space-4);padding-block:var(--space-4);border-top:1px solid hsl(var(--border))}
+.passport-page .kt-cpp-panel li .kt-gi{width:1.5rem;height:1.5rem;flex:none}
+.passport-page .kt-cpp-panel li div{flex:1;min-width:0}
+.passport-page .kt-cpp-panel li strong{display:block;font-size:var(--text-body);font-weight:500;line-height:1.4}
+.passport-page .kt-cpp-panel li div span{display:block;margin-top:var(--space-1);font-size:var(--text-body-sm);line-height:1.5;color:hsl(var(--muted-foreground))}
+
+/* The card face and cover use the application card tokens. */
+.passport-page .kt-cpp-work{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-6);margin:0;padding:0;list-style:none}
+
+/* Professional continuity: icon, name, one line. */
+.passport-page .kt-cpp-trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-10);margin:0;padding:0;list-style:none}
+.passport-page .kt-cpp-trust .kt-gi{width:2rem;height:2rem;margin-bottom:var(--space-4)}
+.passport-page .kt-cpp-trust h3{font-size:var(--text-body);font-weight:500;line-height:1.4;letter-spacing:0}
+.passport-page .kt-cpp-trust p{margin-top:var(--space-1);font-size:var(--text-body-sm);line-height:1.5;color:hsl(var(--muted-foreground))}
+.passport-page .kt-cpp-trust--links{gap:var(--space-8)}
+.passport-page .kt-cpp-trust--links a{display:block;height:100%;padding:var(--space-5);border:1px solid hsl(var(--border));border-radius:var(--radius);color:inherit;text-decoration:none;transition:border-color .2s ease}
+.passport-page .kt-cpp-trust--links a:hover{border-color:var(--kt-edge)}
+.passport-page .kt-cpp-trust--links a:focus-visible{outline:2px solid hsl(var(--ring));outline-offset:3px}
+
+@media (max-width:1024px){
+  .passport-page .kt-cpp-stamps{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:860px){
+  .passport-page .kt-cpp-split,.passport-page .kt-cpp-work,.passport-page .kt-cpp-trust{grid-template-columns:minmax(0,1fr)}
+  .passport-page .kt-cpp-stamps{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-8) var(--space-4)}
+  .passport-page .kt-cpp-trust{gap:var(--space-8)}
+}
+@media (prefers-reduced-motion:reduce){
+  .passport-page .kt-cpp-trust--links a{transition:none}
+}

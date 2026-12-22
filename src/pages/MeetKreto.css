@@ -1,0 +1,55 @@
+/* Meet Kreto, from its design board (Kreto.dc.html). The shell, section intro and closing are in landing-sections.css. */
+.kt-disc-note{margin-top:var(--space-6);font-size:var(--text-small);line-height:1.6;color:hsl(var(--muted-foreground))}
+.kt-art{position:relative;display:grid;justify-items:center}
+.kt-art img{position:relative;width:min(100%,26rem);height:auto;filter:drop-shadow(0 12px 24px hsl(var(--foreground)/.12))}
+.kt-art figcaption{position:relative;margin-top:var(--space-4);font-size:var(--text-small);color:hsl(var(--muted-foreground))}
+.kt-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(var(--space-6),6vw,6rem);align-items:center}
+.kt-split.rev .kt-art{order:2}
+.kt-box{border:1px solid hsl(var(--border));border-radius:var(--radius);background:hsl(var(--card));box-shadow:var(--shadow-sm)}
+.kt-box h3{font-size:var(--text-body);font-weight:500;line-height:1.4;letter-spacing:0}
+.kt-box p:not(.landing-eyebrow){font-size:var(--text-body-sm);line-height:1.55;color:hsl(var(--muted-foreground))}
+.kt-traits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);margin-top:var(--space-8)}
+.kt-roles .kt-trait,.kt-traits .kt-trait{height:100%}
+.kt-trait{display:grid;gap:var(--space-2);align-content:start;padding:var(--space-5)}
+.kt-roles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-4);margin-top:var(--space-8)}
+.kt-caps{display:grid;gap:var(--space-3);margin:var(--space-8) 0}
+.kt-caps li{display:flex;gap:var(--space-3);align-items:center;font-size:var(--text-body)}
+.kt-knote{display:flex;gap:var(--space-4);padding:var(--space-5);border-left:2px solid var(--k-g-3)}
+.kt .kt-knote .landing-eyebrow{margin-bottom:var(--space-1-5)}
+.kt-pers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(var(--space-6),6vw,6rem);align-items:center}
+.kt-vals{display:grid;gap:var(--space-3)}
+@media (max-width:1100px){.kt-traits{grid-template-columns:minmax(0,1fr)}.kt-roles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){
+  .kt-split,.kt-pers{grid-template-columns:minmax(0,1fr)}
+  .kt-split.rev .kt-art{order:0}
+}
+@media (max-width:560px){.kt-roles{grid-template-columns:minmax(0,1fr)}}
+
+/* Sample conversation: the Kreto composer pattern, reduced to what the page explains. */
+.kt-chat{margin:0;overflow:hidden;border:1px solid hsl(var(--border));border-radius:var(--radius);background:hsl(var(--card));box-shadow:var(--shadow-sm)}
+.kt-chat figcaption{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);padding:var(--space-4) var(--space-5);border-bottom:1px solid hsl(var(--border))}
+.kt-chat figcaption span{padding:var(--space-1) var(--space-3);border:1px solid var(--kt-edge);border-radius:var(--kt-radius-sm);font-size:var(--text-small);color:hsl(var(--muted-foreground))}
+.kt-chat-body{display:grid;gap:var(--space-4);padding:var(--space-5)}
+.kt-msg{max-width:88%;padding:var(--space-3) var(--space-4);border-radius:var(--radius);font-size:var(--text-body-sm);line-height:1.55}
+.kt-msg--you{justify-self:end;background:hsl(var(--primary));color:hsl(var(--primary-foreground))}
+.kt-msg--kreto{border:1px solid hsl(var(--border));background:hsl(var(--secondary))}
+.kt-msg blockquote{margin:var(--space-3) 0;padding-left:var(--space-3);border-left:2px solid var(--k-g-3);color:hsl(var(--muted-foreground))}
+.kt-chat-state{display:flex;align-items:center;gap:var(--space-2);font-size:var(--text-small);font-weight:500}
+.kt-chat-state svg{width:1rem;height:1rem;flex:none}
+.kt-chat-prompts{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.kt-chat-prompts li{padding:var(--space-1-5) var(--space-3);border:1px solid var(--kt-edge);border-radius:9999px;font-size:var(--text-small);color:hsl(var(--muted-foreground))}
+.kt-chat-composer{margin:0 var(--space-5) var(--space-4);padding:var(--space-3) var(--space-4);border:1px solid hsl(var(--border));border-radius:var(--kt-radius-md);background:hsl(var(--background));font-size:var(--text-body-sm);color:hsl(var(--muted-foreground))}
+.kt-chat-note{padding:0 var(--space-5) var(--space-4);font-size:var(--text-small);color:hsl(var(--muted-foreground))}
+
+/* Capabilities: the same card as a choice. The selected one drives the conversation below. */
+.kt-pick{position:relative;width:100%;height:100%;text-align:left;cursor:pointer;font:inherit;color:inherit;transition:border-color .2s ease,background-color .2s ease}
+.kt-pick:hover{border-color:hsl(var(--foreground)/.55)}
+.kt-pick[aria-pressed="true"]{border-color:hsl(var(--foreground));background:hsl(var(--foreground)/.05)}
+.kt-pick .kt-pick__mark{position:absolute;top:var(--space-4);right:var(--space-4);width:1.125rem;height:1.125rem}
+.kt-chat-list{display:grid;gap:.375rem;margin:var(--space-3) 0;padding-left:var(--space-4);list-style:disc;color:hsl(var(--muted-foreground))}
+.kt-chat-body{min-height:19rem;align-content:start}
+.kt-art--sm img{width:auto;max-width:100%;max-height:21rem}
+@keyframes kt-chat-in{from{opacity:0;transform:translateY(.4rem)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){.kt-chat-body>*{animation:kt-chat-in .35s ease both}.kt-chat-body>*:nth-child(2){animation-delay:.12s}}
+
+.kt-kreto-perspectives-wrap{width:min(100%,40rem);margin-inline:auto}

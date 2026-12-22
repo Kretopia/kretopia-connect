@@ -38,6 +38,8 @@ export type AppFooterVariant = "default" | "balanced";
 
 // Pages that have worn the shared footer since before it was extended: they keep the default layout, which they share with pages owned elsewhere.
 const DEFAULT_FOOTER_PATHS = new Set(["/discover", "/passport", "/post-opportunity"]);
+// The public pages (new and redesigned): the evened-out layout, drawn once by the app layout. None of them draws a footer itself.
+const PUBLIC_PAGE_FOOTER_PATHS = new Set(["/for-creatives", "/for-companies", "/meet-kreto", "/meet-krepay", "/creative-passport", "/about", "/contact", "/pricing"]);
 // The legal documents: the evened-out layout, since no audience page owns them.
 const LEGAL_FOOTER_PATHS = new Set(["/terms", "/privacy", "/community-guidelines"]);
 // The product's feature pages: Studio, Scout, the private Passport, Match and Events. The evened-out layout (4 / 4 / 4 / 5 links, two by two on a phone).
@@ -59,7 +61,7 @@ export function appFooter(pathname: string, signedIn: boolean): AppFooterVariant
   // Today: a signed-out visitor sees the Landing page there, which ends in its own footer.
   if (pathname === "/") return signedIn ? "balanced" : null;
   if (DEFAULT_FOOTER_PATHS.has(pathname)) return "default";
-  if (LEGAL_FOOTER_PATHS.has(pathname)) return "balanced";
+  if (LEGAL_FOOTER_PATHS.has(pathname) || PUBLIC_PAGE_FOOTER_PATHS.has(pathname)) return "balanced";
   if (FEATURE_FOOTER_PATHS.has(pathname) || FEATURE_FOOTER_PATTERNS.some((pattern) => pattern.test(pathname))) return "balanced";
   return null;
 }

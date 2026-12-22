@@ -9,7 +9,8 @@ interface MenuIdentityCardProps {
   summary: string | null | undefined;
   location: string | null;
   industry?: string | null;
-  onOpen: () => void;
+  /** Optional: a public page shows the card as a sample, with nothing to open, so it is then a plain element. */
+  onOpen?: () => void;
 }
 
 function mrz(isCompany: boolean, name: string, username: string | null) {
@@ -33,11 +34,12 @@ function Field({ label, value }: { label: string; value?: string | null }) {
  *  machine-readable line only, at the same width as every other menu card. */
 export function MenuIdentityCard({ isCompany, name, avatarUrl, username, summary, location, industry, onOpen }: MenuIdentityCardProps) {
   const displayName = name || (isCompany ? "Company / Brand" : "Personal Creator");
+  const Root = onOpen ? "button" : "div";
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      aria-label={isCompany ? "Open Company Page" : "Open Passport"}
+    <Root
+      {...(onOpen
+        ? { type: "button" as const, onClick: onOpen, "aria-label": isCompany ? "Open Company Page" : "Open Passport" }
+        : { role: "group", "aria-label": `${isCompany ? "Company" : "Passport"} card, sample` })}
       className="group relative mt-1 w-full text-left transition-transform duration-300 ease-out hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[20px]"
     >
       <div className="relative overflow-hidden rounded-[20px] border border-primary/30 bg-card shadow-md transition-shadow duration-300 group-hover:shadow-[0_12px_32px_-12px_hsl(var(--primary)/0.55)]">
@@ -74,9 +76,11 @@ export function MenuIdentityCard({ isCompany, name, avatarUrl, username, summary
           <Field label="Based in" value={location} />
           <Field label="Handle" value={username ? `@${username}` : null} />
           <div className="flex items-end justify-end">
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary transition-transform duration-300 group-hover:translate-x-0.5">
-              {isCompany ? "Open page" : "Open Passport"} <ArrowUpRight className="h-3.5 w-3.5" />
-            </span>
+            {onOpen ? (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary transition-transform duration-300 group-hover:translate-x-0.5">
+                {isCompany ? "Open page" : "Open Passport"} <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+            ) : null}
           </div>
         </div>
 
@@ -89,6 +93,6 @@ export function MenuIdentityCard({ isCompany, name, avatarUrl, username, summary
         <span className="absolute -left-2 top-[46px] h-4 w-4 rounded-full border border-primary/30 bg-background" aria-hidden />
         <span className="absolute -right-2 top-[46px] h-4 w-4 rounded-full border border-primary/30 bg-background" aria-hidden />
       </div>
-    </button>
+    </Root>
   );
 }

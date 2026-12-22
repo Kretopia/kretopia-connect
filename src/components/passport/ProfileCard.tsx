@@ -28,7 +28,7 @@ export interface ProfileCardProps {
   /** Why this person is suggested, strongest first. A list on the front, nothing invented when there is none. */
   reasons?: Array<{ key: string; label: string }>;
   /** Where the name goes; the whole card is that target. */
-  open: CardTarget;
+  open?: CardTarget;
   primary?: CardAction;
   secondary?: CardIconAction;
 }
@@ -92,7 +92,7 @@ export function ProfileCard({ landscape, portrait, onFlipChange, backContent, ba
         label: portrait ? "full public Passport" : "profile details",
         eyebrow: "Kretopia · Creative Passport",
         children: <>{bio && <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/85">{bio}</p>}{tags?.length ? <div className="flex flex-wrap gap-2">{tags}</div> : null}{backContent}</>,
-        actions: portrait ? backActions : <><CardActionButton action={{ label: "View profile", ...open }} />{backActions}</>,
+        actions: portrait ? backActions : <>{open ? <CardActionButton action={{ label: "View profile", ...open }} /> : null}{backActions}</>,
       }}
     />
   );

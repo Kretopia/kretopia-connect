@@ -45,6 +45,11 @@ interface CreditRow {
 export const STATIC_ENTRIES: Array<{ path: string; priority: string; changefreq: string }> = [
   { path: "/", priority: "1.0", changefreq: "weekly" },
   { path: "/about", priority: "0.6", changefreq: "monthly" },
+  { path: "/for-creatives", priority: "0.8", changefreq: "monthly" },
+  { path: "/for-companies", priority: "0.8", changefreq: "monthly" },
+  { path: "/meet-kreto", priority: "0.7", changefreq: "monthly" },
+  { path: "/meet-krepay", priority: "0.7", changefreq: "monthly" },
+  { path: "/creative-passport", priority: "0.8", changefreq: "monthly" },
   { path: "/contact", priority: "0.4", changefreq: "monthly" },
   { path: "/terms", priority: "0.3", changefreq: "monthly" },
   { path: "/privacy", priority: "0.3", changefreq: "monthly" },

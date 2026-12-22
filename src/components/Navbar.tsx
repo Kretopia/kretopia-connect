@@ -188,8 +188,8 @@ const Navbar = memo(({ user }: NavbarProps) => {
   // Four direct links. No dropdowns.
   const guestNavItems = [
     { path: "/landing", label: "Platform" },
-    { path: "/passport", label: "For Creatives" },
-    { path: "/post-opportunity", label: "For Companies" },
+    { path: "/for-creatives", label: "For Creatives" },
+    { path: "/for-companies", label: "For Companies" },
     // Discover opens Scout, for a visitor as for a member: the same public discovery of opportunities.
     { path: SCOUT_PATH, label: "Discover" },
   ];

@@ -1,13 +1,14 @@
 import { memo, useMemo } from "react";
 import { motion, useTransform, type MotionValue } from "framer-motion";
 
+import earthUrl from "@/assets/brand/photos/hero-earth.webp";
 import cloudsUrl from "@/assets/brand/universe/planet-clouds.webp";
 
 /**
  * The hero's planet at dusk. A huge dark sphere rises along the bottom of the hero and only its top limb shows. Above the limb the
  * atmosphere is laid out the way a real twilight is: a hot band at the horizon, then the colour cools with height, and that
- * ramp is the Kretopia logo's own gradient read from the horizon up (orange #FFA722, magenta #F62489, violet #A516C5, blue
- * #4012F8). A low sun sits on the limb on the right and drifts slowly along it; the limb itself brightens softly towards the
+ * ramp reads the brand stops from the horizon up (--k-g-4 through --k-g-1).
+ * A low sun sits on the limb on the right and drifts slowly along it; the limb itself brightens softly towards the
  * sun (no hard outline), thin clouds drift over the surface, and on the dark side a few clusters of warm city lights show,
  * the network the product is about. Stars thin out towards the bright horizon, as they do.
  *
@@ -70,10 +71,15 @@ const CSS = `
 .k-universe[data-tint="skills"] { --tint: var(--k-g-3); }
 .k-universe[data-tint="opportunities"] { --tint: var(--k-g-4); }
 
-/* The sky: night at the top, the logo's colours cooling upward from the horizon. */
+/* Keep the original sRGB fades. Planet shadows, sun highlights and city lights are
+   scene-specific pigments. Black in the masks controls visibility only. */
 .k-universe .k-sky { position: absolute; inset: 0;
-  background:
-    linear-gradient(180deg, rgba(64,18,248,0) 0%, rgba(64,18,248,0.10) 34%, rgba(165,22,197,0.12) 56%, rgba(246,36,137,0.12) 76%, rgba(255,167,34,0.14) 100%); }
+  background: linear-gradient(180deg in srgb,
+    color-mix(in srgb, var(--k-g-1) 0%, transparent) 0%,
+    color-mix(in srgb, var(--k-g-1) 10%, transparent) 34%,
+    color-mix(in srgb, var(--k-g-2) 12%, transparent) 56%,
+    color-mix(in srgb, var(--k-g-3) 12%, transparent) 76%,
+    color-mix(in srgb, var(--k-g-4) 14%, transparent) 100%); }
 .k-universe .k-stars { position: absolute; inset: 0;
   -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 42%, transparent 86%); mask-image: linear-gradient(180deg, #000 0%, #000 42%, transparent 86%); }
 
@@ -84,24 +90,24 @@ const CSS = `
 
 /* Atmosphere: colour by height (radial), strength by direction (a conic mask that turns with the sun). */
 .k-universe .k-atm { --T: 22vw; width: calc(var(--D) + var(--T) * 2); height: calc(var(--D) + var(--T) * 2); margin-left: calc((var(--D) + var(--T) * 2) / -2); top: calc(100% - var(--rise) - var(--T));
-  background: radial-gradient(closest-side,
+  background: radial-gradient(closest-side in srgb,
     transparent calc(100% - var(--T) - 1px),
     rgba(255,214,150,0.95) calc(100% - var(--T)),
-    rgba(255,167,34,0.78) calc(100% - var(--T) * 0.93),
-    rgba(246,36,137,0.52) calc(100% - var(--T) * 0.80),
-    rgba(165,22,197,0.34) calc(100% - var(--T) * 0.58),
-    rgba(64,18,248,0.20) calc(100% - var(--T) * 0.28),
+    color-mix(in srgb, var(--k-g-4) 78%, transparent) calc(100% - var(--T) * 0.93),
+    color-mix(in srgb, var(--k-g-3) 52%, transparent) calc(100% - var(--T) * 0.80),
+    color-mix(in srgb, var(--k-g-2) 34%, transparent) calc(100% - var(--T) * 0.58),
+    color-mix(in srgb, var(--k-g-1) 20%, transparent) calc(100% - var(--T) * 0.28),
     transparent 100%);
   -webkit-mask-image: conic-gradient(from -75deg at 50% 50%, transparent 0deg, rgba(0,0,0,0.38) 26deg, rgba(0,0,0,0.62) 62deg, #000 96deg, #000 112deg, rgba(0,0,0,0.6) 134deg, transparent 168deg 360deg);
   mask-image: conic-gradient(from -75deg at 50% 50%, transparent 0deg, rgba(0,0,0,0.38) 26deg, rgba(0,0,0,0.62) 62deg, #000 96deg, #000 112deg, rgba(0,0,0,0.6) 134deg, transparent 168deg 360deg);
   transform: rotate(var(--a, 0deg)); opacity: 0.85; transition: opacity 0.8s ease; }
 .k-universe .k-atm.k-atm-hot { --T: 5.5vw; opacity: 1;
-  background: radial-gradient(closest-side,
+  background: radial-gradient(closest-side in srgb,
     transparent calc(100% - var(--T) - 1px),
     rgba(255,226,180,0.9) calc(100% - var(--T)),
-    rgba(255,167,34,0.7) calc(100% - var(--T) * 0.85),
-    rgba(246,36,137,0.42) calc(100% - var(--T) * 0.5),
-    rgba(165,22,197,0.12) calc(100% - var(--T) * 0.2),
+    color-mix(in srgb, var(--k-g-4) 70%, transparent) calc(100% - var(--T) * 0.85),
+    color-mix(in srgb, var(--k-g-3) 42%, transparent) calc(100% - var(--T) * 0.5),
+    color-mix(in srgb, var(--k-g-2) 12%, transparent) calc(100% - var(--T) * 0.2),
     transparent 100%); }
 .k-universe[data-energized] .k-atm { opacity: 1; }
 .k-universe[data-motion] .k-atm { animation: k-ignite 2.8s cubic-bezier(0.2, 0.65, 0.3, 0.95) 0.5s backwards, k-sway var(--s, 70s) ease-in-out infinite alternate; }
@@ -115,11 +121,18 @@ const CSS = `
 .k-universe .k-planet { overflow: hidden; isolation: isolate;
   background: radial-gradient(closest-side, #020108 0%, #04030c 70%, #0a0620 100%); }
 .k-universe .k-body { position: absolute; inset: 0; border-radius: inherit;
-  background:
-    radial-gradient(closest-side, transparent calc(100% - 9vw), rgba(64,18,248,0.20) calc(100% - 4.5vw), rgba(165,22,197,0.28) calc(100% - 1.8vw), rgba(246,36,137,0.30) 100%); }
+  background: radial-gradient(closest-side in srgb,
+    transparent calc(100% - 9vw),
+    color-mix(in srgb, var(--k-g-1) 20%, transparent) calc(100% - 4.5vw),
+    color-mix(in srgb, var(--k-g-2) 28%, transparent) calc(100% - 1.8vw),
+    color-mix(in srgb, var(--k-g-3) 30%, transparent) 100%); }
 /* Limb brightening: a soft warm edge, strongest towards the sun and absent on the far side. It is a feathered gradient, not a line. */
 .k-universe .k-limb { position: absolute; inset: 0; border-radius: inherit; opacity: 0.95; transform: rotate(var(--a, 0deg));
-  background: radial-gradient(closest-side, transparent calc(100% - 3.4vw), rgba(246,36,137,0.30) calc(100% - 1.4vw), rgba(255,167,34,0.62) calc(100% - 0.45vw), rgba(255,226,180,0.9) 100%);
+  background: radial-gradient(closest-side in srgb,
+    transparent calc(100% - 3.4vw),
+    color-mix(in srgb, var(--k-g-3) 30%, transparent) calc(100% - 1.4vw),
+    color-mix(in srgb, var(--k-g-4) 62%, transparent) calc(100% - 0.45vw),
+    rgba(255,226,180,0.9) 100%);
   -webkit-mask-image: conic-gradient(from -75deg at 50% 50%, transparent 0deg, rgba(0,0,0,0.28) 30deg, rgba(0,0,0,0.5) 66deg, #000 100deg, #000 112deg, rgba(0,0,0,0.5) 138deg, transparent 170deg 360deg);
   mask-image: conic-gradient(from -75deg at 50% 50%, transparent 0deg, rgba(0,0,0,0.28) 30deg, rgba(0,0,0,0.5) 66deg, #000 100deg, #000 112deg, rgba(0,0,0,0.5) 138deg, transparent 170deg 360deg); }
 .k-universe[data-motion] .k-limb { animation: k-sway var(--s, 70s) ease-in-out infinite alternate; }
@@ -141,7 +154,11 @@ const CSS = `
 .k-universe .k-arm { position: absolute; inset: 0; transform: rotate(var(--a, 0deg)); transform-origin: 50% 50%; pointer-events: none; }
 .k-universe[data-motion] .k-arm[data-sway] { animation: k-sway var(--s, 70s) ease-in-out infinite alternate; }
 .k-universe .k-sunbloom { position: absolute; left: 50%; top: 0; width: 46vw; height: 11vw; transform: translate(-50%, -52%); mix-blend-mode: screen;
-  background: radial-gradient(closest-side, rgba(255,214,160,0.85), rgba(255,150,70,0.45) 30%, rgba(246,36,137,0.18) 62%, transparent 100%); }
+  background: radial-gradient(closest-side in srgb,
+    rgba(255,214,160,0.85),
+    rgba(255,150,70,0.45) 30%,
+    color-mix(in srgb, var(--k-g-3) 18%, transparent) 62%,
+    transparent 100%); }
 .k-universe .k-suncore { position: absolute; left: 50%; top: 0; width: 7vw; height: 1.8vw; transform: translate(-50%, -50%); mix-blend-mode: screen;
   background: radial-gradient(closest-side, rgba(255,250,235,0.95), rgba(255,200,130,0.55) 45%, transparent 100%); }
 .k-universe[data-motion] .k-sunbloom, .k-universe[data-motion] .k-suncore { animation: k-sun-rise 3.2s ease-out 0.9s backwards; }
@@ -155,10 +172,26 @@ const CSS = `
 .k-universe[data-motion] .k-stars { animation: k-fade-in 2.4s ease-out 0.2s backwards; }
 .k-universe[data-motion] .k-rise-in { animation: k-planet-rise 3.4s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 
+/* The Earth replaces the drawn planet at night. It overscans the sides so the pointer drift never shows an edge. */
+.k-universe .k-earth { display: none; position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 100%; transform: translateY(9%) scaleX(1.03); mix-blend-mode: screen; user-select: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 34%, #000 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 34%, #000 100%); }
+.dark .k-universe .k-earth { display: block; }
+.dark .k-universe .k-rise { display: none; }
+.k-universe[data-motion] .k-earth { animation: k-fade-in 1.8s ease-out 0.2s backwards; }
+
 /* Daylight: the same dusk, in pastels. */
-:root:not(.dark) .k-universe .k-sky { background: linear-gradient(180deg, rgba(64,18,248,0) 0%, rgba(64,18,248,0.05) 34%, rgba(165,22,197,0.07) 56%, rgba(246,36,137,0.08) 76%, rgba(255,167,34,0.10) 100%); }
+:root:not(.dark) .k-universe .k-sky { background: linear-gradient(180deg in srgb,
+    color-mix(in srgb, var(--k-g-1) 0%, transparent) 0%,
+    color-mix(in srgb, var(--k-g-1) 5%, transparent) 34%,
+    color-mix(in srgb, var(--k-g-2) 7%, transparent) 56%,
+    color-mix(in srgb, var(--k-g-3) 8%, transparent) 76%,
+    color-mix(in srgb, var(--k-g-4) 10%, transparent) 100%); }
 :root:not(.dark) .k-universe .k-planet { background: radial-gradient(closest-side, #cfc3ee 0%, #d9cff4 70%, #e6defa 100%); }
-:root:not(.dark) .k-universe .k-body { background: radial-gradient(closest-side, transparent calc(100% - 9vw), rgba(64,18,248,0.10) calc(100% - 4.5vw), rgba(165,22,197,0.16) calc(100% - 1.8vw), rgba(246,36,137,0.22) 100%); }
+:root:not(.dark) .k-universe .k-body { background: radial-gradient(closest-side in srgb,
+    transparent calc(100% - 9vw),
+    color-mix(in srgb, var(--k-g-1) 10%, transparent) calc(100% - 4.5vw),
+    color-mix(in srgb, var(--k-g-2) 16%, transparent) calc(100% - 1.8vw),
+    color-mix(in srgb, var(--k-g-3) 22%, transparent) 100%); }
 :root:not(.dark) .k-universe .k-shade { background: linear-gradient(180deg, transparent 0%, rgba(120,100,180,0.18) 24%, rgba(110,90,170,0.40) 60%); }
 :root:not(.dark) .k-universe .k-clouds { mix-blend-mode: multiply; opacity: 0.32; }
 :root:not(.dark) .k-universe .k-atm { opacity: 0.55; }
@@ -182,6 +215,8 @@ const CSS = `
   100% { opacity: 0; transform: translate(46vw, 21vw) rotate(24deg); }
 }
 @keyframes k-shimmer { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+/* The stars use inline animation shorthands. Pause in place so their phases survive scrolling. */
+#kretopia-hero[data-paused] .k-universe * { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
   .k-universe, .k-universe * { animation: none !important; transition: none !important; }
 }
@@ -265,6 +300,11 @@ export const HeroUniverse = memo(function HeroUniverse({ reducedMotion, pointerX
       {/* Scroll sinks the whole planet; the pointer then moves its parts at different depths. */}
       <motion.div className="absolute inset-0" style={moving && scroll ? { y: sink } : still}>
         <div className="k-tint" />
+
+        {/* Midnight shows the photographed Earth; Daylight keeps the drawn planet below. */}
+        <motion.div className="absolute inset-0" style={drift ? { x: planetX, y: planetY } : still}>
+          <img className="k-earth" src={earthUrl} alt="" width={1672} height={941} decoding="async" />
+        </motion.div>
 
         <motion.div className="absolute inset-0" style={drift ? { x: glowX, y: glowY } : still}>
           <div className="k-rise k-rise-in absolute inset-0" {...anim}>

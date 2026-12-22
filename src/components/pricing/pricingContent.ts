@@ -1,4 +1,5 @@
 import type { KretopiaIconName } from "./KretopiaIcon";
+import { SUBSCRIPTION_PRODUCTS } from "@/lib/subscriptionConfig";
 
 export interface CreativeCopy {
   name: string;
@@ -87,4 +88,51 @@ export const COMPANY_FAQS = [
   ["What if our organisation has more complex requirements?", "Contact Kretopia to discuss your team structure, creative workflows, and access needs."],
   ["Is pricing available for companies?", "Company access options and commercial terms are provided through direct enquiry until public plans are confirmed."],
   ["Can creative professionals use Kretopia independently?", "Yes. Individual creatives can explore the separate Creator plans."],
+];
+
+// Public pricing page (added with the public-pages integration). CREATIVE_FAQS above is unchanged for the Subscription page.
+const usd = (value: number, decimals = 0) => `$${value.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+
+/** Answers that quote a price are built from the same configuration as the cards, so they cannot drift. */
+export const getCreativeFaqs = (): string[][] => {
+  const { pro, creator_pro, founder } = SUBSCRIPTION_PRODUCTS;
+  return [
+    ["Is Spark really free?", "Spark is Kretopia's free starting plan, with access to selected discovery and creative tools subject to the included usage limits. No payment is required."],
+    ["What's the difference between Creator and Creator+?", "Creator focuses on more frequent discovery and practical assistance. Creator+ offers higher usage limits and access to more advanced workflows. The comparison above lists what each plan includes."],
+    ["How does yearly billing work?", `Yearly billing is an alternative to monthly billing for Creator and Creator+. Creator is ${usd(pro.yearlyPrice)} billed once a year (${usd(pro.yearlyPrice / 12, 2)} a month equivalent) instead of ${usd(pro.price)} a month. Creator+ is ${usd(creator_pro.yearlyPrice)} billed once a year (${usd(creator_pro.yearlyPrice / 12, 2)} a month equivalent) instead of ${usd(creator_pro.price)} a month. Spark and Founder do not change with the billing period.`],
+    ["Is Founder a monthly subscription?", `No. Founder is a one-time purchase of ${usd(founder.price)} that includes lifetime access to the Creator plan. Other Founder benefits are subject to the Founder offer terms.`],
+    ["Are there additional platform fees?", "Certain transactions may be subject to platform fees. Applicable rates and conditions should be clearly presented before a transaction is completed."],
+    ["Who bills my subscription?", "Subscriptions are billed by our payment provider, who handles tax and receipts. The Terms set out the conditions that apply."],
+    ["Looking for hiring or business tools?", "Explore Kretopia's options for companies and organisations."],
+  ];
+};
+
+/** The comparison, by product family. A dash means nothing further is listed for that plan on its card. Columns: Spark, Creator, Creator+, Founder. */
+export const COMPARISON_GROUPS: { family: string; rows: [string, [string, string, string, string]][] }[] = [
+  {
+    family: "Kreto",
+    rows: [
+      ["Kreto Talk", ["15 minutes/day", "Up to 2 hours/day, with memory", "Up to 10 hours/day, with long-term memory", "Creator plan included"]],
+      ["Kreto-assisted work", ["—", "Project proposals, with your approval before action", "Advanced AI-assisted project workflows", "Creator plan included"]],
+    ],
+  },
+  {
+    family: "Opportunities",
+    rows: [
+      ["Smart Gig Scout", ["Weekly preview", "Daily discovery", "Priority discovery and saved shortlists", "Creator plan included"]],
+      ["Discovery and applications", ["20 discovery swipes per day", "AI-assisted cover letter drafts", "—", "Creator plan included"]],
+    ],
+  },
+  {
+    family: "Presence and tools",
+    rows: [
+      ["Credits and templates", ["Claim credits for your creative work", "—", "Access to nine premium site templates", "—"]],
+    ],
+  },
+  {
+    family: "Founder access",
+    rows: [
+      ["Access and benefits", ["—", "—", "—", "Lifetime Creator access, priority access to selected new creator tools, special access to eligible events and opportunities, and founder-specific benefits subject to the applicable terms"]],
+    ],
+  },
 ];
