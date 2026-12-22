@@ -63,4 +63,5 @@ export const template = {
       : `Your week on Kretopia`,
   displayName: 'Day-2 engagement nudge',
   previewData: { name: 'Marlon', gigCount: 3, profileViews: 12, role: 'Photographer' },
+  bulk: true,
 } satisfies TemplateEntry

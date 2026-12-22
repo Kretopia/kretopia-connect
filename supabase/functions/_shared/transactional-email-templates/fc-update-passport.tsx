@@ -44,4 +44,5 @@ export const template = {
   subject: 'Two minutes to bring your Passport up to date',
   displayName: 'Update your Passport (existing accounts, prepared, not sent)',
   previewData: { name: 'Jane' },
+  bulk: true,
 } satisfies TemplateEntry

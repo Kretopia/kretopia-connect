@@ -50,4 +50,5 @@ export const template = {
   subject: 'A quick note from Ethan, founder of Kretopia',
   displayName: 'Re-engagement (dormant users)',
   previewData: { name: 'Jane', daysInactive: 14, activeGigsCount: 14 },
+  bulk: true,
 } satisfies TemplateEntry
