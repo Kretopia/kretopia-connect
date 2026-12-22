@@ -60,8 +60,8 @@ export function appFooter(pathname: string, signedIn: boolean): AppFooterVariant
   if (!appChrome(pathname, signedIn).showNavbar) return null;
   // Today: a signed-out visitor sees the Landing page there, which ends in its own footer.
   if (pathname === "/") return signedIn ? "balanced" : null;
-  if (DEFAULT_FOOTER_PATHS.has(pathname)) return "default";
-  if (LEGAL_FOOTER_PATHS.has(pathname) || PUBLIC_PAGE_FOOTER_PATHS.has(pathname)) return "balanced";
+  if (DEFAULT_FOOTER_PATHS.has(pathname) || PUBLIC_PAGE_FOOTER_PATHS.has(pathname)) return "default";
+  if (LEGAL_FOOTER_PATHS.has(pathname)) return "balanced";
   if (FEATURE_FOOTER_PATHS.has(pathname) || FEATURE_FOOTER_PATTERNS.some((pattern) => pattern.test(pathname))) return "balanced";
   return null;
 }

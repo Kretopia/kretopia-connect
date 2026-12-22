@@ -99,8 +99,8 @@ describe("appFooter: the Landing page's footer, drawn once by the layout", () =>
 
   it("draws the one footer under the public pages, which never draw their own", () => {
     for (const path of ["/for-creatives", "/for-companies", "/meet-kreto", "/meet-krepay", "/creative-passport", "/about", "/contact", "/pricing"]) {
-      expect(appFooter(path, true), path).toBe("balanced");
-      expect(appFooter(path, false), path).toBe("balanced");
+      expect(appFooter(path, true), path).toBe("default");
+      expect(appFooter(path, false), path).toBe("default");
     }
   });
 
