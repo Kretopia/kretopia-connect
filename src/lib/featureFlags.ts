@@ -18,6 +18,9 @@ export type FeatureFlag =
   | "FEATURE_PAID_STAGE_TICKETS"
   // Off until the CEO publishes it: the public SEE Events Bali Awards hub (/see-awards). While off the route sends visitors home.
   | "FEATURE_SEE_AWARDS"
+  // The waving Kreto of the public hero wears a Christmas hat and holds a present, gone by itself after its last day. The published site is switched in
+  // src/config/christmasKreto.ts (a published build receives no variables); VITE_FEATURE_CHRISTMAS_KRETO=true turns it on for local work and tests only.
+  | "FEATURE_CHRISTMAS_KRETO"
   // Off until the Founding Circle review team is ready: the admin review console (/admin/founding-circle). While off the route sends visitors home.
   | "FEATURE_FOUNDING_CIRCLE_ADMIN"
   // Off until the Founding Circle go/no-go (decision log, Bible p.30): the public programme page (/founding-circle), the candidate status

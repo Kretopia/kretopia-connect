@@ -88,53 +88,78 @@ import { trackLandingCta } from "@/lib/landingFunnel";
 import { GlassCta } from "@/components/public/PublicCta";
 import { HeroUniverse, type HeroTint } from "@/components/landing/kretopia/HeroUniverse";
 import { HeroPromptRotator } from "@/components/landing/kretopia/HeroPromptRotator";
+import { isChristmasKretoOn } from "@/config/christmasKreto";
 import type { HeroPrompt } from "@/lib/heroJourneys";
 import { DEFAULT_SEARCH_SCOPE, HERO_TOPICS, HERO_TOPIC_PLACEHOLDER, type SearchScope } from "@/lib/heroSearchScope";
 // HD artwork imported through Vite: hashed URL in production, no hand-written path to maintain.
 // Both files are well over 4 KB, so never inlined as base64.
 import kretoBodyUrl from "@/assets/brand/kreto/hero-wave-hd-body.webp";
 import kretoArmUrl from "@/assets/brand/kreto/hero-wave-hd-arm.webp";
+import christmasBodyUrl from "@/assets/brand/kreto/christmas-wave-body.webp";
+import christmasArmUrl from "@/assets/brand/kreto/christmas-wave-arm.webp";
 
 /* -------------------------------------------------------------------------- */
 /*  Kreto mascot — the official 3D render, waving: still body, waving hand     */
 /* -------------------------------------------------------------------------- */
 
-/** The art is cut from the official render (kreto-mascot-hero-wave.png, 1378x1141: the same character
+/** One drawing of him, in two layers. The waving art is cut from the official render (kreto-mascot-hero-wave.png, 1378x1141: the same character
  *  as the base Kreto and Flying), not from the 768px chibi art the hero used before, so at 300px it is
  *  still downscaled on a 2x screen instead of stretched. `body` = Kreto without his forearm + hand,
  *  a 908x1076 canvas; `arm` = that forearm + hand (267x316 at 641,344 of the same canvas, same pixels,
  *  overlapping the joint by a few px so the two layers never leave a seam). */
-const ART = { w: 908, h: 1076 } as const;
-const ARM = { x: 641, y: 344, w: 267, h: 316, pivotX: 39, pivotY: 270 } as const; // pivot = elbow, in arm px
+interface KretoArt {
+  bodyUrl: string;
+  armUrl: string;
+  /** Canvas size, in px. Everything below is in the same px. */
+  w: number;
+  h: number;
+  arm: { x: number; y: number; w: number; h: number; pivotX: number; pivotY: number }; // pivot = elbow, in arm px
+  helmetPx: number;
+  right: string;
+  /** Where the shadow under his feet lies in the box. */
+  shadow: string;
+}
+
+const WAVING: KretoArt = {
+  bodyUrl: kretoBodyUrl, armUrl: kretoArmUrl, w: 908, h: 1076,
+  arm: { x: 641, y: 344, w: 267, h: 316, pivotX: 39, pivotY: 270 },
+  helmetPx: 754, right: "-5%", shadow: "left-[26%] w-[46%]",
+};
+
+/** The same character in the same pose with a hat and a present, supplied by the founders and cut the same way (docs/product/CHRISTMAS_KRETO.md).
+ *  `right` puts his helmet exactly where the waving one's is; the hat rises above the box and its pompom hangs to his left. */
+const CHRISTMAS: KretoArt = {
+  bodyUrl: christmasBodyUrl, armUrl: christmasArmUrl, w: 920, h: 1187,
+  arm: { x: 706, y: 526, w: 214, h: 261, pivotX: 37, pivotY: 206 },
+  helmetPx: 667, right: "-0.8%", shadow: "left-[36%] w-[51%]",
+};
 
 /** Waving and Flying share one box (180px, 300px from 1440px). The figure is fitted so his helmet is
  *  0.65 of the box wide (Flying's is 0.677): his silhouette is then within ~7% of Flying's height and
- *  the takeoff swap does not jump. 754 = the helmet's width in canvas px. His raised hand reaches 5%
- *  past the box's right edge; his feet sit on the box's bottom edge. */
-const HELMET_PX = 754;
+ *  the takeoff swap does not jump. `helmetPx` = the helmet's width in canvas px. The waving Kreto's raised
+ *  hand reaches 5% past the box's right edge; his feet sit on the box's bottom edge. */
 const HELMET_OF_BOX = 0.65;
-const FIT = HELMET_OF_BOX / HELMET_PX;
-const FIGURE_STYLE: CSSProperties = {
-  width: `${ART.w * FIT * 100}%`,
-  height: `${ART.h * FIT * 100}%`,
-  right: "-5%",
+const figureStyle = ({ w, h, helmetPx, right }: KretoArt): CSSProperties => ({
+  width: `${((w * HELMET_OF_BOX) / helmetPx) * 100}%`,
+  height: `${((h * HELMET_OF_BOX) / helmetPx) * 100}%`,
+  right,
   bottom: "-1%",
-};
+});
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
 
 /** The arm sits exactly over the body at rest. Everything is in % of the canvas, so it follows the
  *  180px / 300px box with no JS measuring. `will-change` keeps this layer on the compositor. */
-const ARM_STYLE: CSSProperties = {
-  left: pct(ARM.x, ART.w),
-  top: pct(ARM.y, ART.h),
-  width: pct(ARM.w, ART.w),
-  height: pct(ARM.h, ART.h),
-};
-const ARM_IMG_STYLE: CSSProperties = {
-  transformOrigin: `${pct(ARM.pivotX, ARM.w)} ${pct(ARM.pivotY, ARM.h)}`,
+const armStyle = ({ arm, w, h }: KretoArt): CSSProperties => ({
+  left: pct(arm.x, w),
+  top: pct(arm.y, h),
+  width: pct(arm.w, w),
+  height: pct(arm.h, h),
+});
+const armImgStyle = ({ arm }: KretoArt): CSSProperties => ({
+  transformOrigin: `${pct(arm.pivotX, arm.w)} ${pct(arm.pivotY, arm.h)}`,
   willChange: "transform",
-};
+});
 
 /** One fast wave (~1.1 s, ~3 swings, fading out): [time ms, degrees].
  *  Negative = toward Kreto's head, positive = outward; rest (0°) is the outer limit of the swing, so
@@ -169,16 +194,18 @@ const PERSPECTIVE_PX = 900;
 /** A layer moved toward the viewer by z is magnified by P / (P - z) about the perspective origin (the
  *  figure's centre). Scaling it by the inverse about that same point, written in the arm's own box,
  *  keeps the forearm exactly on his body at rest; only a turn reveals the offset. */
-const ARM_FRONT_STYLE: CSSProperties = {
+const armFrontStyle = ({ arm, w, h }: KretoArt): CSSProperties => ({
   transform: `translateZ(${ARM_DEPTH_PX}px) scale(${(PERSPECTIVE_PX - ARM_DEPTH_PX) / PERSPECTIVE_PX})`,
-  transformOrigin: `${pct(ART.w / 2 - ARM.x, ARM.w)} ${pct(ART.h / 2 - ARM.y, ARM.h)}`,
-};
+  transformOrigin: `${pct(w / 2 - arm.x, arm.w)} ${pct(h / 2 - arm.y, arm.h)}`,
+});
 
 const KretoWave = memo(function KretoWave({
+  art,
   reducedMotion,
   pointerX,
   pointerY,
 }: {
+  art: KretoArt;
   reducedMotion: boolean;
   /** The hero's smoothed pointer position, 0..1 across the section. */
   pointerX: MotionValue<number>;
@@ -247,14 +274,14 @@ const KretoWave = memo(function KretoWave({
     >
       {/* Soft contact shadow under his feet: grounds the figure instead of leaving it on the page. */}
       <div
-        className={`absolute bottom-[1%] left-[26%] h-[7%] w-[46%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(24,10,52,0.34),transparent)] blur-[3px] transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
+        className={`absolute bottom-[1%] ${art.shadow} h-[7%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(24,10,52,0.34),transparent)] blur-[3px] transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
       />
 
       {/* The figure box carries the perspective; inside it he turns toward the pointer and his forearm
           sits in front of his body, so the turn shows depth. All of it is compositor work. */}
       <div
         className={`absolute transition-opacity duration-300 ${ready ? "opacity-100" : "opacity-0"}`}
-        style={{ ...FIGURE_STYLE, perspective: PERSPECTIVE_PX }}
+        style={{ ...figureStyle(art), perspective: PERSPECTIVE_PX }}
       >
         <motion.div
           className="absolute inset-0"
@@ -268,10 +295,10 @@ const KretoWave = memo(function KretoWave({
         >
           <img
             ref={bodyRef}
-            src={kretoBodyUrl}
+            src={art.bodyUrl}
             alt=""
-            width={ART.w}
-            height={ART.h}
+            width={art.w}
+            height={art.h}
             loading="eager"
             {...{ fetchpriority: "high" }}
             decoding="async"
@@ -279,16 +306,16 @@ const KretoWave = memo(function KretoWave({
             onLoad={checkReady}
             className="absolute inset-0 h-full w-full select-none"
           />
-          <div className="absolute" style={reducedMotion ? ARM_STYLE : { ...ARM_STYLE, ...ARM_FRONT_STYLE }}>
+          <div className="absolute" style={reducedMotion ? armStyle(art) : { ...armStyle(art), ...armFrontStyle(art) }}>
             <img
               ref={armRef}
-              src={kretoArmUrl}
+              src={art.armUrl}
               alt=""
               loading="eager"
               decoding="async"
               draggable={false}
               onLoad={checkReady}
-              style={ARM_IMG_STYLE}
+              style={armImgStyle(art)}
               className="block h-full w-full select-none"
             />
           </div>
@@ -322,6 +349,7 @@ export const KretopiaHero = () => {
   const [finePointer, setFinePointer] = useState(false);
   const [paused, setPaused] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [christmas] = useState(() => isChristmasKretoOn());
 
   // Pause the sky in place and stop the prompt timer while the hero is out of view.
   useEffect(() => {
@@ -511,7 +539,7 @@ export const KretopiaHero = () => {
 
       {/* Big main Kreto figure — Kreto_06_Waving (HD), still body + waving hand, same
           sizes and position as the former KretoCharacter: 180px (lg) → 300px (≥1440px). */}
-      <KretoWave reducedMotion={reducedMotion} pointerX={smoothX} pointerY={smoothY} />
+      <KretoWave art={christmas ? CHRISTMAS : WAVING} reducedMotion={reducedMotion} pointerX={smoothX} pointerY={smoothY} />
 
       {/* bottom dissolve to next section */}
       <div
