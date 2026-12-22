@@ -1,6 +1,7 @@
 import { requireServiceRole } from '../_shared/guard.ts'
 import { sendLovableEmail } from 'npm:@lovable.dev/email-js'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { BULK_GATE_FLAG, BULK_GATE_LOG_PREFIX, bulkGateEnabled, checkBulkGate } from '../_shared/bulkEmailPolicy.ts'
 
 const MAX_RETRIES = 5
 const DEFAULT_BATCH_SIZE = 10
@@ -230,6 +231,37 @@ Deno.serve(async (req) => {
           })
           if (dupDelError) {
             console.error('Failed to delete duplicate message from queue', { queue, msg_id: msg.msg_id, code: dupDelError.code, message: dupDelError.message })
+          }
+          continue
+        }
+      }
+
+      // A bulk message waits in the queue between being accepted and being sent, so a person may have opted out in between. Ask the shared gate again,
+      // right before sending (off unless BULK_EMAIL_GATE is "on"; the transactional queue only; auth emails are never gated). A refused message is
+      // dropped and logged; if the gate cannot be asked, it stays in the queue and is not sent now (the TTL still expires it).
+      if (queue === 'transactional_emails') {
+        const gate = await checkBulkGate(supabase, {
+          enabled: bulkGateEnabled(Deno.env.get(BULK_GATE_FLAG)),
+          bulk: payload.bulk === true,
+          email: payload.to,
+          template: payload.label,
+          messageId: payload.message_id,
+        })
+        if (!gate.allow) {
+          if (gate.retryable) {
+            console.warn('Bulk gate unavailable, message left in the queue', { queue, msg_id: msg.msg_id })
+            continue
+          }
+          await supabase.from('email_send_log').insert({
+            message_id: payload.message_id,
+            template_name: payload.label || 'unknown',
+            recipient_email: payload.to,
+            status: 'suppressed',
+            error_message: `${BULK_GATE_LOG_PREFIX}${gate.reason}`,
+          })
+          const { error: gateDelError } = await supabase.rpc('delete_email', { queue_name: queue, message_id: msg.msg_id })
+          if (gateDelError) {
+            console.error('Failed to delete gated message from queue', { queue, msg_id: msg.msg_id, code: gateDelError.code, message: gateDelError.message })
           }
           continue
         }

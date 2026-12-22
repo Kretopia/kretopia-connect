@@ -7,6 +7,7 @@ import { identifyCaller } from '../_shared/identifyCaller.ts'
 import { authorizeTransactionalSend, type EmailPolicyDeps } from '../_shared/transactionalEmailPolicy.ts'
 
 import { corsFor } from '../_shared/guard.ts';
+import { BULK_GATE_FLAG, BULK_GATE_LOG_PREFIX, bulkGateEnabled, checkBulkGate } from '../_shared/bulkEmailPolicy.ts'
 // Configuration baked in at scaffold time — do NOT change these manually.
 // SENDER_DOMAIN / FROM_DOMAIN live in _shared/emailSender.ts: they must belong together
 // (the email API rejects a From domain that does not align with the sender domain) and each
@@ -251,6 +252,30 @@ Deno.serve(async (req) => {
     )
   }
 
+  // 2b. Bulk templates only, and only while BULK_EMAIL_GATE is "on" (off = nothing here runs): ask the shared gate (suppression, used unsubscribe link,
+  // email preferences, one bulk email per person per cap window). Fail-closed: if the gate cannot be asked, the bulk message is not sent.
+  const bulkGate = await checkBulkGate(supabase, {
+    enabled: bulkGateEnabled(Deno.env.get(BULK_GATE_FLAG)),
+    bulk: template.bulk === true,
+    email: effectiveRecipient,
+    template: templateName,
+    messageId,
+  })
+  if (!bulkGate.allow) {
+    await supabase.from('email_send_log').insert({
+      message_id: messageId,
+      template_name: templateName,
+      recipient_email: effectiveRecipient,
+      status: 'suppressed',
+      error_message: `${BULK_GATE_LOG_PREFIX}${bulkGate.reason}`,
+    })
+    console.log('Bulk email refused by the gate', { templateName, reason: bulkGate.reason })
+    return new Response(
+      JSON.stringify({ success: false, reason: `bulk_gate_${bulkGate.reason}` }),
+      { status: bulkGate.retryable ? 503 : 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+  }
+
   // 3. Get or create unsubscribe token (one token per email address)
   const normalizedEmail = effectiveRecipient.toLowerCase()
   let unsubscribeToken: string
@@ -413,6 +438,7 @@ Deno.serve(async (req) => {
       text: plainText,
       purpose: 'transactional',
       label: templateName,
+      ...(template.bulk === true ? { bulk: true } : {}),
       idempotency_key: idempotencyKey,
       unsubscribe_token: unsubscribeToken,
       queued_at: new Date().toISOString(),

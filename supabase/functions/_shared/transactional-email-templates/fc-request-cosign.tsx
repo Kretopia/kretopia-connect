@@ -44,4 +44,5 @@ export const template = {
   subject: 'Ask someone who worked with you to co-sign a credit',
   displayName: 'Request a co-sign (existing accounts, prepared, not sent)',
   previewData: { name: 'Jane' },
+  bulk: true,
 } satisfies TemplateEntry

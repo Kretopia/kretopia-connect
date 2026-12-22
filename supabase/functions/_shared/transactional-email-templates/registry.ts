@@ -7,6 +7,8 @@ export interface TemplateEntry {
   to?: string
   displayName?: string
   previewData?: Record<string, any>
+  /** A bulk (non-transactional) kind: the shared gate (suppression, opt-out, one bulk email per person per window) is asked before it is sent. Keep in step with bulk_email_policy() in the SQL; a test fails if they differ. */
+  bulk?: true
 }
 
 import { template as applicationConfirmation } from './application-confirmation.tsx'

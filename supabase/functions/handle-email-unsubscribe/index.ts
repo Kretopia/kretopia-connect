@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 
 import { corsFor, safeError } from '../_shared/guard.ts';
 import { publicPerimeter } from '../_shared/publicPerimeter.ts';
+import { tokenFromForm } from '../_shared/unsubscribeRequest.ts';
 
 Deno.serve(async (req) => {
   const corsHeaders = corsFor(req);
@@ -39,15 +40,9 @@ Deno.serve(async (req) => {
     const contentType = req.headers.get('content-type') ?? ''
     if (contentType.includes('application/x-www-form-urlencoded')) {
       const formText = await req.text()
-      const params = new URLSearchParams(formText)
       // For one-click, token comes from query param (already set above).
       // Otherwise, token may be in the form body.
-      if (!params.get('List-Unsubscribe')) {
-        const formToken = params.get('token')
-        if (formToken) {
-          token = formToken
-        }
-      }
+      token = tokenFromForm(token, formText)
     } else {
       // JSON body (from the app's unsubscribe page)
       try {

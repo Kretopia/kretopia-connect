@@ -42,4 +42,5 @@ export const template = {
   subject: "Your creative profile is 90% done — let's finish it",
   displayName: 'Onboarding reminder (24h)',
   previewData: { name: 'Marlon' },
+  bulk: true,
 } satisfies TemplateEntry
