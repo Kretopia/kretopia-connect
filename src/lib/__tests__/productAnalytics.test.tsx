@@ -16,6 +16,7 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: auth.user }) 
 
 import { buildEvent, EVENT_ALLOWLIST, isoWeek, trackAppOpened, trackCosignRequested, trackPassportStarted, trackProjectCreated, trackSignup, type ProductEvent } from "@/lib/productAnalytics";
 import { useProductAnalytics } from "@/hooks/useProductAnalytics";
+import { isPosthogConfigured, POSTHOG_PUBLISHED, posthogKey } from "@/lib/posthogConfig";
 
 const ID = "11111111-2222-4333-8444-555555555555", OTHER = "99999999-2222-4333-8444-555555555555", KEY = "phc_syntheticKey123";
 const NOW = new Date("2026-12-22T10:00:00Z"), SENT = "kretopia:product-analytics-sent", CONSENT = "kretopia:cookie-consent";
@@ -182,6 +183,23 @@ describe("consent: a yes to Kretopia's own measurement is not a yes to PostHog",
     env({ VITE_FEATURE_POSTHOG: undefined }); expect(hasAnalyticsConsent()).toBe(true);
     __resetCookieConsentMemory();
     for (const v of [0, 3]) { store(v, true); expect(hasAnalyticsConsent(), String(v)).toBe(false); }
+  });
+});
+
+describe("the switch in code: a published build receives no variables", () => {
+  const none = () => env({ VITE_FEATURE_POSTHOG: undefined, VITE_POSTHOG_KEY: undefined });
+  it("needs both the switch and a public project key", () => {
+    none();
+    expect(isPosthogConfigured({ enabled: true, key: KEY })).toBe(true);
+    for (const p of [{ enabled: false, key: KEY }, { enabled: true, key: "" }, { enabled: true, key: "phx_personalKey123" }]) expect(isPosthogConfigured(p), p.key).toBe(false);
+  });
+  it("sends with the key written in code, and a local key wins over it", async () => {
+    const before = { ...POSTHOG_PUBLISHED };
+    try {
+      none(); Object.assign(POSTHOG_PUBLISHED, { enabled: true, key: KEY }); saveCookieConsent(true);
+      await trackSignup(ID); expect(sent().map((e) => e.api_key)).toEqual([KEY]);
+      env({ VITE_POSTHOG_KEY: "phc_localKey4567890" }); expect(posthogKey()).toBe("phc_localKey4567890");
+    } finally { Object.assign(POSTHOG_PUBLISHED, before); }
   });
 });
 

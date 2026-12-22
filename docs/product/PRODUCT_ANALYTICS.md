@@ -1,6 +1,6 @@
 # Product analytics (PostHog EU): slice 5
 
-**Status: built, switched off, nothing ever sent.** It needs approved consent wording, a PostHog EU project and two build settings. While off there is no request, no storage, and the cookie dialog is exactly as before.
+**Status: built, switched off, nothing ever sent.** It needs approved consent wording, a PostHog EU project and one small pull request. While off there is no request, no storage, and the cookie dialog is exactly as before.
 
 ## What leaves, and only this
 
@@ -68,10 +68,10 @@ Two things to decide about it: these rows are written **without** the cookie cho
 
 1. CEO and legal approve the dialog wording (marked DRAFT in `CookieConsentDialog.tsx`), the PostHog data processing agreement, the retention window, and a line in the Privacy Policy, which names no provider today.
 2. In PostHog **EU**: create the project, check that *Discard client IP data* is on, set UTC and Monday, set the events retention window.
-3. In Lovable's build settings: `VITE_POSTHOG_KEY` = the project key (starts with `phc_`; public by design; a personal `phx_` key is refused) and `VITE_FEATURE_POSTHOG=true`. Publish.
+3. By pull request, in `src/lib/posthogConfig.ts`: `POSTHOG_PUBLISHED = { enabled: true, key: "phc_…" }` with the project key (public by design; a personal `phx_` key is refused). Merge, publish. **Variables set in Lovable do not work:** a published build receives none. `VITE_FEATURE_POSTHOG` and `VITE_POSTHOG_KEY` are for local runs and tests.
 4. On the live site, accept in the dialog with a test account and check that one event arrives with no IP, no location and no property beyond those listed.
 
-Preview hosts, `*.lovable.app` and localhost never send. **Roll back:** remove `VITE_FEATURE_POSTHOG` and publish.
+Preview hosts, `*.lovable.app` and localhost never send. **Roll back:** `enabled: false` in the same file, merge, publish.
 
 ## Deleting a person
 
