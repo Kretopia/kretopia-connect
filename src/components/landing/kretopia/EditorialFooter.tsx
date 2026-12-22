@@ -112,6 +112,8 @@ const scrollToTop = (from: HTMLElement) => {
 export const EditorialFooter = ({ variant = "default" }: { variant?: "default" | "balanced" }) => {
   const balanced = variant === "balanced";
   const { user } = useAuth();
+  // A visitor gets the even grid (brand block + four equal columns, two by two on a phone) whichever variant the page asks for; a member keeps the layout they had.
+  const even = balanced || !user;
   const base = balanced ? BALANCED_COLUMNS : COLUMNS;
   const columns = user ? base : base.map((col) => ({ ...col, links: col.links.map((link) => (VISITOR_LINKS[link.label] ? { ...link, to: VISITOR_LINKS[link.label] } : link)) }));
   return (
@@ -121,12 +123,12 @@ export const EditorialFooter = ({ variant = "default" }: { variant?: "default" |
       <div className="mx-auto max-w-[1320px] px-5 sm:px-8 lg:px-12 pt-16 sm:pt-20 pb-8">
         <div
           className={
-            balanced
+            even
               ? "grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4 sm:gap-x-8 lg:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))] lg:gap-x-12"
               : "grid gap-10 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_repeat(4,minmax(0,auto))] lg:gap-x-16"
           }
         >
-          <div className={balanced ? "col-span-2 max-w-xs sm:col-span-4 lg:col-span-1" : "max-w-xs"}>
+          <div className={even ? "col-span-2 max-w-xs sm:col-span-4 lg:col-span-1" : "max-w-xs"}>
             <BrandLogo size="md" showBeta linkToHome="/landing" />
             <p
               className="mt-6 text-xl sm:text-2xl font-semibold text-white leading-snug"
@@ -135,7 +137,7 @@ export const EditorialFooter = ({ variant = "default" }: { variant?: "default" |
               Creative work should lead somewhere.
             </p>
             <p
-              className="mt-4 text-sm text-white/50 leading-relaxed"
+              className="mt-4 text-sm text-white/65 leading-relaxed"
               style={{ fontFamily: "'Satoshi', 'Inter', sans-serif" }}
             >
               Kretopia connects creative identity, work, opportunity and professional continuity.
@@ -145,18 +147,18 @@ export const EditorialFooter = ({ variant = "default" }: { variant?: "default" |
           {columns.map((col) => (
             <nav key={col.heading} aria-label={col.heading}>
               <p
-                className="text-[11px] font-bold uppercase tracking-[0.22em] text-white/60"
+                className="text-[11px] font-bold uppercase tracking-[0.22em] text-white/80"
                 style={{ fontFamily: "'Satoshi', 'Inter', sans-serif" }}
               >
                 {col.heading}
               </p>
-              <ul className="mt-5 space-y-3">
+              <ul className="mt-4 space-y-1">
                 {col.links.map((link) => (
                   <li key={link.label}>
                     {link.external ? (
                       <a
                         href={link.to}
-                        className="text-sm text-white/55 hover:text-white transition-colors"
+                        className="-mx-1 block rounded px-1 py-1.5 text-sm text-white/70 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         style={{ fontFamily: "'Satoshi', 'Inter', sans-serif" }}
                       >
                         {link.label}
@@ -164,7 +166,7 @@ export const EditorialFooter = ({ variant = "default" }: { variant?: "default" |
                     ) : (
                       <Link
                         to={link.to}
-                        className="text-sm text-white/55 hover:text-white transition-colors"
+                        className="-mx-1 block rounded px-1 py-1.5 text-sm text-white/70 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         style={{ fontFamily: "'Satoshi', 'Inter', sans-serif" }}
                       >
                         {link.label}
@@ -178,11 +180,11 @@ export const EditorialFooter = ({ variant = "default" }: { variant?: "default" |
         </div>
 
         {!user && (
-          <div className="mt-10 flex justify-end">
+          <div className="mt-8 flex justify-end">
             <button
               type="button"
               onClick={(event) => scrollToTop(event.currentTarget)}
-              className="inline-flex min-h-11 items-center gap-2 rounded text-sm text-white/55 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-11 items-center gap-2 rounded text-sm text-white/70 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               style={{ fontFamily: "'Satoshi', 'Inter', sans-serif" }}
             >
               Back to top
@@ -198,20 +200,20 @@ export const EditorialFooter = ({ variant = "default" }: { variant?: "default" |
           className={user ? "mt-14 h-px w-full" : "mt-4 h-px w-full"}
           style={{
             background:
-              "linear-gradient(90deg, #2A0FD9, #4812F5, #9413D2, #E0179C, #FF3D7A, #FEA61A)",
+              "var(--k-seam-h)",
             opacity: 0.45,
           }}
         />
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <p
-            className="text-xs text-white/50"
+            className="text-xs text-white/65"
             style={{ fontFamily: "'Satoshi', 'Inter', sans-serif" }}
           >
             © {new Date().getFullYear()} Kretopia
           </p>
           <p
-            className="text-[10px] uppercase tracking-[0.28em] text-white/50"
+            className="text-[10px] uppercase tracking-[0.28em] text-white/65"
             style={{ fontFamily: "'Satoshi', 'Inter', sans-serif" }}
           >
             Made for creators · Worldwide
