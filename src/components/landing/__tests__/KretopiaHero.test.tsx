@@ -218,6 +218,25 @@ describe("KretopiaHero — Kreto Universe", () => {
     for (const img of Array.from(sky.querySelectorAll("img"))) expect(img.getAttribute("alt")).toBe("");
   });
 
+  it("in Daylight the Earth is cut along its own curve, never by a straight line that leaves a band of night sky", () => {
+    const { container } = renderHero();
+    const sky = container.querySelector("[data-universe]") as HTMLElement;
+    const css = sky.querySelector("style")!.textContent!;
+    const earth = sky.querySelector<HTMLImageElement>("img.k-earth")!;
+    for (const name of [".k-earth", ".k-earth-foot"]) {
+      const rule = css.match(new RegExp(`:root:not\\(\\.dark\\) \\.k-universe \\${name} \\{([^}]*)\\}`))![1];
+      // Sized and placed like the image itself (object-fit: cover, bottom centre), so the curve fits at every width.
+      const mask = rule.match(/ mask: url\("data:image\/svg\+xml,([^"]+)"\) 50% 100% \/ cover no-repeat;/)!;
+      expect(mask, name).not.toBeNull();
+      const svg = decodeURIComponent(mask[1]);
+      expect(svg).toContain(`width="${earth.getAttribute("width")}" height="${earth.getAttribute("height")}"`);
+      expect(svg).toContain("<radialGradient");
+      expect(rule).not.toMatch(/mask[^;]*linear-gradient/);
+    }
+    expect(css).toMatch(/\.k-universe \.k-earth \{[^}]*object-fit: cover; object-position: 50% 100%/);
+    expect(css).toMatch(/\.k-universe \.k-earth-foot \{ display: none; \}/); // Midnight has none
+  });
+
   it("has no orbit line and no satellites: the planet stands on its own", () => {
     const { container } = renderHero();
     const sky = container.querySelector("[data-universe]") as HTMLElement;
