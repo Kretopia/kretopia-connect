@@ -64,6 +64,14 @@ function makeCities() {
   return dots;
 }
 
+/** The planet inside hero-earth.webp (1672x941): a circle fitted on its bright limb, soft over the last few px of glow. Refit it if the photo changes. */
+const EARTH_DISC = { cx: 824.7, cy: 2574, r: 1911.5, glow: 9 } as const;
+const EARTH_MASK = (() => {
+  const { cx, cy, r, glow } = EARTH_DISC, R = r + glow;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 1672 941"><radialGradient id="g" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${R}"><stop offset="${(r / R).toFixed(5)}"/><stop offset="1" stop-opacity="0"/></radialGradient><rect width="1672" height="941" fill="url(#g)"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+})();
+
 const CSS = `
 .k-universe { --D: 134vw; --rise: 34vw; --sun: 15deg; --sunw: 9deg; --tint: transparent; }
 @media (min-width: 640px) { .k-universe { --D: 176vw; --rise: 18vw; --sun: 17deg; --sunw: 10deg; } }
@@ -179,10 +187,18 @@ const CSS = `
 .dark .k-universe .k-rise { display: none; }
 .k-universe[data-motion] .k-earth { animation: k-fade-in 1.8s ease-out 0.2s backwards; }
 /* Daylight shows the same photographed Earth instead of the drawn pastel planet. Its night sky is dark, which would sink the headline, so
-   only the planet is kept: the mask hides everything above the limb, and the image is painted as it is (not screened) on the light page. */
+   only the planet is kept: the mask follows its curve and is sized like the image (cover, bottom), so it fits at every width, and the image
+   is painted as it is (not screened) on the light page. */
 :root:not(.dark) .k-universe .k-earth { display: block; mix-blend-mode: normal;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 71%, #000 80%); mask-image: linear-gradient(to bottom, transparent 0, transparent 71%, #000 80%); }
+  -webkit-mask: ${EARTH_MASK} 50% 100% / cover no-repeat; mask: ${EARTH_MASK} 50% 100% / cover no-repeat; }
 :root:not(.dark) .k-universe .k-rise { display: none; }
+/* The hero dissolves into a light page: at its foot the dark ground turns lavender first (same mask, so on the planet only), or black fading
+   to white would read as grey smoke. The image is shifted down by 9%, hence the offset. */
+.k-universe .k-earth-foot { display: none; }
+:root:not(.dark) .k-universe .k-earth-foot { display: block; position: absolute; inset: 0; transform: translateY(9%) scaleX(1.03);
+  background: linear-gradient(to top, color-mix(in srgb, var(--k-g-1) 26%, #d9c8ff) calc(9% + 14px), transparent calc(9% + 96px));
+  -webkit-mask: ${EARTH_MASK} 50% 100% / cover no-repeat; mask: ${EARTH_MASK} 50% 100% / cover no-repeat; }
+.k-universe[data-motion] .k-earth-foot { animation: k-fade-in 1.8s ease-out 0.2s backwards; }
 
 /* Daylight: the same dusk, in pastels. */
 :root:not(.dark) .k-universe .k-sky { background: linear-gradient(180deg in srgb,
@@ -309,6 +325,7 @@ export const HeroUniverse = memo(function HeroUniverse({ reducedMotion, pointerX
         {/* The photographed Earth, in Midnight and in Daylight (the drawn planet below is hidden by CSS in both). */}
         <motion.div className="absolute inset-0" style={drift ? { x: planetX, y: planetY } : still}>
           <img className="k-earth" src={earthUrl} alt="" width={1672} height={941} decoding="async" />
+          <div className="k-earth-foot" />
         </motion.div>
 
         <motion.div className="absolute inset-0" style={drift ? { x: glowX, y: glowY } : still}>
