@@ -1,3 +1,4 @@
+import { trackProjectCreated } from "@/lib/productAnalytics";
 import { ROUTES } from "@/lib/routes";
 import { useState } from "react";
 import { notifyUser } from "@/lib/notifyUser";
@@ -246,6 +247,7 @@ export function StartProjectDialog({
         .single();
 
       if (projectError) throw projectError;
+      void trackProjectCreated(user.id, project.id);
 
       const { error: engagementError } = await supabase.from('engagements').insert({
         project_id: project.id,

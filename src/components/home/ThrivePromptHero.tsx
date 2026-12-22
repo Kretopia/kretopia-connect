@@ -1,3 +1,4 @@
+import { trackProjectCreated } from "@/lib/productAnalytics";
 import { ROUTES } from "@/lib/routes";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
@@ -254,6 +255,7 @@ export function ThrivePromptHero({ firstName }: { firstName?: string } = {}) {
             .select("id")
             .single();
           if (pErr || !proj) throw pErr || new Error("Could not create");
+          void trackProjectCreated(user.id, proj.id);
           toast({ title: data.preview });
           navigate(`${ROUTES.studio}/${proj.id}`);
           break;

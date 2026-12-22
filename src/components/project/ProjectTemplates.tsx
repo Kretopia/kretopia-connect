@@ -1,3 +1,4 @@
+import { trackProjectCreated } from "@/lib/productAnalytics";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -191,6 +192,7 @@ export const ProjectTemplates = ({ onSelect }: { onSelect?: () => void }) => {
         .single();
 
       if (projectError) throw projectError;
+      if (user) void trackProjectCreated(user.id, project.id);
 
       // Create tasks
       const tasksToInsert = selectedTemplate.tasks.map(task => ({

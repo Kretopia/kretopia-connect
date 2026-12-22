@@ -31,6 +31,7 @@ import { trackPlatformPageview, attachPlatformAnalyticsListeners } from "@/lib/p
 import { NetworkStatus } from "./components/NetworkStatus";
 import { useNativeCapacitor } from "./hooks/useNativeCapacitor";
 import { useActivityPing } from "./hooks/useActivityPing";
+import { useProductAnalytics } from "./hooks/useProductAnalytics";
 import { usePushSubscriptionSync } from "./hooks/usePushSubscriptionSync";
 import { AuthGate } from "./components/AuthGate";
 import { RoutePrefetcher } from "./lib/routePrefetch";
@@ -299,6 +300,7 @@ const AppContent = () => {
   const { user } = useAuth();
   useNativeCapacitor();
   useActivityPing();
+  useProductAnalytics();
   usePushSubscriptionSync();
 
   // Which parts of the frame this route wears (see lib/appChrome).

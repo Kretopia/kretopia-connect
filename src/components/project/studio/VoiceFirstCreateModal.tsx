@@ -1,3 +1,4 @@
+import { trackProjectCreated } from "@/lib/productAnalytics";
 import { ROUTES } from "@/lib/routes";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
@@ -772,6 +773,7 @@ export const VoiceFirstCreateModal = ({
         .select("id")
         .single();
       if (error) throw error;
+      void trackProjectCreated(user.id, project.id);
 
       const { error: engagementError } = await supabase.from("engagements").insert({
         project_id: project.id,

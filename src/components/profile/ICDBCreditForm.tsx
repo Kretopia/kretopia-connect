@@ -1,3 +1,4 @@
+import { trackCosignRequested } from "@/lib/productAnalytics";
 import { useState, useCallback, useRef, useEffect } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -499,6 +500,7 @@ export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCredit
           // acceptance), so without this the request just sat there unseen. The notification
           // and the push open this exact request (its token), not the member's profile.
           if (!askError) {
+            void trackCosignRequested(userId, insertedData.id);
             void notifyCosignRequest({
               endorserId: collab.user_id,
               requesterId: userId,
@@ -512,7 +514,7 @@ export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCredit
         if (externalCollabs.length > 0) {
           for (const ext of externalCollabs) {
             // Create endorsement with email (no endorser_id since they're external)
-            await supabase.from('credit_endorsements').insert({
+            const { error: externalAskError } = await supabase.from('credit_endorsements').insert({
               credit_id: insertedData.id,
               requested_by: userId,
               endorser_name: ext.name,
@@ -520,6 +522,7 @@ export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCredit
               status: 'pending',
               relationship: 'collaborator',
             });
+            if (!externalAskError) void trackCosignRequested(userId, insertedData.id);
           }
           
           // Send invite emails via edge function

@@ -1,3 +1,4 @@
+import { trackSignup } from "@/lib/productAnalytics";
 import { ROUTES } from "@/lib/routes";
 import { createDirectMatch } from "@/lib/createDirectMatch";
 import { useState, useEffect } from "react";
@@ -644,6 +645,7 @@ const Auth = () => {
       analytics.signUp('email');
       analytics.onboardingStart();
       trackSignupSuccess(authEntrySource, "email");
+      if (signUpData?.user) void trackSignup(signUpData.user.id);
 
       if (signUpData?.user && inviteCode) {
         try {

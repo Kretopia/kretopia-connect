@@ -1,3 +1,4 @@
+import { trackProjectCreated } from "@/lib/productAnalytics";
 import { ROUTES } from "@/lib/routes";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -168,6 +169,7 @@ export const GroupChatPanel = ({ group, currentUserId, onBack }: GroupChatPanelP
         .select()
         .single();
       if (error) throw error;
+      void trackProjectCreated(currentUserId, proj.id);
       toast({ title: "Project created", description: "Your group is now a project workspace." });
       navigate(`${ROUTES.studio}/${proj.id}`);
     } catch (e: any) {

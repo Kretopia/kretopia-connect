@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { OPEN_COOKIE_SETTINGS, readCookieConsent, saveCookieConsent } from "@/lib/cookieConsent";
+import { isPosthogConfigured } from "@/lib/posthogConfig";
 
 /**
  * The cookie choice, centred, the first time a device opens Kretopia (and again from "Cookie settings"). Short on purpose: essential
@@ -24,6 +25,9 @@ export function CookieConsentDialog() {
     window.addEventListener(OPEN_COOKIE_SETTINGS, reopen);
     return () => window.removeEventListener(OPEN_COOKIE_SETTINGS, reopen);
   }, []);
+
+  // DRAFT wording for CEO and legal review; shown only when PostHog is switched on.
+  const posthog = isPosthogConfigured();
 
   const decide = (allowAnalytics: boolean) => {
     saveCookieConsent(allowAnalytics);
@@ -46,7 +50,7 @@ export function CookieConsentDialog() {
           <DialogTitle>Cookies on Kretopia</DialogTitle>
           <DialogDescription>
             We use essential storage to keep you signed in and secure. With your permission, we also measure how Kretopia is used,
-            to make it better. No advertising trackers.{" "}
+            to make it better{posthog ? ", with the help of PostHog, a measurement service that keeps the data in the EU" : ""}. No advertising trackers.{" "}
             <a href="/privacy#s08" target="_blank" rel="noopener noreferrer" className="font-medium text-foreground underline underline-offset-2">
               Privacy Policy
             </a>
@@ -65,7 +69,11 @@ export function CookieConsentDialog() {
             <div className="flex items-start justify-between gap-3 rounded-xl border border-border bg-muted/30 p-3">
               <div>
                 <p className="text-sm font-medium text-foreground">Analytics</p>
-                <p className="text-xs text-muted-foreground">Kretopia's own usage measurement and masked error replays. Off unless you turn it on.</p>
+                <p className="text-xs text-muted-foreground">
+                  {posthog
+                    ? "Kretopia's own usage measurement, masked error replays, and five events sent to PostHog (EU) with your account ID: sign-up, Passport started, first project, first Co-Sign, return visit. Never your name, email or content. Off unless you turn it on."
+                    : "Kretopia's own usage measurement and masked error replays. Off unless you turn it on."}
+                </p>
               </div>
               <Switch checked={analytics} onCheckedChange={setAnalytics} aria-label="Analytics cookies" />
             </div>

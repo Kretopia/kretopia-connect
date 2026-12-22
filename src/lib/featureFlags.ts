@@ -60,7 +60,11 @@ export type FeatureFlag =
   // Off until the audition review migration is pasted and the CEO approves it (docs/product/SOUNDSTAGES_AUDITIONS.md): the host of a Scout stage gets a
   // private review screen for the auditions (queue, player, rubric, decision, notes). While off, no review entry shows and the route says it is not available.
   // Turn on with VITE_FEATURE_STAGE_AUDITION_REVIEW=true.
-  | "FEATURE_STAGE_AUDITION_REVIEW";
+  | "FEATURE_STAGE_AUDITION_REVIEW"
+  // Off until the CEO and legal approve the consent wording and the PostHog EU project exists (docs/product/PRODUCT_ANALYTICS.md): five usage events, by
+  // internal user ID, only after a yes in the cookie dialog. Also needs a project key; without a valid key the flag changes nothing. While off: no request,
+  // no storage, and the cookie dialog is exactly as before. The published site is switched in src/lib/posthogConfig.ts.
+  | "FEATURE_POSTHOG";
 
 function readFlag(flag: FeatureFlag): boolean {
   return import.meta.env[`VITE_${flag}`] === "true";

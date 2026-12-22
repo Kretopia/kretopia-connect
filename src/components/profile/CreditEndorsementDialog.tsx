@@ -1,3 +1,4 @@
+import { trackCosignRequested } from "@/lib/productAnalytics";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -70,6 +71,7 @@ export function CreditEndorsementDialog({ open, onOpenChange, credit, userId, re
         }
         return;
       }
+      void trackCosignRequested(userId, credit.id);
 
       const link = data?.token ? getShareUrl(`/credit-verify?token=${encodeURIComponent(data.token)}`) : '';
 
