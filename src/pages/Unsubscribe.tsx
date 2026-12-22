@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Mail, CheckCircle, XCircle } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
+import { shouldTryAddressUnsubscribe } from "@/lib/unsubscribeLink";
 
 const Unsubscribe = () => {
   const [searchParams] = useSearchParams();
@@ -49,6 +50,12 @@ const Unsubscribe = () => {
         email_projects: data.preferences.email_projects ?? true,
       });
     } catch (err: any) {
+      // The unsubscribe link in app emails carries a per-address token (email_unsubscribe_tokens), which this category page cannot look up: it
+      // answers 404. Hand those links to the page that understands them instead of showing "invalid link" (old emails already sent keep working too).
+      if (shouldTryAddressUnsubscribe(err)) {
+        navigate(`/email-unsubscribe?token=${encodeURIComponent(token ?? "")}`, { replace: true });
+        return;
+      }
       console.error("Error fetching preferences:", err);
       setError(err.message || "Invalid or expired unsubscribe link");
     } finally {

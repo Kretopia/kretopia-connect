@@ -58,3 +58,38 @@ To record an opt-out by hand (SQL editor): `select public.bulk_email_record_opto
 3. `optout_honour_max_hours = 48`: taken from the brief's "two days"; confirm it means "at the latest", as implemented.
 4. Is `send-broadcast-email` disabled, or put behind the same gate?
 5. Whether to turn `BULK_EMAIL_GATE` on for the existing `onboarding-reminder` / `day2-engagement` flows now, or only when the first campaign is approved.
+
+---
+
+## Cadence conflict and options (slice 2 audit; the CEO decides, nothing here is implemented)
+
+State: the gate and the SQL are live on the backend, `BULK_EMAIL_GATE` is not set, nothing has been sent. With the gate ON and `cap_days = 30` across all five bulk templates:
+
+| Flow | Path | Frequency | Counted / gated today | Blocked with gate ON? |
+|---|---|---|---|---|
+| `onboarding-reminder` | queue, bulk | once per person (1 to 7 days after an abandoned start) | gated | **Yes** if any bulk email in the last 30 days; blocks others for 30 days |
+| `day2-engagement` | queue, bulk | once per person, daily job, 2 to 4 days after signup | gated | **Yes**, e.g. right after an onboarding reminder |
+| `re-engagement` | queue, bulk | cron removed 2026-06-15 | gated | Yes after any other bulk email |
+| `fc-update-passport`, `fc-request-cosign` | queue, bulk | once each | gated | Yes (same 30-day rule they already use) |
+| Weekly update (`weekly-update`) | direct Resend | weekly | **not gated, not counted** | No today; if made bulk: **yes, about 3 weeks in 4** |
+| Activity digest, admin drip/broadcast | direct Resend | per cron / admin | not gated | No today (and unprotected) |
+| Weekly newsletter (planned) | would be bulk | weekly | n/a | **Yes: 3 weeks in 4** |
+| Monthly founder email (planned) | would be bulk | about every 30 days | n/a | **Yes** if any bulk email fell in the last 30 days; borderline at exactly 30 |
+| The 3 segment emails (slice 4) | bulk | one-off | n/a | Yes for anyone with a bulk email in the last 30 days |
+
+**Side effect:** a refusal answers HTTP 200 `{success:false}`; `send-day2-engagement` and `send-onboarding-reminders` only look for a transport error, so they **mark the person as sent** (`day2_engagement_sent_at`, `onboarding_reminder_sent`) although nothing was sent. With the gate on, a refused lifecycle email is lost for good. (A temporary "gate unavailable" answers 503 and is retried.) Not changed in this slice.
+
+| Option | A. Per-category caps | B. Lifecycle outside the cap; cap for broadcast, newsletter and founder email | C. Separate opt-in categories (newsletter, founder), each with its own cap and unsubscribe |
+|---|---|---|---|
+| User trust | good | good while lifecycle stays one-off | best: people choose what they get |
+| Complexity | medium (policy per template; the SQL list becomes a map) | low (three templates leave the list) | highest (category storage, preference UI, per-category unsubscribe, backfill of choices) |
+| Fixes weekly newsletter | yes | yes | yes |
+
+**Recommendation (the CEO's decision): B now, C when the newsletter ships.**
+
+**Unsubscribe is not category-aware for what is planned.** `/email-unsubscribe` is all-or-nothing per address; `/unsubscribe` has `matches`, `messages`, `projects` only (Settings also has `opportunities`, which the weekly update reuses). Neither has a newsletter or founder-email category.
+
+**Unsubscribe link:** the visible link pointed at a page that could not read its token (code reading); slice 2 makes `/unsubscribe` hand such tokens to `/email-unsubscribe`. Still to be proven by a real click.
+
+### OPEN DECISIONS added by slice 2
+Final sender address and display name (placeholders only in code); who owns the reply inbox; cap value; option A, B or C; whether the weekly update and a newsletter are exempt or have their own cap; whether the founder monthly email is its own category; whether `send-broadcast-email` and the other direct-Resend senders go through the gate or are retired for bulk; when to set `BULK_EMAIL_GATE=on`; which sender domain pair is live on the legacy backend.
