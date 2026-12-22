@@ -93,6 +93,8 @@ interface UnifiedSearchDropdownProps {
   onScopeChange?: (scope: SearchScope) => void;
   /** The topics shown as compact labels above the field, in order (default: every scope). */
   scopes?: readonly SearchScope[];
+  /** Local presentation only. The underlying opportunity scope and its routing remain "scout". */
+  scoutLabel?: string;
   /** Caps the results list to this height (any CSS length), for a host that knows how much room is left under the field. */
   resultsMaxHeight?: string;
 }
@@ -147,6 +149,7 @@ export function UnifiedSearchDropdown({
   scope: scopeProp,
   onScopeChange,
   scopes,
+  scoutLabel,
   resultsMaxHeight,
 }: UnifiedSearchDropdownProps) {
   const navigate = useNavigate();
@@ -156,6 +159,7 @@ export function UnifiedSearchDropdown({
   const [scopeState, setScopeState] = useState<SearchScope>(DEFAULT_SEARCH_SCOPE);
   /** The scope in force: only the hero's scoped search has one. */
   const scope: SearchScope | undefined = scopeSearch && intentMode ? scopeProp ?? scopeState : undefined;
+  const topicLabel = (id: SearchScope) => id === "scout" && scoutLabel ? scoutLabel : searchScopeMeta(id).label;
   const topics = scopes && scopes.length > 0 ? scopes : SEARCH_SCOPES.map((m) => m.id);
   const pillsRef = useRef<HTMLDivElement>(null);
   const changeScope = (next: string, focusField = true) => {
@@ -685,7 +689,7 @@ export function UnifiedSearchDropdown({
                     selected ? "bg-background text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  {searchScopeMeta(id).label}
+                  {topicLabel(id)}
                 </button>
               );
             })}
@@ -726,7 +730,7 @@ export function UnifiedSearchDropdown({
             disabled={disabled}
             enterKeyHint="search"
             role="combobox"
-            aria-label={usersOnly ? "Search Kretopia users" : scope ? `Search ${scope === "all" ? "creatives, skills or opportunities" : searchScopeMeta(scope).label}` : intentMode ? "Search people, skills or opportunities" : "Search a name, project or opportunity"}
+            aria-label={usersOnly ? "Search Kretopia users" : scope ? `Search ${scope === "all" ? "creatives, skills or opportunities" : topicLabel(scope)}` : intentMode ? "Search people, skills or opportunities" : "Search a name, project or opportunity"}
             aria-expanded={open}
             aria-controls={listboxId}
             className={cn(
@@ -878,6 +882,7 @@ export function UnifiedSearchDropdown({
           <div ref={resultsRef} className="flex flex-col overflow-y-auto max-h-[inherit]">
             {intentMode ? (<>
               <HeroIntentPanel
+                scoutLabel={scoutLabel}
                 query={query}
                 people={results.filter((r) => r.type === "creator") as IntentResult[]}
                 opportunities={results.filter((r) => r.type === "gig") as IntentResult[]}

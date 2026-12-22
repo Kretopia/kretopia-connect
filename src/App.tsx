@@ -85,6 +85,8 @@ const DisputeManage = lazy(() => import("./pages/DisputeManage"));
 // One surface for every live-room view (Sound Stages, curated stages, speed nights, event backstage).
 const Stages = lazy(() => import("./pages/Stages"));
 const Discover = lazy(() => import("./pages/Discover"));
+// The new public Discover page, previewed at /discover-preview while /discover stays the existing page.
+const DiscoverPublic = lazy(() => import("./pages/DiscoverPublic"));
 
 const Match = lazy(() => import("./pages/Match"));
 const CircleDetailPage = lazy(() => import("./pages/CircleDetail"));
@@ -577,6 +579,7 @@ const AppContent = () => {
             <Route path="/directory" element={<Navigate to="/discover" replace />} />
 
             <Route path="/discover" element={<Discover />} />
+            <Route path="/discover-preview" element={<DiscoverPublic />} />
             <Route path="/match" element={<Match />} />
             {/* Retired addresses (/desk, /thrivepay, /circle, /meetup, ...): one redirector, derived from LEGACY_REDIRECTS. */}
             {LEGACY_ROUTE_PATTERNS.map((pattern) => <Route key={pattern} path={pattern} element={<LegacyRedirect />} />)}
@@ -655,6 +658,7 @@ const PUBLIC_MARKETING_ROUTES = new Set([
 
 // The redesigned public pages: they read the public-page tokens (components/landing/kretopia/public-tokens.css).
 const PUBLIC_SITE_ROUTES = new Set([
+  "/discover-preview",
   "/for-creatives",
   "/for-companies",
   "/meet-kreto",
@@ -667,6 +671,7 @@ const PUBLIC_SITE_ROUTES = new Set([
 
 const PUBLIC_NO_UNDERLINE_ROUTES = new Set([
   ...PUBLIC_MARKETING_ROUTES,
+  "/discover-preview",
   "/landing",
   "/pricing",
   "/about",

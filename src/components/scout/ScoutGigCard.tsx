@@ -52,6 +52,8 @@ export interface ScoutGigCardProps {
   company?: string | null;
   /** What the cover illustration is chosen from: the listing's family when known, its title otherwise. */
   art: RoleArtInput;
+  /** Optional public artwork supplied by the poster. Scout's role illustration remains the fallback. */
+  coverImageUrl?: string | null;
   /** Where the title goes: an in-app path, another site, or (onOpen) the caller's own detail view. */
   href?: string;
   onOpen?: () => void;
@@ -101,8 +103,9 @@ function flattenTags(node: ReactNode): ReactNode[] {
  * Kreto drafting an application, all in place. Which parts a surface fills in is up to that surface: this component maps them onto the
  * shell's slots and never invents a field a listing does not have.
  */
-export function ScoutGigCard({ title, company, art, href, onOpen, pills, save, pay, location, tags, evidence, trust, children, utility, apply, brief, details = [], opportunity, onQuickLook, draft, testId }: ScoutGigCardProps) {
+export function ScoutGigCard({ title, company, art, coverImageUrl, href, onOpen, pills, save, pay, location, tags, evidence, trust, children, utility, apply, brief, details = [], opportunity, onQuickLook, draft, testId }: ScoutGigCardProps) {
   const { scene } = roleArtFor(art);
+  const [failedCover, setFailedCover] = useState<string>();
   const [mode, setMode] = useState<BackMode>("look");
 
   const open = onOpen ? { onClick: onOpen, ariaLabel: `View brief for ${title}` } : href?.startsWith("/") ? { to: href } : href ? { href } : undefined;
@@ -121,7 +124,11 @@ export function ScoutGigCard({ title, company, art, href, onOpen, pills, save, p
       testId={testId}
       title={title}
       open={open}
-      cover={<KretoScene scene={scene} size="thumb" className="h-full w-full" />}
+      cover={
+        coverImageUrl && coverImageUrl !== failedCover
+          ? <img src={coverImageUrl} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailedCover(coverImageUrl)} className="h-full w-full object-cover" />
+          : <KretoScene scene={scene} size="thumb" className="h-full w-full" />
+      }
       coverStart={pills}
       coverControls={<>{utility}{save}</>}
       meta={meta}

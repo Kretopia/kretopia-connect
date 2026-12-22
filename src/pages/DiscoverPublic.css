@@ -1,0 +1,11 @@
+/* The public Discover page. The shell, section intro and closing are in landing-sections.css; this only lays out the cards. */
+.kt-discover .kt-disc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(var(--space-4),2vw,var(--space-6));align-items:start;margin-top:var(--space-2)}
+.kt-discover .kt-disc-grid>li{min-width:0}
+/* The landing page footer colour must not cover the card surface on either face. */
+.kt-discover [data-card-face] footer{background-color:transparent}
+.kt-discover .kt-disc-skeleton{height:22rem;border-radius:var(--radius)}
+.kt-discover .kt-disc-note{max-width:52ch;margin-top:var(--space-2);padding:var(--space-6);border:1px solid hsl(var(--border));border-radius:var(--radius);background:hsl(var(--card));font-size:var(--text-body);line-height:1.65;color:hsl(var(--muted-foreground))}
+.kt-discover .kt-disc-actions{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-8)}
+@media (max-width:1279px){.kt-discover .kt-disc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1023px){.kt-discover .kt-disc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:639px){.kt-discover .kt-disc-grid{grid-template-columns:minmax(0,1fr)}}
