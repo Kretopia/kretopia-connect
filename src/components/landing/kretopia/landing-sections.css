@@ -235,6 +235,12 @@ color:hsl(var(--foreground));font-family:var(--font-family-brand);overflow-x:cli
   .eco-tabsbar{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-1)}
   .eco-tab{min-height:3.3rem;gap:var(--space-2);padding:var(--space-2-5) var(--space-2)}
 }
+/* Desktop: the two side cards are shown whole. Their offset is capped so the outer edge of a scaled card stays inside the stage (below 1024px the stage runs full-bleed and the sides peek on purpose, to invite a swipe). */
+@media (min-width:1024px){
+.eco-stage{container-type:inline-size}
+.eco-card[data-offset="-1"]{transform:translateX(calc(-50% - min(var(--step),50cqw - var(--card-w)*.43 - .5rem))) scale(.86) rotateY(2deg)}
+.eco-card[data-offset="1"]{transform:translateX(calc(-50% + min(var(--step),50cqw - var(--card-w)*.43 - .5rem))) scale(.86) rotateY(-2deg)}
+}
 @media (prefers-reduced-motion:reduce){.eco-card,.eco-nav,.eco-tab{transition:none}}
 
 /* Closing: one phrase at a time. */
