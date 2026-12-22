@@ -4,7 +4,7 @@
 //   npx tsx scripts/export-users.ts --demo --out ~/kretopia-exports/demo.csv        (synthetic accounts, no network, no key needed)
 //
 // Options: --preset minimum|full (default minimum)  --include-opted-out  --completion-input credits|portfolio  --era-cutover YYYY-MM-DD
-//          --dormant-days N  --active-min-signals N  --passport-signal-pct N  --force (overwrite an existing file)
+//          --dormant-days N  --low-passport-pct N  --active-passport-pct N  (all three, or the segment column says not_set)  --force (overwrite an existing file)
 //
 // It only READS: select queries and the auth user listing. It writes ONE file (and a small .meta.json of counts) OUTSIDE the repository, mode 0600, and
 // refuses to overwrite. It prints COUNTS ONLY: no name, no address, no row. The service-role key is read from the environment and never printed.
@@ -16,7 +16,7 @@ import { checkOutputPath } from "../src/lib/userExport/output";
 
 function arg(name: string): string | undefined { const i = process.argv.indexOf(`--${name}`); return i >= 0 ? process.argv[i + 1] : undefined; }
 const flag = (name: string) => process.argv.includes(`--${name}`);
-const num = (name: string, fallback: number) => { const v = arg(name); if (v === undefined) return fallback; const n = Number(v); if (!Number.isFinite(n) || n < 0) throw new Error(`--${name} must be a non-negative number`); return n; };
+const num = (name: string): number | null => { const v = arg(name); if (v === undefined) return null; const n = Number(v); if (v.trim() === "" || !Number.isFinite(n) || n < 0) throw new Error(`--${name} must be a non-negative number`); return n; };
 const fail = (msg: string): never => { console.error(`export-users: ${msg}`); process.exit(1); };
 
 function liveSource(): DataSource {
@@ -74,7 +74,7 @@ async function main() {
   const base = DEFAULT_OPTIONS(demo ? DEMO_NOW : new Date());
   const opts: ExportOptions = {
     ...base, preset, completionInput, eraCutover: era, includeOptedOut: flag("include-opted-out"),
-    thresholds: { dormantDays: num("dormant-days", base.thresholds.dormantDays), activeMinSignals: num("active-min-signals", base.thresholds.activeMinSignals), passportSignalPct: num("passport-signal-pct", base.thresholds.passportSignalPct) },
+    thresholds: { dormantDays: num("dormant-days"), lowPassportPct: num("low-passport-pct"), activePassportPct: num("active-passport-pct") },
   };
 
   const { csv, summary } = await buildExport(demo ? demoSource() : liveSource(), opts);

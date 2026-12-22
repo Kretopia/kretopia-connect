@@ -3,7 +3,7 @@
 // Rules that hold throughout: unknown stays unknown (an empty cell or the word "unknown", never 0, never today, never a guessed brand); suppressed and
 // opted-out people are left out by default; no visit count exists, so none is written; the summary never contains a name or an address.
 import { checkProfileCompletion } from "../profileCompletion";
-import { classify, activitySignals, PLACEHOLDER_THRESHOLDS, type ActivityFacts, type Segment, type Thresholds } from "./segments";
+import { classify, NO_THRESHOLDS, type ActivityFacts, type Segment, type Thresholds } from "./segments";
 import { toCsv } from "./csv";
 
 export interface AuthUserRow { id: string; email: string | null; created_at: string | null; last_sign_in_at: string | null }
@@ -45,7 +45,7 @@ export interface ExportOptions {
 export const MINIMUM_COLUMNS = ["name", "email", "signup_date", "source", "last_login", "opted_out", "segment"] as const;
 export const FULL_EXTRA_COLUMNS = [
   "user_id", "account_type", "passport_completion_pct", "passport_sections_done", "projects_owned", "projects_member", "cosigns_sent", "cosigns_received_accepted",
-  "match_rows", "activity_signals", "email_preferences_off",
+  "match_rows", "email_preferences_off",
 ] as const;
 
 export interface ExportSummary {
@@ -95,7 +95,7 @@ export async function buildExport(src: DataSource, opts: ExportOptions): Promise
 
   const full = opts.preset === "full";
   const header = [...MINIMUM_COLUMNS, ...(full ? FULL_EXTRA_COLUMNS : [])] as string[];
-  const bySegment: Record<Segment, number> = { dormant: 0, low_activity: 0, active: 0, unknown: 0 };
+  const bySegment: Record<Segment, number> = { unknown: 0, dormant: 0, active: 0, low_activity: 0, in_between: 0, not_set: 0 };
   const rows: Array<Array<string | number | boolean | null>> = [];
   let excludedOptedOut = 0, noProfile = 0, noLastSignIn = 0, noEmail = 0;
 
@@ -112,7 +112,7 @@ export async function buildExport(src: DataSource, opts: ExportOptions): Promise
     const workItems = opts.completionInput === "credits" ? creditsAll.get(u.id) ?? 0 : creditsPortfolio.get(u.id) ?? 0;
     const completion = p ? checkProfileCompletion(p as unknown as Parameters<typeof checkProfileCompletion>[0], workItems) : null;
     const facts: ActivityFacts = {
-      hasProfile: p !== null, lastSignInAt: u.last_sign_in_at, onboardingCompleted: p?.onboarding_completed === true,
+      lastSignInAt: u.last_sign_in_at,
       passportCompletionPct: completion ? completion.percentage : null,
       projectsOwned: owned.get(u.id) ?? 0, projectsMemberAccepted: member.get(u.id) ?? 0,
       cosignsSent: sent.get(u.id) ?? 0, cosignsReceivedAccepted: received.get(u.id) ?? 0,
@@ -128,7 +128,7 @@ export async function buildExport(src: DataSource, opts: ExportOptions): Promise
       row.push(
         u.id, p?.account_type ?? "", completion ? completion.percentage : "", completion ? `${completion.completedFields.length}/${completion.completedFields.length + completion.missingFields.length}` : "",
         facts.projectsOwned, facts.projectsMemberAccepted, facts.cosignsSent, facts.cosignsReceivedAccepted,
-        matchRows.get(u.id) ?? 0, activitySignals(facts, opts.thresholds).count, prefsOffSet.has(u.id),
+        matchRows.get(u.id) ?? 0, prefsOffSet.has(u.id),
       );
     }
     rows.push(row);
@@ -142,7 +142,7 @@ export async function buildExport(src: DataSource, opts: ExportOptions): Promise
     notes: [
       "An empty cell means unknown, not zero. source is 'unknown' unless an era cutover date was given; it never says ThriveIN or Kretopia, because no reliable field records it.",
       "last_login is auth last sign-in (a silent session refresh does not move it). There is no visit count anywhere in this file.",
-      "segment: unknown when there is no profile or no readable last sign-in; dormant wins over active; thresholds are placeholders.",
+      "segment: unknown when there is no profile or no readable last sign-in; dormant wins over active; in_between fits none of the three; not_set means the three numbers were not given.",
       "opted_out = suppressed OR unsubscribe link used OR newsletter unsubscribed. Per-category email preferences are a separate column in the full preset and are not an exclusion here.",
       "Studio creations and Scout use are not exported: no reliable source exists.",
     ],
@@ -150,4 +150,4 @@ export async function buildExport(src: DataSource, opts: ExportOptions): Promise
   return { csv: toCsv(header, rows), summary };
 }
 
-export const DEFAULT_OPTIONS = (now: Date): ExportOptions => ({ preset: "minimum", thresholds: PLACEHOLDER_THRESHOLDS, now, includeOptedOut: false, completionInput: "credits" });
+export const DEFAULT_OPTIONS = (now: Date): ExportOptions => ({ preset: "minimum", thresholds: NO_THRESHOLDS, now, includeOptedOut: false, completionInput: "credits" });

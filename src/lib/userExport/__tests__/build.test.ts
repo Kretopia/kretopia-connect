@@ -9,7 +9,8 @@ import { demoSource, DEMO_NOW } from "../demoSource";
 const rowsOf = (csv: string) => csv.replace(/^\uFEFF/, "").trim().split("\r\n");
 // The synthetic formula-looking name holds a comma, so a plain split shifts its columns; column checks skip that one row.
 const plainRows = (csv: string) => rowsOf(csv).slice(1).filter((l) => !l.includes("HYPERLINK"));
-const opts = (o: object = {}) => ({ ...DEFAULT_OPTIONS(DEMO_NOW), ...o });
+const TEST_NUMBERS = { dormantDays: 90, lowPassportPct: 40, activePassportPct: 70 }; // test values only: the script has none of its own
+const opts = (o: object = {}) => ({ ...DEFAULT_OPTIONS(DEMO_NOW), thresholds: TEST_NUMBERS, ...o });
 
 describe("export builder (synthetic accounts only)", () => {
   it("minimum preset writes exactly the agreed columns and nothing else", async () => {
@@ -72,9 +73,15 @@ describe("export builder (synthetic accounts only)", () => {
   });
   it("segments follow the rules on the synthetic accounts", async () => {
     const { summary } = await buildExport(demoSource(), opts());
-    expect(summary.bySegment).toEqual({ dormant: 1, low_activity: 2, active: 1, unknown: 2 });
+    expect(summary.bySegment).toEqual({ unknown: 2, dormant: 1, active: 1, low_activity: 2, in_between: 0, not_set: 0 });
     expect(summary.noProfile).toBe(1);
     expect(summary.noLastSignIn).toBe(1);
+  });
+  it("without the three numbers every segment is not_set: no number is built in", async () => {
+    expect(DEFAULT_OPTIONS(DEMO_NOW).thresholds).toEqual({ dormantDays: null, lowPassportPct: null, activePassportPct: null });
+    const { csv, summary } = await buildExport(demoSource(), { ...DEFAULT_OPTIONS(DEMO_NOW) });
+    expect(summary.bySegment.not_set).toBe(summary.writtenRows);
+    expect(plainRows(csv).every((l) => l.endsWith(",not_set"))).toBe(true);
   });
   it("is deterministic: same data, same file, whatever order the backend returns", async () => {
     const a = await buildExport(demoSource(), opts());
