@@ -28,14 +28,14 @@ export SUPABASE_SERVICE_ROLE_KEY='<read from the project settings, do not paste 
 npx tsx scripts/export-users.ts --out ~/kretopia-exports/users-2026-12-22.csv
 ```
 
-Options: `--preset minimum|full` (default minimum), `--include-opted-out`, `--completion-input credits|portfolio`, `--era-cutover YYYY-MM-DD`, `--dormant-days N`, `--active-min-signals N`, `--passport-signal-pct N`, `--force`.
+Options: `--preset minimum|full` (default minimum), `--include-opted-out`, `--completion-input credits|portfolio`, `--era-cutover YYYY-MM-DD`, `--dormant-days N`, `--low-passport-pct N`, `--active-passport-pct N`, `--force`.
 
 When done: `unset SUPABASE_SERVICE_ROLE_KEY`, share the file only with the two named people, and delete it when the decision it served is made. **Rollback: delete the file; nothing else was touched.**
 
 ## Columns
 
 Minimum (default): `name, email, signup_date, source, last_login, opted_out, segment`.
-Full adds: `user_id, account_type, passport_completion_pct, passport_sections_done, projects_owned, projects_member, cosigns_sent, cosigns_received_accepted, match_rows, activity_signals, email_preferences_off`.
+Full adds: `user_id, account_type, passport_completion_pct, passport_sections_done, projects_owned, projects_member, cosigns_sent, cosigns_received_accepted, match_rows, email_preferences_off`.
 
 An **empty cell means unknown, never zero and never today.** Rules worth knowing:
 
@@ -51,16 +51,17 @@ An **empty cell means unknown, never zero and never today.** Rules worth knowing
 
 Not exported, because no reliable source exists: Studio creations, Scout use, visits.
 
-## Segment rules (all numbers are PLACEHOLDERS, none approved)
+## Segment rules (the three numbers are the CEO's; none is built in)
 
-First match wins:
+Without all three options, every row says **not_set**. With them, first match wins and everyone is in exactly one:
 
 1. **unknown**: no profile row, or no readable last sign-in. Never guessed.
-2. **dormant**: last sign-in more than `PLACEHOLDER_DORMANT_DAYS` (90) days ago, whatever the person did before.
-3. **active**: otherwise, at least `PLACEHOLDER_ACTIVE_MIN_SIGNALS` (2) of four signals: onboarding completed; Passport at or above `PLACEHOLDER_PASSPORT_SIGNAL_PCT` (70); owns or accepted into a project; sent or accepted a co-sign.
-4. **low_activity**: otherwise.
+2. **dormant**: last sign-in more than `--dormant-days` ago, whatever the person did before.
+3. **active**: Passport at or above `--active-passport-pct` **and** at least one project (owned or accepted) or Co-Sign (requested, or received and accepted).
+4. **low_activity**: Passport under `--low-passport-pct` **and** no project.
+5. **in_between**: none of the above, for example a full Passport and nothing done, or a thin one with a project.
 
-The thresholds and the signal list are written into the `.meta.json` as "PLACEHOLDER: none of these numbers is approved".
+A Studio project counts as a project; no other Studio action has a reliable source. The numbers used are written into the `.meta.json`, marked as not approved.
 
 ## Tables read (all verified in `supabase/migrations/`)
 
@@ -74,8 +75,9 @@ The thresholds and the signal list are written into the `.meta.json` as "PLACEHO
 
 ## OPEN DECISIONS (for Ethan; nothing here is approved)
 
-- Dormant threshold in days; what counts as "did things" and how many signals.
-- Passport percentage that counts as a signal, and which completion input (all credits or portfolio only).
+- The three numbers: days without a sign-in, "low" Passport %, "active" Passport %.
+- What to do with in_between people.
+- Which Passport completion input (all credits or portfolio only).
 - The ThriveIN/Kretopia cutover date (needed for the "account origin" wording in slice 4), or confirmation that origin stays unknown.
 - Whether opted-out people should ever appear in an export (default: no).
 - Who may receive the file, how long it is kept, and where it is stored.

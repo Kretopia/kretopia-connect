@@ -1,66 +1,39 @@
 import { describe, expect, it } from "vitest";
-import { activitySignals, classify, PLACEHOLDER_THRESHOLDS, type ActivityFacts, type Thresholds } from "../segments";
+import { classify, NO_THRESHOLDS, type ActivityFacts, type Thresholds } from "../segments";
 
 const NOW = new Date("2026-12-22T12:00:00Z");
 const ago = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString();
-const T: Thresholds = { dormantDays: 90, activeMinSignals: 2, passportSignalPct: 70 };
-const none: ActivityFacts = { hasProfile: true, lastSignInAt: ago(1), onboardingCompleted: false, passportCompletionPct: 0, projectsOwned: 0, projectsMemberAccepted: 0, cosignsSent: 0, cosignsReceivedAccepted: 0 };
-const facts = (o: Partial<ActivityFacts>): ActivityFacts => ({ ...none, ...o });
+const T: Thresholds = { dormantDays: 90, lowPassportPct: 40, activePassportPct: 70 }; // test values only
+const none: ActivityFacts = { lastSignInAt: ago(1), passportCompletionPct: 0, projectsOwned: 0, projectsMemberAccepted: 0, cosignsSent: 0, cosignsReceivedAccepted: 0 };
+const seg = (o: Partial<ActivityFacts>, t: Thresholds = T) => classify({ ...none, ...o }, t, NOW);
 
-describe("segments: unknown is never guessed", () => {
-  it("no profile row, no last sign-in, or an unreadable date is unknown", () => {
-    expect(classify(facts({ hasProfile: false }), T, NOW)).toBe("unknown");
-    expect(classify(facts({ lastSignInAt: null }), T, NOW)).toBe("unknown");
-    expect(classify(facts({ lastSignInAt: "not a date" }), T, NOW)).toBe("unknown");
+describe("segments", () => {
+  it("not_set until all three numbers are given, even for someone clearly dormant", () => {
+    expect(seg({}, NO_THRESHOLDS)).toBe("not_set");
+    for (const k of ["dormantDays", "lowPassportPct", "activePassportPct"] as const) expect(seg({ lastSignInAt: ago(900) }, { ...T, [k]: null }), k).toBe("not_set");
   });
-  it("unknown wins even when the person clearly did things", () => {
-    expect(classify(facts({ lastSignInAt: null, onboardingCompleted: true, projectsOwned: 5, cosignsSent: 3 }), T, NOW)).toBe("unknown");
+  it("unknown is never guessed: no profile, no sign-in or an unreadable date, whatever else they did", () => {
+    expect(seg({ passportCompletionPct: null, projectsOwned: 3 })).toBe("unknown");
+    expect(seg({ lastSignInAt: null, passportCompletionPct: 100, projectsOwned: 3 })).toBe("unknown");
+    expect(seg({ lastSignInAt: "not a date" })).toBe("unknown");
+    expect(seg({ passportCompletionPct: null, lastSignInAt: ago(900) })).toBe("unknown");
   });
-});
-
-describe("segments: dormant", () => {
-  it("is MORE than the threshold: exactly the threshold is not dormant", () => {
-    expect(classify(facts({ lastSignInAt: ago(90) }), T, NOW)).not.toBe("dormant");
-    expect(classify(facts({ lastSignInAt: ago(90.01) }), T, NOW)).toBe("dormant");
-    expect(classify(facts({ lastSignInAt: ago(89) }), T, NOW)).not.toBe("dormant");
+  it("dormant is MORE than the number of days, and wins over active", () => {
+    expect(seg({ lastSignInAt: ago(90) })).toBe("low_activity");
+    expect(seg({ lastSignInAt: ago(90.01) })).toBe("dormant");
+    expect(seg({ lastSignInAt: ago(400), passportCompletionPct: 100, projectsOwned: 4 })).toBe("dormant");
   });
-  it("beats active: someone who built a lot and has not returned is dormant", () => {
-    expect(classify(facts({ lastSignInAt: ago(400), onboardingCompleted: true, passportCompletionPct: 100, projectsOwned: 4, cosignsSent: 2 }), T, NOW)).toBe("dormant");
+  it("active needs the Passport AND one project or Co-Sign", () => {
+    for (const did of [{ projectsOwned: 1 }, { projectsMemberAccepted: 1 }, { cosignsSent: 1 }, { cosignsReceivedAccepted: 1 }]) {
+      expect(seg({ passportCompletionPct: 70, ...did })).toBe("active");
+      expect(seg({ passportCompletionPct: 69, ...did })).not.toBe("active");
+    }
+    expect(seg({ passportCompletionPct: 100 })).toBe("in_between");
   });
-  it("follows the threshold it is given", () => {
-    expect(classify(facts({ lastSignInAt: ago(40) }), { ...T, dormantDays: 30 }, NOW)).toBe("dormant");
-    expect(classify(facts({ lastSignInAt: ago(40) }), { ...T, dormantDays: 60 }, NOW)).not.toBe("dormant");
-  });
-});
-
-describe("segments: active vs low activity", () => {
-  it("needs the minimum number of signals; one is low activity", () => {
-    expect(classify(facts({ onboardingCompleted: true }), T, NOW)).toBe("low_activity");
-    expect(classify(facts({ onboardingCompleted: true, projectsOwned: 1 }), T, NOW)).toBe("active");
-    expect(classify(facts({}), T, NOW)).toBe("low_activity");
-  });
-  it("each signal is a plain fact; a pending co-sign or a pending invite is not one", () => {
-    expect(activitySignals(facts({ onboardingCompleted: true }), T).onboarding).toBe(true);
-    expect(activitySignals(facts({ passportCompletionPct: 70 }), T).passport).toBe(true);
-    expect(activitySignals(facts({ passportCompletionPct: 69 }), T).passport).toBe(false);
-    expect(activitySignals(facts({ passportCompletionPct: null }), T).passport).toBe(false);
-    expect(activitySignals(facts({ projectsMemberAccepted: 1 }), T).project).toBe(true);
-    expect(activitySignals(facts({ cosignsReceivedAccepted: 1 }), T).cosign).toBe(true);
-    expect(activitySignals(facts({}), T).count).toBe(0);
-  });
-  it("the activity threshold is applied as given", () => {
-    const f = facts({ onboardingCompleted: true, projectsOwned: 1 });
-    expect(classify(f, { ...T, activeMinSignals: 3 }, NOW)).toBe("low_activity");
-    expect(classify(f, { ...T, activeMinSignals: 1 }, NOW)).toBe("active");
-  });
-});
-
-describe("segments: the numbers are labelled placeholders", () => {
-  it("the shipped thresholds are exported under PLACEHOLDER_ names and the source says so", async () => {
-    expect(PLACEHOLDER_THRESHOLDS).toEqual({ dormantDays: 90, activeMinSignals: 2, passportSignalPct: 70 });
-    const { readFileSync } = await import("node:fs");
-    const src = readFileSync("src/lib/userExport/segments.ts", "utf8");
-    expect(src).toMatch(/EVERY NUMBER BELOW IS A PLACEHOLDER/);
-    for (const n of ["PLACEHOLDER_DORMANT_DAYS", "PLACEHOLDER_ACTIVE_MIN_SIGNALS", "PLACEHOLDER_PASSPORT_SIGNAL_PCT"]) expect(src).toContain(n);
+  it("low activity needs a Passport UNDER the number AND no project", () => {
+    expect(seg({ passportCompletionPct: 39 })).toBe("low_activity");
+    expect(seg({ passportCompletionPct: 40 })).toBe("in_between");
+    expect(seg({ passportCompletionPct: 14, projectsOwned: 1 })).toBe("in_between");
+    expect(seg({ passportCompletionPct: 14, projectsMemberAccepted: 1 })).toBe("in_between");
   });
 });

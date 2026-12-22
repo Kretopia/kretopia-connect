@@ -1,38 +1,28 @@
 // Who is "dormant", "low activity" or "active", decided from facts only. Pure: no I/O, no clock of its own (the caller passes `now`).
-//
-// EVERY NUMBER BELOW IS A PLACEHOLDER. None has been approved; each is named PLACEHOLDER_* so that nobody mistakes it for a decision, and the export
-// prints and records them as placeholders. Approving a value means changing it here or passing it on the command line.
-export const PLACEHOLDER_DORMANT_DAYS = 90;          // PLACEHOLDER: no sign-in for MORE than this many days = dormant
-export const PLACEHOLDER_ACTIVE_MIN_SIGNALS = 2;     // PLACEHOLDER: this many of the four activity signals below = "did things"
-export const PLACEHOLDER_PASSPORT_SIGNAL_PCT = 70;   // PLACEHOLDER: Passport completion at or above this counts as one signal
+// The same rule is in SQL for the segment emails (segment__members). The three numbers are the CEO's to give: there is NO built-in value, and without all
+// three the export says "not_set" instead of guessing.
 
-export type Segment = "dormant" | "low_activity" | "active" | "unknown";
+export type Segment = "unknown" | "dormant" | "active" | "low_activity" | "in_between" | "not_set";
 
-export interface Thresholds { dormantDays: number; activeMinSignals: number; passportSignalPct: number }
-export const PLACEHOLDER_THRESHOLDS: Thresholds = {
-  dormantDays: PLACEHOLDER_DORMANT_DAYS, activeMinSignals: PLACEHOLDER_ACTIVE_MIN_SIGNALS, passportSignalPct: PLACEHOLDER_PASSPORT_SIGNAL_PCT,
-};
+export interface Thresholds {
+  /** PLACEHOLDER_DORMANT_DAYS: no sign-in for MORE than this many days = dormant. */
+  dormantDays: number | null;
+  /** PLACEHOLDER_LOW_PASSPORT_PCT: Passport UNDER this, and 0 projects = low activity. */
+  lowPassportPct: number | null;
+  /** PLACEHOLDER_ACTIVE_PASSPORT_PCT: Passport at or above this, and at least 1 project or Co-Sign = active. */
+  activePassportPct: number | null;
+}
+export const NO_THRESHOLDS: Thresholds = { dormantDays: null, lowPassportPct: null, activePassportPct: null };
 
 export interface ActivityFacts {
-  /** False when the account has no profile row: nothing about what the person did can be trusted, so the segment stays unknown. */
-  hasProfile: boolean;
   /** auth.users.last_sign_in_at as an ISO string, or null when the backend holds none. Null is UNKNOWN, never "dormant". */
   lastSignInAt: string | null;
-  onboardingCompleted: boolean;
+  /** Null when the account has no profile row: unknown, never 0. */
   passportCompletionPct: number | null;
   projectsOwned: number;
   projectsMemberAccepted: number;
   cosignsSent: number;
   cosignsReceivedAccepted: number;
-}
-
-/** The four signals, each a plain yes/no from a real row. Visits are not among them: they do not exist and are never inferred. */
-export function activitySignals(f: ActivityFacts, t: Thresholds): { onboarding: boolean; passport: boolean; project: boolean; cosign: boolean; count: number } {
-  const onboarding = f.onboardingCompleted === true;
-  const passport = f.passportCompletionPct !== null && f.passportCompletionPct >= t.passportSignalPct;
-  const project = f.projectsOwned + f.projectsMemberAccepted > 0;
-  const cosign = f.cosignsSent + f.cosignsReceivedAccepted > 0;
-  return { onboarding, passport, project, cosign, count: [onboarding, passport, project, cosign].filter(Boolean).length };
 }
 
 export const daysSince = (iso: string, now: Date): number | null => {
@@ -41,16 +31,22 @@ export const daysSince = (iso: string, now: Date): number | null => {
 };
 
 /**
- * PRECEDENCE, first match wins (a test pins this order):
+ * Exactly one segment each. PRECEDENCE, first match wins (a test pins this order):
+ *   0. not_set       one of the three numbers was not given.
  *   1. unknown       no profile row, or no readable last sign-in. Never guessed into another segment.
- *   2. dormant       last sign-in more than `dormantDays` ago, WHATEVER the person did before. Someone who built a lot and has not returned is dormant.
- *   3. active        otherwise, at least `activeMinSignals` of the four signals.
- *   4. low_activity  otherwise.
+ *   2. dormant       last sign-in more than `dormantDays` ago, WHATEVER the person did before.
+ *   3. active        Passport at or above `activePassportPct` AND at least one project (owned or accepted) or Co-Sign (requested, or received and accepted).
+ *   4. low_activity  Passport under `lowPassportPct` AND no project.
+ *   5. in_between    none of the above, for example a full Passport and nothing done, or a thin one with a project.
+ * "Studio action" has no separate reliable source: a Studio project is a row in projects and counts there.
  */
 export function classify(f: ActivityFacts, t: Thresholds, now: Date): Segment {
-  if (!f.hasProfile || f.lastSignInAt === null) return "unknown";
-  const since = daysSince(f.lastSignInAt, now);
-  if (since === null) return "unknown";
+  if (t.dormantDays === null || t.lowPassportPct === null || t.activePassportPct === null) return "not_set";
+  const since = f.lastSignInAt === null ? null : daysSince(f.lastSignInAt, now);
+  if (f.passportCompletionPct === null || since === null) return "unknown";
   if (since > t.dormantDays) return "dormant";
-  return activitySignals(f, t).count >= t.activeMinSignals ? "active" : "low_activity";
+  const project = f.projectsOwned + f.projectsMemberAccepted > 0, cosign = f.cosignsSent + f.cosignsReceivedAccepted > 0;
+  if (f.passportCompletionPct >= t.activePassportPct && (project || cosign)) return "active";
+  if (f.passportCompletionPct < t.lowPassportPct && !project) return "low_activity";
+  return "in_between";
 }
