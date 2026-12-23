@@ -98,6 +98,7 @@ import { SCOUT_PATH } from "@/lib/opportunityRoutes";
 import { LEGACY_ROUTE_PATTERNS, ROUTES } from "@/lib/routes";
 import { LegacyRedirect } from "./components/LegacyRedirect";
 import { FOUNDING_STATUS_PATH } from "@/lib/foundingMember";
+import { privateFirstCreditsEnabled } from "@/config/privateFirstCredits";
 const Messages = lazy(() => import("./pages/Messages"));
 const ThriveDesk = lazy(() => import("./pages/ThriveDesk"));
 const ThriveGenerate = lazy(() => import("./pages/ThriveGenerate"));
@@ -117,6 +118,9 @@ const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
 const BillingCheckout = lazy(() => import("./pages/BillingCheckout"));
 const SeeAwards = lazy(() => import("./pages/SeeAwards"));
 const SeeAwardsClaim = lazy(() => import("./pages/SeeAwardsClaim"));
+// Private-first credits (dormant: the routes below exist only while config/privateFirstCredits.ts is switched on).
+const PrivateWorkPreview = lazy(() => import("./pages/PrivateWorkPreview"));
+const SharedWorkPreview = lazy(() => import("./pages/SharedWorkPreview"));
 const PaymentCanceled = lazy(() => import("./pages/PaymentCanceled"));
 const Terms = lazy(() => import("./pages/Terms"));
 const Privacy = lazy(() => import("./pages/Privacy"));
@@ -471,6 +475,8 @@ const AppContent = () => {
             <Route path="/founding-circle/invitation" element={<FoundingCircleInvitation />} />
             <Route path="/see-awards" element={<SeeAwards />} />
             <Route path="/see-awards/claim" element={<SeeAwardsClaim />} />
+            {privateFirstCreditsEnabled() && <Route path="/private-work" element={<ProtectedRoute><PrivateWorkPreview /></ProtectedRoute>} />}
+            {privateFirstCreditsEnabled() && <Route path="/shared-work" element={<SharedWorkPreview />} />}
             <Route path="/payment-canceled" element={<PaymentCanceled />} />
             <Route path="/pay/invoice/:id" element={<PayInvoice />} />
             <Route path="/pay/:slug" element={<PayLink />} />

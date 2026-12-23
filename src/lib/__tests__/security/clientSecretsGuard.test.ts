@@ -29,6 +29,7 @@ const ALLOWED_CLIENT_ENV = new Set([
   "VITE_POSTHOG_KEY",
   // SEE Awards hub: event start (ISO), the SoundStage id and the backup YouTube video id. Public by design (they appear on the page).
   "VITE_FEATURE_SEE_AWARDS",
+  "VITE_FEATURE_PRIVATE_FIRST_CREDITS",
   "VITE_SEE_AWARDS_START",
   "VITE_SEE_AWARDS_END",
   "VITE_SEE_AWARDS_STAGE_ID",

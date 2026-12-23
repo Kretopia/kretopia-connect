@@ -39,6 +39,9 @@ const ROUTE_IMPORTS: Array<[string, () => Promise<unknown>]> = [
   ["/billing/checkout", () => import("../pages/BillingCheckout")],
   ["/see-awards/claim", () => import("../pages/SeeAwardsClaim")],
   ["/see-awards", () => import("../pages/SeeAwards")],
+  // Private-first credits: dormant, routed only while the switch in config/privateFirstCredits.ts is on.
+  ["/private-work", () => import("../pages/PrivateWorkPreview")],
+  ["/shared-work", () => import("../pages/SharedWorkPreview")],
   ["/discover", () => import("../pages/Discover")],
   ["/listing", () => import("../pages/ExternalListing")],
   ["/claim-listing", () => import("../pages/ClaimListing")],
