@@ -10,8 +10,9 @@
 .kt-media img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;transform:translateY(var(--py,0px)) scale(1.06)}
 /* A product preview takes the place of a photograph at the same proportion. */
 .kt-media--ui{display:grid;align-items:center;aspect-ratio:3/2;container:journey-preview / inline-size}
-.kt-media--auto{aspect-ratio:auto;justify-items:center}
+.kt-media--auto{aspect-ratio:auto;justify-items:center;grid-template-columns:minmax(0,1fr)}
 .kt-media--auto .kt-sample{width:100%;max-width:22rem;text-align:left}
+.kt-media--auto .kt-sample--wide{max-width:32rem}
 .kt-media--ui .kt-kv-card{padding:var(--space-4)}
 .kt-media--ui .kt-kp-sum{font-size:1.5rem}
 .kt-copy{grid-column:3;grid-row:1;min-width:0;align-self:center}
@@ -58,6 +59,13 @@
 .kt-opp-chips{display:flex;flex-wrap:wrap;gap:var(--space-2)}
 .kt-opp-chips span{padding:.2rem .6rem;border:1px solid hsl(var(--border));border-radius:9999px;font-size:var(--text-caption);color:hsl(var(--foreground))}
 @container journey-preview (max-width:26rem){
+  /* The public Passport sample uses the app's own blocks, so it is reached by their structure: figures, then credit rows. */
+  .kt-ppv section>ul.grid{grid-template-columns:minmax(0,1fr)}
+  .kt-ppv section>ul.grid svg{display:none}
+  .kt-ppv section>ul.grid>li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--space-3);align-items:center}
+  .kt-ppv section>ul.grid .passport-figure{grid-column:2;grid-row:1/span 2;margin:0;font-size:1.5rem}
+  .kt-ppv section ul.divide-y>li>button{flex-wrap:wrap;row-gap:var(--space-1)}
+  .kt-ppv section ul.divide-y>li>button>span:first-child{flex:1 1 9rem}
   .kt-media--ui .kt-kv-card,.kt-opp{padding:var(--space-2-5);min-width:0}
   .kt-media--ui .kt-kp-body,.kt-opp{gap:var(--space-1-5)}
   .kt-media--ui .kt-kp-owed{padding:var(--space-2);gap:var(--space-2);flex-wrap:wrap}
