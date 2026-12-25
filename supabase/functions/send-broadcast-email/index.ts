@@ -2,6 +2,8 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { Resend } from "https://esm.sh/resend@4.0.0";
 import { requireAdminOrCron, adminGuardCorsHeaders } from "../_shared/admin-guard.ts";
+import { BULK_GATE_FLAG, bulkGateEnabled } from "../_shared/bulkEmailPolicy.ts";
+import { DIRECT_BULK_NOT_READY, directBulkReady, sendDirectBulk } from "../_shared/bulkDirectSend.ts";
 
 let resendClient: Resend | null = null;
 function getResend(): Resend {
@@ -46,6 +48,15 @@ const handler = async (req: Request): Promise<Response> => {
 
     const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
+    // Off unless BULK_EMAIL_GATE is "on": then nobody who opted out, or was emailed too recently, gets this, and everyone gets an unsubscribe link.
+    const gateOn = bulkGateEnabled(Deno.env.get(BULK_GATE_FLAG));
+    if (gateOn && !(await directBulkReady(supabaseAdmin, 'broadcast'))) {
+      return new Response(
+        JSON.stringify({ error: DIRECT_BULK_NOT_READY }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const { data: profiles, error: profilesError } = await supabaseAdmin
       .from('profiles')
       .select('user_id, full_name')
@@ -59,6 +70,8 @@ const handler = async (req: Request): Promise<Response> => {
 
     let successCount = 0;
     let errorCount = 0;
+    let skippedCount = 0;
+    let stoppedReason: string | null = null;
     const errors: string[] = [];
 
     // Convert line breaks to HTML paragraphs
@@ -77,7 +90,7 @@ const handler = async (req: Request): Promise<Response> => {
         const userName = profile.full_name || 'Creative';
         const email = userData.user.email;
 
-        const emailHtml = `
+        const emailHtml = (unsubscribeUrl?: string) => `
           <div style="font-family: 'Inter', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: #ffffff; padding: 40px; border-radius: 16px;">
             <div style="text-align: center; margin-bottom: 30px;">
               <h1 style="color: #4338CA; font-size: 28px; margin: 0;">Kretopia</h1>
@@ -101,18 +114,31 @@ const handler = async (req: Request): Promise<Response> => {
             
             <div style="border-top: 1px solid #333; margin-top: 30px; padding-top: 20px; text-align: center;">
               <p style="color: #666; font-size: 12px; margin: 0;">
-                <a href="${baseUrl}/notification-settings" style="color: #4338CA; text-decoration: none;">Manage email preferences</a>
+                <a href="${baseUrl}/notification-settings" style="color: #4338CA; text-decoration: none;">Manage email preferences</a>${unsubscribeUrl ? ` · <a href="${unsubscribeUrl}" style="color: #4338CA; text-decoration: none;">Unsubscribe</a>` : ''}
               </p>
             </div>
           </div>
         `;
 
-        const { error: emailError } = await getResend().emails.send({
+        const deliver = (unsubscribeUrl?: string) => getResend().emails.send({
           from: "Kretopia <noreply@kretopia.com>",
           to: [email],
           subject: subject,
-          html: emailHtml,
+          html: emailHtml(unsubscribeUrl),
+          ...(unsubscribeUrl ? { headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` } } : {}),
         });
+
+        if (gateOn) {
+          const result = await sendDirectBulk(supabaseAdmin, { template: 'broadcast', email }, async (url) => (await deliver(url)).error);
+          if (result.outcome === 'stopped') { stoppedReason = result.reason; break; }
+          if (result.outcome === 'skipped') { skippedCount++; continue; }
+          if (result.outcome === 'sent') successCount++;
+          else { errorCount++; errors.push(`${email}: ${result.reason}`); }
+          await new Promise(resolve => setTimeout(resolve, 100));
+          continue;
+        }
+
+        const { error: emailError } = await deliver();
 
         if (emailError) {
           console.error(`[send-broadcast-email] Failed to send:`, emailError);
@@ -137,7 +163,8 @@ const handler = async (req: Request): Promise<Response> => {
         sent: successCount, 
         failed: errorCount,
         total: profiles?.length || 0,
-        errors: errors.slice(0, 10)
+        errors: errors.slice(0, 10),
+        ...(gateOn ? { skipped: skippedCount, stopped: stoppedReason } : {}),
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

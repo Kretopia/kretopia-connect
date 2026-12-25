@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { BULK_GATE_FLAG, bulkGateEnabled, checkBulkGate, type GateRpc } from "../../../../supabase/functions/_shared/bulkEmailPolicy";
+import { DIRECT_BULK_TEMPLATES } from "../../../../supabase/functions/_shared/bulkDirectSend";
 import { isOneClickBody, tokenFromForm } from "../../../../supabase/functions/_shared/unsubscribeRequest";
 
 const read = (p: string) => readFileSync(p, "utf8");
@@ -20,6 +21,9 @@ const listIn = (sql: string, key: string) => {
 const latest = (fn: string) => readdirSync("supabase/migrations").filter((f) => f.endsWith(".sql")).sort().map((f) => read(`supabase/migrations/${f}`))
   .filter((sql) => sql.includes(`create or replace function public.${fn}()`)).at(-1) ?? "";
 const definition = (fn: string) => { const sql = latest(fn); return sql.slice(sql.indexOf(`create or replace function public.${fn}()`)); };
+// 20261225120000 does not rewrite the lists: it appends the senders that have no template file to whatever list the database already has.
+const DIRECT_SQL = read("supabase/migrations/20261225120000_bulk_direct_senders.sql");
+const APPENDED = [...(DIRECT_SQL.match(/v_names constant text\[\] := array\[([^\]]*)\]/)?.[1] ?? "").matchAll(/'([^']+)'/g)].map((x) => x[1]);
 const LIFECYCLE = listIn(SQL, "bulk_templates"); // the first five, as 20261222100000 listed them
 
 const db = (data: unknown, error: { message?: string } | null = null) => {
@@ -81,6 +85,11 @@ describe("in step with the SQL that decides", () => {
   it("and it is the same set the Founding Circle cap already uses, so there is one definition of a capped email", () => {
     expect(listIn(FC_SQL, "capped_templates")).toEqual(LIFECYCLE);
     expect(BULK_TEMPLATES).toEqual(listIn(definition("fc__email_policy"), "capped_templates"));
+  });
+  it("the senders without a template file are named in the SQL that appends them, to both lists, and never clash with a template", () => {
+    expect(APPENDED).toEqual([...DIRECT_BULK_TEMPLATES]);
+    expect(DIRECT_SQL).toContain("('bulk_email_policy', 'bulk_templates'), ('fc__email_policy', 'capped_templates')");
+    for (const name of DIRECT_BULK_TEMPLATES) expect(BULK_TEMPLATES).not.toContain(name);
   });
   it("the policy stays PROPOSED until a person approves it", () => {
     expect(SQL).toMatch(/'status', 'PROPOSED'/);

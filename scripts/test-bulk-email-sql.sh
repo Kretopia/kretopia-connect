@@ -14,4 +14,5 @@ $RUN "$BIN/pg_ctl" -D "$ROOT/data" -o "-p $PORT -k $ROOT -c listen_addresses=''"
 export PGHOST="$ROOT" PGPORT="$PORT" PGUSER=postgres
 psql -q -d postgres -c "create database be_test" >/dev/null
 export PGDATABASE=be_test
-psql -v ON_ERROR_STOP=1 -q -At -v migration="${MIGRATION:-supabase/migrations/20261222100000_bulk_email_safeguards.sql}" -f supabase/tests/bulk_email_safeguards.sql 2>&1 | grep -vE '^(psql:.*NOTICE|NOTICE)'
+psql -v ON_ERROR_STOP=1 -q -At -v migration="${MIGRATION:-supabase/migrations/20261222100000_bulk_email_safeguards.sql}" -v direct="${DIRECT:-supabase/migrations/20261225120000_bulk_direct_senders.sql}" \
+  -f supabase/tests/bulk_email_safeguards.sql -f supabase/tests/bulk_direct_senders.sql 2>&1 | grep -vE '^(psql:.*NOTICE|NOTICE)'

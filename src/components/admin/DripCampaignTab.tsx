@@ -224,7 +224,7 @@ export const DripCampaignTab = () => {
       if (error) throw error;
       toast({
         title: "Batch Processed!",
-        description: `Sent: ${data?.sent || 0}, Failed: ${data?.failed || 0}`,
+        description: `Sent: ${data?.sent || 0}, Failed: ${data?.failed || 0}${data?.skipped ? `, Skipped (opted out or emailed recently): ${data.skipped}` : ''}${data?.stopped ? '. Stopped early: the bulk email check is unavailable.' : ''}`,
       });
       loadStats();
     } catch (err: any) {

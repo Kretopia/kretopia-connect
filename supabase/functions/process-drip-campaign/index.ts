@@ -2,6 +2,8 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { Resend } from "https://esm.sh/resend@4.0.0";
 import { requireAdminOrCron, adminGuardCorsHeaders } from "../_shared/admin-guard.ts";
+import { BULK_GATE_FLAG, bulkGateEnabled } from "../_shared/bulkEmailPolicy.ts";
+import { DIRECT_BULK_NOT_READY, directBulkReady, sendDirectBulk } from "../_shared/bulkDirectSend.ts";
 
 
 const baseUrl = 'https://www.kretopia.com';
@@ -168,10 +170,21 @@ const handler = async (req: Request): Promise<Response> => {
         });
       }
 
+      // Off unless BULK_EMAIL_GATE is "on": then nobody who opted out, or was emailed too recently, gets this, and everyone gets an unsubscribe link.
+      const gateOn = bulkGateEnabled(Deno.env.get(BULK_GATE_FLAG));
+      if (gateOn && !(await directBulkReady(supabaseAdmin, 'drip-campaign'))) {
+        return new Response(JSON.stringify({ error: DIRECT_BULK_NOT_READY }), {
+          status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" }
+        });
+      }
+
       let totalSent = 0;
+      let totalSkipped = 0;
+      let stoppedReason: string | null = null;
       let totalFailed = 0;
 
       for (const campaign of campaigns) {
+        if (stoppedReason) break;
         // Get pending sends for this campaign, limited by daily_limit
         const { data: pendingSends } = await supabaseAdmin
           .from('drip_campaign_sends')
@@ -209,7 +222,7 @@ const handler = async (req: Request): Promise<Response> => {
           if (!contact) continue;
 
           try {
-            const emailHtml = `
+            const emailHtml = (unsubscribeUrl?: string) => `
               <div style="font-family: 'Inter', Arial, sans-serif; max-width: 600px; margin: 0 auto; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: #ffffff; padding: 40px; border-radius: 16px;">
                 <div style="text-align: center; margin-bottom: 30px;">
                   <h1 style="color: #4338CA; font-size: 28px; margin: 0;">Kretopia</h1>
@@ -228,18 +241,34 @@ const handler = async (req: Request): Promise<Response> => {
                 </p>
                 <div style="border-top: 1px solid #333; margin-top: 30px; padding-top: 20px; text-align: center;">
                   <p style="color: #666; font-size: 12px; margin: 0;">
-                    <a href="${baseUrl}/notification-settings" style="color: #4338CA; text-decoration: none;">Manage email preferences</a>
+                    <a href="${baseUrl}/notification-settings" style="color: #4338CA; text-decoration: none;">Manage email preferences</a>${unsubscribeUrl ? ` · <a href="${unsubscribeUrl}" style="color: #4338CA; text-decoration: none;">Unsubscribe</a>` : ''}
                   </p>
                 </div>
               </div>
             `;
 
-            const { error: emailError } = await resend.emails.send({
+            const deliver = (unsubscribeUrl?: string) => resend.emails.send({
               from: "Kretopia <noreply@kretopia.com>",
               to: [contact.email],
               subject: campaign.subject,
-              html: emailHtml,
+              html: emailHtml(unsubscribeUrl),
+              ...(unsubscribeUrl ? { headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` } } : {}),
             });
+
+            let emailError: { message: string } | null;
+            if (gateOn) {
+              const result = await sendDirectBulk(supabaseAdmin, { template: 'drip-campaign', email: contact.email }, async (url) => (await deliver(url)).error);
+              // The check is down: this contact and the rest stay pending for the next batch.
+              if (result.outcome === 'stopped') { stoppedReason = result.reason; break; }
+              if (result.outcome === 'skipped') {
+                await supabaseAdmin.from('drip_campaign_sends').update({ status: 'skipped', error_message: result.reason }).eq('id', send.id);
+                totalSkipped++;
+                continue;
+              }
+              emailError = result.outcome === 'failed' ? { message: result.reason } : null;
+            } else {
+              emailError = (await deliver()).error;
+            }
 
             if (emailError) {
               await supabaseAdmin.from('drip_campaign_sends').update({
@@ -288,7 +317,7 @@ const handler = async (req: Request): Promise<Response> => {
         }).eq('id', campaign.id);
       }
 
-      return new Response(JSON.stringify({ sent: totalSent, failed: totalFailed }), {
+      return new Response(JSON.stringify({ sent: totalSent, failed: totalFailed, ...(gateOn ? { skipped: totalSkipped, stopped: stoppedReason } : {}) }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" }
       });
     }
