@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicCredits } from '@/lib/passport/publicCredits';
 import { SEO } from "@/components/SEO";
 import { APP_URL } from "@/lib/constants";
 import type { ContentBlock } from "@/components/creator-site/blocks/BlockTypes";
@@ -82,20 +83,14 @@ const CreatorSite = () => {
       }
 
       // Fetch all supporting data in parallel
-      const [servicesRes, creditsRes, reviewsRes, endorsementsRes] = await Promise.all([
+      const credits = (await fetchPublicCredits(userId)) ?? [];
+      const [servicesRes, reviewsRes, endorsementsRes] = await Promise.all([
         supabase
           .from('creator_services')
           .select('id, title, description, category, cover_image_url, delivery_time, tags, service_format')
           .eq('user_id', userId)
           .eq('is_active', true)
           .order('display_order'),
-
-        supabase
-          .from('credits')
-          .select('id, project_name, role, year, credit_category, thumbnail_url, primary_media_url, verification_status, platform')
-          .eq('user_id', userId)
-          .order('year', { ascending: false })
-          .limit(12),
 
         supabase
           .from('company_reviews')
@@ -109,9 +104,7 @@ const CreatorSite = () => {
           .from('credit_endorsements')
           .select('id, testimonial, endorser_name, relationship, status')
           .eq('status', 'endorsed')
-          .in('credit_id', 
-            (await supabase.from('credits').select('id').eq('user_id', userId)).data?.map((c: any) => c.id) || []
-          )
+          .in('credit_id', credits.map((c) => c.id))
           .limit(6),
       ]);
 
@@ -136,7 +129,7 @@ const CreatorSite = () => {
       setData({
         profile: { ...profile, site_custom_blocks: (profile.site_custom_blocks as any) || [] },
         services: servicesWithTiers,
-        credits: creditsRes.data || [],
+        credits: credits.slice(0, 12),
         reviews: reviewsRes.data || [],
         endorsements: endorsementsRes.data || [],
       });

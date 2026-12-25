@@ -27,7 +27,8 @@ const kindOf = (r: PublicSearchResult): RoutableResult["kind"] => (r.type === "c
  * The Search Page: the public discovery layer between the landing and the deeper surfaces (spec 05). The query stays visible and
  * editable; the families offered are shown concisely and narrow the page without a form; results are grouped, neutral ("Results for
  * ...", never "jobs for you"), and each row says what it is, why it appears and what to do next. Everything shown is public and needs
- * no account (spec 24): a visitor and a member see the same rows, and a member's own context (saved, connected) is added as a mark
+ * no account (spec 24), except projects, which are built from members' credits and need a session. For the rest a visitor and a member
+ * see the same rows, and a member's own context (saved, connected) is added as a mark
  * only on rows they could already see. Nothing here ranks or scores anyone, and nothing is redirected: an exact name or title is
  * routed by the search field that sent the visitor here; this page is the mixed view.
  */

@@ -422,10 +422,11 @@ function CompactMediaPlayer({
 const ProductionPage = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { open: authOpen, setOpen: setAuthOpen, requireAuth } = useAuthPrompt();
 
   const projectName = searchParams.get("name") || "";
+  const userId = user?.id;
   const [loading, setLoading] = useState(true);
   const [production, setProduction] = useState<ProductionData | null>(null);
   const [platformRoles, setPlatformRoles] = useState<PlatformRole[]>([]);
@@ -439,7 +440,8 @@ const ProductionPage = () => {
   } | null>(null);
 
   const fetchProduction = useCallback(async () => {
-    if (!projectName) return;
+    // Who worked on what is for members: a visitor is asked to sign in, and nothing is read for them.
+    if (!projectName || !userId) return;
     setLoading(true);
 
     try {
@@ -493,7 +495,7 @@ const ProductionPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [projectName]);
+  }, [projectName, userId]);
 
   useEffect(() => {
     fetchProduction();
@@ -605,6 +607,18 @@ const ProductionPage = () => {
   const Icon = production
     ? INDUSTRY_ICONS[production.industry] || Database
     : Database;
+
+  if (!authLoading && !user) {
+    return (
+      <PageTransition>
+        <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background px-4 text-center">
+          <Database className="h-12 w-12 text-muted-foreground/30" aria-hidden />
+          <h1 className="text-xl font-bold text-foreground">Sign in to see who worked on this project</h1>
+          <Button onClick={() => navigate(`/auth?redirect=${encodeURIComponent(`/production?name=${encodeURIComponent(projectName)}`)}`)}>Sign in</Button>
+        </div>
+      </PageTransition>
+    );
+  }
 
   if (loading) {
     return (

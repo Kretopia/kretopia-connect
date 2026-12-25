@@ -17,7 +17,7 @@ import {
   CARD_BTN, CARD_BTN_PRIMARY, CARD_BTN_PRIMARY_STYLE, CARD_BUDGET, CARD_COVER_RATIO, CARD_DESCRIPTION, CARD_ICON_BTN, CARD_LABEL, CARD_META_LINES, CARD_PAD, CARD_PILL,
   CARD_PILL_TONE, CARD_RADIUS, CARD_TITLE, clampClass,
 } from '@/components/cards/cardTokens';
-import { supabase } from '@/integrations/supabase/client';
+import { fetchPublicCredits, topCredits } from '@/lib/passport/publicCredits';
 import { SwipeProfile } from '@/hooks/useSwipeProfiles';
 import { useSwipeGestures } from '@/hooks/useSwipeGestures';
 
@@ -60,14 +60,8 @@ export function HingeStyleCard({ profile, onLike, onPass, onViewProfile, onMessa
     setCredits([]);
     setExpanded(false);
     const fetchCredits = async () => {
-      const { data } = await supabase
-        .from('credits')
-        .select('id, project_name, role, project_type, verification_status, primary_media_url, thumbnail_url')
-        .eq('user_id', profile.user_id)
-        .order('is_featured', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(4);
-      if (active && data) setCredits(data);
+      const rows = await fetchPublicCredits(profile.user_id);
+      if (active && rows) setCredits(topCredits(rows, 4));
     };
     fetchCredits();
     return () => { active = false; };

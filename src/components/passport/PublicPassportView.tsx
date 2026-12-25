@@ -18,6 +18,7 @@ import { PassportPageHeader } from "@/components/passport/PassportPageHeader";
 import { passportNavFor } from "@/lib/passport/passportNav";
 import { PassportCreditsTrust } from "@/components/passport/PassportCreditsTrust";
 import { summarizeCreditsTrust } from "@/lib/passport/creditsTrust";
+import { creditTotals, fetchPublicCredits, latestPortfolio } from "@/lib/passport/publicCredits";
 import { PassportClaimCreditsDialog } from "@/components/passport/PassportClaimCreditsDialog";
 import { useEpkPdfDownload } from "@/hooks/useEpkPdfDownload";
 import { PassportOriginalEPK } from "@/components/epk/PassportOriginalEPK";
@@ -304,18 +305,10 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
         setProfile(profileData as Profile);
 
         // Fetch all data in parallel
-        // A portfolio piece is not a credit, and `source` can be NULL, which `.neq` would silently drop.
-        const notPortfolio = 'source.is.null,source.neq.portfolio';
-        const [portfolioRes, pressRes, awardsRes, creditsRes, statsRes, productsRes, icdbRes, reviewsRes, totalRes, earliestRes, bookingRes] = await Promise.all([
-          // Portfolio items (from credits with source=portfolio)
-          supabase
-            .from('credits')
-            .select('id, project_name, description, primary_media_url, media_type, thumbnail_url')
-            .eq('user_id', userId)
-            .eq('source', 'portfolio')
-            .order('created_at', { ascending: false })
-            .limit(9),
-          
+        const [publicCredits, pressRes, awardsRes, statsRes, productsRes, icdbRes, reviewsRes, bookingRes] = await Promise.all([
+          // Credits and portfolio pieces, one read
+          fetchPublicCredits(userId),
+
           // Press links
           supabase
             .from('press_links')
@@ -331,14 +324,6 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
             .select('id, title, organization, year')
             .eq('user_id', userId)
             .limit(4),
-          
-          // All Credits (work history) — include thumbnail + media
-          supabase
-            .from('credits')
-            .select('id, project_name, role, year, platform, verification_status, ai_confidence, endorsement_count, source, thumbnail_url, primary_media_url, credit_category')
-            .eq('user_id', userId)
-            .order('year', { ascending: false })
-            .limit(12),
           
           // Industry stats
           supabase
@@ -372,21 +357,16 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
             .order('created_at', { ascending: false })
             .limit(5),
 
-          // True record size and earliest dated credit (the list above is capped at 12)
-          supabase.from('credits').select('id', { count: 'exact', head: true }).eq('user_id', userId).or(notPortfolio),
-          supabase.from('credits').select('year').eq('user_id', userId).not('year', 'is', null).or(notPortfolio).order('year', { ascending: true }).limit(1),
           // Anyone may read a creative's active booking hours (that is what the booking page uses), so this is a safe public signal.
           supabase.from('creator_booking_windows').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('is_active', true),
         ]);
 
         setBookable((bookingRes.count ?? 0) > 0);
 
-        setGlanceCounts({
-          total: totalRes.count ?? null,
-          earliestYear: (earliestRes.data?.[0] as { year?: number } | undefined)?.year ?? null,
-        });
+        const creditRows = publicCredits ?? [];
+        setGlanceCounts(creditTotals(publicCredits));
 
-        setPortfolioItems((portfolioRes.data || []).map((c: any) => ({ id: c.id, title: c.project_name, description: c.description, media_url: c.primary_media_url, media_type: c.media_type, thumbnail_url: c.thumbnail_url })));
+        setPortfolioItems(latestPortfolio(creditRows, 9).map((c) => ({ id: c.id, title: c.project_name, description: c.description, media_url: c.primary_media_url, media_type: c.media_type, thumbnail_url: c.thumbnail_url })));
         setPressLinks(pressRes.data || []);
         setAwards(awardsRes.data || []);
         setIndustryStats(statsRes.data || []);
@@ -397,7 +377,7 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
         })));
         
         // Process credits with verification tiers
-        const manualCredits = (creditsRes.data || []).map((c: any) => {
+        const manualCredits = creditRows.slice(0, 12).map((c) => {
           // "Verified" means the same thing here as on the owner's own Stamps tab. An
           // AI-confidence score or an imported source is NOT confirmation; those
           // read as publicly sourced / self-declared, never as verified.
@@ -415,6 +395,7 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
           id: c.id,
           project_name: c.person_name || 'Claimed Credit',
           role: c.role_title,
+          year: null,
           // A claimed role on a project record is the person's own claim over a public record.
           evidence: 'publicly_sourced' as const,
           basis: 'Claimed from a project record',
