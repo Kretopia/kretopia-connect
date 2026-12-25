@@ -5,19 +5,7 @@ import { HingeStyleCard } from "../HingeStyleCard";
 import type { SwipeProfile } from "@/hooks/useSwipeProfiles";
 
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: {
-    from: () => ({
-      select: () => ({
-        eq: () => ({
-          order: () => ({
-            order: () => ({
-              limit: () => Promise.resolve({ data: [] }),
-            }),
-          }),
-        }),
-      }),
-    }),
-  },
+  supabase: { rpc: () => Promise.resolve({ data: [], error: null }) },
 }));
 
 const baseProfile: SwipeProfile = {

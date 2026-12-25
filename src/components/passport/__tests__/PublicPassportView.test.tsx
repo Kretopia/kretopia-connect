@@ -31,7 +31,11 @@ vi.mock("@/integrations/supabase/client", () => {
   return {
     supabase: {
       from: (table: string) => make(table),
-      rpc: () => make("rpc"),
+      rpc: async (name: string) => {
+        reads.push(name);
+        const pieces = (world.rows.portfolio ?? []).map((row) => ({ ...(row as object), source: "portfolio" }));
+        return { data: [...(world.rows.credits ?? []), ...pieces].map((row) => ({ created_at: "2026-01-01T00:00:00Z", ...(row as object) })), error: null };
+      },
       channel: () => make("channel"),
       removeChannel: () => undefined,
       auth: { getUser: async () => ({ data: { user: world.signedInAs ? { id: world.signedInAs } : null } }), getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }) },

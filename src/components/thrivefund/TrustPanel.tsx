@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicCredits } from "@/lib/passport/publicCredits";
 import { Card } from "@/components/ui/card";
 import { ShieldCheck, Star, Award, Users, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -18,7 +19,7 @@ export const TrustPanel = ({ creatorId }: TrustPanelProps) => {
   const { data, isLoading } = useQuery({
     queryKey: ["thrivefund", "trust", creatorId],
     queryFn: async () => {
-      const [profileRes, creditsRes, vouchesRes] = await Promise.all([
+      const [profileRes, publicCredits, vouchesRes] = await Promise.all([
         supabase
           .from("profiles")
           .select(
@@ -26,12 +27,7 @@ export const TrustPanel = ({ creatorId }: TrustPanelProps) => {
           )
           .eq("user_id", creatorId)
           .maybeSingle(),
-        supabase
-          .from("credits")
-          .select("id, project_name, role, year, verification_status, thumbnail_url, primary_media_url")
-          .eq("user_id", creatorId)
-          .order("year", { ascending: false })
-          .limit(6),
+        fetchPublicCredits(creatorId),
         supabase
           .from("credit_endorsements")
           .select("id, status")
@@ -39,7 +35,7 @@ export const TrustPanel = ({ creatorId }: TrustPanelProps) => {
       ]);
 
       const profile = profileRes.data;
-      const credits = creditsRes.data ?? [];
+      const credits = (publicCredits ?? []).slice(0, 6);
       const verifiedCredits = credits.filter((c) => c.verification_status === "verified").length;
       const vouches = vouchesRes.data?.length ?? 0;
 
