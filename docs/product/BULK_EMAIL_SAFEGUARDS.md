@@ -95,3 +95,25 @@ State: the gate and the SQL are live on the backend, `BULK_EMAIL_GATE` is not se
 Final sender address and display name (placeholders only in code); who owns the reply inbox; cap value; option A, B or C; whether the weekly update and a newsletter are exempt or have their own cap; whether the founder monthly email is its own category; whether `send-broadcast-email` and the other direct-Resend senders go through the gate or are retired for bulk; when to set `BULK_EMAIL_GATE=on`; which sender domain pair is live on the legacy backend.
 
 **Slice 4 update:** migration `20261222140000` (review file, not applied) adds the four segment drafts to `bulk_email_policy()`, so the list holds nine names. The cap value and every other rule are unchanged. See `SEGMENT_EMAILS.md`.
+
+---
+
+## The two admin senders behind the gate (slice 5, 25 Dec 2026)
+
+Status: **built and tested locally, NOT applied, NOT deployed, NOT enabled.** This PROPOSES an answer to open decision 4, "behind the same gate", under the same switch. Not approved yet.
+
+`send-broadcast-email` (Admin, "Broadcast Email") and `process-drip-campaign` (Admin, campaigns) send straight through Resend. They now ask the gate through `_shared/bulkDirectSend.ts`. With `BULK_EMAIL_GATE` off, what they send is identical to before. With it on:
+
+- a person who opted out, switched an email category off, or got any bulk email within the cap window is skipped and logged;
+- each message carries that person's own unsubscribe link, in the body and in the `List-Unsubscribe` header; no link, no message;
+- each message is written to `email_send_log` before it leaves, so it counts for the cap. Running the same broadcast again does not email the same people twice;
+- if the check or the log is unavailable, or the database does not list the two names yet, nothing is sent.
+
+**Consequence of the unchanged 30-day cap:** with the switch on, a person gets at most one of all these emails per 30 days. A campaign contact skipped for that reason is not retried by the same campaign.
+
+**Order:** paste `20261225120000_bulk_direct_senders.sql`, deploy the two functions with `bulkEmailPolicy.ts` and `bulkDirectSend.ts`, then set `BULK_EMAIL_GATE=on`. On production the switch affects only these two functions as long as `send-transactional-email` and `process-email-queue` have not been redeployed with the gate.
+
+**Still outside the gate:** weekly digest and weekly matches (they have their own opt-out check and unsubscribe link, no shared cap), activity digest (to be handled in its own slice), emails members send to their own contacts (scheduled campaigns, outreach), one-to-one notifications.
+
+**OPEN DECISIONS added by slice 5:** `[COMPANY_POSTAL_ADDRESS]` (many countries require a postal address in marketing email; none is shown today, for the lawyer); the activity digest: stop it, or connect it, and with which cadence.
+

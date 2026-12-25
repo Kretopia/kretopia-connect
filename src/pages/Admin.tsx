@@ -405,7 +405,7 @@ export default function Admin() {
       
       toast({
         title: "Broadcast Sent!",
-        description: `Successfully sent to ${data?.sent || 0} users. ${data?.failed || 0} failed.`,
+        description: `Successfully sent to ${data?.sent || 0} users. ${data?.failed || 0} failed.${data?.skipped ? ` ${data.skipped} skipped (opted out or emailed recently).` : ''}${data?.stopped ? ' Stopped early: the bulk email check is unavailable.' : ''}`,
       });
       setBroadcastSubject('');
       setBroadcastBody('');
