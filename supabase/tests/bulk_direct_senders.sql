@@ -1,7 +1,15 @@
 -- Behaviour test for supabase/migrations/20261225120000_bulk_direct_senders.sql on a throwaway local Postgres, run by scripts/test-bulk-email-sql.sh after
 -- bulk_email_safeguards.sql in the same database. Every check RAISES on failure. Fictional addresses on the reserved .invalid domain only.
 \set ON_ERROR_STOP on
--- A stand-in for the Founding Circle policy, closed to everybody as in production.
+-- Without the Founding Circle policy, which is optional. The bulk list is still completed, and the missing function is not created.
+begin;
+\i :direct
+do $$ begin
+  if not public.bulk_email_policy() -> 'bulk_templates' ?& array['broadcast', 'drip-campaign'] then raise exception 'FAILED: without the Founding Circle policy the bulk list is not completed'; end if;
+  if to_regprocedure('public.fc__email_policy()') is not null then raise exception 'FAILED: the missing Founding Circle policy was created'; end if;
+end $$;
+rollback;
+-- A stand-in for the Founding Circle policy, closed to everybody as its migration does.
 create function public.fc__email_policy() returns jsonb language sql immutable as $$ select '{"status":"PROPOSED","daily_cap":30,"capped_templates":["re-engagement"]}'::jsonb $$;
 revoke all on function public.fc__email_policy() from public, anon, authenticated, service_role;
 create temp table before as select public.bulk_email_policy() bulk, public.fc__email_policy() fc;

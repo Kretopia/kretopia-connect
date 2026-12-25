@@ -5,12 +5,13 @@
 -- while BULK_EMAIL_GATE is "on" and their name is missing here, so this comes BEFORE the switch.
 --
 -- WHAT IT CHANGES: two names are appended to 'bulk_templates' in bulk_email_policy() and to 'capped_templates' in fc__email_policy() (one definition of a
--- capped email). Each function is rebuilt from its OWN current answer: the cap, the statuses, the opt-out delay and every other value stay as they are on
--- the database it runs on, whether or not 20261222140000 was applied there. Grants are kept. Safe to run again.
+-- capped email). The second function is optional: where it does not exist it is skipped, not created. Each function is rebuilt from its OWN current answer:
+-- the cap, the statuses, the opt-out delay and every other value stay as they are on the database it runs on, whether or not 20261222140000 was applied there. Grants are kept. Safe to run again,
+-- and to be run again after any later file that rewrites either function (20261209160000, 20261222140000). Until then the two senders refuse to send.
 --
--- PRECHECK (all true):
+-- PRECHECK (gate and policy true):
 --   select to_regprocedure('public.bulk_email_gate(text, text, text)') is not null as gate, to_regprocedure('public.bulk_email_policy()') is not null as policy,
---          to_regprocedure('public.fc__email_policy()') is not null as fc;
+--          to_regprocedure('public.fc__email_policy()') is not null as fc;                    -- fc may be false
 --   select public.bulk_email_policy();                                                     -- keep this answer: only bulk_templates may differ afterwards
 --
 -- POSTCHECK:
@@ -25,7 +26,12 @@ declare
   v_names constant text[] := array['broadcast', 'drip-campaign'];   -- direct bulk senders. Keep in step with DIRECT_BULK_TEMPLATES in _shared/bulkDirectSend.ts.
   v_fn text; v_key text; v_policy jsonb; v_list jsonb;
 begin
-  for v_fn, v_key in values ('bulk_email_policy', 'bulk_templates'), ('fc__email_policy', 'capped_templates') loop
+  for v_fn, v_key in values ('bulk_email_policy', 'bulk_templates'), ('fc__email_policy', 'capped_templates')
+  loop
+    if v_fn = 'fc__email_policy' and to_regprocedure('public.fc__email_policy()') is null then
+      raise notice 'The Founding Circle email policy is not on this database: nothing to add there.';
+      continue;
+    end if;
     execute format('select public.%I()', v_fn) into v_policy;
     if jsonb_typeof(v_policy -> v_key) is distinct from 'array' then
       raise exception 'STOPPED: public.%() has no "%" list. Nothing was changed.', v_fn, v_key;
