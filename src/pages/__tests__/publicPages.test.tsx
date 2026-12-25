@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -65,6 +65,51 @@ describe.each(PAGES)("public page %s", (path, Page) => {
       .filter((href) => href.startsWith("/") || href.startsWith("#"));
     const missing = internal.filter((href) => !exists(href));
     expect(missing).toEqual([]);
+  });
+});
+
+describe("For Creatives, first step", () => {
+  it("draws the public Passport as a visitor sees it, on invented data and with no link into the app", () => {
+    const { container } = render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={["/for-creatives"]}>
+          <ForCreatives />
+        </MemoryRouter>
+      </HelmetProvider>,
+    );
+    const passport = within(screen.getByRole("article", { name: "Public Creative Passport, sample" }));
+    expect(passport.getByText("Proof of work")).toBeInTheDocument();
+    expect(passport.getByText("Strongest credits")).toBeInTheDocument();
+    expect(passport.getByText(/Sample data/)).toBeInTheDocument();
+    // A visitor's view: no owner prompts, and no link inside the sample.
+    expect(passport.queryByText(/Request a Co-Sign|Still open/)).toBeNull();
+    expect(passport.queryByRole("link")).toBeNull();
+    expect(container.querySelectorAll("article[aria-label^='Public Creative Passport']")).toHaveLength(1);
+  });
+});
+
+describe("For Creatives, last step", () => {
+  it("stacks three sample Kreto cards and brings the other ones forward on request", () => {
+    render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={["/for-creatives"]}>
+          <ForCreatives />
+        </MemoryRouter>
+      </HelmetProvider>,
+    );
+    const next = screen.getByRole("region", { name: "Your next move, sample" });
+    expect(within(next).getByRole("heading", { name: "Your next move" })).toBeInTheDocument();
+    // The cards behind are out of reach until one is brought forward.
+    expect(screen.queryByRole("region", { name: "Moving forward, sample" })).toBeNull();
+    const tabs = within(screen.getByRole("group", { name: "Show a card" }));
+    expect(tabs.getByRole("button", { name: "Your next move" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(tabs.getByRole("button", { name: "Moving forward" }));
+    expect(within(screen.getByRole("region", { name: "Moving forward, sample" })).getByText("credits awaiting co-sign")).toBeInTheDocument();
+    fireEvent.click(tabs.getByRole("button", { name: "Ask Kreto" }));
+    const chat = within(screen.getByRole("region", { name: "Kreto chat, sample" }));
+    expect(chat.getByRole("heading", { name: "What should we work on?" })).toBeInTheDocument();
+    expect(chat.getByRole("link", { name: "See everything Kreto can do" })).toHaveAttribute("href", "/meet-kreto");
+    expect(screen.getByText(/Sample data\. In Kretopia these cards/)).toBeInTheDocument();
   });
 });
 
