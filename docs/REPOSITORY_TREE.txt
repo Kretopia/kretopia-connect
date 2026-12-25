@@ -141,7 +141,6 @@
 │   ├── robots.txt
 │   ├── sitemap.xml
 │   ├── sw.js
-│   ├── user-outreach-list.csv
 │   └── version.json
 ├── remotion
 │   ├── public
