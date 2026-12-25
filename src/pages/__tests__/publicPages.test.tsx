@@ -68,6 +68,26 @@ describe.each(PAGES)("public page %s", (path, Page) => {
   });
 });
 
+describe("For Creatives, first step", () => {
+  it("draws the public Passport as a visitor sees it, on invented data and with no link into the app", () => {
+    const { container } = render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={["/for-creatives"]}>
+          <ForCreatives />
+        </MemoryRouter>
+      </HelmetProvider>,
+    );
+    const passport = within(screen.getByRole("article", { name: "Public Creative Passport, sample" }));
+    expect(passport.getByText("Proof of work")).toBeInTheDocument();
+    expect(passport.getByText("Strongest credits")).toBeInTheDocument();
+    expect(passport.getByText(/Sample data/)).toBeInTheDocument();
+    // A visitor's view: no owner prompts, and no link inside the sample.
+    expect(passport.queryByText(/Request a Co-Sign|Still open/)).toBeNull();
+    expect(passport.queryByRole("link")).toBeNull();
+    expect(container.querySelectorAll("article[aria-label^='Public Creative Passport']")).toHaveLength(1);
+  });
+});
+
 describe("public and signed-in routes", () => {
   it("registers every public page outside ProtectedRoute", () => {
     for (const [path] of PAGES) {

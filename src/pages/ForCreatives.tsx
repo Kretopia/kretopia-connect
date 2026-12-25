@@ -4,7 +4,7 @@ import { PageTransition } from "@/components/PageTransition";
 import { SEO } from "@/components/SEO";
 import { ROUTES } from "@/lib/routes";
 import { AudiencePage, type AudienceStep } from "@/components/landing/kretopia/AudiencePage";
-import { SampleGigCard, SampleIdentityCard } from "@/components/passport/SampleCards";
+import { SampleGigCard, SamplePublicPassport } from "@/components/passport/SampleCards";
 import { SpacePreview } from "@/components/landing/kretopia/EcosystemSection";
 import { KrePayPreview } from "@/components/landing/kretopia/KrePaySection";
 import communityGathering from "@/assets/brand/photos/kt-community-gathering.webp";
@@ -17,7 +17,7 @@ const steps = (signUp: string): AudienceStep[] => [
     title: "Build your",
     accent: "professional identity.",
     text: "Bring your work, roles, credits and portfolio together in a Creative Passport that grows with your experience.",
-    visual: <div className="kt-sample"><SampleIdentityCard /></div>,
+    visual: <div className="kt-sample kt-sample--wide"><SamplePublicPassport /></div>,
     visualAuto: true,
     action: { label: "Build your Creative Passport", to: signUp },
   },
