@@ -166,6 +166,7 @@ export class MemoryDb {
       },
       gt: (c: string, v: any) => (filters.push((r) => r[c] > v), chain),
       gte: (c: string, v: any) => (filters.push((r) => r[c] >= v), chain),
+      lt: (c: string, v: number | string) => (filters.push((r) => r[c] < v), chain),
       lte: (c: string, v: any) => (filters.push((r) => r[c] <= v), chain),
       ilike: (c: string, pat: string) => (filters.push((r) => like(pat).test(String(r[c] ?? ""))), chain),
       or: (expr: string) => {
