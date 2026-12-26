@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
-import { Lock, Sparkles, User, Briefcase, Github, Mail, ShieldCheck } from "lucide-react";
+import { Github } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { WaitlistForm } from "@/components/landing/WaitlistForm";
 import {
@@ -28,6 +28,7 @@ import { RATE_LIMIT_NOTICE, classifySignupError } from "@/lib/authErrors";
 import { PasswordResetForm } from "@/components/auth/PasswordResetForm";
 import { ForgotPasswordDialog } from "@/components/auth/ForgotPasswordDialog";
 import { BrandLogo } from "@/components/BrandLogo";
+import { KretopiaIcon } from "@/components/pricing/KretopiaIcon";
 import { OAuthQuickButtons } from "@/components/landing/OAuthQuickButtons";
 import { kGlow } from "@/lib/kGradient";
 import { useFeatureFlag } from "@/lib/featureFlags";
@@ -87,6 +88,8 @@ const OAuthButton = ({
     </button>
   );
 };
+
+const SITE_URL = import.meta.env.VITE_SITE_URL || "https://kretopia.com";
 
 const Auth = () => {
   const reducedMotion = useReducedMotion();
@@ -701,7 +704,10 @@ const Auth = () => {
 
   return (
     <div className="flex min-h-screen" style={{ backgroundColor: "hsl(var(--background))" }}>
-      <AuthBrandingPanel />
+      <AuthBrandingPanel
+        audience={activeTab === "signup" && accountType === "company" ? "company" : "creative"}
+        mode={activeTab === "signup" ? "signup" : "signin"}
+      />
 
       {/* Right column stays fixed in the viewport — only the form scrolls internally,
           so loading a credit/profile from the landing search never shifts the page.
@@ -723,6 +729,13 @@ const Auth = () => {
           transition={{ duration: 0.6, ease: [0.2, 0.65, 0.3, 0.95] }}
           className="relative w-full max-w-md"
         >
+          <a
+            href={SITE_URL}
+            className="mb-6 inline-flex items-center gap-2 rounded-md text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <KretopiaIcon name="arrow-left" size={16} />
+            Back to kretopia.com
+          </a>
           <div className="mb-6 sm:mb-8 text-center">
             <div className="lg:hidden mb-4">
               <BrandLogo size="lg" showBeta linkToHome />
@@ -731,7 +744,7 @@ const Auth = () => {
               className="landing-h2 landing-glow whitespace-nowrap"
               style={{ color: "hsl(var(--foreground))", fontSize: "clamp(1.375rem, 5.5vw, 1.875rem)" }}
             >
-              {isPasswordReset ? "Reset Your Password" : (
+              {isPasswordReset ? "Set a new password" : (
                 // No inline color: .pink-glow-breathe's own project-wide
                 // gradient-scope CSS rule (index.css) paints it -- an
                 // inline color here would win on specificity and silently
@@ -740,17 +753,21 @@ const Auth = () => {
               )}
             </h1>
             <p className="landing-sub mt-3" style={{ color: "hsl(var(--muted-foreground))" }}>
-              {isPasswordReset ? "Enter your new password below" : "Where creators find work — and get paid"}
+              {isPasswordReset
+                ? "Choose a new password for your account."
+                : activeTab === "signup"
+                  ? (accountType === "company" ? "Create your company account." : "Create your Creative Passport.")
+                  : "Sign in to your Creative Passport."}
             </p>
           </div>
 
           {/* Editorial form shell — same language as the Hire Talent brief form */}
-          <div className="rounded-2xl border border-border bg-foreground/[0.02] overflow-hidden">
+          <div className="rounded-lg border border-border bg-foreground/[0.02] overflow-hidden">
             {!isPasswordReset && activeTab === "signup" && (
               <div className="p-4 sm:p-5 border-b border-border" style={{ background: `linear-gradient(90deg, ${kGlow(8)}, transparent, transparent)` }}>
                 <div className="flex items-center gap-3 mb-4">
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl" style={{ backgroundColor: kGlow(12) }}>
-                    <Sparkles className="h-4 w-4" style={{ color: "hsl(var(--energy))" }} />
+                    <KretopiaIcon name="generate" size={16} style={{ color: "hsl(var(--energy))" }} />
                   </span>
                   <div className="min-w-0">
                     <p className="text-foreground font-semibold text-sm">Start with Kreto</p>
@@ -769,13 +786,13 @@ const Auth = () => {
           ) : pendingVerificationEmail ? (
             <div className="rounded-2xl border border-border bg-card p-6 text-center space-y-4">
               <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                <Lock className="h-6 w-6 text-primary" />
+                <KretopiaIcon name="mail" size={24} className="text-primary" />
               </div>
               <div>
-                <h2 className="font-semibold text-lg">Confirm your email to continue</h2>
+                <h2 className="font-semibold text-lg">Check your inbox</h2>
                 <p className="text-sm text-muted-foreground mt-1">
-                  We sent a verification link to <span className="font-medium text-foreground">{pendingVerificationEmail}</span>.
-                  Click it to finish signing up and open your profile.
+                  We sent a confirmation link to <span className="font-medium text-foreground">{pendingVerificationEmail}</span>.
+                  Open it to finish signing up.
                 </p>
               </div>
               <button
@@ -792,14 +809,14 @@ const Auth = () => {
                     // resend answers with an error object, it does not throw: a refusal (a limit, a failure) is read from the answer,
                     // or the person is told it was sent when it was not.
                     if (resendError) throw resendError;
-                    toast({ title: "Verification email resent" });
+                    toast({ title: "Confirmation email sent again" });
                   } catch (err: any) {
                     toast({ title: "Could not resend", description: err?.message || "Try again in a moment.", variant: "destructive" });
                   }
                 }}
                 className="text-sm text-foreground font-semibold hover:text-[#A516C5] hover:underline transition-colors"
               >
-                Resend verification email
+                Send the link again
               </button>
               <div>
                 <button
@@ -807,7 +824,7 @@ const Auth = () => {
                   onClick={() => { setPendingVerificationEmail(null); setActiveTab("signin"); }}
                   className="text-xs text-foreground/60 hover:text-[#A516C5] underline-offset-4 hover:underline transition-colors"
                 >
-                  Use a different email
+                  Use another email
                 </button>
               </div>
             </div>
@@ -818,8 +835,8 @@ const Auth = () => {
               trackEvent({ eventName: 'auth_tab_switch', eventCategory: EventCategory.AUTH, properties: { tab, time_on_page_ms: Date.now() - authLoadTime } });
             }} className="w-full">
               <TabsList className="mb-6 grid w-full grid-cols-2">
-                <TabsTrigger value="signin">Sign In</TabsTrigger>
-                <TabsTrigger value="signup">Sign Up</TabsTrigger>
+                <TabsTrigger value="signin">Sign in</TabsTrigger>
+                <TabsTrigger value="signup">Sign up</TabsTrigger>
               </TabsList>
 
               <TabsContent value="signin">
@@ -833,7 +850,7 @@ const Auth = () => {
 
                   <div className="mb-5 flex items-center gap-2">
                   <div className="h-px flex-1 bg-border" />
-                  <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">or email</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">or</span>
                   <div className="h-px flex-1 bg-border" />
                 </div>
 
@@ -854,7 +871,7 @@ const Auth = () => {
                   disabled={loading || magicLinkLoading}
                   className="mt-3 flex w-full items-center justify-center gap-2 text-xs font-semibold text-muted-foreground transition hover:text-foreground disabled:opacity-60"
                 >
-                  <Mail className="h-3.5 w-3.5" />
+                  <KretopiaIcon name="mail" size={14} />
                   {magicLinkLoading ? "Sending secure link…" : "Email me a sign-in link instead"}
                 </button>
               </TabsContent>
@@ -887,7 +904,7 @@ const Auth = () => {
                     )}
                     <div className="mb-5 flex items-center gap-2">
                       <div className="h-px flex-1 bg-border" />
-                      <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">or email + password</span>
+                      <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">or</span>
                       <div className="h-px flex-1 bg-border" />
                     </div>
                     <SignUpWizard
@@ -900,9 +917,9 @@ const Auth = () => {
                       googleLoading={googleLoading}
                       hideOAuth={!googleEnabled}
                     />
-                    <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
-                      <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                      Passwords are validated locally and by Supabase. Use 12+ characters, upper/lowercase, a number and a symbol; breached passwords can still be rejected server-side.
+                    <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+                      <KretopiaIcon name="shield" size={14} className="mt-0.5 shrink-0" />
+                      Use 12 or more characters, with upper and lower case, a number and a symbol.
                     </p>
                     <div className="mt-4 text-center">
                       <button
@@ -929,7 +946,7 @@ const Auth = () => {
             <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
-                  <Lock className="h-5 w-5 text-primary" /> Request Access
+                  <KretopiaIcon name="lock" size={20} className="text-primary" /> Request access
                 </DialogTitle>
                 <DialogDescription>No invite code? Apply to join and we'll verify your profile.</DialogDescription>
               </DialogHeader>

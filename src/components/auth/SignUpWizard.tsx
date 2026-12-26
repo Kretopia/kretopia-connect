@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { AlertCircle, ArrowRight, ArrowLeft, User, Briefcase } from "lucide-react";
+import { AlertCircle, ArrowRight, ArrowLeft } from "lucide-react";
+import { KretopiaIcon } from "@/components/pricing/KretopiaIcon";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { PasswordVisibilityButton } from "./PasswordVisibilityButton";
 import { validateEmail } from "@/lib/validation";
@@ -97,8 +98,8 @@ export const SignUpWizard = ({
               }`}
               aria-pressed={accountType === "individual"}
             >
-              <User className="h-4 w-4" />
-              I'm a Creator
+              <KretopiaIcon name="profile" size={16} />
+              A creative
             </button>
             <button
               type="button"
@@ -110,21 +111,21 @@ export const SignUpWizard = ({
               }`}
               aria-pressed={accountType === "company"}
             >
-              <Briefcase className="h-4 w-4" />
-              I'm a Brand
+              <KretopiaIcon name="company" size={16} />
+              A company
             </button>
           </div>
           <p className="text-[11px] text-muted-foreground text-center -mt-2">
             {accountType === "individual"
-              ? "Build your verified profile, get matched, find gigs."
-              : "Hire creators, run campaigns, manage briefs."}
+              ? "Build your verified Passport and get found through real work."
+              : "Find creatives by verified credits and manage your briefs."}
           </p>
 
           {!hideOAuth && <SocialLoginButtons onGoogleSignIn={onGoogleSignIn} googleLoading={googleLoading} />}
           {hideOAuth && <OrDivider text="sign up with email" />}
 
           <div className="space-y-2">
-            <Label htmlFor="signup-email">Email Address</Label>
+            <Label htmlFor="signup-email">{accountType === "company" ? "Work email" : "Email address"}</Label>
             <Input
               id="signup-email" type="email" placeholder="you@example.com"
               value={email} onChange={(e) => { setEmail(e.target.value); setEmailError(""); }}
@@ -151,7 +152,7 @@ export const SignUpWizard = ({
       {step === 2 && (
         <form onSubmit={handleSubmit} noValidate className="space-y-5 animate-in fade-in slide-in-from-bottom-3 duration-300">
           <div className="space-y-2">
-            <Label htmlFor="signup-password">Create Password</Label>
+            <Label htmlFor="signup-password">Create password</Label>
             <div className="relative">
               <Input
                 id="signup-password" type={showPassword ? "text" : "password"} placeholder="••••••••"
@@ -166,7 +167,7 @@ export const SignUpWizard = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="confirm-password">Confirm Password</Label>
+            <Label htmlFor="confirm-password">Confirm password</Label>
             <div className="relative">
               <Input
                 id="confirm-password" type={showPassword ? "text" : "password"} placeholder="••••••••"

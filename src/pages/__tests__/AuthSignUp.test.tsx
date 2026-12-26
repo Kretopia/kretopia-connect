@@ -70,10 +70,10 @@ const toasted = (title: string) => m.toast.mock.calls.map(([arg]) => arg).find((
 /** Fills step 1 (email) and step 2 (password twice), without pressing Create Account. */
 const fill = async (password: string, email = "Dee@Example.com ") => {
   draw();
-  fireEvent.change(await screen.findByLabelText("Email Address"), { target: { value: email } });
+  fireEvent.change(await screen.findByLabelText("Email address"), { target: { value: email } });
   fireEvent.click(screen.getByRole("button", { name: /Continue/ }));
-  fireEvent.change(await screen.findByLabelText("Create Password"), { target: { value: password } });
-  fireEvent.change(screen.getByLabelText("Confirm Password"), { target: { value: password } });
+  fireEvent.change(await screen.findByLabelText("Create password"), { target: { value: password } });
+  fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: password } });
 };
 const submit = () => fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
 
@@ -126,7 +126,7 @@ describe("sign-up: the form says what the submit will accept, before it is press
     expect(args).toMatchObject({ email: "dee@example.com", password: GOOD });
     expect(args.options.emailRedirectTo).toMatch(/\/onboarding$/);
     expect(args.options.data).toMatchObject({ account_type: "individual" });
-    expect(await screen.findByText("Confirm your email to continue")).toBeInTheDocument();
+    expect(await screen.findByText("Check your inbox")).toBeInTheDocument();
   });
 });
 
@@ -136,7 +136,7 @@ describe("sign-up: what is done with the server's answer", () => {
     await fill(GOOD);
     submit();
     await waitFor(() => expect(toasted("Account Exists")).toBeTruthy());
-    expect(screen.getByRole("tab", { name: "Sign In" })).toHaveAttribute("data-state", "active");
+    expect(screen.getByRole("tab", { name: "Sign in" })).toHaveAttribute("data-state", "active");
   });
 
   it("an existing address answered with an empty identity list (the server's way of not saying so) is the same", async () => {
@@ -144,7 +144,7 @@ describe("sign-up: what is done with the server's answer", () => {
     await fill(GOOD);
     submit();
     await waitFor(() => expect(toasted("Account Exists")).toBeTruthy());
-    expect(screen.queryByText("Confirm your email to continue")).not.toBeInTheDocument();
+    expect(screen.queryByText("Check your inbox")).not.toBeInTheDocument();
   });
 
   it("an email rate limit is reported as a rate limit, in the message and in the funnel, not as a bad email address", async () => {
@@ -158,7 +158,7 @@ describe("sign-up: what is done with the server's answer", () => {
     expect(toast.description).toMatch(/try again/i);
     // the form is usable again, with what the person typed still in it
     expect(screen.getByRole("button", { name: "Create Account" })).toBeEnabled();
-    expect(screen.getByLabelText("Create Password")).toHaveValue(GOOD);
+    expect(screen.getByLabelText("Create password")).toHaveValue(GOOD);
   });
 
   it("a call that fails outright leaves the button usable and says so, rather than spinning for ever", async () => {
@@ -183,22 +183,22 @@ describe("sign-up: the screen after a confirmation email was sent", () => {
   const toConfirmScreen = async () => {
     await fill(GOOD);
     submit();
-    await screen.findByText("Confirm your email to continue");
+    await screen.findByText("Check your inbox");
   };
 
   it("resending says it was sent only when the server accepted it", async () => {
     await toConfirmScreen();
-    fireEvent.click(screen.getByRole("button", { name: "Resend verification email" }));
-    await waitFor(() => expect(toasted("Verification email resent")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Send the link again" }));
+    await waitFor(() => expect(toasted("Confirmation email sent again")).toBeTruthy());
     expect(m.resend).toHaveBeenCalledWith(expect.objectContaining({ type: "signup", email: "dee@example.com" }));
   });
 
   it("…and when the server refuses (a limit, a failure) it says that, not that it was sent", async () => {
     m.resend.mockResolvedValueOnce({ data: {}, error: { message: "For security purposes, you can only request this after 42 seconds.", status: 429 } });
     await toConfirmScreen();
-    fireEvent.click(screen.getByRole("button", { name: "Resend verification email" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send the link again" }));
     await waitFor(() => expect(toasted("Could not resend")).toBeTruthy());
-    expect(toasted("Verification email resent")).toBeUndefined();
+    expect(toasted("Confirmation email sent again")).toBeUndefined();
     expect(toasted("Could not resend")).toMatchObject({ variant: "destructive", description: expect.stringMatching(/42 seconds/) });
   });
 });

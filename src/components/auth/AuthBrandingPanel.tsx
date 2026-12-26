@@ -1,39 +1,94 @@
-import { Compass, ShieldCheck, Sparkles, Zap } from "lucide-react";
-
 import { BrandLogo } from "@/components/BrandLogo";
-import { KretoMark } from "@/components/brand/KretoMark";
-import { KretoScene } from "@/components/brand/KretoScene";
+import { KretopiaIcon, type KretopiaIconName } from "@/components/pricing/KretopiaIcon";
 import { HudCorners } from "@/components/wrapped/WrappedShell";
 import { kGlow } from "@/lib/kGradient";
 
+export type AuthAudience = "creative" | "company";
+export type AuthPanelMode = "signin" | "signup";
+
+interface PanelStep {
+  icon: KretopiaIconName;
+  title: string;
+  body: string;
+}
+
+interface PanelCopy {
+  pill: string;
+  /** The headline: a first line, and the words that wear the gradient. */
+  headline: readonly [string, string];
+  lead?: string;
+  label: string;
+  steps: readonly PanelStep[];
+}
+
 /**
- * What happens when you sign up, in the funnel's own three stages plus the outcome. Static on purpose: this panel
- * never scrolls and never moves under the form, so each step is one line the eye can take in at once.
+ * What the left half says, by who is signing in or up and by which of the two. Signing in speaks of what is waiting;
+ * signing up says how it works. Nothing here promises a price or a result: only what the product does.
  */
-const STEPS = [
-  { icon: Sparkles, title: "Sign up in 30 seconds", body: "Just your name. Kreto takes it from there." },
-  { icon: Compass, title: "We find your work", body: "Credits, bylines and releases under your name, found for you." },
-  { icon: ShieldCheck, title: "Claim your first Stamp", body: "One click makes it a verified fact people can trust." },
-  { icon: Zap, title: "Get discovered", body: "Scouts, studios and brands find you through real work." },
-] as const;
+const COPY: Record<AuthAudience, Record<AuthPanelMode, PanelCopy>> = {
+  creative: {
+    signin: {
+      pill: "For creatives",
+      headline: ["Your work,", "on the record."],
+      label: "Waiting for you",
+      steps: [
+        { icon: "passport", title: "Your Passport", body: "Credits and Stamps in one place." },
+        { icon: "today", title: "Your next move", body: "Kreto suggests, you decide." },
+        { icon: "scout", title: "Opportunities", body: "Matched to your real work." },
+      ],
+    },
+    signup: {
+      pill: "For creatives",
+      headline: ["Where creativity", "lives."],
+      lead: "One Passport for every credit you earn.",
+      label: "How it works",
+      steps: [
+        { icon: "profile", title: "Sign up", body: "Name, email and a password." },
+        { icon: "shield", title: "First Stamp", body: "Kreto finds your work. You confirm it." },
+        { icon: "passport", title: "Launch your Passport", body: "Get found through real work." },
+      ],
+    },
+  },
+  company: {
+    signin: {
+      pill: "For companies",
+      headline: ["Talent,", "proven by work."],
+      label: "Waiting for you",
+      steps: [
+        { icon: "brief", title: "Your briefs", body: "What you are hiring for." },
+        { icon: "match", title: "Your shortlist", body: "Creatives matched to your brief." },
+        { icon: "chat", title: "Your conversations", body: "With the creatives you contact." },
+      ],
+    },
+    signup: {
+      pill: "For companies",
+      headline: ["Hire people who", "did the work."],
+      lead: "Find creatives by verified credits.",
+      label: "How it works",
+      steps: [
+        { icon: "profile", title: "Sign up", body: "Your name and work email." },
+        { icon: "company", title: "Your company", body: "Who you are and what you hire." },
+        { icon: "generate", title: "Launch", body: "Your company page goes live." },
+      ],
+    },
+  },
+};
 
 /*
- * Height tiers, measured on the real panel (the content needs about 270 px, plus 90 for the paragraph, 75 for the
- * step descriptions and 140 for the banner, against what the frame leaves). It is exactly one screen tall and never
- * scrolls, so what does not fit goes, in this order: the Kreto banner (under 900 px), the step descriptions (under
- * 720), the paragraph (under 680), the steps themselves (under 600). The lockup, the headline and the promise stay
- * at any height.
+ * The panel is exactly one screen tall and never scrolls, so what does not fit goes, in this order: the step
+ * descriptions (under 720 px), the lead line (under 680), the steps themselves (under 600). The lockup, the headline
+ * and the footer stay at any height.
  */
-const BELOW_900 = "[@media(max-height:899px)]:hidden";
 const BELOW_720 = "[@media(max-height:719px)]:hidden";
 const BELOW_680 = "[@media(max-height:679px)]:hidden";
 const BELOW_600 = "[@media(max-height:599px)]:hidden";
 
 /**
  * The left half of the sign-in and sign-up page: the Kretopia frame (the Wrapped panel's surface, grid, light and HUD
- * corners) around the lockup, the promise, Kreto, and the four steps from a name to a Passport that gets found.
+ * corners) around the lockup, what is waiting for you or how it works, and three steps.
  */
-export const AuthBrandingPanel = () => {
+export const AuthBrandingPanel = ({ audience = "creative", mode = "signin" }: { audience?: AuthAudience; mode?: AuthPanelMode }) => {
+  const copy = COPY[audience][mode];
   return (
     <aside
       aria-label="Welcome to Kretopia"
@@ -45,20 +100,10 @@ export const AuthBrandingPanel = () => {
         className="pointer-events-none absolute -left-32 -top-32 h-[560px] w-[560px] rounded-full opacity-40 blur-[140px]"
         style={{ background: "var(--k-text-gradient)" }}
       />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-40 -right-20 h-[420px] w-[420px] rounded-full opacity-30 blur-[120px]"
-        style={{ background: "hsl(var(--k-purple) / 0.15)" }}
-      />
       <div aria-hidden className="absolute inset-y-0 right-0 w-px bg-border" />
 
-      <div className="relative z-10 m-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-[hsl(var(--energy)/0.22)] bg-card/70 p-7 backdrop-blur-sm xl:m-6 xl:p-10">
+      <div className="relative z-10 m-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-card/70 p-7 backdrop-blur-sm xl:m-6 xl:p-10">
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-grid-quadrille opacity-40" />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{ background: "radial-gradient(60% 45% at 0% 0%, hsl(var(--energy) / 0.10), transparent 70%)" }}
-        />
         <HudCorners />
 
         {/* the lockup */}
@@ -68,52 +113,33 @@ export const AuthBrandingPanel = () => {
           </div>
         </div>
 
-        {/* the promise */}
+        {/* what is waiting, or how it works */}
         <div className="relative flex min-h-0 flex-1 flex-col justify-center gap-[clamp(0.75rem,2.2vh,1.5rem)] py-4">
           <p
-            className="inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1"
+            className="inline-flex w-fit items-center rounded-full border px-3 py-1"
             style={{ borderColor: kGlow(30), backgroundColor: kGlow(6) }}
           >
-            <span className="ai-ambient-breathe h-1.5 w-1.5 rounded-full" style={{ backgroundColor: "hsl(var(--energy))" }} />
-            <span className="landing-eyebrow">The Creative Economy OS</span>
+            <span className="landing-eyebrow">{copy.pill}</span>
           </p>
 
           <h2
             className="font-semibold leading-[1.08] tracking-[-0.025em] text-foreground"
             style={{ fontFamily: "var(--font-family-brand)", fontSize: "clamp(1.875rem, 2.4vw + 1.2vh, 3rem)" }}
           >
-            Where creativity{" "}
+            {copy.headline[0]}{" "}
             <br />
-            <span className="k-gradient-text italic">lives.</span>
+            <span className="k-gradient-text italic">{copy.headline[1]}</span>
           </h2>
 
-          <p className={`max-w-md text-[15px] leading-relaxed text-muted-foreground ${BELOW_680}`}>
-            One Passport. Every credit. Every opportunity. Kretopia is the professional home for creators, and Kreto, your
-            Executive Producer, runs point.
-          </p>
-
-          {/* Kreto, with his promise: one banner instead of a picture and a quote card */}
-          <figure className={`relative h-[clamp(104px,13.5vh,140px)] max-w-lg shrink-0 overflow-hidden rounded-2xl border border-border ${BELOW_900}`}>
-            <KretoScene scene="passport" lazy={false} className="h-full w-full" />
-            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent" />
-            <figcaption className="absolute inset-x-0 bottom-0 flex items-center gap-3 p-3.5">
-              <KretoMark size="md" />
-              <div className="min-w-0">
-                <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.2em] text-foreground/70">Kreto</p>
-                <p className="text-sm font-medium leading-snug text-foreground">
-                  “I’ll line up your first three opportunities the moment you sign in.”
-                </p>
-              </div>
-            </figcaption>
-          </figure>
+          {copy.lead && <p className={`max-w-md text-[15px] leading-relaxed text-muted-foreground ${BELOW_680}`}>{copy.lead}</p>}
 
           <div className={`max-w-lg ${BELOW_600}`}>
-            <p className="landing-eyebrow mb-3 text-muted-foreground">What happens when you sign up</p>
+            <p className="landing-eyebrow mb-3 text-muted-foreground">{copy.label}</p>
             <ol className="space-y-2.5">
-              {STEPS.map(({ icon: Icon, title, body }, i) => (
+              {copy.steps.map(({ icon, title, body }, i) => (
                 <li key={title} className="flex items-start gap-3">
-                  <span className="relative mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/40">
-                    <Icon className="h-4 w-4 text-foreground" aria-hidden />
+                  <span className="relative mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40">
+                    <KretopiaIcon name={icon} size={16} className="text-foreground" />
                     <span className="sr-only">Step {i + 1}: </span>
                   </span>
                   <div className="min-w-0">
@@ -126,13 +152,9 @@ export const AuthBrandingPanel = () => {
           </div>
         </div>
 
-        {/* the promise to keep */}
         <div className="relative shrink-0 border-t border-border/60 pt-4">
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Zap className="h-3 w-3 text-[hsl(var(--energy))]" aria-hidden />
-            60-second setup · No credit card · Free forever to start
-          </p>
-          <p className="mt-1.5 text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Kretopia · by Thrive Collective</p>
+          <p className="text-xs text-muted-foreground">About a minute to set up</p>
+          <p className="mt-1.5 text-[11px] uppercase tracking-[0.25em] text-muted-foreground">Kretopia · by Thrive Collective</p>
         </div>
       </div>
     </aside>

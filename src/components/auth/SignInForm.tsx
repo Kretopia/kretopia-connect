@@ -258,7 +258,7 @@ export const SignInForm = ({
         {!emailError && lookup && !lookup.exists && (
           <p className="text-xs flex items-start gap-1.5 text-muted-foreground">
             <Info className="h-3.5 w-3.5 mt-0.5 text-amber-500 shrink-0" />
-            <span>No account for this email yet — try the <span className="font-semibold text-foreground">Sign Up</span> tab.</span>
+            <span>No account for this email yet — try the <span className="font-semibold text-foreground">Sign up</span> tab.</span>
           </p>
         )}
       </div>

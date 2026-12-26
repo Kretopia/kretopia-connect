@@ -52,10 +52,10 @@ const draw = (query: string) => {
 };
 
 const createAccount = async (password = "Summer-2024-Night") => {
-  fireEvent.change(await screen.findByLabelText("Email Address"), { target: { value: "dee@example.com" } });
+  fireEvent.change(await screen.findByLabelText("Email address"), { target: { value: "dee@example.com" } });
   fireEvent.click(screen.getByRole("button", { name: /Continue/ }));
-  fireEvent.change(await screen.findByLabelText("Create Password"), { target: { value: password } });
-  fireEvent.change(screen.getByLabelText("Confirm Password"), { target: { value: password } });
+  fireEvent.change(await screen.findByLabelText("Create password"), { target: { value: password } });
+  fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: password } });
   fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
 };
 const signUpData = () => (m.signUp.mock.calls[0]?.[0] as { options: { data: Record<string, unknown>; emailRedirectTo: string } }).options;
@@ -69,7 +69,7 @@ beforeEach(() => {
 describe("sign-up opens on the account options", () => {
   it("by default: the account form, not the public-source search", async () => {
     draw("?tab=signup");
-    expect(await screen.findByLabelText("Email Address")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Email address")).toBeInTheDocument();
     expect(screen.queryByTestId("public-source-search")).not.toBeInTheDocument();
   });
 
