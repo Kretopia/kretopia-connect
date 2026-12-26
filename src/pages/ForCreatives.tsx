@@ -7,8 +7,8 @@ import { AudiencePage, type AudienceStep } from "@/components/landing/kretopia/A
 import { SampleGigCard, SamplePublicPassport } from "@/components/passport/SampleCards";
 import { SpacePreview } from "@/components/landing/kretopia/EcosystemSection";
 import { KrePayPreview } from "@/components/landing/kretopia/KrePaySection";
-import communityGathering from "@/assets/brand/photos/kt-community-gathering.webp";
 import { KretoMoveStack } from "@/components/landing/kretopia/KretoMoveStack";
+import { CreativeNetworkCard } from "@/components/landing/kretopia/CreativeNetworkCard";
 
 const heroDescription = "Build your professional identity, find opportunities, collaborate, manage your work and carry your experience forward.";
 
@@ -25,7 +25,8 @@ const steps = (signUp: string): AudienceStep[] => [
     title: "Build meaningful",
     accent: "relationships.",
     text: "Connect with complementary talent, discover creative communities and develop lasting professional relationships.",
-    photo: { src: communityGathering, alt: "People gathering and talking at a creative event" },
+    visual: <div className="kt-sample"><CreativeNetworkCard /></div>,
+    visualAuto: true,
     action: { label: "Explore your network", to: ROUTES.match },
   },
   {
