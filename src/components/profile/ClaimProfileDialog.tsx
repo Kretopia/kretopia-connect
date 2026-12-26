@@ -182,8 +182,8 @@ export function ClaimProfileDialog({ open, onOpenChange, profile, onSuccess }: C
       if (data.verified) {
         // Face verified! Now check if user needs to create account
         if (user) {
-          // User is already logged in, complete the claim
-          await completeProfileClaim(user.id);
+          // User is already logged in, file the claim request
+          await requestProfileClaim();
         } else {
           // User needs to create account first
           toast.success("Identity verified! Now create your account.");
@@ -199,60 +199,20 @@ export function ClaimProfileDialog({ open, onOpenChange, profile, onSuccess }: C
     }
   };
 
-  const completeProfileClaim = async (claimingUserId: string) => {
-    try {
-      // Transfer unclaimed profile data to the new user's profile
-      const { error: updateError } = await supabase
-        .from('profiles')
-        .update({ 
-          full_name: profile.full_name,
-          role: profile.role,
-          bio: profile.bio,
-          avatar_url: profile.avatar_url,
-          location: profile.location,
-          professional_skills: profile.professional_skills,
-          imported_data: profile.imported_data,
-          imported_from_url: profile.imported_from_url,
-        })
-        .eq('user_id', claimingUserId);
-
-      if (updateError) {
-        console.error('Profile update error:', updateError);
-        toast.error("Verified but failed to transfer profile. Please contact support.");
-        setStep('failed');
-        return;
-      }
-
-      // Mark the original unclaimed profile as claimed + set industry tier (server-side)
-      await supabase.rpc('finalize_unclaimed_profile_claim' as any, {
-        p_unclaimed_user_id: profile.user_id,
-      });
-
-      // Transfer credits from unclaimed profile to new user
-      await supabase
-        .from('credits')
-        .update({ user_id: claimingUserId })
-        .eq('user_id', profile.user_id);
-
-      // Transfer awards from unclaimed profile to new user
-      await supabase
-        .from('awards')
-        .update({ user_id: claimingUserId })
-        .eq('user_id', profile.user_id);
-
-      // Transfer press links from unclaimed profile to new user
-      await supabase
-        .from('press_links')
-        .update({ user_id: claimingUserId })
-        .eq('user_id', profile.user_id);
-
-      setStep('success');
-      toast.success("Profile claimed successfully!");
-    } catch (error) {
-      console.error('Claim error:', error);
+  // Claiming files a request that an admin decides (Admin > Unclaimed profiles): nothing is copied, transferred or awarded here.
+  const requestProfileClaim = async () => {
+    const { data: filed, error } = await supabase.rpc('finalize_unclaimed_profile_claim' as any, {
+      p_unclaimed_user_id: profile.user_id,
+    });
+    if (error || !filed) {
+      if (error) console.error('Claim error:', error);
+      setVerificationResult({ reason: "Failed to submit claim request" });
       setStep('failed');
-      toast.error("Failed to claim profile. Please contact support.");
+      toast.error("Failed to submit claim request");
+      return;
     }
+    setStep('success');
+    toast.success("Claim request submitted! We'll review it shortly.");
   };
 
   const handleCreateAccountAndClaim = async () => {
@@ -295,8 +255,8 @@ export function ClaimProfileDialog({ open, onOpenChange, profile, onSuccess }: C
 
       if (data.user) {
         setNewUserId(data.user.id);
-        // Now complete the profile claim
-        await completeProfileClaim(data.user.id);
+        // Now file the claim request
+        await requestProfileClaim();
       }
     } catch (error: any) {
       console.error('Account creation error:', error);
@@ -394,17 +354,6 @@ export function ClaimProfileDialog({ open, onOpenChange, profile, onSuccess }: C
                 </div>
               </div>
 
-              {/* Industry Verified Badge Preview */}
-              <div className="p-3 rounded-lg bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30">
-                <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400">
-                  <Sparkles className="h-4 w-4" />
-                  <span className="text-sm font-medium">Industry Verified Badge</span>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Upon claiming, you'll receive the exclusive Industry Verified badge recognizing your professional achievements.
-                </p>
-              </div>
-
               <Button onClick={handleStartVerification} className="w-full gap-2">
                 <Camera className="h-4 w-4" />
                 Start Face Verification
@@ -486,7 +435,7 @@ export function ClaimProfileDialog({ open, onOpenChange, profile, onSuccess }: C
               <KretopiaSpinner className="h-12 w-12 text-primary mx-auto" />
               <div>
                 <p className="font-semibold">Creating your account...</p>
-                <p className="text-sm text-muted-foreground">Transferring your profile and achievements</p>
+                <p className="text-sm text-muted-foreground">Submitting your claim request</p>
               </div>
             </div>
           )}
@@ -563,23 +512,12 @@ export function ClaimProfileDialog({ open, onOpenChange, profile, onSuccess }: C
                 <CheckCircle className="h-8 w-8 text-green-500" />
               </div>
               <div>
-                <h3 className="font-semibold text-lg">Identity Verified!</h3>
+                <h3 className="font-semibold text-lg">Claim Request Submitted</h3>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Your profile has been claimed with all credits and achievements transferred.
+                  We'll review your request and get back to you within 24-48 hours.
                 </p>
               </div>
-              
-              {/* Industry Verified Badge */}
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-500/50">
-                <Sparkles className="h-4 w-4 text-amber-500" />
-                <span className="font-semibold text-amber-600 dark:text-amber-400">Industry Verified</span>
-              </div>
-              
-              {verificationResult?.confidence && (
-                <Badge variant="secondary" className="bg-green-500/10 text-green-600">
-                  {Math.round(verificationResult.confidence * 100)}% match confidence
-                </Badge>
-              )}
+
               <Button onClick={handleSuccessRedirect} className="w-full gap-2">
                 <Sparkles className="h-4 w-4" />
                 View Your Profile
