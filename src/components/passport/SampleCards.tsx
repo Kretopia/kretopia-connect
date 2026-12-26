@@ -4,6 +4,10 @@ import { KretoScene } from "@/components/brand/KretoScene";
 import { ProfileCard } from "@/components/passport/ProfileCard";
 import { EvidenceStateBadge, SAMPLE_CREDITS } from "@/components/passport/PassportEvidence";
 import { MenuIdentityCard } from "@/components/nav/MenuIdentityCard";
+import { PassportCreditsTrust, type TrustProof } from "@/components/passport/PassportCreditsTrust";
+import { PassportExpertise } from "@/components/passport/PassportExpertise";
+import type { CreditsTrust } from "@/lib/passport/creditsTrust";
+import type { Expertise } from "@/lib/passport/expertise";
 import { ScoutPayChip, ScoutPill } from "@/components/scout/ScoutGigCard";
 import cover from "@/assets/brand/photos/kt-director-on-set.webp";
 
@@ -68,4 +72,33 @@ export const SampleGigCard = () => (
     tags={[<ScoutPayChip key="pay" compensation="£500–1,000" />, <ScoutPill key="ve">Video editing</ScoutPill>, <ScoutPill key="cg">Colour grading</ScoutPill>]}
     trust="Illustrative listing with sample data. Not a live opportunity."
   />
+);
+
+/** Invented figures and credits for the public Passport sample. */
+const SAMPLE_TRUST: CreditsTrust = { total: 12, verified: 4, cosigned: 4, cosignedIsLowerBound: false, pending: 0, unconfirmed: 0, verifiedShare: 33 };
+const SAMPLE_PROOF: readonly TrustProof[] = [
+  { id: "mv", project: "Sample music video", role: "Director", year: 2025, evidence: "co_signed", basis: "" },
+  { id: "doc", project: "Sample short documentary", role: "Editor", year: 2024, evidence: "verified", basis: "" },
+  { id: "live", project: "Sample live session", role: "Camera operator", year: 2024, evidence: "co_signed", basis: "" },
+];
+const SAMPLE_EXPERTISE: Expertise = { roles: ["Director", "Editor"], skills: ["Music video", "Colour grading", "Documentary"], interests: [], credentials: [], awards: [], featuredIn: [] };
+
+/**
+ * The public Passport as a visitor sees it: who it is, Credits & Co-Signs (the app's PassportCreditsTrust, visitor view) and Expertise
+ * (the app's PassportExpertise), filled with invented data. No owner actions, no links, nothing read from the app.
+ */
+export const SamplePublicPassport = () => (
+  <article aria-label="Public Creative Passport, sample" className="kt-ppv space-y-3 rounded-[20px] border border-border bg-card/80 p-3 shadow-lg sm:p-4">
+    <header className="flex items-center gap-3 px-1">
+      <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted text-base font-semibold ring-2 ring-card">{SAMPLE_PERSON.name.slice(0, 1)}</span>
+      <div className="min-w-0">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Passport</p>
+        <p className="text-xl font-black tracking-tight text-foreground">Ana’s <span className="k-gradient-text">Creative Passport</span></p>
+        <p className="truncate text-xs text-muted-foreground">@{SAMPLE_PERSON.username} · {SAMPLE_PERSON.role} · {SAMPLE_PERSON.place}</p>
+      </div>
+    </header>
+    <PassportCreditsTrust trust={SAMPLE_TRUST} proof={SAMPLE_PROOF} isOwner={false} />
+    <PassportExpertise expertise={SAMPLE_EXPERTISE} />
+    <p className="px-1 text-xs text-muted-foreground">Sample data. A real Passport shows only what its owner has chosen to publish.</p>
+  </article>
 );
