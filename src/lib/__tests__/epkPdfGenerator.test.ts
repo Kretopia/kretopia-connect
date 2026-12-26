@@ -88,4 +88,15 @@ describe("generateEPKPdf", () => {
     await generateEPKPdf(input() as never);
     expect(links).toContain("https://variety.com/maya-profile");
   });
+
+  it.each([
+    ["a listed credit", { verification_tier: "verified", id_verified: false }, []],
+    ["an unverified tier", { verification_tier: "unverified" }, []],
+    ["an admin's approval", { verification_tier: "verified", id_verified: true }, ["Verified Creator"]],
+    ["industry standing", { verification_tier: "industry" }, ["Industry Verified"]],
+  ])("labels the cover truthfully for %s", async (_name, facts, expected) => {
+    const data = input();
+    await generateEPKPdf({ ...data, profile: { ...data.profile, ...facts } } as never);
+    expect(texts.filter((t) => /Verified/.test(t))).toEqual(expected);
+  });
 });

@@ -70,11 +70,11 @@ const usePublicCreators = () =>
 
       // Keep the showcase's eligibility rules. Only the public view supplies the optional covers.
       const { data: covers } = await supabase.from("public_profiles_safe")
-        .select("user_id, cover_image_url, location")
+        .select("user_id, cover_image_url, location, id_verified")
         .in("user_id", people.map((person) => person.user_id));
       return people.map((person) => {
         const profile = covers?.find((row) => row.user_id === person.user_id);
-        return { ...person, cover_image_url: profile?.cover_image_url, location: profile?.location ?? null };
+        return { ...person, cover_image_url: profile?.cover_image_url, location: profile?.location ?? null, id_verified: profile?.id_verified ?? null };
       }).sort((a, b) => Number(!!b.cover_image_url) - Number(!!a.cover_image_url)).slice(0, SHOWN);
     },
   });

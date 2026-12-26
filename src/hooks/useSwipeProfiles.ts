@@ -5,6 +5,7 @@ import { locationMatchesFilter } from '@/lib/locationGroups';
 import { buildMyMatchContext, computeMatchScore, extractSkillsArray, fetchPastCollaboratorIds, type MatchSignals } from '@/lib/matchScoring';
 import { interestTokens, isPositivelyRealMember, orderCandidates } from '@/lib/matchRanking';
 import { readDiscoveryPages } from '@/lib/discoveryPages';
+import { standingOf } from '@/lib/profileStanding';
 
 export interface SwipeProfile {
   id: string;
@@ -25,6 +26,7 @@ export interface SwipeProfile {
   credits_count?: number;
   awards_count?: number;
   verification_tier?: string | null;
+  id_verified?: boolean | null;
   instagram_followers?: number | null;
   youtube_subscribers?: number | null;
   tiktok_followers?: number | null;
@@ -78,6 +80,7 @@ export function fromSafeRow(r: Record<string, any>): SwipeProfile {
     badge: r.badge ?? null,
     collab_intent: null,
     verification_tier: r.verification_tier ?? null,
+    id_verified: r.id_verified ?? null,
     xp: r.xp ?? 0,
     updated_at: r.updated_at ?? null,
   };
@@ -183,7 +186,7 @@ export function useSwipeProfiles(currentUserId: string | undefined, filters: Swi
           .select(`
             id, user_id, full_name, role, sub_roles, bio, avatar_url, cover_image_url, location, level,
             professional_skills, passion_skills, badge, collab_intent,
-            onboarding_completed, verification_tier,
+            onboarding_completed, verification_tier, id_verified,
             instagram_followers, youtube_subscribers, tiktok_followers,
             twitter_followers, spotify_listeners, xp, is_claimed, imported_from_url,
             latitude, longitude, updated_at
@@ -422,9 +425,7 @@ export function useSwipeProfiles(currentUserId: string | undefined, filters: Swi
 
     // Verified only (Pro)
     if (filters.verifiedOnly) {
-      filtered = filtered.filter(p =>
-        p.verification_tier === 'elite' || p.verification_tier === 'industry' || p.verification_tier === 'profile'
-      );
+      filtered = filtered.filter(p => standingOf(p) !== null);
     }
 
     // Skills

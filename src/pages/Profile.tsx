@@ -802,7 +802,7 @@ const ProfileContent = () => {
               rate_range: profile.rate_range,
               cover_image_url: profile.cover_image_url,
               verification_tier: profile.verification_tier,
-              verification_status: profile.verification_status,
+              id_verified: profile.id_verified,
             },
             credits: (credits || []).map((c: any) => ({
               id: c.id,

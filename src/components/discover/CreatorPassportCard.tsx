@@ -2,12 +2,13 @@ import { X } from "lucide-react";
 import { CardPill } from "@/components/cards/CardShell";
 import { ProfileCard } from "@/components/passport/ProfileCard";
 import { extractSkillsArray } from "@/lib/matchScoring";
+import { standingLabel } from "@/lib/profileStanding";
 import type { MatchReason } from "@/lib/matchReasons";
 
 export interface CreatorCardProfile {
   full_name: string | null; role: string | null; avatar_url: string | null;
   cover_image_url?: string | null; location: string | null; bio?: string | null;
-  professional_skills?: unknown; verification_tier?: string | null; average_rating?: number | null;
+  professional_skills?: unknown; verification_tier?: string | null; id_verified?: boolean | null; average_rating?: number | null;
   collab_intent?: string | null; match_reasons?: MatchReason[];
 }
 
@@ -20,14 +21,13 @@ export interface CreatorCardReply { onMatch: () => void; onPass: () => void; bus
 export function CreatorPassportCard({ profile: p, onOpen, reply }: { profile: CreatorCardProfile; onOpen: () => void; reply?: CreatorCardReply }) {
   const name = p.full_name || "Creator";
   const intent = p.collab_intent && INTENT[p.collab_intent] ? INTENT[p.collab_intent] : null;
-  const standing = p.verification_tier && p.verification_tier !== "none" ? "Verified" : null;
   return (
     <ProfileCard
       name={name}
       meta={[p.role || "Creator", p.location].filter(Boolean).join(" · ")}
       coverUrl={p.cover_image_url}
       avatarUrl={p.avatar_url}
-      standing={standing}
+      standing={standingLabel(p)}
       badge={intent ? <CardPill>{intent}</CardPill> : null}
       bio={p.bio}
       tags={extractSkillsArray(p.professional_skills).map((skill) => <CardPill key={skill}>{skill}</CardPill>)}

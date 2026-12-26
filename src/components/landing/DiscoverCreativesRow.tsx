@@ -5,6 +5,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { standingOf } from "@/lib/profileStanding";
 
 interface Creator {
   user_id: string;
@@ -12,6 +13,7 @@ interface Creator {
   avatar_url: string | null;
   role: string | null;
   verification_tier: string | null;
+  id_verified?: boolean | null;
 }
 
 const PAGE_SIZE = 8;
@@ -49,7 +51,7 @@ export const DiscoverCreativesRow = () => {
         try {
           let fallbackQuery = supabase
             .from("public_profiles_safe")
-            .select("user_id, full_name, avatar_url, role, verification_tier")
+            .select("user_id, full_name, avatar_url, role, verification_tier, id_verified")
             .not("avatar_url", "is", null)
             .not("full_name", "is", null)
             .eq("onboarding_completed", true)
@@ -113,7 +115,7 @@ export const DiscoverCreativesRow = () => {
                       {(c.full_name || "?")[0]}
                     </AvatarFallback>
                   </Avatar>
-                  {c.verification_tier && c.verification_tier !== "none" && (
+                  {standingOf(c) && (
                     <div className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full bg-primary flex items-center justify-center border-2 border-background">
                       <Verified className="h-2.5 w-2.5 text-primary-foreground" />
                     </div>

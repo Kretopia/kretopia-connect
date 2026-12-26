@@ -229,6 +229,7 @@ export function TodayMetricsDashboard({ profile, onProfileUpdate }: TodayMetrics
             linkedin: profile.linkedin_url || "",
           }}
           currentTier={profile.verification_tier || undefined}
+          idVerified={profile.id_verified}
           currentAchievements={profile.achievement_badges || []}
           verifiedCredentials={(profile as any).verified_credentials || []}
           verificationScore={profile.verification_score || undefined}
@@ -329,6 +330,7 @@ export function TodayMetricsDashboard({ profile, onProfileUpdate }: TodayMetrics
           user_id: profile.user_id,
           avatar_url: profile.avatar_url || "",
           verification_tier: profile.verification_tier || undefined,
+          id_verified: profile.id_verified,
           professional_skills: Array.isArray(profile.professional_skills) ? (profile.professional_skills as string[]) : [],
           location: profile.location || "",
         }}
@@ -358,7 +360,7 @@ export function TodayMetricsDashboard({ profile, onProfileUpdate }: TodayMetrics
               rate_range: profile.rate_range,
               cover_image_url: profile.cover_image_url,
               verification_tier: profile.verification_tier,
-              verification_status: profile.verification_status,
+              id_verified: profile.id_verified,
             },
             credits: [],
             awards: [],

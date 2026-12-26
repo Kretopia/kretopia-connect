@@ -132,7 +132,7 @@ export async function fetchLiveStages(): Promise<{ rows: LiveStage[]; count: num
 
 /* ── people: public Passports, who I already know, who joined this week ── */
 
-const PEOPLE_COLUMNS = "user_id, username, full_name, role, avatar_url, cover_image_url, location, verification_tier, professional_skills, created_at";
+const PEOPLE_COLUMNS = "user_id, username, full_name, role, avatar_url, cover_image_url, location, verification_tier, id_verified, professional_skills, created_at";
 
 export async function fetchPeople(userId: string): Promise<{ rows: PersonRow[]; knownIds: string[]; newThisWeek: number }> {
   const weekAgo = new Date(Date.now() - 7 * DAY).toISOString();

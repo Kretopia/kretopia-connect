@@ -10,7 +10,8 @@ import { OutlineCta } from "@/components/ui/glass-cta";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import type { CreditEvidenceInput } from "@/lib/creditEvidence";
-import { profileHref, standingLabel, summarizeCredits } from "@/lib/discoverCreatives";
+import { profileHref, summarizeCredits } from "@/lib/discoverCreatives";
+import { standingLabel } from "@/lib/profileStanding";
 import type { PersonToMeet } from "./radar.logic";
 import type { SignalState } from "./useRadar";
 
@@ -61,7 +62,7 @@ export function RadarPeople({
             <CarouselContent className="-ml-3">
               {people.map(({ person: p, reason, isNew }) => {
                 const name = p.full_name || p.username || "Creator";
-                const standing = standingLabel(p.verification_tier);
+                const standing = standingLabel(p);
                 const creditsLabel = summarizeCredits(credits[p.user_id] ?? []);
                 return (
                   <CarouselItem key={p.user_id} className="basis-[78%] pl-3 sm:basis-[46%] lg:basis-[29%]">

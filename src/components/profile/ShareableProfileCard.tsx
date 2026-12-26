@@ -9,6 +9,7 @@ import { QRCodeSVG } from "qrcode.react";
 import html2canvas from "html2canvas";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { standingOf } from "@/lib/profileStanding";
 
 interface ShareableProfileCardProps {
   open: boolean;
@@ -19,6 +20,7 @@ interface ShareableProfileCardProps {
     role?: string;
     avatar_url?: string;
     verification_tier?: string;
+    id_verified?: boolean | null;
     professional_skills?: string[];
     location?: string;
   };
@@ -83,7 +85,7 @@ export const ShareableProfileCard = ({
   const topPortfolio = portfolioItems.slice(0, 3);
 
   const getVerificationBadge = () => {
-    switch (profile.verification_tier) {
+    switch (standingOf(profile)) {
       case "elite":
         return { icon: Award, label: "Elite Verified", color: "text-amber-400" };
       case "industry":

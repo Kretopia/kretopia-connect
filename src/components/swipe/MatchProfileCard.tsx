@@ -7,6 +7,7 @@ import type { SwipeProfile } from "@/hooks/useSwipeProfiles";
 import { extractSkillsArray } from "@/lib/matchScoring";
 import { buildMatchReasons } from "@/lib/matchReasons";
 import { badgeLabel } from "@/lib/badgeLabel";
+import { standingLabel } from "@/lib/profileStanding";
 import { CARD_PORTRAIT_DECK } from "@/components/cards/cardTokens";
 
 const label = (value: string) => {
@@ -52,7 +53,7 @@ export function MatchProfileCard({ profile, busy, onLike, onPass }: {
       <dl className="grid grid-cols-2 gap-3 text-xs">
         <div><dt className="text-muted-foreground">Primary craft</dt><dd className="mt-1 font-semibold text-foreground">{profile.role || "Not shared"}</dd></div>
         <div><dt className="text-muted-foreground">Based in</dt><dd className="mt-1 flex items-center gap-1 font-semibold text-foreground"><MapPin className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />{profile.location || "Not shared"}</dd></div>
-        <div><dt className="text-muted-foreground">Verification</dt><dd className="mt-1 flex items-center gap-1 font-semibold text-foreground"><ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />{profile.verification_tier ? label(profile.verification_tier) : "Unverified"}</dd></div>
+        <div><dt className="text-muted-foreground">Verification</dt><dd className="mt-1 flex items-center gap-1 font-semibold text-foreground"><ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />{standingLabel(profile) ?? "Unverified"}</dd></div>
         <div><dt className="text-muted-foreground">Kretopia recognition</dt><dd className="mt-1 font-semibold text-foreground">{profile.badge ? badgeLabel(profile.badge) : "No badge"}</dd></div>
       </dl>
     </PassportSection>
@@ -84,7 +85,7 @@ export function MatchProfileCard({ profile, busy, onLike, onPass }: {
         avatarUrl={profile.avatar_url} coverUrl={profile.cover_image_url}
         bio={profile.bio}
         tags={skills.map(skill => <CardPill key={skill}>{skill}</CardPill>)}
-        standing={profile.verification_tier && profile.verification_tier !== "unverified" ? label(profile.verification_tier) : undefined}
+        standing={standingLabel(profile)}
         badge={profile.badge ? <CardPill tone="type">{badgeLabel(profile.badge)}</CardPill> : undefined}
         reasons={reasons}
         open={{}}

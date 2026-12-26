@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getInitials } from "../initials";
-import { profileHref, spreadAcrossRoles, standingLabel, summarizeCredits, type CreativeRow } from "../discoverCreatives";
+import { profileHref, spreadAcrossRoles, summarizeCredits, type CreativeRow } from "../discoverCreatives";
 
 const row = (i: number, role: string | null, over: Partial<CreativeRow> = {}): CreativeRow => ({
   user_id: `u${i}`, username: `user${i}`, full_name: `User ${i}`, role, avatar_url: null, cover_image_url: null, location: null, verification_tier: null, ...over,
@@ -43,13 +43,6 @@ describe("links and labels", () => {
     expect(profileHref({ user_id: "u1", username: "maya" })).toBe("/@maya");
     expect(profileHref({ user_id: "u1", username: "@maya" })).toBe("/@maya");
     expect(profileHref({ user_id: "u1", username: null })).toBe("/profile/u1");
-  });
-
-  it("only names a standing the data has", () => {
-    expect(standingLabel("elite")).toBe("Elite Verified");
-    expect(standingLabel("VERIFIED")).toBe("Verified");
-    expect(standingLabel("gold")).toBeNull();
-    expect(standingLabel(null)).toBeNull();
   });
 });
 

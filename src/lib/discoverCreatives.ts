@@ -18,12 +18,6 @@ export interface CreativeRow {
   verification_tier: string | null;
 }
 
-export const STANDING_LABEL: Record<string, string> = {
-  elite: "Elite Verified",
-  industry: "Industry Verified",
-  verified: "Verified",
-};
-
 export const MAX_CREATIVES = 12;
 
 /**
@@ -48,9 +42,6 @@ export function spreadAcrossRoles(list: CreativeRow[], max = MAX_CREATIVES): Cre
 
 export const profileHref = (r: Pick<CreativeRow, "user_id" | "username">): string =>
   r.username ? `/@${r.username.replace(/^@/, "")}` : `/profile/${r.user_id}`;
-
-export const standingLabel = (tier: string | null | undefined): string | null =>
-  tier ? STANDING_LABEL[tier.toLowerCase()] ?? null : null;
 
 /**
  * "3 credits · 2 confirmed", from the credit rows the viewer is allowed to

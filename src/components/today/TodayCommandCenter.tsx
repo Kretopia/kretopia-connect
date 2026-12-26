@@ -233,7 +233,7 @@ function PassportKretoCard({
   const profession = profile.passport_profession || profile.job_title || profile.role || "Creative professional";
   const avatarUrl = profile.avatar_url || "";
   const safeCompletion = Math.max(0, Math.min(100, completion));
-  const info = passportFacts({ tier: profile.verification_tier, location: profile.location, missingFields, waitingForCoSign });
+  const info = passportFacts({ tier: profile.verification_tier, idVerified: profile.id_verified, location: profile.location, missingFields, waitingForCoSign });
   return (
     <TodayCard
       label="Creative Passport and Kreto"

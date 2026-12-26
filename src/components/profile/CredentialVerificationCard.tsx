@@ -18,6 +18,8 @@ export interface CredentialVerificationCardProps {
   bio?: string;
   socialLinks?: Record<string, string>;
   currentTier?: 'verified' | 'industry' | 'elite' | string;
+  /** An admin approved the member's identity. */
+  idVerified?: boolean | null;
   currentAchievements?: string[];
   verifiedCredentials?: any[];
   verificationScore?: number;
@@ -38,6 +40,7 @@ export function CredentialVerificationCard({
   bio = '',
   socialLinks = {},
   currentTier,
+  idVerified,
   currentAchievements = [],
   verifiedCredentials = [],
   verificationScore,
@@ -87,6 +90,7 @@ export function CredentialVerificationCard({
       <>
         <VerificationReportCard
           verificationTier={displayTier}
+          idVerified={idVerified}
           verificationScore={displayScore}
           verifiedCredentials={displayCredentials}
           achievementBadges={displayAchievements}
@@ -100,6 +104,7 @@ export function CredentialVerificationCard({
           open={showProgressModal}
           onOpenChange={setShowProgressModal}
           onComplete={handleVerificationComplete}
+          idVerified={idVerified}
           profileData={{ fullName, role, bio }}
           socialLinks={socialLinks}
         />
@@ -185,6 +190,7 @@ export function CredentialVerificationCard({
         open={showProgressModal}
         onOpenChange={setShowProgressModal}
         onComplete={handleVerificationComplete}
+          idVerified={idVerified}
         profileData={{ fullName, role, bio }}
         socialLinks={socialLinks}
       />
