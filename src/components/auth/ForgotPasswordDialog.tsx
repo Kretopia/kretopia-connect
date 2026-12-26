@@ -26,7 +26,7 @@ export const ForgotPasswordDialog = ({ open, onOpenChange }: ForgotPasswordDialo
 
     const ev = validateEmail(resetEmail);
     if (!ev.valid) {
-      toast({ title: "Invalid Email", description: ev.error || "Please enter a valid email", variant: "destructive" });
+      toast({ title: "Invalid email", description: ev.error || "Please enter a valid email", variant: "destructive" });
       return;
     }
 
@@ -40,7 +40,7 @@ export const ForgotPasswordDialog = ({ open, onOpenChange }: ForgotPasswordDialo
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } else {
       analytics.featureUsed("forgot_password_sent");
-      toast({ title: "Check Your Email", description: "We've sent you a password reset link. Please check your inbox." });
+      toast({ title: "Check your email", description: "We've sent you a password reset link. Please check your inbox." });
       onOpenChange(false);
       setResetEmail("");
     }
@@ -51,7 +51,7 @@ export const ForgotPasswordDialog = ({ open, onOpenChange }: ForgotPasswordDialo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Reset Password</DialogTitle>
+          <DialogTitle>Reset password</DialogTitle>
           <DialogDescription>Enter your email address and we'll send you a link to reset your password.</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -61,7 +61,7 @@ export const ForgotPasswordDialog = ({ open, onOpenChange }: ForgotPasswordDialo
           </div>
           <div className="flex gap-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="flex-1">Cancel</Button>
-            <Button type="submit" variant="gradient" className="flex-1" disabled={resetLoading}>{resetLoading ? "Sending..." : "Send Reset Link"}</Button>
+            <Button type="submit" variant="gradient" className="flex-1" disabled={resetLoading}>{resetLoading ? "Sending…" : "Send reset link"}</Button>
           </div>
         </form>
       </DialogContent>

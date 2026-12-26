@@ -31,7 +31,7 @@ export const PasswordResetForm = ({ loading, onSubmit }: PasswordResetFormProps)
   return (
     <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
       <div className="space-y-2">
-        <Label htmlFor="new-password">New Password</Label>
+        <Label htmlFor="new-password">New password</Label>
         <Input
           id="new-password" type="password" placeholder="••••••••"
           value={newPassword} onChange={(e) => { setNewPassword(e.target.value); setNewPasswordError(""); }}
@@ -43,7 +43,7 @@ export const PasswordResetForm = ({ loading, onSubmit }: PasswordResetFormProps)
         <PasswordStrengthIndicator password={newPassword} />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="confirm-new-password">Confirm New Password</Label>
+        <Label htmlFor="confirm-new-password">Confirm new password</Label>
         <Input
           id="confirm-new-password" type="password" placeholder="••••••••"
           value={confirmNewPassword} onChange={(e) => { setConfirmNewPassword(e.target.value); setConfirmNewPasswordError(""); }}
@@ -53,7 +53,7 @@ export const PasswordResetForm = ({ loading, onSubmit }: PasswordResetFormProps)
         {confirmNewPasswordError && <p className="text-sm text-destructive flex items-center gap-1"><AlertCircle className="h-3 w-3" />{confirmNewPasswordError}</p>}
       </div>
       <Button type="submit" variant="gradient" size="lg" className="w-full" disabled={loading}>
-        {loading ? <><KretopiaSpinner className="mr-2 h-4 w-4" />Resetting Password...</> : "Reset Password"}
+        {loading ? <><KretopiaSpinner className="mr-2 h-4 w-4" />Resetting password…</> : "Reset password"}
       </Button>
     </form>
   );
