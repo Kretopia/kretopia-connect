@@ -236,6 +236,8 @@ Return ONLY valid JSON (no markdown):
       .from("verification_requests")
       .insert({
         user_id: user.id,
+        // Required by the table: without it the row is refused and no admin sees the request.
+        profile_data: profileData,
         portfolio_count: portfolioCount,
         credits_count: creditsCount,
         awards_count: awardsCount,
