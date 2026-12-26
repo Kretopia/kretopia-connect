@@ -88,6 +88,23 @@ describe("For Creatives, first step", () => {
   });
 });
 
+describe("For Creatives, second step", () => {
+  it("shows the Creative Network card, decorative and without links", () => {
+    const { container } = render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={["/for-creatives"]}>
+          <ForCreatives />
+        </MemoryRouter>
+      </HelmetProvider>,
+    );
+    const card = screen.getByRole("article", { name: /The creative network: Passport, Scout, Match, Studio and Community/ });
+    expect(within(card).getByText("The Creative Network")).toBeInTheDocument();
+    expect(within(card).getByText("Connected ecosystem")).toBeInTheDocument();
+    expect(within(card).queryAllByRole("link")).toHaveLength(0);
+    expect(container.querySelectorAll(".kt-cn")).toHaveLength(1);
+  });
+});
+
 describe("public and signed-in routes", () => {
   it("registers every public page outside ProtectedRoute", () => {
     for (const [path] of PAGES) {
