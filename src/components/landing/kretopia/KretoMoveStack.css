@@ -1,0 +1,51 @@
+/* Two Kreto cards, one on the other (KretoMoveStack). Official tokens only. Sizes follow the width of the slot, never the window. */
+.kt-ms{container:kt-ms / inline-size;width:100%;min-width:0;display:grid;justify-items:center;gap:var(--space-3)}
+.kt-ms-stage{--card-w:min(100cqw,max(16.5rem,min(70cqw,20rem)));--fan:max(0px,min(9rem,calc((100cqw - var(--card-w)) / 2 - var(--space-3))));
+  display:grid;width:100%;padding-block:var(--space-2)}
+.kt-ms-slot{--s:0;grid-area:1/1;justify-self:center;position:relative;width:var(--card-w);min-width:0;transform-origin:50% 90%;
+  transition:transform .7s cubic-bezier(.25,1,.5,1)}
+.kt-ms-slot[data-position="front"]{z-index:3}
+.kt-ms-slot[data-position="back"]{z-index:1;transform:translateX(calc(var(--s) * min(6cqw,var(--fan) + 1.5rem))) rotate(calc(var(--s) * 2.5deg)) scale(.96)}
+.kt-ms-slot[data-position="back"] .kt-ms-card{opacity:.72}
+.kt-ms-card{height:100%;transition:opacity .5s ease}
+.kt-ms-card>section{height:100%}
+.kt-ms-pick{position:absolute;inset:0;z-index:3;border:0;background:transparent;cursor:pointer;border-radius:var(--radius)}
+
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+  .kt-ms-stage:hover .kt-ms-slot,.kt-ms-stage:focus-within .kt-ms-slot{transform:translateX(calc(var(--s) * var(--fan))) rotate(calc(var(--s) * 5deg))}
+  .kt-ms-stage:hover .kt-ms-slot[data-position="back"],.kt-ms-stage:focus-within .kt-ms-slot[data-position="back"]{transform:translateX(calc(var(--s) * var(--fan))) rotate(calc(var(--s) * 5deg)) scale(.96)}
+  .kt-ms-stage:hover .kt-ms-slot[data-position="back"] .kt-ms-card{opacity:.9}
+}
+@media (prefers-reduced-motion:reduce){.kt-ms-slot,.kt-ms-card{transition:none}}
+
+/* The two names under the cards: the way to the card behind for the keyboard, touch and screen readers. */
+.kt-ms-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--space-2)}
+.kt-ms-tab{min-height:2.5rem;padding:0 var(--space-4);border:1px solid hsl(var(--border));border-radius:calc(var(--radius) - 2px);background:transparent;color:hsl(var(--muted-foreground));font:inherit;font-size:.8125rem;font-weight:600;cursor:pointer;transition:background-color .2s,color .2s,border-color .2s}
+.kt-ms-tab:hover{color:hsl(var(--foreground));border-color:hsl(var(--foreground) / .35)}
+.kt-ms-tab[aria-pressed="true"]{color:hsl(var(--foreground));border-color:hsl(var(--foreground) / .45);background:hsl(var(--foreground) / .08)}
+.kt-ms-tab:focus-visible,.kt-ms-pick:focus-visible{outline:2px solid hsl(var(--foreground) / .6);outline-offset:2px}
+.kt-ms-sample{max-width:26rem;margin:0;text-align:center;font-size:.75rem;line-height:1.6;color:hsl(var(--muted-foreground))}
+
+/* Kreto's chat window, drawn as a card of the same size. */
+.kt-ck-head{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-4);border-bottom:1px solid hsl(var(--border))}
+.kt-ck-avatar{display:grid;place-items:center;width:2.75rem;height:2.75rem;flex-shrink:0;border:1px solid hsl(var(--border));border-radius:9999px;background:hsl(var(--background))}
+.kt-ck-name{margin:0;font-size:1.25rem;font-weight:800;line-height:1.1;letter-spacing:-.02em;width:fit-content}
+.kt-ck-body{display:flex;flex:1;flex-direction:column;min-width:0;padding:var(--space-4)}
+.kt-ck-q{margin:0;font-size:1.125rem;font-weight:800;line-height:1.25;letter-spacing:-.01em;color:hsl(var(--foreground))}
+.kt-ck-lead{margin:var(--space-2) 0 0;font-size:.8125rem;line-height:1.6;color:hsl(var(--muted-foreground))}
+.kt-ck-asks{display:grid;gap:var(--space-2);margin:var(--space-3) 0 0;padding:0;list-style:none}
+.kt-ck-asks li{padding:var(--space-2) var(--space-3);border:1px solid hsl(var(--border));border-radius:calc(var(--radius) - 2px);font-size:.8125rem;line-height:1.4;color:hsl(var(--foreground))}
+.kt-ck-more{margin-top:var(--space-3);width:fit-content;min-height:1.5rem;font-size:.75rem;font-weight:700;color:hsl(var(--muted-foreground));text-decoration:none}
+.kt-ck-more:hover{color:hsl(var(--foreground))}
+.kt-ck-more:focus-visible{outline:2px solid hsl(var(--foreground) / .6);outline-offset:2px;border-radius:4px}
+.kt-ck-box{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);margin-top:auto;padding:var(--space-3) var(--space-4);border-top:1px solid hsl(var(--border));font-size:.8125rem;color:hsl(var(--muted-foreground))}
+.kt-ck-talk{display:inline-flex;align-items:center;gap:var(--space-1-5);padding:var(--space-1-5) var(--space-3);border:1px solid hsl(var(--border));border-radius:9999px;font-weight:700;color:hsl(var(--foreground))}
+.kt-ck-talk svg{width:.875rem;height:.875rem}
+
+/* A narrow slot (a phone): the two buttons go one under the other, so neither label is cut. */
+@container kt-ms (max-width:22rem){
+  .kt-ms .kt-ms-slot .grid-cols-\[minmax\(0\,1fr\)_auto\]{grid-template-columns:minmax(0,1fr)}
+  .kt-ms .kt-ms-slot .grid-cols-\[minmax\(0\,1fr\)_auto\]>*{width:100%!important}
+  .kt-ms-slot[data-position="back"]{transform:translateX(calc(var(--s) * 3cqw)) rotate(calc(var(--s) * 2deg)) scale(.96)}
+}
+.kt-ck-role{margin:0;font-family:var(--font-mono,ui-monospace,monospace);font-size:.625rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:hsl(var(--muted-foreground))}

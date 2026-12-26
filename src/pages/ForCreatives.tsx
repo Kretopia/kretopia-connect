@@ -8,7 +8,7 @@ import { SampleGigCard, SamplePublicPassport } from "@/components/passport/Sampl
 import { SpacePreview } from "@/components/landing/kretopia/EcosystemSection";
 import { KrePayPreview } from "@/components/landing/kretopia/KrePaySection";
 import communityGathering from "@/assets/brand/photos/kt-community-gathering.webp";
-import kretoAssistant from "@/assets/brand/kreto/scenes/assistant.webp";
+import { KretoMoveStack } from "@/components/landing/kretopia/KretoMoveStack";
 
 const heroDescription = "Build your professional identity, find opportunities, collaborate, manage your work and carry your experience forward.";
 
@@ -54,7 +54,8 @@ const steps = (signUp: string): AudienceStep[] => [
     title: "Keep moving",
     accent: "forward.",
     text: "Kreto, your AI Executive Producer, helps you explore opportunities, prepare projects and plan your next steps. You decide what happens next.",
-    photo: { src: kretoAssistant, alt: "Kreto, Kretopia’s illustrated creative partner, ready to assist" },
+    visual: <KretoMoveStack />,
+    visualAuto: true,
     action: { label: "Meet Kreto", to: "/meet-kreto" },
   },
 ];
