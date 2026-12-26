@@ -363,7 +363,11 @@ export function UnclaimedProfilesTab() {
         
         if (profileError) throw profileError;
         
-        if (profileData?.claim_token) {
+        // Without its token nothing can be handed over, so the request must stay open instead of being marked approved.
+        if (!profileData?.claim_token) {
+          toast.error('Failed to transfer profile data');
+          return;
+        } else {
           // Call the claim_profile function to transfer data
           const { data: claimResult, error: claimError } = await supabase.rpc('claim_profile', {
             p_claim_token: profileData.claim_token,

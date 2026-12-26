@@ -49,7 +49,6 @@ export default function ClaimProfile() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [claimed, setClaimed] = useState(false);
   
   // Form state
   const [verificationMethod, setVerificationMethod] = useState<'email' | 'social' | 'admin'>('email');
@@ -86,36 +85,6 @@ export default function ClaimProfile() {
       navigate('/');
     } finally {
       setLoading(false);
-    }
-  };
-
-  // Instant claim for logged-in users
-  const instantClaim = async () => {
-    if (!profile || !user || !claimToken) return;
-    
-    setSubmitting(true);
-    try {
-      // Call the claim_profile function directly
-      const { data: claimResult, error: claimError } = await supabase.rpc('claim_profile', {
-        p_claim_token: claimToken,
-        p_user_id: user.id
-      });
-      
-      if (claimError) throw claimError;
-      
-      if (claimResult) {
-        setClaimed(true);
-        toast.success('Profile claimed successfully! Welcome to Kretopia.');
-      } else {
-        // Fallback to claim request if instant claim fails
-        toast.error('Could not claim instantly. Submitting for review...');
-        await submitClaimRequest();
-      }
-    } catch (error) {
-      console.error('Error claiming profile:', error);
-      toast.error('Failed to claim profile. Try submitting for review.');
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -164,36 +133,6 @@ export default function ClaimProfile() {
 
   if (!profile) {
     return null;
-  }
-
-  // Successfully claimed
-  if (claimed) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <Card className="max-w-md w-full">
-          <CardContent className="flex flex-col items-center py-12">
-            <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center mb-6">
-              <Sparkles className="h-8 w-8 text-primary" />
-            </div>
-            <h2 className="text-2xl font-bold text-center mb-2">Welcome to Kretopia!</h2>
-            <p className="text-muted-foreground text-center mb-2">
-              Your profile has been claimed and data transferred to your account.
-            </p>
-            <p className="text-sm text-muted-foreground text-center mb-6">
-              Now complete your profile to start connecting with other creators.
-            </p>
-            <div className="flex gap-3">
-              <Button variant="outline" onClick={() => navigate(ROUTES.stages)}>
-                Explore Creators
-              </Button>
-              <Button onClick={() => navigate('/profile')}>
-                Complete Profile <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
   }
 
   if (submitted) {
@@ -273,39 +212,6 @@ export default function ClaimProfile() {
               </CardContent>
             )}
           </Card>
-
-          {/* Instant Claim for Logged-in Users */}
-          {user && (
-            <Card className="border-primary/50 bg-primary/5">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-primary">
-                  <Sparkles className="h-5 w-5" />
-                  Quick Claim
-                </CardTitle>
-                <CardDescription>
-                  You're logged in! Claim this profile instantly and start building your presence.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button 
-                  className="w-full" 
-                  size="lg"
-                  onClick={instantClaim}
-                  disabled={submitting}
-                >
-                  {submitting ? (
-                    <KretopiaSpinner className="h-4 w-4 mr-2" />
-                  ) : (
-                    <UserCheck className="h-4 w-4 mr-2" />
-                  )}
-                  Claim Profile Now
-                </Button>
-                <p className="text-xs text-muted-foreground text-center mt-3">
-                  This will transfer the profile data to your account
-                </p>
-              </CardContent>
-            </Card>
-          )}
 
           {/* Sign Up Prompt for Non-logged Users */}
           {!user && (
