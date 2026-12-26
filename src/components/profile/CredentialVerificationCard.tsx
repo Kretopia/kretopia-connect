@@ -68,17 +68,16 @@ export function CredentialVerificationCard({
           description: `Your industry credentials have been verified.`,
         });
       } else {
-        toast({
-          title: "✓ Profile Verified",
-          description: "Your profile has been verified successfully.",
-        });
+        // The run confirms nothing by itself, so it never announces a verified profile.
+        toast({ title: "Verification Complete!" });
       }
     }, 2000);
   };
 
   const displayTier = verificationResult?.tier || currentTier;
   const displayAchievements = verificationResult?.achievements || currentAchievements;
-  const displayCredentials = verificationResult?.credentials || verifiedCredentials;
+  // The report lists what is confirmed. What the AI only suggests is counted in the result window.
+  const displayCredentials = (verificationResult?.credentials || verifiedCredentials).filter((c: { verified?: boolean } | null) => c?.verified);
   const displayScore = verificationResult?.totalScore || verificationScore;
   const displayBreakdown = verificationResult?.breakdown || breakdown;
 

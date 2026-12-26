@@ -24,10 +24,8 @@ interface PressLink {
   published_date?: string;
 }
 
-interface VerificationResult {
+interface AiFindings {
   credentials: VerifiedCredential[];
-  tier: 'verified' | 'industry' | 'elite';
-  achievements: string[];
   totalScore: number;
   breakdown: {
     awards: number;
@@ -35,6 +33,40 @@ interface VerificationResult {
     social: number;
     streams: number;
     press: number;
+  };
+}
+
+const CREDENTIAL_TYPES = ['award', 'credit', 'certification', 'social', 'streams', 'press'];
+
+// The model works from text the member wrote and opens no page, so its answer is a list of leads, never a proof.
+// Every item comes back unconfirmed, and the tier and badges it proposes are ignored. null: the answer is unusable.
+export function readFindings(content: string): AiFindings | null {
+  let raw: Record<string, unknown> | null;
+  try {
+    raw = JSON.parse(content.match(/\{[\s\S]*\}/)?.[0] ?? content);
+  } catch {
+    return null;
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const points = (value: unknown, max: number) =>
+    typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(0, Math.round(value))) : 0;
+  const text = (value: unknown) => (typeof value === 'string' ? value.slice(0, 200) : '');
+  const breakdown = (raw.breakdown ?? {}) as Record<string, unknown>;
+  const leads: VerifiedCredential[] = Array.isArray(raw.credentials) ? raw.credentials : [];
+  const credentials = leads
+    .filter((c) => c && CREDENTIAL_TYPES.includes(c.type) && text(c.title))
+    .slice(0, 50)
+    .map((c) => ({ type: c.type, source: text(c.source), title: text(c.title), value: text(c.value), verified: false }));
+  return {
+    credentials,
+    totalScore: points(raw.totalScore, 100),
+    breakdown: {
+      awards: points(breakdown.awards, 25),
+      credits: points(breakdown.credits, 25),
+      social: points(breakdown.social, 20),
+      streams: points(breakdown.streams, 15),
+      press: points(breakdown.press, 15),
+    },
   };
 }
 
@@ -70,52 +102,31 @@ serve(async (req) => {
     const rateLimit = await checkAiFeatureRateLimit(supabaseClient, user.id, "verify-credentials");
     if (!rateLimit.allowed) return rateLimit.response;
 
-    const body = await req.json();
-    
-    // Handle both call patterns:
-    // 1. Direct: { profileData: { fullName, role, bio }, socialLinks }
-    // 2. From Onboarding: { userId } - need to fetch profile data
-    let fullName: string;
-    let role: string;
-    let bio: string;
-    let socialLinks: Record<string, string> = {};
+    // Always the saved profile: a name or a link sent in the request could describe someone else.
+    const { data: profileData, error: profileError } = await supabaseClient
+      .from('profiles')
+      .select('full_name, role, bio, spotify_url, youtube_url, imdb_url, instagram_url, linkedin_url, verification_tier')
+      .eq('user_id', user.id)
+      .single();
 
-    if (body.profileData) {
-      // Called from CredentialVerificationCard with profile data
-      fullName = body.profileData.fullName || '';
-      role = body.profileData.role || '';
-      bio = body.profileData.bio || '';
-      socialLinks = body.socialLinks || {};
-    } else {
-      // Called from Onboarding - fetch profile data from database
-      const { data: profileData, error: profileError } = await supabaseClient
-        .from('profiles')
-        .select('full_name, role, bio, spotify_url, youtube_url, imdb_url, instagram_url, linkedin_url')
-        .eq('user_id', user.id)
-        .single();
-
-      if (profileError || !profileData) {
-        console.error('[VERIFY-CREDENTIALS] Profile fetch error:', profileError);
-        return new Response(
-          JSON.stringify({ 
-            error: "Profile not found",
-            tier: "verified"
-          }),
-          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-
-      fullName = profileData.full_name || '';
-      role = profileData.role || '';
-      bio = profileData.bio || '';
-      socialLinks = {
-        spotify: profileData.spotify_url || '',
-        youtube: profileData.youtube_url || '',
-        imdb: profileData.imdb_url || '',
-        instagram: profileData.instagram_url || '',
-        linkedin: profileData.linkedin_url || '',
-      };
+    if (profileError || !profileData) {
+      console.error('[VERIFY-CREDENTIALS] Profile fetch error:', profileError);
+      return new Response(
+        JSON.stringify({ error: "Profile not found" }),
+        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
+
+    const fullName = profileData.full_name || '';
+    const role = profileData.role || '';
+    const bio = profileData.bio || '';
+    const socialLinks: Record<string, string> = {
+      spotify: profileData.spotify_url || '',
+      youtube: profileData.youtube_url || '',
+      imdb: profileData.imdb_url || '',
+      instagram: profileData.instagram_url || '',
+      linkedin: profileData.linkedin_url || '',
+    };
 
     // Fetch user's press links
     const { data: pressLinks } = await supabaseClient
@@ -278,8 +289,7 @@ Return ONLY valid JSON:
       if (aiResponse.status === 429 || aiResponse.status === 402) {
         return new Response(
           JSON.stringify({ 
-            error: "Verification service temporarily unavailable",
-            fallbackTier: "verified"
+            error: "Verification service temporarily unavailable"
           }),
           { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
@@ -290,67 +300,38 @@ Return ONLY valid JSON:
     const aiData = await aiResponse.json();
     const content = aiData.choices[0]?.message?.content || "";
     
-    let result: VerificationResult;
-    try {
-      const jsonMatch = content.match(/\{[\s\S]*\}/);
-      const jsonStr = jsonMatch ? jsonMatch[0] : content;
-      result = JSON.parse(jsonStr);
-    } catch (parseError) {
-      console.error("[VERIFY-CREDENTIALS] Parse error:", content);
-      result = {
-        credentials: [],
-        tier: "verified",
-        achievements: [],
-        totalScore: 50,
-        breakdown: { awards: 0, credits: 0, social: 25, streams: 0, press: 0 }
-      };
+    const findings = readFindings(content);
+    if (!findings) {
+      console.error("[VERIFY-CREDENTIALS] Unusable AI answer");
+      return new Response(
+        JSON.stringify({ error: "Verification service temporarily unavailable" }),
+        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
-    // Ensure press is in breakdown (backwards compatibility)
-    if (!result.breakdown.press) {
-      result.breakdown.press = 0;
-    }
-
-    // Store verified credentials in database
-    const verifiedCredentials = result.credentials.filter(c => c.verified);
-    
-    // Update profile with verified achievements (always update, even with 0 credentials)
+    // Only the private score is saved. The tier comes from confirmed credits and awards (recompute_verification_tier),
+    // "verified" from an admin (admin_verify_profile_identity). Neither is ever written here.
     const { error: updateError } = await supabaseClient
       .from("profiles")
       .update({
-        verified_credentials: verifiedCredentials,
-        verification_tier: result.tier,
-        achievement_badges: result.achievements,
-        verification_score: result.totalScore,
-        verification_breakdown: result.breakdown,
-        verification_status: result.tier === 'elite' ? 'elite_verified' : 
-                            result.tier === 'industry' ? 'industry_verified' : 'verified',
-        verified_at: new Date().toISOString()
+        verification_score: findings.totalScore,
+        verification_breakdown: findings.breakdown,
       })
       .eq("user_id", user.id);
 
     if (updateError) {
       console.error("[VERIFY-CREDENTIALS] Update error:", updateError);
+      throw new Error("Verification could not be saved");
     }
 
-    // Log verification request
-    await supabaseClient
-      .from("verification_requests")
-      .insert({
-        user_id: user.id,
-        ai_score: result.totalScore,
-        ai_reasoning: JSON.stringify(result),
-        status: result.tier === 'elite' ? 'elite' : result.tier === 'industry' ? 'industry' : 'verified',
-        decision: 'verify',
-        reviewed_at: new Date().toISOString()
-      });
-
-    console.log(`[VERIFY-CREDENTIALS] Completed: ${user.id}, Tier: ${result.tier}, Achievements: ${result.achievements.length}`);
+    console.log(`[VERIFY-CREDENTIALS] Completed: ${user.id}, leads: ${findings.credentials.length}`);
 
     return new Response(
       JSON.stringify({
         success: true,
-        ...result
+        ...findings,
+        tier: profileData.verification_tier ?? null,
+        achievements: [],
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

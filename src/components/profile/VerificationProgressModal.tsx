@@ -269,12 +269,14 @@ export function VerificationProgressModal({
                   <Sparkles className="h-5 w-5 text-primary" />
                   <span className="font-semibold">Verification Complete!</span>
                 </div>
-                <Badge variant={
-                  verificationResult.tier === 'elite' ? 'default' :
-                  verificationResult.tier === 'industry' ? 'secondary' : 'outline'
-                }>
-                  {verificationResult.tier?.toUpperCase()} Tier
-                </Badge>
+                {verificationResult.tier && verificationResult.tier !== 'unverified' && (
+                  <Badge variant={
+                    verificationResult.tier === 'elite' ? 'default' :
+                    verificationResult.tier === 'industry' ? 'secondary' : 'outline'
+                  }>
+                    {verificationResult.tier?.toUpperCase()} Tier
+                  </Badge>
+                )}
               </div>
               
               <div className="grid grid-cols-2 gap-2 text-sm">
