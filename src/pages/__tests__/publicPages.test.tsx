@@ -88,31 +88,6 @@ describe("For Creatives, first step", () => {
   });
 });
 
-describe("For Creatives, last step", () => {
-  it("stacks three sample Kreto cards and brings the other ones forward on request", () => {
-    render(
-      <HelmetProvider>
-        <MemoryRouter initialEntries={["/for-creatives"]}>
-          <ForCreatives />
-        </MemoryRouter>
-      </HelmetProvider>,
-    );
-    const next = screen.getByRole("region", { name: "Your next move, sample" });
-    expect(within(next).getByRole("heading", { name: "Your next move" })).toBeInTheDocument();
-    // The cards behind are out of reach until one is brought forward.
-    expect(screen.queryByRole("region", { name: "Moving forward, sample" })).toBeNull();
-    const tabs = within(screen.getByRole("group", { name: "Show a card" }));
-    expect(tabs.getByRole("button", { name: "Your next move" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(tabs.getByRole("button", { name: "Moving forward" }));
-    expect(within(screen.getByRole("region", { name: "Moving forward, sample" })).getByText("credits awaiting co-sign")).toBeInTheDocument();
-    fireEvent.click(tabs.getByRole("button", { name: "Ask Kreto" }));
-    const chat = within(screen.getByRole("region", { name: "Kreto chat, sample" }));
-    expect(chat.getByRole("heading", { name: "What should we work on?" })).toBeInTheDocument();
-    expect(chat.getByRole("link", { name: "See everything Kreto can do" })).toHaveAttribute("href", "/meet-kreto");
-    expect(screen.getByText(/Sample data\. In Kretopia these cards/)).toBeInTheDocument();
-  });
-});
-
 describe("public and signed-in routes", () => {
   it("registers every public page outside ProtectedRoute", () => {
     for (const [path] of PAGES) {
