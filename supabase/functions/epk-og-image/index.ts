@@ -80,7 +80,7 @@ function buildSvg(opts: {
 
   <!-- Brand -->
   <text x="80" y="100" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="32" font-weight="800" fill="#ffffff">Kretopia</text>
-  <text x="80" y="135" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="20" fill="#C6FF00" font-weight="600">Verified Creative EPK</text>
+  <text x="80" y="135" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="20" fill="#C6FF00" font-weight="600">${opts.verified ? "Verified Creative EPK" : "Creative EPK"}</text>
 
   <!-- Avatar ring -->
   <circle cx="280" cy="315" r="178" fill="url(#accent)"/>
@@ -142,7 +142,7 @@ Deno.serve(async (req) => {
 
     const { data: profile } = await supabase
       .from("public_profiles_safe")
-      .select("full_name, role, avatar_url, location, verification_tier")
+      .select("full_name, role, avatar_url, location, verification_tier, id_verified")
       .eq("user_id", userId)
       .maybeSingle();
 
@@ -153,10 +153,13 @@ Deno.serve(async (req) => {
       });
     }
 
+    // The chip says "verified credits", so only confirmed ones count. A portfolio piece is stored as a credit but is not one.
     const { count: creditsCount } = await supabase
       .from("credits")
       .select("id", { count: "exact", head: true })
-      .eq("user_id", userId);
+      .eq("user_id", userId)
+      .eq("verification_status", "verified")
+      .or("source.is.null,source.neq.portfolio");
 
     const avatarDataUri = await fetchAvatarDataUri(profile.avatar_url);
 
@@ -165,7 +168,8 @@ Deno.serve(async (req) => {
       role: profile.role || "Creative",
       location: profile.location || null,
       creditsCount: creditsCount || 0,
-      verified: !!profile.verification_tier && profile.verification_tier !== "none",
+      // Same rule as src/lib/profileStanding.ts: the "verified" tier alone (one listed credit) is not an approval.
+      verified: profile.id_verified === true || ["industry", "elite"].includes(profile.verification_tier ?? ""),
       avatarDataUri,
     });
 

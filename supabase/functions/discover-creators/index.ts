@@ -45,7 +45,7 @@ serve(async (req) => {
     // Step 1: Fetch all credits with profile data (batched)
     const { data: credits } = await supabase
       .from('credits')
-      .select('user_id, project_name, role, year, verification_status, platform, client_brand, endorsement_count, ai_confidence')
+      .select('user_id, project_name, role, year, verification_status, platform, client_brand, endorsement_count')
       .limit(500);
 
     // Aggregate credits per user
@@ -60,7 +60,8 @@ serve(async (req) => {
     (credits || []).forEach(c => {
       const entry = userMap.get(c.user_id) || { credit_count: 0, verified_count: 0, projects: [], roles: [], summary: '' };
       entry.credit_count++;
-      if (c.verification_status === 'verified' || (c.ai_confidence && c.ai_confidence >= 0.7)) {
+      // An AI check is a lead, not a confirmation.
+      if (c.verification_status === 'verified') {
         entry.verified_count++;
       }
       if (c.project_name && !entry.projects.includes(c.project_name)) entry.projects.push(c.project_name);
@@ -83,6 +84,7 @@ serve(async (req) => {
       role: string | null;
       location: string | null;
       verification_tier: string | null;
+      id_verified: boolean | null;
       average_rating: number | null;
       bio: string | null;
     }
@@ -90,7 +92,8 @@ serve(async (req) => {
     const { data: profiles }: { data: ProfileRow[] | null } = userIds.length > 0
       ? await supabase
           .from('profiles')
-          .select('user_id, full_name, avatar_url, role, location, verification_tier, average_rating, bio')
+          .select('user_id, full_name, avatar_url, role, location, verification_tier, id_verified, average_rating, bio')
+          .eq('is_hidden_backer', false)
           .in('user_id', userIds)
       : { data: [] };
 
@@ -160,6 +163,7 @@ Prioritize: 1) Verified credit relevance 2) Role match 3) Industry experience 4)
                   role: profile?.role,
                   location: profile?.location,
                   verification_tier: profile?.verification_tier,
+                  id_verified: profile?.id_verified,
                   average_rating: profile?.average_rating,
                   verified_credit_count: creds?.verified_count || 0,
                   total_credit_count: creds?.credit_count || 0,
@@ -195,6 +199,7 @@ Prioritize: 1) Verified credit relevance 2) Role match 3) Industry experience 4)
             role: p.role,
             location: p.location,
             verification_tier: p.verification_tier,
+            id_verified: p.id_verified,
             average_rating: p.average_rating,
             verified_credit_count: creds?.verified_count || 0,
             total_credit_count: creds?.credit_count || 0,
