@@ -15,6 +15,7 @@ import kMarkAsset from "@/assets/brand/kretopia-k-mark.png.asset.json";
 import wordmarkAsset from "@/assets/brand/kretopia-wordmark.png.asset.json";
 import { APP_URL } from "@/lib/constants";
 import { buildEPKDefaults, EPK_TOPICS, suggestedEPKTemplate } from "@/lib/epkDraft";
+import { STANDING_LABEL, standingOf } from "@/lib/profileStanding";
 
 interface EPKProfileData {
   full_name: string;
@@ -33,7 +34,7 @@ interface EPKProfileData {
   rate_range?: string;
   cover_image_url?: string;
   verification_tier?: string;
-  verification_status?: string;
+  id_verified?: boolean | null;
 }
 
 interface EPKCredit {
@@ -517,10 +518,9 @@ export async function generateEPKPdf(input: EPKPdfInput, brandingOptions?: EPKBr
   if (profile.location) {
     pillX += drawPill(profile.location, pillX, pillY, C.muted) + 4;
   }
-  if (profile.verification_tier || profile.verification_status === 'verified') {
-    const badge = profile.verification_tier === 'elite' ? 'Elite Verified'
-      : profile.verification_tier === 'industry' ? 'Industry Verified'
-      : 'Verified Creator';
+  const standing = standingOf(profile);
+  if (standing) {
+    const badge = standing === 'verified' ? 'Verified Creator' : STANDING_LABEL[standing];
     pillX += drawPill(badge, pillX, pillY, C.primary) + 4;
   }
   if (profile.collab_intent) {

@@ -19,6 +19,7 @@ interface ShareProfileDialogProps {
     user_id: string;
     avatar_url?: string;
     verification_tier?: string;
+    id_verified?: boolean | null;
     professional_skills?: string[];
     location?: string;
   };

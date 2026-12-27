@@ -19,6 +19,7 @@ export interface PersonRow {
   cover_image_url: string | null;
   location: string | null;
   verification_tier: string | null;
+  id_verified?: boolean | null;
   professional_skills: unknown;
   created_at?: string | null;
 }

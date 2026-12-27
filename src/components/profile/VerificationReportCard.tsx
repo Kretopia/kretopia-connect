@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
+import { standingOf } from "@/lib/profileStanding";
 
 interface VerifiedCredential {
   type: 'award' | 'credit' | 'certification' | 'social' | 'streams' | 'press';
@@ -34,6 +35,7 @@ interface VerifiedCredential {
 
 interface VerificationReportCardProps {
   verificationTier?: string;
+  idVerified?: boolean | null;
   verificationScore?: number;
   verifiedCredentials?: VerifiedCredential[];
   achievementBadges?: string[];
@@ -64,7 +66,8 @@ const SOURCES_CHECKED = [
 ];
 
 export function VerificationReportCard({
-  verificationTier = 'verified',
+  verificationTier,
+  idVerified,
   verificationScore = 0,
   verifiedCredentials = [],
   achievementBadges = [],
@@ -113,7 +116,8 @@ export function VerificationReportCard({
   };
 
   const verifiedCount = verifiedCredentials.filter(c => c.verified).length;
-  const tierStyles = getTierStyles(verificationTier);
+  const standing = standingOf({ verification_tier: verificationTier, id_verified: idVerified });
+  const tierStyles = getTierStyles(standing ?? "");
 
   return (
     <Card className={cn(
@@ -129,11 +133,13 @@ export function VerificationReportCard({
             </div>
             Smart Verification Report
           </CardTitle>
-          <Badge className={cn("text-xs px-2.5 py-0.5", tierStyles.badge)}>
-            {verificationTier === 'verified' ? 'VERIFIED' : verificationTier.toUpperCase()}
-          </Badge>
+          {standing && (
+            <Badge className={cn("text-xs px-2.5 py-0.5", tierStyles.badge)}>
+              {standing.toUpperCase()}
+            </Badge>
+          )}
         </div>
-        {verifiedAt && (
+        {standing && verifiedAt && (
           <p className="text-xs text-muted-foreground mt-1">
             Verified on {format(new Date(verifiedAt), 'MMM d, yyyy')}
           </p>

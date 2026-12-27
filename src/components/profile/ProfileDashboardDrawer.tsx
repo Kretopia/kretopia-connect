@@ -123,6 +123,7 @@ export const ProfileDashboardDrawer = ({
               linkedin: profile.linkedin_url || '',
             }}
             currentTier={profile.verification_tier || undefined}
+            idVerified={profile.id_verified}
             currentAchievements={profile.achievement_badges || []}
             verifiedCredentials={(profile as any).verified_credentials || []}
             verificationScore={profile.verification_score || undefined}

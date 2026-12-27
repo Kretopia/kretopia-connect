@@ -27,6 +27,7 @@ import { getDiscoveryMissingFields } from "@/lib/profileCompletion";
 import { buildMyMatchContext, computeMatchScore, extractCity, extractSkillsArray, fetchPastCollaboratorIds } from "@/lib/matchScoring";
 import { buildMatchReasons, type MatchReason } from "@/lib/matchReasons";
 import { isPositivelyRealMember, orderCandidates } from "@/lib/matchRanking";
+import { VERIFIED_ONLY_FILTER } from "@/lib/profileStanding";
 
 interface CreatorRow {
   user_id: string;
@@ -37,6 +38,7 @@ interface CreatorRow {
   sub_roles?: string[] | null;
   location: string | null;
   verification_tier: string | null;
+  id_verified?: boolean | null;
   average_rating: number | null;
   professional_skills: any;
   last_active_date?: string | null;
@@ -145,7 +147,7 @@ export function BrowseCreators() {
     try {
       let q = supabase
         .from("profiles")
-        .select("user_id, full_name, avatar_url, cover_image_url, role, sub_roles, location, verification_tier, average_rating, professional_skills, bio, is_claimed, badge, last_active_date, collab_intent")
+        .select("user_id, full_name, avatar_url, cover_image_url, role, sub_roles, location, verification_tier, id_verified, average_rating, professional_skills, bio, is_claimed, badge, last_active_date, collab_intent")
         .eq("onboarding_completed", true)
         .not("full_name", "is", null)
         .not("avatar_url", "is", null)
@@ -159,7 +161,7 @@ export function BrowseCreators() {
 
       if (crit.role) q = q.ilike("role", `%${crit.role}%`);
       if (crit.location) q = q.ilike("location", `%${crit.location}%`);
-      if (crit.verifiedOnly) q = (q as any).neq("verification_tier", "none").not("verification_tier", "is", null);
+      if (crit.verifiedOnly) q = q.or(VERIFIED_ONLY_FILTER);
       if (crit.minRating > 0) q = q.gte("average_rating", crit.minRating);
       if (searchText.trim()) {
         const likeQ = escapePostgrestValue(`%${searchText}%`);
@@ -184,7 +186,7 @@ export function BrowseCreators() {
         if (user?.id) sq = sq.neq("user_id", user.id);
         if (crit.role) sq = sq.ilike("role", `%${crit.role}%`);
         if (crit.location) sq = sq.ilike("location", `%${crit.location}%`);
-        if (crit.verifiedOnly) sq = (sq as any).neq("verification_tier", "none").not("verification_tier", "is", null);
+        if (crit.verifiedOnly) sq = sq.or(VERIFIED_ONLY_FILTER);
         if (searchText.trim()) {
           const likeQ = escapePostgrestValue(`%${searchText}%`);
           sq = sq.or(`full_name.ilike.${likeQ},role.ilike.${likeQ},bio.ilike.${likeQ}`);

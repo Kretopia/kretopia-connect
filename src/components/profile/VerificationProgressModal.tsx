@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, Circle, Sparkles, Shield, Award, Music, Users, Globe, Search, Database, Newspaper } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { cn } from "@/lib/utils";
+import { standingOf } from "@/lib/profileStanding";
 
 interface VerificationStep {
   id: string;
@@ -19,6 +20,8 @@ interface VerificationProgressModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onComplete?: (result: any) => void;
+  /** An admin approved the member's identity. */
+  idVerified?: boolean | null;
   profileData: {
     fullName: string;
     role: string;
@@ -82,6 +85,7 @@ export function VerificationProgressModal({
   open,
   onOpenChange,
   onComplete,
+  idVerified,
   profileData,
   socialLinks,
 }: VerificationProgressModalProps) {
@@ -92,6 +96,7 @@ export function VerificationProgressModal({
   const [isVerifying, setIsVerifying] = useState(false);
   const [verificationResult, setVerificationResult] = useState<any>(null);
   const [overallProgress, setOverallProgress] = useState(0);
+  const resultStanding = standingOf({ verification_tier: verificationResult?.tier, id_verified: idVerified });
 
   const runVerification = async () => {
     setIsVerifying(true);
@@ -269,12 +274,12 @@ export function VerificationProgressModal({
                   <Sparkles className="h-5 w-5 text-primary" />
                   <span className="font-semibold">Verification Complete!</span>
                 </div>
-                {verificationResult.tier && verificationResult.tier !== 'unverified' && (
+                {resultStanding && (
                   <Badge variant={
-                    verificationResult.tier === 'elite' ? 'default' :
-                    verificationResult.tier === 'industry' ? 'secondary' : 'outline'
+                    resultStanding === 'elite' ? 'default' :
+                    resultStanding === 'industry' ? 'secondary' : 'outline'
                   }>
-                    {verificationResult.tier?.toUpperCase()} Tier
+                    {resultStanding.toUpperCase()} Tier
                   </Badge>
                 )}
               </div>

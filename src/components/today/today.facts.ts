@@ -1,6 +1,6 @@
 import { formatDistance } from "date-fns";
 
-import { standingLabel } from "@/lib/discoverCreatives";
+import { standingLabel } from "@/lib/profileStanding";
 import { hasRealCompensation } from "@/lib/scoutPay";
 import type { TodayApproval, TodayGig, TodayTask } from "./today.types";
 
@@ -34,11 +34,12 @@ export interface CardFacts {
 
 export function passportFacts(input: {
   tier: string | null | undefined;
+  idVerified?: boolean | null;
   location: string | null | undefined;
   missingFields: string[];
   waitingForCoSign: number;
 }): CardFacts {
-  const standing = standingLabel(input.tier);
+  const standing = standingLabel({ verification_tier: input.tier, id_verified: input.idVerified });
   return {
     status: standing ?? (input.missingFields.length === 0 ? "Ready to share" : "In progress"),
     freshness: null,

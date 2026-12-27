@@ -27,6 +27,7 @@ import { EPKDocumentViewer } from "./EPKDocumentViewer";
 import { editEPKDocument, epkDraftStorage, epkPassportPath, type EPKPageEdit } from "@/lib/epkDocument";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { STANDING_LABEL, standingOf } from "@/lib/profileStanding";
 
 // Editable sections for the EPK
 interface EPKSection {
@@ -741,6 +742,7 @@ const EPKPreview = ({
   const primary = branding?.primaryColor || rgbToHex(template.palette.primary);
   const dark = branding?.darkColor || rgbToHex(template.palette.bg);
   const { profile, credits, awards, pressLinks, industryStats, reviews } = data;
+  const standing = standingOf(profile);
   // Content-driven sections (credits/awards/press/credentials/reviews) are
   // already filtered into empty arrays by buildModifiedData() when hidden,
   // so pages below check array length only -- re-checking visibleIds too
@@ -773,9 +775,9 @@ const EPKPreview = ({
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {profile.location && <PdfPill label={profile.location} />}
-          {(profile.verification_tier || profile.verification_status === "verified") && (
+          {standing && (
             <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[7px] font-semibold" style={{ backgroundColor: `${primary}22`, color: primary }}>
-              Verified Creator
+              {standing === "verified" ? "Verified Creator" : STANDING_LABEL[standing]}
             </span>
           )}
         </div>

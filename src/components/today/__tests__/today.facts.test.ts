@@ -14,6 +14,12 @@ describe("passportFacts", () => {
     expect(passportFacts({ tier: "gold", location: null, missingFields: ["Bio"], waitingForCoSign: 0 }).status).toBe("In progress");
   });
 
+  it("says Verified only for an identity an admin approved", () => {
+    const base = { tier: "verified", location: null, missingFields: [], waitingForCoSign: 0 };
+    expect(passportFacts({ ...base, idVerified: true }).status).toBe("Verified");
+    expect(passportFacts(base).status).toBe("Ready to share");
+  });
+
   it("only lists facts that exist", () => {
     expect(passportFacts({ tier: null, location: "Paris, France", missingFields: [], waitingForCoSign: 2 }).facts).toEqual(["Paris, France", "2 credits awaiting co-sign"]);
     expect(passportFacts({ tier: null, location: "  ", missingFields: [], waitingForCoSign: 1 }).facts).toEqual(["1 credit awaiting co-sign"]);
