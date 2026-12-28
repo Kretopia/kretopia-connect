@@ -8,6 +8,8 @@ const state = vi.hoisted(() => ({
   claim: vi.fn(),
   toast: vi.fn(),
   updateUser: vi.fn(),
+  rpc: vi.fn(),
+  invoke: vi.fn(),
   auth: { user: { id: "creator-1", email: "", user_metadata: {}, app_metadata: {} } },
 }));
 vi.mock("@/lib/onboardingUsername", async original => ({
@@ -27,9 +29,8 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: {
     update: () => ({ eq: async () => ({ error: null }) }),
     insert: async () => ({ error: null }),
   }),
-  // Intentionally never resolves: optional enrichment cannot block Passport.
-  rpc: () => new Promise(() => {}),
-  functions: { invoke: async () => ({ data: null, error: null }) },
+  rpc: (...args: unknown[]) => state.rpc(...args),
+  functions: { invoke: (...args: unknown[]) => state.invoke(...args) },
   auth: { updateUser: (arg: unknown) => state.updateUser(arg) },
 } }));
 vi.mock("@/lib/analytics", () => ({ analytics: { onboardingStart: vi.fn(), onboardingStep: vi.fn(), onboardingComplete: vi.fn() } }));
@@ -53,6 +54,9 @@ beforeEach(() => {
   state.save.mockResolvedValue({ user_id: "creator-1", onboarding_completed: true });
   state.claim.mockResolvedValue("fresh_handle");
   state.updateUser.mockResolvedValue({ error: null });
+  // Intentionally never resolves: optional enrichment cannot block Passport.
+  state.rpc.mockImplementation(() => new Promise(() => {}));
+  state.invoke.mockResolvedValue({ data: null, error: null });
   state.auth.user.user_metadata = {};
 });
 
@@ -95,6 +99,18 @@ describe("creator onboarding completion", () => {
     await launch();
     await screen.findByText("Profile not saved yet. Try again.");
     expect(state.navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("verification at sign-up", () => {
+  it("never asks for one: the member decides, and an admin answers", async () => {
+    state.rpc.mockResolvedValue({ data: null, error: null });
+    await launch();
+    // Enrichment and the invite codes come last, so the optional follow-up has run to its end.
+    await waitFor(() => expect(state.rpc).toHaveBeenCalledWith("generate_invite_codes", expect.anything()));
+    const called = state.invoke.mock.calls.map(([name]) => name);
+    expect(called).toContain("enrich-creator-profile");
+    expect(called).not.toContain("verify-profile");
   });
 });
 
