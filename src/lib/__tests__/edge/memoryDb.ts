@@ -3,7 +3,7 @@
 // resolver and only records writes, which cannot express "the insert I just made is now visible to the
 // next read" or "the compare-and-swap lost"; edge tests about idempotency and races need that.
 //
-// Supported: select (with { count, head }) / insert / upsert (onConflict columns) / update / delete, eq / neq / in / is / not / ilike / or (eq + ilike terms) /
+// Supported: select (with { count, head }) / insert / upsert (onConflict columns) / update / delete, eq / neq / in / is / not / ilike / or (eq + neq + ilike + is.null terms) /
 // gt / gte / lte, contains / containedBy (jsonb), order (several, stable), limit, single / maybeSingle, and awaiting the chain. Anything else throws, so
 // a test never silently passes on a query the stand-in does not understand. Like PostgREST, eq/neq with an object value fails:
 // supabase-js sends it as the text "[object Object]", which Postgres rejects; compare jsonb with contains + containedBy.
@@ -174,6 +174,8 @@ export class MemoryDb {
           const [col, o, ...rest] = t.split(".");
           const val = rest.join(".");
           if (o === "eq") return (r: Row) => String(r[col]) === val;
+          if (o === "neq") return (r: Row) => r[col] != null && String(r[col]) !== val; // as in SQL, a null is never "different"
+          if (o === "is" && val === "null") return (r: Row) => r[col] == null;
           if (o === "ilike") return (r: Row) => like(val).test(String(r[col] ?? ""));
           throw new Error(`memoryDb: or term ${t} unsupported`);
         });
