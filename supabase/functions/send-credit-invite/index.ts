@@ -141,7 +141,7 @@ serve(async (req) => {
 
       let emailSent = false;
       try {
-        const { error: mailErr } = await supabase.functions.invoke('send-transactional-email', {
+        const { data: mail, error: mailErr } = await supabase.functions.invoke('send-transactional-email', {
           body: {
             templateName: 'credit-chain-invite',
             recipientEmail: email,
@@ -158,7 +158,8 @@ serve(async (req) => {
           },
         });
         if (mailErr) console.log('Email send failed:', mailErr);
-        else emailSent = true;
+        // An address that unsubscribed answers 200 with success: false; nothing is sent to it.
+        else emailSent = mail?.success !== false;
       } catch (emailErr) {
         // If transactional email system isn't set up, log but don't fail
         console.log('Email send skipped (system may not be configured):', emailErr);

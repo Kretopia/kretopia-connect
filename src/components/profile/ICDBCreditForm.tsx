@@ -1,4 +1,3 @@
-import { trackCosignRequested } from "@/lib/productAnalytics";
 import { useState, useCallback, useRef, useEffect } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -11,7 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { notifyCosignRequest } from "@/lib/cosignNotifications";
+import { creditAddedMessage, requestCreditConfirmations } from "@/lib/creditConfirmationRequests";
 import { Plus, X, Search, MapPin, Calendar, Link2, Users, Building2, Sparkles, ChevronRight, Wand2, ChevronDown, Mail, Database, ShieldCheck, UserPlus, Upload, Image as ImageIcon, Video, Music } from "lucide-react";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -429,7 +428,9 @@ export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCredit
   const addExternalCollab = () => {
     if (!extName.trim() || !extEmail.trim()) return;
     if (!/\S+@\S+\.\S+/.test(extEmail)) { toast.error("Enter a valid email"); return; }
-    setExternalCollabs(prev => [...prev, { name: extName.trim(), email: extEmail.trim() }]);
+    // The server compares addresses in lower case, and one address is asked once.
+    const email = extEmail.trim().toLowerCase();
+    setExternalCollabs(prev => prev.some(c => c.email === email) ? prev : [...prev, { name: extName.trim(), email }]);
     setExtName("");
     setExtEmail("");
   };
@@ -485,71 +486,46 @@ export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCredit
             platform: form.platform,
           },
         }).catch(err => console.log('AI verification queued:', err));
-
-        // Platform collaborator endorsements
-        for (const collab of selectedCollaborators) {
-          const { data: askRow, error: askError } = await supabase.from('credit_endorsements').insert({
-            credit_id: insertedData.id,
-            requested_by: userId,
-            endorser_id: collab.user_id,
-            endorser_name: collab.full_name,
-            status: 'pending',
-            relationship: 'collaborator',
-          }).select('token').maybeSingle();
-          // Nothing else tells a member they were asked (the only DB trigger fires on
-          // acceptance), so without this the request just sat there unseen. The notification
-          // and the push open this exact request (its token), not the member's profile.
-          if (!askError) {
-            void trackCosignRequested(userId, insertedData.id);
-            void notifyCosignRequest({
-              endorserId: collab.user_id,
-              requesterId: userId,
-              projectName: form.project_name,
-              token: askRow?.token,
-            });
-          }
-        }
-
-        // Credit Chains — invite external collaborators
-        if (externalCollabs.length > 0) {
-          for (const ext of externalCollabs) {
-            // Create endorsement with email (no endorser_id since they're external)
-            const { error: externalAskError } = await supabase.from('credit_endorsements').insert({
-              credit_id: insertedData.id,
-              requested_by: userId,
-              endorser_name: ext.name,
-              endorser_email: ext.email,
-              status: 'pending',
-              relationship: 'collaborator',
-            });
-            if (!externalAskError) void trackCosignRequested(userId, insertedData.id);
-          }
-          
-          // Send invite emails via edge function
-          supabase.functions.invoke('send-credit-invite', {
-            body: {
-              credit_id: insertedData.id,
-              project_name: form.project_name,
-              role: form.role,
-              external_collaborators: externalCollabs,
-            },
-          }).catch(err => console.log('Credit chain invites queued:', err));
-        }
       }
 
-      const asked = selectedCollaborators.length + externalCollabs.length;
-      toast.success(
-        asked > 0
-          ? `Credit added. ${asked} confirmation request${asked === 1 ? "" : "s"} sent.`
-          : "Credit added. Now get it confirmed so it counts.",
-      );
+      const outcome = insertedData
+        ? await requestCreditConfirmations({
+            creditId: insertedData.id,
+            userId,
+            projectName: form.project_name,
+            role: form.role,
+            members: selectedCollaborators,
+            externals: externalCollabs,
+          })
+        : { sent: 0, toShare: [], notAsked: [] };
+      const message = creditAddedMessage(outcome);
+      if (message.complete) toast.success(message.title);
+      else {
+        const { toShare } = outcome;
+        toast.warning(message.title, {
+          description: message.description,
+          duration: 20_000,
+          action: toShare.length > 0
+            ? {
+                label: toShare.length === 1 ? "Copy link" : "Copy links",
+                onClick: () => {
+                  const text = toShare.length === 1 ? toShare[0].link : toShare.map((p) => `${p.name}: ${p.link}`).join("\n");
+                  Promise.resolve(navigator.clipboard?.writeText(text) ?? Promise.reject(new Error("no clipboard"))).then(
+                    () => toast.success(toShare.length === 1 ? "Link copied" : "Links copied"),
+                    () => toast.message("Copy it here", { description: text, duration: 60_000 }),
+                  );
+                },
+              }
+            : undefined,
+        });
+      }
       const added = insertedData
         ? { id: insertedData.id as string, project_name: form.project_name, role: form.role, year }
         : null;
       resetForm();
       onOpenChange(false);
       onSuccess();
-      if (added && asked === 0) onCreditAdded?.(added);
+      if (added && outcome.sent + outcome.toShare.length === 0) onCreditAdded?.(added);
     } catch (error: any) {
       console.error("Error adding credit:", error);
       const msg = error?.message || error?.error_description || error?.details || "Unknown error";
