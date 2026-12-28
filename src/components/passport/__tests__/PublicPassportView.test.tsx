@@ -493,6 +493,29 @@ describe("what a visitor can do from somebody else's Passport, and what the owne
     expect(screen.getByTestId("invite-flow")).toBeInTheDocument();
   });
 
+  it("the person who received a connection request can accept it here, and only then message", async () => {
+    world.signedInAs = "u2";
+    world.rows = { credits, connections: [{ id: "c1", user_id: "u1", connected_user_id: "u2", status: "pending" }] };
+    renderPage();
+    const answer = within(await screen.findByRole("group", { name: "Answer Dee's connection request" }));
+    expect(screen.queryByText(/The next step is theirs/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Request pending/ })).toBeNull();
+    expect(work().getByRole("button", { name: "Message" })).toBeDisabled();
+    expect(screen.getByText("Message and Start a project open once you accept Dee's request.")).toBeInTheDocument();
+
+    fireEvent.click(answer.getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(work().getByRole("button", { name: "Message" })).toBeEnabled());
+    expect(screen.queryByRole("group", { name: "Answer Dee's connection request" })).toBeNull();
+  });
+
+  it("the person who sent it waits, with nothing to accept", async () => {
+    world.signedInAs = "u2";
+    world.rows = { credits, connections: [{ user_id: "u2", connected_user_id: "u1", status: "pending" }] };
+    renderPage();
+    expect(await screen.findByText(/The next step is theirs/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+  });
+
   it("the owner gets none of it: no buttons, no flow mounted, nothing to message, project with or claim on oneself", async () => {
     world.signedInAs = "u1";
     world.rows = { credits, connections: [{ status: "accepted" }] };

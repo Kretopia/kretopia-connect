@@ -1,16 +1,19 @@
-import { ArrowRight, BadgeCheck, Handshake, MessageCircle, UserPlus2 } from "lucide-react";
+import { ArrowRight, BadgeCheck, Check, Handshake, MessageCircle, UserPlus2, X } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { CtaButton } from "@/components/ui/cta-button";
+import type { ConnectionState } from "@/lib/connectionRequests";
 
 interface Props {
   firstName: string;
   /** The viewer is this Passport's owner: nothing is drawn, because none of these actions can be taken on oneself. */
   isOwner: boolean;
   isSignedIn: boolean;
-  connectionStatus?: "none" | "pending" | "connected";
+  connectionStatus?: ConnectionState;
   isConnecting?: boolean;
   onConnect?: () => void;
+  /** The answer to a request this Passport's owner sent to the viewer. */
+  onAnswer?: (accept: boolean) => void;
   /** A signed-out visitor pressing Message, Start a project or Claim Credits: sign in first, then come back to this Passport. */
   onSignIn?: () => void;
   onMessage?: () => void;
@@ -42,6 +45,8 @@ export function PassportCollaborationActions({ firstName, isOwner, isSignedIn, c
     : needsConnection
       ? pending
         ? `Message and Start a project open once ${firstName} accepts your request.`
+        : connectionStatus === "received"
+        ? `Message and Start a project open once you accept ${firstName}'s request.`
         : `Message and Start a project open once you are connected with ${firstName}.`
       : null;
   // Signed out: every action leads to sign-in. Signed in: each one runs its own flow.
@@ -77,12 +82,13 @@ export function PassportCollaborationActions({ firstName, isOwner, isSignedIn, c
  * Message and Start a project wait for, the invitation to an existing project once connected, and what every request is subject to.
  * Its three actions live in the "At a glance" block (PassportCollaborationActions).
  */
-export function PassportCollaborationCta({ firstName, isOwner, connectionStatus = "none", isConnecting = false, onConnect, onInvite }: Props) {
+export function PassportCollaborationCta({ firstName, isOwner, connectionStatus = "none", isConnecting = false, onConnect, onAnswer, onInvite }: Props) {
   // An owner never sees this: no message to oneself, no project with oneself, no claim on one's own record.
   if (isOwner) return null;
 
   const pending = connectionStatus === "pending";
   const connected = connectionStatus === "connected";
+  const received = connectionStatus === "received";
 
   return (
     <section className="relative space-y-4 py-5" aria-label="Collaborate on Kretopia">
@@ -92,11 +98,24 @@ export function PassportCollaborationCta({ firstName, isOwner, connectionStatus 
           Create something great <span className="k-gradient-text">with {firstName}.</span>
         </h2>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          {pending ? "Connection request sent. The next step is theirs." : "Have a project in mind? Turn a first connection into your next creative partnership."}
+          {pending ? "Connection request sent. The next step is theirs." : received ? `${firstName} asked to connect with you. The next step is yours.` : "Have a project in mind? Turn a first connection into your next creative partnership."}
         </p>
       </div>
 
-      {!connected && (
+      {received && (
+        <div role="group" aria-label={`Answer ${firstName}'s connection request`} className="grid grid-cols-2 gap-2">
+          <Button onClick={() => onAnswer?.(true)} disabled={isConnecting} className="gap-1.5">
+            <Check className="h-4 w-4 shrink-0" />
+            Accept
+          </Button>
+          <Button variant="outline" onClick={() => onAnswer?.(false)} disabled={isConnecting} className="gap-1.5">
+            <X className="h-4 w-4 shrink-0" />
+            Decline
+          </Button>
+        </div>
+      )}
+
+      {!connected && !received && (
         <CtaButton onClick={onConnect} disabled={pending || isConnecting} className="w-full gap-2">
           <Handshake className="h-4 w-4 shrink-0" />
           {pending ? "Request pending" : isConnecting ? "Sending…" : `Connect with ${firstName}`}

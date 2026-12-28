@@ -13,7 +13,9 @@ import {
   countActorSends,
   countRecipientSends,
   decideSendBudget,
+  newSendId,
   recordActorSend,
+  settleActorSend,
 } from "../_shared/outboundBudget.ts";
 
 let resendClient: Resend | null = null;
@@ -179,6 +181,7 @@ const handler = async (req: Request): Promise<Response> => {
     // A budget before anything is created or sent: an invitation mints a
     // sign-in link and, for an unknown address, creates a passwordless account.
     // The count is read first; a count that failed is not zero.
+    let sendId: string | null = null;
     if (email) {
       const [actorCount, recipientCount] = await Promise.all([
         countActorSends(admin, user.id, PROJECT_INVITE_TEMPLATE),
@@ -196,11 +199,13 @@ const handler = async (req: Request): Promise<Response> => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      sendId = newSendId(PROJECT_INVITE_TEMPLATE, user.id);
       await recordActorSend(admin, {
         template: PROJECT_INVITE_TEMPLATE,
         actorId: user.id,
         recipientEmail: email,
         status: "pending",
+        messageId: sendId,
       });
     }
 
@@ -389,6 +394,7 @@ ${brief ? `
       console.warn("Email send failed (non-fatal):", e.message);
       emailError = e.message;
     }
+    if (sendId) await settleActorSend(admin, sendId, { sent: emailSent, error: emailError });
 
     return new Response(
       JSON.stringify({

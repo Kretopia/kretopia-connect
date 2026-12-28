@@ -378,7 +378,7 @@ export const EventGuestRoster = ({
                   }
                   if (status === "received") {
                     return (
-                      <Button variant="outline" className="w-full" onClick={() => navigate("/messages?tab=requests")}>
+                      <Button variant="outline" className="w-full" onClick={() => openProfile(selected)}>
                         <Check className="h-4 w-4 mr-2" /> Respond to their request
                       </Button>
                     );

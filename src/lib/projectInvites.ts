@@ -84,7 +84,7 @@ async function clearDeadInvite(client: Client, row: MembershipRow | null): Promi
   if (error) throw error;
 }
 
-async function sendInvitationEmail(client: Client, projectId: string, email: string): Promise<boolean> {
+export async function sendInvitationEmail(client: Client, projectId: string, email: string): Promise<boolean> {
   const { data, error } = await client.functions.invoke("send-project-invitation", {
     // The function re-derives project title and inviter name from the database.
     body: { email, projectId },
