@@ -1,10 +1,10 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { corsFor } from '../_shared/guard.ts';
-import { Resend } from "https://esm.sh/resend@4.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ProjectAccessError, requireProjectAccess, type ProjectRole } from "../_shared/projectAccess.ts";
 import { cleanRecipientEmail } from "../_shared/outboundText.ts";
-import { validateCollabBrief, type CollabBrief } from "../_shared/collabBrief.ts";
+import { BRIEF_MAX_CHARS, validateCollabBrief, type CollabBrief } from "../_shared/collabBrief.ts";
+import { inviteBrief, inviteDeadline, inviteRole, plainLine, PROJECT_TYPE_LABELS } from "../_shared/projectBrief.ts";
 import { hashInviteSecret, INVITE_PREVIEW_TOKEN_DAYS, newInviteSecret } from "../_shared/inviteSecret.ts";
 import {
   PROJECT_INVITES_PER_ACTOR_PER_HOUR,
@@ -18,13 +18,6 @@ import {
   settleActorSend,
 } from "../_shared/outboundBudget.ts";
 
-let resendClient: Resend | null = null;
-function getResend(): Resend {
-  const key = Deno.env.get("RESEND_API_KEY");
-  if (!key) throw new Error("Email service is not configured");
-  if (!resendClient) resendClient = new Resend(key);
-  return resendClient;
-}
 const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
@@ -37,15 +30,19 @@ const APP_URL = "https://www.kretopia.com";
 const INVITER_ROLES: ProjectRole[] = ["owner", "collaborator", "creative", "client"];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Escapes user-controlled text before it's interpolated into the email HTML —
-// the two values below (project title, inviter name) are now DB-verified
-// rather than client-supplied, but this stays as defense-in-depth in case
-// either legitimately contains HTML-special characters (e.g. a project
-// titled "Q&A shoot").
-const escapeHtml = (value: unknown): string =>
-  String(value ?? "").replace(/[&<>"']/g, (c) => (
-    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string
-  ));
+// The inviter's picture is loaded by the recipient's mail app: only hosts we know, never an address a member typed
+// that could log who opened the mail.
+const publicAvatar = (raw: unknown): string | null => {
+  if (typeof raw !== "string") return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:") return null;
+    const own = url.origin === new URL(supabaseUrl).origin && url.pathname.startsWith("/storage/v1/object/public/");
+    return own || url.hostname === "lh3.googleusercontent.com" ? url.href : null;
+  } catch {
+    return null;
+  }
+};
 
 interface InvitationRequest {
   email: string;
@@ -128,7 +125,7 @@ const handler = async (req: Request): Promise<Response> => {
     // (owner or accepted collaborator), checked here before anything fires.
     const { data: project } = await admin
       .from("projects")
-      .select("created_by, title")
+      .select("created_by, title, description, deadline, workspace_type")
       .eq("id", projectId)
       .maybeSingle();
     if (!project) {
@@ -154,10 +151,11 @@ const handler = async (req: Request): Promise<Response> => {
 
     // The address must already be a pending invitation on this project, written
     // under the project's own access rules; a free-form address is not mailed.
+    let role = inviteRole({});
     if (email) {
       const { data: pendingRows, error: pendingLookupErr } = await admin
         .from("project_collaborators")
-        .select("email")
+        .select("email, role, agent_role")
         .eq("project_id", projectId)
         .eq("status", "pending")
         .not("email", "is", null);
@@ -167,7 +165,7 @@ const handler = async (req: Request): Promise<Response> => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      const invited = (pendingRows ?? []).some(
+      const invited = (pendingRows ?? []).find(
         (row: { email: string | null }) => (row.email ?? "").trim().toLowerCase() === email.toLowerCase(),
       );
       if (!invited) {
@@ -176,6 +174,7 @@ const handler = async (req: Request): Promise<Response> => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      role = inviteRole(invited);
     }
 
     // A budget before anything is created or sent: an invitation mints a
@@ -209,13 +208,16 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    const projectTitle = project.title || "a Kretopia workspace";
-    const { data: callerProfile } = await admin
-      .from("profiles")
-      .select("full_name")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    const inviterName = callerProfile?.full_name || "A Kretopia user";
+    const [{ data: callerProfile }, { data: members }] = await Promise.all([
+      admin.from("profiles").select("full_name, avatar_url").eq("user_id", user.id).maybeSingle(),
+      admin.from("project_collaborators").select("user_id, role").eq("project_id", projectId).eq("status", "accepted"),
+    ]);
+    const projectTitle = plainLine(project.title, 90) ?? "a Kretopia project";
+    const inviterName = plainLine(callerProfile?.full_name, 60) ?? "A Kretopia member";
+    // The owner, then each accepted person once; a guest only looks.
+    const team = new Set([project.created_by, ...(members ?? [])
+      .filter((row: { user_id: string | null; role: string | null }) => row.role !== "guest")
+      .map((row: { user_id: string | null }) => row.user_id)].filter(Boolean));
 
     // Magic-link first: try to mint a one-tap sign-in link so the invitee lands
     // INSIDE the real Studio, already authenticated, with no password.
@@ -253,13 +255,15 @@ const handler = async (req: Request): Promise<Response> => {
       }
     }
 
+    // The permanent page of this invitation: where the sign-in link lands, and the second link for when that one has expired.
+    const invitationUrl = `${APP_URL}/accept-invite/${projectId}?email=${encodeURIComponent(email || "")}${secretQuery}`;
+
     if (email) {
-      const redirectTo = `${APP_URL}/accept-invite/${projectId}?email=${encodeURIComponent(email)}${secretQuery}`;
       const tryGenerate = async (type: "magiclink" | "invite") => {
         const { data, error } = await admin.auth.admin.generateLink({
           type,
           email: email.toLowerCase(),
-          options: { redirectTo },
+          options: { redirectTo: invitationUrl },
         } as any);
         if (error) throw error;
         return data?.properties?.action_link ?? null;
@@ -309,90 +313,58 @@ const handler = async (req: Request): Promise<Response> => {
     // Magic link → real Studio (one-tap, authenticated)
     // Guest token → read-only preview
     // Existing user with no email → /accept-invite (auto-accept on sign-in)
-    const projectUrl = magicLink
+    const studioUrl = magicLink
       ? magicLink
       : guestToken
       ? `${APP_URL}/guest/${encodeURIComponent(guestToken)}`
-      : `${APP_URL}/accept-invite/${projectId}?email=${encodeURIComponent(email || "")}${secretQuery}`;
+      : invitationUrl;
 
-    console.log(`Sending project invitation: magic=${!!magicLink}, token=${!!guestToken}, url=${projectUrl.slice(0, 80)}...`);
+    console.log(`Sending project invitation: magic=${!!magicLink}, token=${!!guestToken}`);
 
     if (inviteeUserId) {
       console.log(`Skipping duplicate in-app notification for user ${inviteeUserId}`);
     }
 
-    const initial = (inviterName || "T").charAt(0).toUpperCase();
-
+    // The email goes through send-transactional-email, like every other Kretopia email: one sender identity, the unsubscribe list,
+    // and a queue that retries. `emailSent` means the queue accepted it; delivery is logged under the "project-invitation" template.
     let emailSent = false;
     let emailError: string | null = null;
 
-    try {
-      const emailResponse = await getResend().emails.send({
-        from: "Kretopia <noreply@kretopia.com>",
-        to: email ? [email] : [],
-        subject: `${inviterName} invited you to "${projectTitle}" on Kretopia`,
-        html: `
-<!DOCTYPE html>
-<html>
-  <body style="margin:0;padding:0;background:#0F172A;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#F8FAFC;">
-    <div style="max-width:560px;margin:0 auto;padding:32px 24px;">
-      <div style="text-align:center;margin-bottom:32px;">
-        <div style="display:inline-block;font-size:22px;font-weight:800;letter-spacing:-0.5px;">
-          <span style="color:#F8FAFC;">kre</span><span style="color:#17D9D4;">to</span><span style="color:#F8FAFC;">pia</span>
-        </div>
-      </div>
-
-      <div style="background:#1E293B;border-radius:16px;padding:32px 24px;border:1px solid #334155;">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
-          <div style="width:40px;height:40px;border-radius:50%;background:#5B6BF5;color:white;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-size:16px;">${initial}</div>
-          <div>
-            <div style="font-size:13px;color:#94A3B8;">${escapeHtml(inviterName)} invited you to a workspace</div>
-          </div>
-        </div>
-
-        <h1 style="margin:0 0 8px 0;font-size:24px;font-weight:800;color:#F8FAFC;line-height:1.2;">${escapeHtml(projectTitle)}</h1>
-        <p style="margin:0 0 24px 0;color:#94A3B8;font-size:14px;line-height:1.5;">
-          Open the workspace to see the brief, drop files, leave notes, and chat with the team. One tap signs you in — no password required.
-        </p>
-${brief ? `
-        <div style="margin:0 0 24px 0;padding:16px;border-radius:12px;background:#0F172A;border:1px solid #334155;">
-          <div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#94A3B8;margin-bottom:6px;">The project</div>
-          <p style="margin:0 0 14px 0;color:#F8FAFC;font-size:14px;line-height:1.5;">${escapeHtml(brief.summary)}</p>
-          <div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#94A3B8;margin-bottom:6px;">Why working together</div>
-          <p style="margin:0;color:#F8FAFC;font-size:14px;line-height:1.5;">${escapeHtml(brief.reason)}</p>
-        </div>
-` : ""}
-
-        <div style="text-align:center;margin:24px 0;">
-          <a href="${projectUrl}" style="display:inline-block;padding:14px 28px;background:#5B6BF5;color:#FFFFFF;text-decoration:none;border-radius:10px;font-weight:700;font-size:15px;">
-            Open the workspace →
-          </a>
-        </div>
-
-        <p style="margin:16px 0 0 0;color:#64748B;font-size:12px;text-align:center;">
-          ${magicLink ? "This link signs you in for 24 hours." : "You can claim a free profile later if you want to keep working together."}
-        </p>
-      </div>
-
-      <p style="margin:24px 0 0 0;color:#475569;font-size:11px;text-align:center;line-height:1.5;">
-        This invitation was sent by ${escapeHtml(inviterName)} via Kretopia. If you weren't expecting this, you can safely ignore this email.
-      </p>
-    </div>
-  </body>
-</html>
-        `,
-      });
-
-      if (emailResponse.error) {
-        console.warn("Resend error (non-fatal):", emailResponse.error);
-        // Resend answers with an object, and String(object) is "[object Object]": keep the reason readable.
-        emailError = emailResponse.error.message || JSON.stringify(emailResponse.error);
-      } else {
-        emailSent = true;
+    if (!email) {
+      emailError = "No email address on this invitation";
+    } else {
+      try {
+        const { data: mail, error: mailErr } = await admin.functions.invoke("send-transactional-email", {
+          body: {
+            templateName: "project-invitation",
+            recipientEmail: email,
+            // One key per send: a resend carries a new link and must not be dropped as a duplicate.
+            idempotencyKey: sendId ?? crypto.randomUUID(),
+            templateData: {
+              inviterName,
+              inviterAvatar: publicAvatar(callerProfile?.avatar_url),
+              projectTitle,
+              role,
+              // The brief written for this person when there is one, else the project's own description.
+              brief: brief ? inviteBrief(brief.summary, project.title, BRIEF_MAX_CHARS) : inviteBrief(project.description, project.title),
+              reason: brief ? inviteBrief(brief.reason, null, BRIEF_MAX_CHARS) : null,
+              projectType: PROJECT_TYPE_LABELS[project.workspace_type ?? ""] ?? null,
+              deadline: inviteDeadline(project.deadline),
+              teamCount: team.size,
+              studioUrl,
+              signsIn: !!magicLink,
+              fallbackUrl: invitationUrl,
+            },
+          },
+        });
+        if (mailErr) throw mailErr;
+        // An address that unsubscribed answers 200 with success: false; nothing is sent to it.
+        if (mail?.success === false) emailError = mail.reason || "not sent";
+        else emailSent = true;
+      } catch (e: any) {
+        emailError = e?.message || "not sent";
       }
-    } catch (e: any) {
-      console.warn("Email send failed (non-fatal):", e.message);
-      emailError = e.message;
+      if (emailError) console.warn("Invitation email not sent (non-fatal):", emailError);
     }
     if (sendId) await settleActorSend(admin, sendId, { sent: emailSent, error: emailError });
 

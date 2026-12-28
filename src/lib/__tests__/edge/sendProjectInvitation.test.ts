@@ -2,22 +2,17 @@ import { createHash } from "node:crypto";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryDb } from "./memoryDb";
 
-// Runs the real send-project-invitation handler against an in-memory database, a fake auth admin and a fake mailer.
+// Runs the real send-project-invitation handler against an in-memory database, a fake auth admin and a stand-in for send-transactional-email.
 const world = vi.hoisted(() => ({
   handler: null as null | ((r: Request) => Promise<Response>),
   db: null as any,
   generateLink: null as null | ((args: any) => Promise<any>),
-  sent: [] as Array<{ to: string[]; html: string }>,
-  /** What Resend answers as `error` (null = the send is accepted). */
-  sendError: null as null | { name: string; message: string },
+  sent: [] as Array<{ templateName: string; recipientEmail: string; idempotencyKey: string; templateData: Record<string, any> }>,
+  /** What send-transactional-email answers. */
+  mail: { data: { success: true, queued: true }, error: null } as { data: any; error: any },
 }));
 
 vi.mock("https://deno.land/std@0.190.0/http/server.ts", () => ({ serve: (h: any) => { world.handler = h; } }));
-vi.mock("https://esm.sh/resend@4.0.0", () => ({
-  Resend: class {
-    emails = { send: async (m: any) => { world.sent.push({ to: m.to, html: m.html }); return world.sendError ? { data: null, error: world.sendError } : { data: { id: "mail-1" }, error: null }; } };
-  },
-}));
 vi.mock("https://esm.sh/@supabase/supabase-js@2", () => ({
   createClient: (_url: string, _key: string, opts?: any) =>
     opts?.global?.headers
@@ -25,6 +20,7 @@ vi.mock("https://esm.sh/@supabase/supabase-js@2", () => ({
       : {
           from: (t: string) => world.db.from(t),
           auth: { admin: { generateLink: (args: any) => world.generateLink!(args) } },
+          functions: { invoke: async (name: string, opts: any) => { if (name === "send-transactional-email") world.sent.push(opts.body); return world.mail; } },
         },
 }));
 vi.mock("../../../../supabase/functions/_shared/projectAccess.ts", () => ({
@@ -38,7 +34,7 @@ vi.mock("../../../../supabase/functions/_shared/outboundBudget.ts", async (impor
   recordActorSend: async (db: MemoryDb, row: { messageId?: string; status: string }) => !(await db.from("email_send_log").insert({ message_id: row.messageId, status: row.status, error_message: null })).error,
 }));
 
-const ENV: Record<string, string> = { SUPABASE_URL: "https://x.supabase.co", SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "service-key", RESEND_API_KEY: "re_test" };
+const ENV: Record<string, string> = { SUPABASE_URL: "https://x.supabase.co", SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "service-key" };
 const PROJECT = "11111111-1111-4111-8111-111111111111";
 const EMAIL = "Invitee@Example.com";
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
@@ -53,7 +49,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   world.sent = [];
-  world.sendError = null;
+  world.mail = { data: { success: true, queued: true }, error: null };
   world.db = new MemoryDb()
     .seed("projects", [{ id: PROJECT, created_by: "owner-1", title: "Q&A shoot" }])
     .seed("profiles", [{ user_id: "owner-1", full_name: "Owner" }])
@@ -116,9 +112,7 @@ describe("send-project-invitation: invite secret", () => {
     world.generateLink = async () => { throw new Error("auth down"); };
     world.db.hooks.failOn = (table, op) => (table === "guest_studio_tokens" && op === "insert" ? { message: "no tokens" } : null);
     await invite();
-    const html = world.sent[0].html;
-    const link = /href="([^"]+)"/.exec(html)![1];
-    const url = new URL(link);
+    const url = new URL(world.sent[0].templateData.studioUrl);
     expect(url.pathname).toBe(`/accept-invite/${PROJECT}`);
     expect(sha256(url.searchParams.get("t")!)).toBe(world.db.rows("project_collaborators")[0].invite_secret_hash);
   });
@@ -143,7 +137,7 @@ describe("send-project-invitation: preview token fallback", () => {
     await invite();
     const tokens = world.db.rows("guest_studio_tokens");
     expect(tokens).toHaveLength(2);
-    expect(world.sent[0].html).not.toContain("old-token");
+    expect(world.sent[0].templateData.studioUrl).not.toContain("old-token");
   });
 
   it("a live token for the address is reused, and none is minted", async () => {
@@ -151,18 +145,86 @@ describe("send-project-invitation: preview token fallback", () => {
     world.db.seed("guest_studio_tokens", [{ id: "g-live", token: "live-token", project_id: PROJECT, guest_email: EMAIL.toLowerCase(), revoked_at: null, expires_at: null }]);
     await invite();
     expect(world.db.rows("guest_studio_tokens")).toHaveLength(1);
-    expect(world.sent[0].html).toContain("/guest/live-token");
+    expect(world.sent[0].templateData.studioUrl).toContain("/guest/live-token");
+  });
+});
+
+describe("send-project-invitation: the shared email route", () => {
+  it("hands over the invitation template, to the invited address, with the sign-in link", async () => {
+    await invite();
+    expect(world.sent).toHaveLength(1);
+    expect(world.sent[0]).toMatchObject({
+      templateName: "project-invitation",
+      recipientEmail: EMAIL.toLowerCase(),
+      templateData: { inviterName: "Owner", projectTitle: "Q&A shoot", studioUrl: "https://auth.example/magic?token=abc", signsIn: true },
+    });
+  });
+
+  it("a resend is a new send: the queue must not drop it as a duplicate", async () => {
+    await invite();
+    await invite();
+    expect(world.sent[0].idempotencyKey).toBeTruthy();
+    expect(world.sent[0].idempotencyKey).not.toBe(world.sent[1].idempotencyKey);
+  });
+
+  it("an address that unsubscribed is not reported as emailed", async () => {
+    world.mail = { data: { success: false, reason: "email_suppressed" }, error: null };
+    expect(await (await invite()).json()).toMatchObject({ emailSent: false, emailError: "email_suppressed" });
+  });
+
+  it("an invitation without an address emails nobody", async () => {
+    expect((await (await invite({ projectId: PROJECT, inviteeUserId: "dee" })).json()).emailSent).toBe(false);
+    expect(world.sent).toEqual([]);
+  });
+});
+
+describe("send-project-invitation: what the email says", () => {
+  const said = async (body?: Record<string, unknown>) => { await invite(body); return world.sent[0].templateData; };
+  const project = () => world.db.rows("projects")[0];
+
+  it("uses the project's own facts: type, deadline ahead, role, and each person inside once, guests left out", async () => {
+    Object.assign(project(), { description: "A live music film shot after dark in Bali.", workspace_type: "video_shoot", deadline: "2999-03-29T00:00:00Z" });
+    world.db.rows("project_collaborators")[0].agent_role = "creative";
+    world.db.seed("project_collaborators", [
+      ...world.db.rows("project_collaborators"),
+      { id: "o", project_id: PROJECT, user_id: "owner-1", role: "member", status: "accepted" },
+      { id: "b", project_id: PROJECT, user_id: "ben", role: "client", status: "accepted" },
+      { id: "g", project_id: PROJECT, user_id: "gia", role: "guest", status: "accepted" },
+    ]);
+    expect(await said()).toMatchObject({
+      role: "creative", brief: "A live music film shot after dark in Bali.", reason: null, projectType: "Video / film shoot", deadline: "29 Mar 2999", teamCount: 2,
+    });
+  });
+
+  it("a request written from a Passport carries its own brief and reason, not the project's description", async () => {
+    project().description = "An internal description the request replaces.";
+    const brief = { summary: "A short documentary about the last boat builders of the harbour.", reason: "Your films about craft are exactly the tone we are after here." };
+    expect(await said({ email: EMAIL, projectId: PROJECT, kind: "collaboration_request", brief })).toMatchObject({ brief: brief.summary, reason: brief.reason });
+  });
+
+  it("loads the inviter's picture from Kretopia only", async () => {
+    world.db.rows("profiles")[0].avatar_url = "https://tracker.example/me.png";
+    expect((await said()).inviterAvatar).toBeNull();
+    world.sent = [];
+    world.db.rows("profiles")[0].avatar_url = "https://x.supabase.co/storage/v1/object/public/avatars/me.png";
+    expect((await said()).inviterAvatar).toBe("https://x.supabase.co/storage/v1/object/public/avatars/me.png");
+  });
+
+  it("carries a second link, to the permanent invitation page", async () => {
+    const url = new URL((await said()).fallbackUrl);
+    expect(url.pathname).toBe(`/accept-invite/${PROJECT}`);
+    expect(sha256(url.searchParams.get("t")!)).toBe(world.db.rows("project_collaborators")[0].invite_secret_hash);
   });
 });
 
 describe("send-project-invitation: a refused send", () => {
   it("answers 200 with emailSent false and a readable reason, not [object Object]", async () => {
-    world.sendError = { name: "validation_error", message: "The kretopia.com domain is not verified." };
+    world.mail = { data: null, error: new Error("The mail service is down") };
     const res = await invite();
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body.emailSent).toBe(false);
-    expect(body.emailError).toBe("The kretopia.com domain is not verified.");
+    expect(body.emailError).toBe("The mail service is down");
   });
 });
 
@@ -176,9 +238,9 @@ describe("send-project-invitation: what became of the email is recorded", () => 
   });
 
   it("refused: the reason is kept, and the attempt still counts towards the hourly limit", async () => {
-    world.sendError = { name: "validation_error", message: "The kretopia.com domain is not verified." };
+    world.mail = { data: null, error: new Error("The mail service is down") };
     await invite();
-    expect(log()).toEqual([expect.objectContaining({ status: "pending", error_message: "The kretopia.com domain is not verified." })]);
+    expect(log()).toEqual([expect.objectContaining({ status: "pending", error_message: "The mail service is down" })]);
   });
 
   it("a log that cannot be written does not change the answer", async () => {
