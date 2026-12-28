@@ -41,6 +41,7 @@ import { template as speedSessionRecap } from './speed-session-recap.tsx'
 import { template as speedSessionReminder } from './speed-session-reminder.tsx'
 import { template as speedSessionRsvpConfirmed } from './speed-session-rsvp-confirmed.tsx'
 import { template as creditChainInvite } from './credit-chain-invite.tsx'
+import { template as projectInvitation } from './project-invitation.tsx'
 import { template as curatedStageInvite } from './curated-stage-invite.tsx'
 import { template as curatedStageRegistrationConfirmation } from './curated-stage-registration-confirmation.tsx'
 import { template as bookingVerification } from './booking-verification.tsx'
@@ -74,6 +75,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'speed-session-reminder': speedSessionReminder,
   'speed-session-rsvp-confirmed': speedSessionRsvpConfirmed,
   'credit-chain-invite': creditChainInvite,
+  'project-invitation': projectInvitation,
   'curated-stage-invite': curatedStageInvite,
   'curated-stage-registration-confirmation': curatedStageRegistrationConfirmation,
   'booking-verification': bookingVerification,
