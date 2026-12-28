@@ -807,9 +807,7 @@ export default function Onboarding() {
         } catch (e) { console.error("[Onboarding] Manager referral:", e); }
       }
 
-      // Background: verification, enrichment, invite codes
-      try { await supabase.functions.invoke("verify-profile", { body: { fullName: fullName, role, bio: bio || "", location, portfolioItems: 0, socialLinks: {}, accountType: "individual" as const } }); }
-      catch (e) { console.error("Verification:", e); }
+      // Background: credentials score, enrichment, invite codes. No verification request: a member asks for one, an admin decides.
       try { await supabase.functions.invoke("verify-credentials", { body: { userId: user.id } }); }
       catch (e) { console.error("Credential verification:", e); }
       try {
