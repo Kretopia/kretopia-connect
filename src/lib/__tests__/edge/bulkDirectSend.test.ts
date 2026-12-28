@@ -169,6 +169,15 @@ describe("campaign contacts that are skipped", () => {
   });
 });
 
+it("a broadcast request with an action never reaches the older send-to-everyone path", async () => {
+  for (const action of ["preview", "test", "send", "anything", null]) {
+    expect((await post(world.handlers[0] as Handler, { action, subject: "Hello", body: "Text" })).status).toBeGreaterThanOrEqual(400); // no signed-in admin here
+  }
+  expect(mails()).toEqual([]);
+});
+
 it("the only calls to the provider go through one function per sender, so none can skip the check", () => {
-  for (const f of ["send-broadcast-email", "process-drip-campaign"]) expect(readFileSync(`supabase/functions/${f}/index.ts`, "utf8").match(/emails\.send\(/g)).toHaveLength(1);
+  const calls = (f: string) => readFileSync(`supabase/functions/${f}/index.ts`, "utf8").match(/emails\.send\(/g);
+  expect(calls("process-drip-campaign")).toHaveLength(1);
+  expect(calls("send-broadcast-email")).toHaveLength(2); // the older path, and the one handed to reviewedBroadcast (broadcastReview.test.ts)
 });

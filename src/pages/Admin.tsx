@@ -21,6 +21,8 @@ import { UnclaimedProfilesTab } from "@/components/admin/UnclaimedProfilesTab";
 import { OutreachTab } from "@/components/admin/OutreachTab";
 import { FeedbackTab } from "@/components/admin/FeedbackTab";
 import { DripCampaignTab } from "@/components/admin/DripCampaignTab";
+import { CheckedBroadcastCard } from "@/components/admin/CheckedBroadcastCard";
+import { adminBroadcastEnabled } from "@/config/adminBroadcast";
 import { FounderGrantTab } from "@/components/admin/FounderGrantTab";
 import { BankTransfersTab } from "@/components/admin/BankTransfersTab";
 import { BounceRateTab } from "@/components/admin/BounceRateTab";
@@ -930,6 +932,7 @@ export default function Admin() {
             </Card>
 
             {/* Broadcast Email Card */}
+            {adminBroadcastEnabled() ? <CheckedBroadcastCard /> : (
             <Card className="rounded-2xl border-border/60 shadow-none">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -999,6 +1002,7 @@ export default function Admin() {
                 </Button>
               </CardContent>
             </Card>
+            )}
           </div>
         </TabsContent>
       </Tabs>
