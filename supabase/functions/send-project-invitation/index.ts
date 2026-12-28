@@ -3,7 +3,8 @@ import { corsFor } from '../_shared/guard.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ProjectAccessError, requireProjectAccess, type ProjectRole } from "../_shared/projectAccess.ts";
 import { cleanRecipientEmail } from "../_shared/outboundText.ts";
-import { validateCollabBrief, type CollabBrief } from "../_shared/collabBrief.ts";
+import { BRIEF_MAX_CHARS, validateCollabBrief, type CollabBrief } from "../_shared/collabBrief.ts";
+import { inviteBrief, inviteDeadline, inviteRole, plainLine, PROJECT_TYPE_LABELS } from "../_shared/projectBrief.ts";
 import { hashInviteSecret, INVITE_PREVIEW_TOKEN_DAYS, newInviteSecret } from "../_shared/inviteSecret.ts";
 import {
   PROJECT_INVITES_PER_ACTOR_PER_HOUR,
@@ -28,6 +29,20 @@ const APP_URL = "https://www.kretopia.com";
 // mint sign-in links or bring new accounts into a project.
 const INVITER_ROLES: ProjectRole[] = ["owner", "collaborator", "creative", "client"];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// The inviter's picture is loaded by the recipient's mail app: only hosts we know, never an address a member typed
+// that could log who opened the mail.
+const publicAvatar = (raw: unknown): string | null => {
+  if (typeof raw !== "string") return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:") return null;
+    const own = url.origin === new URL(supabaseUrl).origin && url.pathname.startsWith("/storage/v1/object/public/");
+    return own || url.hostname === "lh3.googleusercontent.com" ? url.href : null;
+  } catch {
+    return null;
+  }
+};
 
 interface InvitationRequest {
   email: string;
@@ -110,7 +125,7 @@ const handler = async (req: Request): Promise<Response> => {
     // (owner or accepted collaborator), checked here before anything fires.
     const { data: project } = await admin
       .from("projects")
-      .select("created_by, title")
+      .select("created_by, title, description, deadline, workspace_type")
       .eq("id", projectId)
       .maybeSingle();
     if (!project) {
@@ -136,10 +151,11 @@ const handler = async (req: Request): Promise<Response> => {
 
     // The address must already be a pending invitation on this project, written
     // under the project's own access rules; a free-form address is not mailed.
+    let role = inviteRole({});
     if (email) {
       const { data: pendingRows, error: pendingLookupErr } = await admin
         .from("project_collaborators")
-        .select("email")
+        .select("email, role, agent_role")
         .eq("project_id", projectId)
         .eq("status", "pending")
         .not("email", "is", null);
@@ -149,7 +165,7 @@ const handler = async (req: Request): Promise<Response> => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      const invited = (pendingRows ?? []).some(
+      const invited = (pendingRows ?? []).find(
         (row: { email: string | null }) => (row.email ?? "").trim().toLowerCase() === email.toLowerCase(),
       );
       if (!invited) {
@@ -158,6 +174,7 @@ const handler = async (req: Request): Promise<Response> => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      role = inviteRole(invited);
     }
 
     // A budget before anything is created or sent: an invitation mints a
@@ -191,13 +208,16 @@ const handler = async (req: Request): Promise<Response> => {
       });
     }
 
-    const projectTitle = project.title || "a Kretopia workspace";
-    const { data: callerProfile } = await admin
-      .from("profiles")
-      .select("full_name")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    const inviterName = callerProfile?.full_name || "A Kretopia user";
+    const [{ data: callerProfile }, { data: members }] = await Promise.all([
+      admin.from("profiles").select("full_name, avatar_url").eq("user_id", user.id).maybeSingle(),
+      admin.from("project_collaborators").select("user_id, role").eq("project_id", projectId).eq("status", "accepted"),
+    ]);
+    const projectTitle = plainLine(project.title, 90) ?? "a Kretopia project";
+    const inviterName = plainLine(callerProfile?.full_name, 60) ?? "A Kretopia member";
+    // The owner, then each accepted person once; a guest only looks.
+    const team = new Set([project.created_by, ...(members ?? [])
+      .filter((row: { user_id: string | null; role: string | null }) => row.role !== "guest")
+      .map((row: { user_id: string | null }) => row.user_id)].filter(Boolean));
 
     // Magic-link first: try to mint a one-tap sign-in link so the invitee lands
     // INSIDE the real Studio, already authenticated, with no password.
@@ -235,13 +255,15 @@ const handler = async (req: Request): Promise<Response> => {
       }
     }
 
+    // The permanent page of this invitation: where the sign-in link lands, and the second link for when that one has expired.
+    const invitationUrl = `${APP_URL}/accept-invite/${projectId}?email=${encodeURIComponent(email || "")}${secretQuery}`;
+
     if (email) {
-      const redirectTo = `${APP_URL}/accept-invite/${projectId}?email=${encodeURIComponent(email)}${secretQuery}`;
       const tryGenerate = async (type: "magiclink" | "invite") => {
         const { data, error } = await admin.auth.admin.generateLink({
           type,
           email: email.toLowerCase(),
-          options: { redirectTo },
+          options: { redirectTo: invitationUrl },
         } as any);
         if (error) throw error;
         return data?.properties?.action_link ?? null;
@@ -291,13 +313,13 @@ const handler = async (req: Request): Promise<Response> => {
     // Magic link → real Studio (one-tap, authenticated)
     // Guest token → read-only preview
     // Existing user with no email → /accept-invite (auto-accept on sign-in)
-    const projectUrl = magicLink
+    const studioUrl = magicLink
       ? magicLink
       : guestToken
       ? `${APP_URL}/guest/${encodeURIComponent(guestToken)}`
-      : `${APP_URL}/accept-invite/${projectId}?email=${encodeURIComponent(email || "")}${secretQuery}`;
+      : invitationUrl;
 
-    console.log(`Sending project invitation: magic=${!!magicLink}, token=${!!guestToken}, url=${projectUrl.slice(0, 80)}...`);
+    console.log(`Sending project invitation: magic=${!!magicLink}, token=${!!guestToken}`);
 
     if (inviteeUserId) {
       console.log(`Skipping duplicate in-app notification for user ${inviteeUserId}`);
@@ -318,7 +340,21 @@ const handler = async (req: Request): Promise<Response> => {
             recipientEmail: email,
             // One key per send: a resend carries a new link and must not be dropped as a duplicate.
             idempotencyKey: sendId ?? crypto.randomUUID(),
-            templateData: { inviterName, projectTitle, projectUrl, signsIn: !!magicLink, brief: brief ?? null },
+            templateData: {
+              inviterName,
+              inviterAvatar: publicAvatar(callerProfile?.avatar_url),
+              projectTitle,
+              role,
+              // The brief written for this person when there is one, else the project's own description.
+              brief: brief ? inviteBrief(brief.summary, project.title, BRIEF_MAX_CHARS) : inviteBrief(project.description, project.title),
+              reason: brief ? inviteBrief(brief.reason, null, BRIEF_MAX_CHARS) : null,
+              projectType: PROJECT_TYPE_LABELS[project.workspace_type ?? ""] ?? null,
+              deadline: inviteDeadline(project.deadline),
+              teamCount: team.size,
+              studioUrl,
+              signsIn: !!magicLink,
+              fallbackUrl: invitationUrl,
+            },
           },
         });
         if (mailErr) throw mailErr;

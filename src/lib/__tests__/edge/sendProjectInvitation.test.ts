@@ -112,7 +112,7 @@ describe("send-project-invitation: invite secret", () => {
     world.generateLink = async () => { throw new Error("auth down"); };
     world.db.hooks.failOn = (table, op) => (table === "guest_studio_tokens" && op === "insert" ? { message: "no tokens" } : null);
     await invite();
-    const url = new URL(world.sent[0].templateData.projectUrl);
+    const url = new URL(world.sent[0].templateData.studioUrl);
     expect(url.pathname).toBe(`/accept-invite/${PROJECT}`);
     expect(sha256(url.searchParams.get("t")!)).toBe(world.db.rows("project_collaborators")[0].invite_secret_hash);
   });
@@ -137,7 +137,7 @@ describe("send-project-invitation: preview token fallback", () => {
     await invite();
     const tokens = world.db.rows("guest_studio_tokens");
     expect(tokens).toHaveLength(2);
-    expect(world.sent[0].templateData.projectUrl).not.toContain("old-token");
+    expect(world.sent[0].templateData.studioUrl).not.toContain("old-token");
   });
 
   it("a live token for the address is reused, and none is minted", async () => {
@@ -145,7 +145,7 @@ describe("send-project-invitation: preview token fallback", () => {
     world.db.seed("guest_studio_tokens", [{ id: "g-live", token: "live-token", project_id: PROJECT, guest_email: EMAIL.toLowerCase(), revoked_at: null, expires_at: null }]);
     await invite();
     expect(world.db.rows("guest_studio_tokens")).toHaveLength(1);
-    expect(world.sent[0].templateData.projectUrl).toContain("/guest/live-token");
+    expect(world.sent[0].templateData.studioUrl).toContain("/guest/live-token");
   });
 });
 
@@ -156,7 +156,7 @@ describe("send-project-invitation: the shared email route", () => {
     expect(world.sent[0]).toMatchObject({
       templateName: "project-invitation",
       recipientEmail: EMAIL.toLowerCase(),
-      templateData: { inviterName: "Owner", projectTitle: "Q&A shoot", projectUrl: "https://auth.example/magic?token=abc", signsIn: true },
+      templateData: { inviterName: "Owner", projectTitle: "Q&A shoot", studioUrl: "https://auth.example/magic?token=abc", signsIn: true },
     });
   });
 
@@ -175,6 +175,45 @@ describe("send-project-invitation: the shared email route", () => {
   it("an invitation without an address emails nobody", async () => {
     expect((await (await invite({ projectId: PROJECT, inviteeUserId: "dee" })).json()).emailSent).toBe(false);
     expect(world.sent).toEqual([]);
+  });
+});
+
+describe("send-project-invitation: what the email says", () => {
+  const said = async (body?: Record<string, unknown>) => { await invite(body); return world.sent[0].templateData; };
+  const project = () => world.db.rows("projects")[0];
+
+  it("uses the project's own facts: type, deadline ahead, role, and each person inside once, guests left out", async () => {
+    Object.assign(project(), { description: "A live music film shot after dark in Bali.", workspace_type: "video_shoot", deadline: "2999-03-29T00:00:00Z" });
+    world.db.rows("project_collaborators")[0].agent_role = "creative";
+    world.db.seed("project_collaborators", [
+      ...world.db.rows("project_collaborators"),
+      { id: "o", project_id: PROJECT, user_id: "owner-1", role: "member", status: "accepted" },
+      { id: "b", project_id: PROJECT, user_id: "ben", role: "client", status: "accepted" },
+      { id: "g", project_id: PROJECT, user_id: "gia", role: "guest", status: "accepted" },
+    ]);
+    expect(await said()).toMatchObject({
+      role: "creative", brief: "A live music film shot after dark in Bali.", reason: null, projectType: "Video / film shoot", deadline: "29 Mar 2999", teamCount: 2,
+    });
+  });
+
+  it("a request written from a Passport carries its own brief and reason, not the project's description", async () => {
+    project().description = "An internal description the request replaces.";
+    const brief = { summary: "A short documentary about the last boat builders of the harbour.", reason: "Your films about craft are exactly the tone we are after here." };
+    expect(await said({ email: EMAIL, projectId: PROJECT, kind: "collaboration_request", brief })).toMatchObject({ brief: brief.summary, reason: brief.reason });
+  });
+
+  it("loads the inviter's picture from Kretopia only", async () => {
+    world.db.rows("profiles")[0].avatar_url = "https://tracker.example/me.png";
+    expect((await said()).inviterAvatar).toBeNull();
+    world.sent = [];
+    world.db.rows("profiles")[0].avatar_url = "https://x.supabase.co/storage/v1/object/public/avatars/me.png";
+    expect((await said()).inviterAvatar).toBe("https://x.supabase.co/storage/v1/object/public/avatars/me.png");
+  });
+
+  it("carries a second link, to the permanent invitation page", async () => {
+    const url = new URL((await said()).fallbackUrl);
+    expect(url.pathname).toBe(`/accept-invite/${PROJECT}`);
+    expect(sha256(url.searchParams.get("t")!)).toBe(world.db.rows("project_collaborators")[0].invite_secret_hash);
   });
 });
 
