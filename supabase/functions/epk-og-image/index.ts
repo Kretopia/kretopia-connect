@@ -7,6 +7,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { Resvg, initWasm } from "https://esm.sh/@resvg/resvg-wasm@2.6.2";
+import { drawable, face, fitSize, ogFont } from "../_shared/ogFonts.ts";
 
 
 import { corsFor, safeError } from '../_shared/guard.ts';
@@ -82,29 +83,31 @@ function buildSvg(opts: {
   <text x="80" y="100" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="32" font-weight="800" fill="#ffffff">Kretopia</text>
   <text x="80" y="135" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="20" fill="#C6FF00" font-weight="600">Verified Creative EPK</text>
 
-  <!-- Avatar ring -->
+  <!-- Avatar ring, clear of the brand line above -->
+  <g transform="translate(0 22)">
   <circle cx="280" cy="315" r="178" fill="url(#accent)"/>
   <circle cx="280" cy="315" r="172" fill="#0A0815"/>
   ${opts.avatarDataUri
     ? `<image href="${opts.avatarDataUri}" x="110" y="145" width="340" height="340" preserveAspectRatio="xMidYMid slice" clip-path="url(#avatarClip)"/>`
     : `<circle cx="280" cy="315" r="170" fill="#1F1342"/>
-       <text x="280" y="345" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="120" font-weight="800" fill="#ffffff">${escapeXml(initials)}</text>`}
+       <text x="280" y="345" text-anchor="middle" font-family="${face(initials)}" font-size="120" font-weight="800" fill="#ffffff">${escapeXml(initials)}</text>`}
 
   <!-- Verified tick -->
   ${opts.verified ? `
   <circle cx="400" cy="445" r="34" fill="#5B6BF5" stroke="#0A0815" stroke-width="6"/>
   <path d="M384 445 l12 12 l22 -24" stroke="#ffffff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : ""}
+  </g>
 
   <!-- Name + role -->
-  <text x="500" y="270" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="64" font-weight="800" fill="#ffffff">${escapeXml(nameStr)}</text>
-  <text x="500" y="320" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="32" font-weight="600" fill="#C6FF00">${escapeXml(roleStr)}</text>
+  <text x="500" y="270" font-family="${face(nameStr)}" font-size="${fitSize(nameStr, 64, 660)}" font-weight="800" fill="#ffffff">${escapeXml(nameStr)}</text>
+  <text x="500" y="320" font-family="${face(roleStr)}" font-size="32" font-weight="600" fill="#C6FF00">${escapeXml(roleStr)}</text>
 
   ${opts.location ? `
-  <text x="500" y="368" font-family="system-ui, -apple-system, sans-serif" font-size="24" fill="#9090B0">${escapeXml(opts.location)}</text>` : ""}
+  <text x="500" y="368" font-family="${face(opts.location)}" font-size="24" fill="#9090B0">${escapeXml(opts.location)}</text>` : ""}
 
   <!-- Credits chip -->
   ${opts.creditsCount > 0 ? `
-  <rect x="500" y="400" width="${120 + String(opts.creditsCount).length * 18}" height="56" rx="28" fill="#1F1342" stroke="#5B6BF5" stroke-width="2"/>
+  <rect x="500" y="400" width="${(opts.creditsCount === 1 ? 226 : 240) + String(opts.creditsCount).length * 18}" height="56" rx="28" fill="#1F1342" stroke="#5B6BF5" stroke-width="2"/>
   <text x="${528}" y="436" font-family="system-ui, -apple-system, sans-serif" font-size="26" font-weight="700" fill="#ffffff">${opts.creditsCount} verified credit${opts.creditsCount === 1 ? "" : "s"}</text>` : ""}
 
   <!-- Footer -->
@@ -161,16 +164,16 @@ Deno.serve(async (req) => {
     const avatarDataUri = await fetchAvatarDataUri(profile.avatar_url);
 
     const svg = buildSvg({
-      name: profile.full_name || "Creative Professional",
-      role: profile.role || "Creative",
-      location: profile.location || null,
+      name: drawable(profile.full_name) || "Creative Professional",
+      role: drawable(profile.role) || "Creative",
+      location: drawable(profile.location) || null,
       creditsCount: creditsCount || 0,
       verified: !!profile.verification_tier && profile.verification_tier !== "none",
       avatarDataUri,
     });
 
     await ensureWasm();
-    const resvg = new Resvg(svg, { fitTo: { mode: "width", value: 1200 } });
+    const resvg = new Resvg(svg, { fitTo: { mode: "width", value: 1200 }, font: await ogFont(svg) });
     const png = resvg.render().asPng();
 
     return new Response(png, {

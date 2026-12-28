@@ -6,6 +6,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { Resvg, initWasm } from "https://esm.sh/@resvg/resvg-wasm@2.6.2";
+import { drawable, face, fitSize, ogFont } from "../_shared/ogFonts.ts";
 
 
 import { corsFor, safeError } from '../_shared/guard.ts';
@@ -48,6 +49,13 @@ function wrapText(text: string, maxChars: number, maxLines: number): string[] {
   return lines;
 }
 
+// Drawn, not typed: the fonts have no emoji. Same Lucide shapes as the site.
+const ICONS = {
+  date: '<path d="M8 2v4M16 2v4M3 10h18"/><rect x="3" y="4" width="18" height="18" rx="2"/>',
+  place: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  people: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/>',
+};
+
 function buildSvg(opts: {
   title: string;
   dateStr: string;
@@ -58,13 +66,15 @@ function buildSvg(opts: {
   priceLabel: string | null;
 }): string {
   const titleLines = wrapText(opts.title, 28, 3);
-  const titleY = 200;
-  const lineH = 80;
+  // Three lines need a smaller title to leave room for the details and the host.
+  const long = titleLines.length > 2;
+  const titleY = 215;
+  const lineH = long ? 62 : 74;
+  const titleSize = Math.min(...titleLines.map((line) => fitSize(line, long ? 56 : 68, 1040)));
 
-  const meta: string[] = [];
-  meta.push(`📅 ${opts.dateStr}`);
-  if (opts.venue) meta.push(`📍 ${opts.venue.length > 40 ? opts.venue.slice(0, 37) + "…" : opts.venue}`);
-  if (opts.attendeeCount > 0) meta.push(`👥 ${opts.attendeeCount} going`);
+  const meta: [icon: string, text: string][] = [[ICONS.date, opts.dateStr]];
+  if (opts.venue) meta.push([ICONS.place, opts.venue.length > 40 ? opts.venue.slice(0, 37) + "…" : opts.venue]);
+  if (opts.attendeeCount > 0) meta.push([ICONS.people, `${opts.attendeeCount} going`]);
 
   return `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -95,21 +105,22 @@ function buildSvg(opts: {
 
   <!-- Title -->
   ${titleLines.map((line, i) => `
-  <text x="80" y="${titleY + i * lineH}" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" fill="#ffffff">
+  <text x="80" y="${titleY + i * lineH}" font-family="${face(line)}" font-size="${titleSize}" font-weight="800" fill="#ffffff">
     ${escapeXml(line)}
   </text>`).join("")}
 
   <!-- Meta block -->
-  <g transform="translate(80, ${titleY + titleLines.length * lineH + 40})">
-    ${meta.map((m, i) => `
-    <text x="0" y="${i * 50}" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="32" fill="#E0E0F0" font-weight="500">
+  <g transform="translate(80, ${titleY + (titleLines.length - 1) * lineH + 75})">
+    ${meta.map(([icon, m], i) => `
+    <g transform="translate(0 ${i * 46 - 27}) scale(1.33)" fill="none" stroke="#E0E0F0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icon}</g>
+    <text x="46" y="${i * 46}" font-family="${face(m)}" font-size="32" fill="#E0E0F0" font-weight="500">
       ${escapeXml(m)}
     </text>`).join("")}
   </g>
 
   <!-- Host -->
   ${opts.hostName ? `
-  <text x="80" y="560" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="24" fill="#9090B0" font-weight="500">
+  <text x="80" y="560" font-family="${face(opts.hostName)}" font-size="24" fill="#9090B0" font-weight="500">
     Hosted by ${escapeXml(opts.hostName)}
   </text>` : ""}
 
@@ -149,7 +160,7 @@ Deno.serve(async (req) => {
 
     const { data: event, error } = await supabase
       .from("creative_jams")
-      .select("title, start_time, venue_name, is_ticketed, ticket_price, ticket_currency, created_by")
+      .select("title, start_time, timezone, venue_name, is_ticketed, ticket_price, ticket_currency, created_by")
       .eq("id", eventId)
       .eq("is_public", true)
       .maybeSingle();
@@ -168,7 +179,7 @@ Deno.serve(async (req) => {
         .select("full_name")
         .eq("user_id", event.created_by)
         .maybeSingle();
-      hostName = host?.full_name || null;
+      hostName = drawable(host?.full_name) || null;
     }
 
     const { count: attendeeCount } = await supabase
@@ -177,20 +188,28 @@ Deno.serve(async (req) => {
       .eq("jam_id", eventId)
       .in("status", ["going", "interested"]);
 
+    // The event's own time zone, as on its page. The server runs in UTC, so the offset is always written out.
     const date = new Date(event.start_time);
-    const dateStr = date.toLocaleDateString("en-US", {
+    let timeZone = event.timezone || "UTC";
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone });
+    } catch {
+      timeZone = "UTC";
+    }
+    const dateStr = drawable(date.toLocaleDateString("en-US", {
       weekday: "short",
       month: "short",
       day: "numeric",
-    }) + " · " + date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      timeZone,
+    }) + " · " + date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone, timeZoneName: "shortOffset" }));
 
     const sym = event.ticket_currency === "EUR" ? "€" : event.ticket_currency === "GBP" ? "£" : event.ticket_currency === "TTD" ? "TT$" : "$";
     const priceLabel = event.is_ticketed && event.ticket_price ? `${sym}${event.ticket_price}` : null;
 
     const svg = buildSvg({
-      title: event.title || "Event",
+      title: drawable(event.title) || "Event",
       dateStr,
-      venue: event.venue_name || null,
+      venue: drawable(event.venue_name) || null,
       hostName,
       attendeeCount: attendeeCount || 0,
       isTicketed: !!event.is_ticketed,
@@ -198,7 +217,7 @@ Deno.serve(async (req) => {
     });
 
     await ensureWasm();
-    const resvg = new Resvg(svg, { fitTo: { mode: "width", value: 1200 } });
+    const resvg = new Resvg(svg, { fitTo: { mode: "width", value: 1200 }, font: await ogFont(svg) });
     const png = resvg.render().asPng();
 
     return new Response(png, {

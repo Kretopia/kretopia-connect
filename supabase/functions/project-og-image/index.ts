@@ -5,6 +5,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { Resvg, initWasm } from "https://esm.sh/@resvg/resvg-wasm@2.6.2";
+import { drawable, face, fitSize, ogFont } from "../_shared/ogFonts.ts";
 import { projectHasExplicitShare, requireProjectAccess } from "../_shared/projectAccess.ts";
 
 
@@ -84,8 +85,9 @@ function buildSvg(opts: {
   bg: [string, string, string];
 }): string {
   const titleLines = wrapText(opts.title, 24, 3);
-  const titleY = 230;
+  const titleY = 265;
   const lineH = 84;
+  const titleSize = Math.min(...titleLines.map((line) => fitSize(line, 72, 1040)));
   const [c1, c2, c3] = opts.bg;
 
   return `<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
@@ -122,13 +124,13 @@ function buildSvg(opts: {
 
   <!-- Title -->
   ${titleLines.map((line, i) => `
-  <text x="80" y="${titleY + i * lineH}" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="72" font-weight="800" fill="#ffffff">
+  <text x="80" y="${titleY + i * lineH}" font-family="${face(line)}" font-size="${titleSize}" font-weight="800" fill="#ffffff">
     ${escapeXml(line)}
   </text>`).join("")}
 
   <!-- Inviter -->
   ${opts.inviterName ? `
-  <text x="80" y="555" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="26" fill="#E0E0F0" font-weight="500">
+  <text x="80" y="555" font-family="${face(opts.inviterName)}" font-size="26" fill="#E0E0F0" font-weight="500">
     Invited by ${escapeXml(opts.inviterName)}
   </text>` : ""}
   ${opts.collaboratorCount > 0 ? `
@@ -225,7 +227,7 @@ Deno.serve(async (req) => {
           .select("full_name")
           .eq("user_id", project.created_by)
           .maybeSingle();
-        inviterName = inviter?.full_name || null;
+        inviterName = drawable(inviter?.full_name) || null;
       }
 
       const { count: collaboratorCount } = await supabase
@@ -235,7 +237,7 @@ Deno.serve(async (req) => {
         .eq("status", "accepted");
 
       svg = buildSvg({
-        title: project.title || "Untitled Project",
+        title: drawable(project.title) || "Untitled Project",
         workspaceLabel: WORKSPACE_LABELS[project.workspace_type || "general"] || "Project",
         inviterName,
         collaboratorCount: collaboratorCount || 0,
@@ -244,7 +246,7 @@ Deno.serve(async (req) => {
     }
 
     await ensureWasm();
-    const resvg = new Resvg(svg, { fitTo: { mode: "width", value: 1200 } });
+    const resvg = new Resvg(svg, { fitTo: { mode: "width", value: 1200 }, font: await ogFont(svg) });
     const png = resvg.render().asPng();
 
     return new Response(png, {
