@@ -11,6 +11,7 @@ import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { describeOutcome, inviteByEmail } from "@/lib/projectInvites";
 import { formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
 import { ChatActionChips } from "./chat/ChatActionChips";
@@ -64,6 +65,9 @@ interface SimpleProjectChatProps {
 }
 
 const QUICK_EMOJIS = ["👍", "❤", "", "😂", "", "👀", "💯", "🙌"];
+
+/** "@name" or "@person@example.com" being typed at the end of the message. The "@" inside an address does not start a new mention. */
+const MENTION_AT_END = /(^| )@([^ ]{0,60})$/;
 
 export const SimpleProjectChat = ({ projectId, messages, currentUserId, onMessageSent, collaborators = [] }: SimpleProjectChatProps) => {
   const { toast } = useToast();
@@ -194,17 +198,12 @@ export const SimpleProjectChat = ({ projectId, messages, currentUserId, onMessag
     if (val.trim().length > 0) notifyTyping();
 
     // Check for @mention trigger
-    const lastAtIndex = val.lastIndexOf("@");
-    if (lastAtIndex !== -1 && (lastAtIndex === 0 || val[lastAtIndex - 1] === " ")) {
-      const query = val.slice(lastAtIndex + 1);
-      // Allow spaces only when typing what looks like an email won't include them.
-      // Accept up to 40 chars without space for name lookups.
-      if (!query.includes(" ") && query.length <= 60) {
-        setShowMentions(true);
-        setMentionQuery(query);
-        setMentionIndex(0);
-        return;
-      }
+    const mention = MENTION_AT_END.exec(val);
+    if (mention) {
+      setShowMentions(true);
+      setMentionQuery(mention[2]);
+      setMentionIndex(0);
+      return;
     }
     setShowMentions(false);
   };
@@ -262,41 +261,12 @@ export const SimpleProjectChat = ({ projectId, messages, currentUserId, onMessag
   const inviteByEmailFromMention = async (email: string) => {
     setMentionInviting(true);
     try {
-      const { data: project } = await supabase
-        .from("projects")
-        .select("title")
-        .eq("id", projectId)
-        .maybeSingle();
-      const { data: inviterProfile } = await supabase
-        .from("profiles")
-        .select("full_name")
-        .eq("user_id", currentUserId)
-        .maybeSingle();
-
-      // Insert pending email-invite row (idempotent)
-      await supabase.from("project_collaborators").insert({
-        project_id: projectId,
-        email,
-        invited_by: currentUserId,
-        role: "member",
-        status: "pending",
-      }).then(() => {}, () => {});
-
-      const { error } = await supabase.functions.invoke("send-project-invitation", {
-        body: {
-          email,
-          projectId,
-          projectTitle: project?.title || "your Studio",
-          inviterName: inviterProfile?.full_name || "A teammate",
-        },
-      });
-      if (error) throw error;
-
-      toast({ title: `Invite sent to ${email}`, description: "They'll get a one-tap link to join." });
+      const outcome = await inviteByEmail({ client: supabase, projectId, role: "collaborator", inviterId: currentUserId, email });
+      toast(describeOutcome(outcome, email, "email"));
+      if (outcome.kind === "error") return;
 
       // Replace the @email mention text with @Display so the message reads naturally
-      const lastAtIndex = newMessage.lastIndexOf("@");
-      const before = newMessage.slice(0, lastAtIndex);
+      const before = newMessage.replace(MENTION_AT_END, "$1");
       const label = email.split("@")[0];
       setNewMessage(`${before}@${label} `);
       setShowMentions(false);

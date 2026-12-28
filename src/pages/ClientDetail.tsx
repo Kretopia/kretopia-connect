@@ -10,6 +10,7 @@ import { GuestStudioShareDialog } from "@/components/project/GuestStudioShareDia
 import { SEO } from "@/components/SEO";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { describeResend, normalizeEmail, sendInvitationEmail } from "@/lib/projectInvites";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
 
@@ -26,7 +27,7 @@ const ClientDetail = () => {
   const [emailingProjectId, setEmailingProjectId] = useState<string | null>(null);
   const [sendingEmail, setSendingEmail] = useState(false);
 
-  const sendStudioLinkEmail = async (projectId: string, projectTitle: string) => {
+  const sendStudioLinkEmail = async (projectId: string) => {
     if (!client?.contact_email) {
       toast({ title: "No client email on file", description: "Add an email to this client first.", variant: "destructive" });
       return;
@@ -35,9 +36,6 @@ const ClientDetail = () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not signed in");
-      const { data: profile } = await supabase
-        .from("profiles").select("full_name").eq("user_id", user.id).maybeSingle();
-
       // Pre-create a pending client collaborator row so when they magic-link in, they auto-accept as client.
       await supabase.from("project_collaborators").insert({
         project_id: projectId,
@@ -48,16 +46,10 @@ const ClientDetail = () => {
         status: "pending",
       }).select().maybeSingle();
 
-      const { error } = await supabase.functions.invoke("send-project-invitation", {
-        body: {
-          email: client.contact_email,
-          projectTitle,
-          projectId,
-          inviterName: profile?.full_name || "Your collaborator",
-        },
-      });
-      if (error) throw error;
-      toast({ title: "Studio link sent", description: `Emailed ${client.contact_email}.` });
+      const emailSent = await sendInvitationEmail(supabase, projectId, normalizeEmail(client.contact_email));
+      toast(emailSent
+        ? { title: "Studio link sent", description: `Emailed ${client.contact_email}.` }
+        : describeResend(false, client.contact_email));
     } catch (e: any) {
       toast({ title: "Couldn't send", description: e.message, variant: "destructive" });
     } finally {
@@ -147,7 +139,7 @@ const ClientDetail = () => {
                   size="sm"
                   variant="outline"
                   className="gap-1.5"
-                  onClick={() => { setEmailingProjectId(p.id); sendStudioLinkEmail(p.id, p.title || "Project"); }}
+                  onClick={() => { setEmailingProjectId(p.id); sendStudioLinkEmail(p.id); }}
                   disabled={sendingEmail || !client.contact_email}
                   title={!client.contact_email ? "Add a client email first" : "Email client a one-tap Studio link"}
                 >

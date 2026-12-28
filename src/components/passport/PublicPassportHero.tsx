@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import type { PassportDetailsSource } from "@/lib/passport/passportDetails";
 import { BrandLogo } from "@/components/BrandLogo";
 import { FoundingCircleBadgeSlot } from "@/components/founding-circle/FoundingCircleBadge";
+import type { ConnectionState } from "@/lib/connectionRequests";
 import {
   CalendarDays,
   Camera,
@@ -80,7 +81,7 @@ interface PublicPassportHeroProps {
   owner?: PublicPassportOwner;
   /** Experience + proof block (see PassportHiringGlance). */
   glance?: ReactNode;
-  connectionStatus: "none" | "pending" | "connected";
+  connectionStatus: ConnectionState;
   isOwner: boolean;
   isSignedIn: boolean;
   isConnecting: boolean;

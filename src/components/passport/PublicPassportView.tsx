@@ -41,7 +41,7 @@ import { DirectMessageDialog } from "@/components/DirectMessageDialog";
 import { StartProjectFromMatchDialog } from "@/components/project/StartProjectFromMatchDialog";
 import { InviteToProjectDialog } from "@/components/project/InviteToProjectDialog";
 import { PassportLoader } from "@/components/passport/PassportLoader";
-import { notifyUser } from "@/lib/notifyUser";
+import { answerConnectionRequest, readConnectionState, type ConnectionState } from "@/lib/connectionRequests";
 import { toast } from "sonner";
 import {
   MapPin, 
@@ -229,7 +229,7 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
   const [selectedItem, setSelectedItem] = useState<PortfolioItem | null>(null);
   const [showClaimDialog, setShowClaimDialog] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
-  const [connectionStatus, setConnectionStatus] = useState<'none' | 'pending' | 'connected'>('none');
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionState>('none');
   const [isConnecting, setIsConnecting] = useState(false);
   const [messageOpen, setMessageOpen] = useState(false);
   const [collaborateOpen, setCollaborateOpen] = useState(false);
@@ -424,15 +424,11 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
 
   useEffect(() => {
     if (!currentUserId || !userId || currentUserId === userId) return;
-    supabase
-      .from('connections')
-      .select('status')
-      .or(`and(user_id.eq.${currentUserId},connected_user_id.eq.${userId}),and(user_id.eq.${userId},connected_user_id.eq.${currentUserId})`)
-      .limit(1)
-      .then(({ data }) => {
-        const status = data?.[0]?.status;
-        setConnectionStatus(status === 'accepted' ? 'connected' : status ? 'pending' : 'none');
-      });
+    let cancelled = false;
+    readConnectionState(currentUserId, userId)
+      .then((state) => { if (!cancelled) setConnectionStatus(state); })
+      .catch((error) => console.error('[Passport] connection state not read:', error));
+    return () => { cancelled = true; };
   }, [currentUserId, userId]);
 
   // While the Claim Credits picker is open, a visitor's own project names: the picker says which of these they already have a credit on.
@@ -475,15 +471,20 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
     }
     setConnectionStatus('pending');
     toast.success(`Connection request sent to ${profile?.full_name}`);
-    await notifyUser({
-      userId,
-      title: 'New Connection Request',
-      message: 'Someone wants to connect with you',
-      type: 'connection',
-      link: `/profile/${currentUserId}`,
-      actionUrl: `/profile/${currentUserId}`,
-      actionText: 'View Passport',
-    });
+  };
+
+  const handleAnswer = async (accept: boolean) => {
+    if (!userId || !currentUserId) return;
+    setIsConnecting(true);
+    const recorded = await answerConnectionRequest(currentUserId, userId, accept);
+    setIsConnecting(false);
+    if (!recorded) {
+      toast.error(accept ? 'Failed to accept connection' : 'Failed to decline request');
+      return;
+    }
+    setConnectionStatus(accept ? 'connected' : 'none');
+    if (accept) toast.success('Connection accepted', { description: 'You can now message each other and build the relationship.' });
+    else toast('Request declined', { description: "The sender won't be notified" });
   };
 
   // A signed-out visitor pressing Message, Start a project or Claim Credits signs in and comes back to this Passport. (Not `?connect=`:
@@ -662,6 +663,7 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
           connectionStatus={connectionStatus}
           isConnecting={isConnecting}
           onConnect={handleConnect}
+          onAnswer={handleAnswer}
           onInvite={() => setInviteOpen(true)}
         />
 

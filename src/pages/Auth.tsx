@@ -1,6 +1,7 @@
 import { trackSignup } from "@/lib/productAnalytics";
 import { ROUTES } from "@/lib/routes";
 import { createDirectMatch } from "@/lib/createDirectMatch";
+import { readConnectionState } from "@/lib/connectionRequests";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -286,13 +287,13 @@ const Auth = () => {
   const handleAutoConnect = async (targetUserId: string) => {
     if (!user) return;
     try {
-      const { data: existingConnection } = await supabase
-        .from('connections')
-        .select('*')
-        .or(`and(user_id.eq.${user.id},connected_user_id.eq.${targetUserId}),and(user_id.eq.${targetUserId},connected_user_id.eq.${user.id})`)
-        .maybeSingle();
-
-      if (existingConnection) {
+      const before = await readConnectionState(user.id, targetUserId);
+      if (before === 'pending') {
+        toast({ title: "Connection request already sent" });
+        navigate(`/profile/${targetUserId}`);
+        return;
+      }
+      if (before === 'connected') {
         toast({ title: "Already Connected", description: "You're already connected with this user" });
         navigate(`${ROUTES.stages}?tab=network`);
         return;
@@ -312,6 +313,13 @@ const Auth = () => {
         user1_uuid: user.id, user2_uuid: targetUserId, connection_status: 'accepted',
       });
       if (connectionError) throw connectionError;
+
+      // The database records a request, not a connection, unless the other person had already asked. Say which one it is.
+      if (await readConnectionState(user.id, targetUserId) !== 'connected') {
+        toast({ title: `Connection request sent to ${targetProfile?.full_name || 'this creator'}` });
+        navigate(`/profile/${targetUserId}`);
+        return;
+      }
 
       await createDirectMatch(targetUserId);
 

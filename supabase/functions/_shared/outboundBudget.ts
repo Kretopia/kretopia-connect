@@ -84,13 +84,32 @@ export async function countRecipientSends(db: Db, recipientEmail: string, templa
   return error ? null : (count ?? 0);
 }
 
+/** The registry id of one send: keep it to record the outcome afterwards (settleActorSend). */
+export const newSendId = (template: string, actorId: string): string => `${template}:${actorId}:${crypto.randomUUID()}`;
+
+/**
+ * Records what became of a send that was written as `pending`. A failure keeps the `pending` status, with its reason: the limits count
+ * attempts, and a failed attempt must not give one back. Never throws: the mail is already gone or refused.
+ */
+export async function settleActorSend(db: Db, messageId: string, outcome: { sent: boolean; error?: string | null }): Promise<void> {
+  try {
+    const { error } = await db
+      .from("email_send_log")
+      .update(outcome.sent ? { status: "sent" } : { error_message: (outcome.error || "not sent").slice(0, 500) })
+      .eq("message_id", messageId);
+    if (error) console.warn("send outcome not recorded:", error.message);
+  } catch (e) {
+    console.warn("send outcome not recorded:", e);
+  }
+}
+
 /** Writes the registry row. Returns false if it could not be written. */
 export async function recordActorSend(
   db: Db,
-  row: { template: string; actorId: string; recipientEmail: string; status: "pending" | "sent" | "failed"; errorMessage?: string | null },
+  row: { template: string; actorId: string; recipientEmail: string; status: "pending" | "sent" | "failed"; errorMessage?: string | null; messageId?: string },
 ): Promise<boolean> {
   const { error } = await db.from("email_send_log").insert({
-    message_id: `${row.template}:${row.actorId}:${crypto.randomUUID()}`,
+    message_id: row.messageId ?? newSendId(row.template, row.actorId),
     template_name: row.template,
     recipient_email: row.recipientEmail,
     status: row.status,

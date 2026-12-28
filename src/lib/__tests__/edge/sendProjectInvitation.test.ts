@@ -35,7 +35,7 @@ vi.mock("../../../../supabase/functions/_shared/outboundBudget.ts", async (impor
   ...(await importOriginal<any>()),
   countActorSends: async () => 0,
   countRecipientSends: async () => 0,
-  recordActorSend: async () => undefined,
+  recordActorSend: async (db: MemoryDb, row: { messageId?: string; status: string }) => !(await db.from("email_send_log").insert({ message_id: row.messageId, status: row.status, error_message: null })).error,
 }));
 
 const ENV: Record<string, string> = { SUPABASE_URL: "https://x.supabase.co", SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "service-key", RESEND_API_KEY: "re_test" };
@@ -163,5 +163,27 @@ describe("send-project-invitation: a refused send", () => {
     const body = await res.json();
     expect(body.emailSent).toBe(false);
     expect(body.emailError).toBe("The kretopia.com domain is not verified.");
+  });
+});
+
+describe("send-project-invitation: what became of the email is recorded", () => {
+  const log = () => world.db.rows("email_send_log");
+  beforeEach(() => { world.db.seed("email_send_log", []); });
+
+  it("sent", async () => {
+    await invite();
+    expect(log()).toEqual([expect.objectContaining({ status: "sent", error_message: null })]);
+  });
+
+  it("refused: the reason is kept, and the attempt still counts towards the hourly limit", async () => {
+    world.sendError = { name: "validation_error", message: "The kretopia.com domain is not verified." };
+    await invite();
+    expect(log()).toEqual([expect.objectContaining({ status: "pending", error_message: "The kretopia.com domain is not verified." })]);
+  });
+
+  it("a log that cannot be written does not change the answer", async () => {
+    world.db.hooks.failOn = (table, op) => (table === "email_send_log" && op === "update" ? { message: "db down" } : null);
+    const res = await invite();
+    expect((await res.json()).emailSent).toBe(true);
   });
 });
