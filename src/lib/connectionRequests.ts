@@ -23,6 +23,8 @@ export function connectionStateFrom(rows: readonly ConnectionRow[], viewerId: st
   return rows.some((r) => r.user_id === viewerId) ? "pending" : "none";
 }
 
+// Asking needs no notification from here: the database sends one for every new request (notify_connection_request_trigger).
+
 /** Throws when the connections could not be read: "unknown" must not be shown as "none". */
 export async function readConnectionState(viewerId: string, otherId: string): Promise<ConnectionState> {
   const { data, error } = await supabase
@@ -32,18 +34,6 @@ export async function readConnectionState(viewerId: string, otherId: string): Pr
   if (error) throw error;
   return connectionStateFrom((data ?? []) as ConnectionRow[], viewerId);
 }
-
-/** Tells the other person that the viewer asked to connect. The link opens the Passport where they can answer. */
-export const notifyConnectionRequest = (viewerId: string, otherId: string): Promise<void> =>
-  notifyUser({
-    userId: otherId,
-    title: "New Connection Request",
-    message: "Someone wants to connect with you",
-    type: "connection",
-    link: `/profile/${viewerId}`,
-    actionUrl: `/profile/${viewerId}`,
-    actionText: "View Passport",
-  });
 
 /** The viewer's answer to a request sent to them. False when nothing was recorded (the request is gone, or the write failed). */
 export async function answerConnectionRequest(viewerId: string, requesterId: string, accept: boolean): Promise<boolean> {

@@ -51,14 +51,14 @@ const saves = (row: Record<string, unknown>) => m.rpc.mockImplementation(async (
 beforeEach(() => { vi.clearAllMocks(); m.rows = []; });
 
 describe("arriving from Connect, once signed in", () => {
-  it("a new request is called a request: no 'connected', no match, and the other person is told where to answer", async () => {
+  it("a new request is called a request: no 'connected', no match, and no second notification (the database sends one)", async () => {
     saves({ user_id: "me", connected_user_id: "dee", status: "pending" });
     arrive();
     expect(await screen.findByText("Passport")).toBeInTheDocument();
     expect(titles()).toEqual(["Connection request sent to Dee Marshall"]);
     expect(m.direct).not.toHaveBeenCalled();
     expect(m.inserted).not.toHaveBeenCalled();
-    expect(m.notify).toHaveBeenCalledWith(expect.objectContaining({ userId: "dee", link: "/profile/me" }));
+    expect(m.notify).not.toHaveBeenCalled();
   });
 
   it("they had already asked: connecting is the acceptance", async () => {

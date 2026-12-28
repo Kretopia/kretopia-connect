@@ -1,7 +1,7 @@
 import { trackSignup } from "@/lib/productAnalytics";
 import { ROUTES } from "@/lib/routes";
 import { createDirectMatch } from "@/lib/createDirectMatch";
-import { notifyConnectionRequest, readConnectionState } from "@/lib/connectionRequests";
+import { readConnectionState } from "@/lib/connectionRequests";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -316,7 +316,6 @@ const Auth = () => {
 
       // The database records a request, not a connection, unless the other person had already asked. Say which one it is.
       if (await readConnectionState(user.id, targetUserId) !== 'connected') {
-        await notifyConnectionRequest(user.id, targetUserId);
         toast({ title: `Connection request sent to ${targetProfile?.full_name || 'this creator'}` });
         navigate(`/profile/${targetUserId}`);
         return;

@@ -41,8 +41,7 @@ import { DirectMessageDialog } from "@/components/DirectMessageDialog";
 import { StartProjectFromMatchDialog } from "@/components/project/StartProjectFromMatchDialog";
 import { InviteToProjectDialog } from "@/components/project/InviteToProjectDialog";
 import { PassportLoader } from "@/components/passport/PassportLoader";
-import { notifyUser } from "@/lib/notifyUser";
-import { answerConnectionRequest, notifyConnectionRequest, readConnectionState, type ConnectionState } from "@/lib/connectionRequests";
+import { answerConnectionRequest, readConnectionState, type ConnectionState } from "@/lib/connectionRequests";
 import { toast } from "sonner";
 import {
   MapPin, 
@@ -472,7 +471,6 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
     }
     setConnectionStatus('pending');
     toast.success(`Connection request sent to ${profile?.full_name}`);
-    await notifyConnectionRequest(currentUserId, userId);
   };
 
   const handleAnswer = async (accept: boolean) => {
