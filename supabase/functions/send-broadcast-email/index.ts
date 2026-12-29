@@ -4,6 +4,7 @@ import { Resend } from "https://esm.sh/resend@4.0.0";
 import { requireAdminOrCron, adminGuardCorsHeaders } from "../_shared/admin-guard.ts";
 import { BULK_GATE_FLAG, bulkGateEnabled } from "../_shared/bulkEmailPolicy.ts";
 import { DIRECT_BULK_NOT_READY, directBulkReady, sendDirectBulk } from "../_shared/bulkDirectSend.ts";
+import { reviewedBroadcast } from "../_shared/broadcastReview.tsx";
 
 let resendClient: Resend | null = null;
 function getResend(): Resend {
@@ -32,6 +33,17 @@ const handler = async (req: Request): Promise<Response> => {
 
     // Parse custom email content from request body
     const body = await req.json().catch(() => ({}));
+
+    // Count, test, then send to a confirmed number (the screen behind src/config/adminBroadcast.ts). Without an action: the older behaviour, below.
+    if (body?.action !== undefined) {
+      const answer = await reviewedBroadcast(createClient(supabaseUrl, supabaseServiceKey), body, {
+        adminId: guard.userId,
+        env: (key) => Deno.env.get(key),
+        send: (mail) => getResend().emails.send(mail),
+      });
+      return new Response(JSON.stringify(answer.json), { status: answer.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     const {
       subject = '📢 Update from Kretopia',
       body: emailBody = '',
