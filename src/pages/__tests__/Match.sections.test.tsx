@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Match has three sections: Browse (the deck), Grid (the searchable grid, a second view of Browse) and Connected. Directory,
 // Interested and Sent interests are gone -- see src/lib/matchSections.ts.
@@ -11,7 +11,13 @@ vi.mock("@/components/studio-reference/StudioFeatureShell", () => ({ StudioFeatu
 vi.mock("@/components/swipe", () => ({ MatchDeck: () => null }));
 vi.mock("@/components/swipe/MatchUniverse", () => ({ MatchUniverse: () => <p>the deck</p> }));
 vi.mock("@/components/discover/BrowseCreators", () => ({ BrowseCreators: () => <p>the grid</p> }));
-vi.mock("@/components/circle/ConnectedCollaborators", () => ({ ConnectedCollaborators: () => <p>accepted connections</p> }));
+const world = vi.hoisted(() => ({ opened: vi.fn(), requests: [] as unknown[], accept: () => {} }));
+vi.mock("@/components/circle/ConnectedCollaborators", async () => {
+  const { useEffect } = await import("react");
+  return { ConnectedCollaborators: () => { useEffect(() => { world.opened(); }, []); return <p>accepted connections</p>; } };
+});
+vi.mock("@/hooks/useReceivedRequests", () => ({ useReceivedRequests: () => ({ requests: world.requests }) }));
+vi.mock("@/components/circle/ReceivedRequests", () => ({ ReceivedRequests: ({ onAccepted }: { onAccepted: () => void }) => <button onClick={onAccepted}>accept someone</button> }));
 import Match from "../Match";
 
 const Where = () => {
@@ -25,6 +31,8 @@ const draw = (path: string) => render(
   </MemoryRouter>,
 );
 const click = (role: string, name: string) => fireEvent.mouseDown(screen.getByRole(role, { name }), { button: 0, ctrlKey: false });
+
+beforeEach(() => { world.opened.mockClear(); world.requests = []; });
 
 describe("Match: Browse, Grid and Connected, and nothing else", () => {
   it("offers exactly three sections", () => {
@@ -90,5 +98,21 @@ describe("Match: old links to the removed sections still land somewhere useful",
       expect(screen.getByRole("tab", { name: "Connected" })).toHaveAttribute("aria-selected", "true");
       unmount();
     }
+  });
+});
+
+describe("Match: connection requests waiting for an answer", () => {
+  it("are counted on the Connected tab, from whichever section is open", () => {
+    world.requests = [{}, {}];
+    draw("/match");
+    expect(screen.getByRole("tab", { name: /Connected.*, 2 connection requests/ })).toBeInTheDocument();
+  });
+
+  it("accepting one reloads the connections below", async () => {
+    draw("/match?tab=connected");
+    await screen.findByText("accepted connections");
+    expect(world.opened).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "accept someone" }));
+    expect(world.opened).toHaveBeenCalledTimes(2);
   });
 });

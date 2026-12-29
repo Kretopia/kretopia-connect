@@ -14,6 +14,8 @@ import {
   type BrowseViewId,
   type MatchTabId,
 } from "@/lib/matchSections";
+import { ReceivedRequests } from "@/components/circle/ReceivedRequests";
+import { useReceivedRequests } from "@/hooks/useReceivedRequests";
 import type { StudioSectionTab } from "@/components/studio-reference/StudioSectionTabs";
 
 const ConnectedCollaborators = lazy(() =>
@@ -59,6 +61,10 @@ export default function Match() {
     setSearchParams(next, { replace: true });
   };
 
+  const { requests } = useReceivedRequests();
+  // Someone just accepted joins the list below, which reads the connections when it opens.
+  const [acceptedCount, setAcceptedCount] = useState(0);
+
   const browseView = activeTab === "browse" ? (activeView as BrowseViewId) : BROWSE_VIEW_IDS.deck;
 
   // The handoff from onboarding (/circle?welcome=match used to open the deck with this toast).
@@ -95,8 +101,9 @@ export default function Match() {
       icon: UserCheck,
       content: (
         <div className="w-full min-w-0 space-y-4">
+          <ReceivedRequests onAccepted={() => setAcceptedCount((n) => n + 1)} />
           <Suspense fallback={loadingRow("Loading…")}>
-            <ConnectedCollaborators />
+            <ConnectedCollaborators key={acceptedCount} />
           </Suspense>
         </div>
       ),
@@ -123,7 +130,7 @@ export default function Match() {
           items={[
             { id: "browse:deck", label: "Browse", icon: LayoutGrid },
             { id: "browse:grid", label: "Grid", icon: LayoutGrid },
-            { id: "connected:connected", label: "Connected", icon: UserCheck },
+            { id: "connected:connected", label: "Connected", icon: UserCheck, waiting: { count: requests.length, label: requests.length === 1 ? "connection request" : "connection requests" } },
           ]}
           value={`${activeTab}:${activeView}`}
           label="Match sections"
