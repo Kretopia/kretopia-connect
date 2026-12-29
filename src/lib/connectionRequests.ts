@@ -35,6 +35,45 @@ export async function readConnectionState(viewerId: string, otherId: string): Pr
   return connectionStateFrom((data ?? []) as ConnectionRow[], viewerId);
 }
 
+export interface ReceivedRequest {
+  userId: string;
+  name: string;
+  role: string | null;
+  location: string | null;
+  avatarUrl: string | null;
+  askedAt: string | null;
+}
+
+/**
+ * The people waiting for the viewer's answer, latest first. Someone the viewer is already connected with through their own request is
+ * not waiting. Throws when anything could not be read: "unknown" must not be shown as "nobody is waiting".
+ */
+export async function readReceivedRequests(viewerId: string): Promise<ReceivedRequest[]> {
+  const { data: waiting, error } = await supabase
+    .from("connections")
+    .select("user_id, created_at")
+    .eq("connected_user_id", viewerId)
+    .eq("status", "pending")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  if (!waiting?.length) return [];
+
+  const ids = waiting.map((r) => r.user_id);
+  const [accepted, people] = await Promise.all([
+    supabase.from("connections").select("connected_user_id").eq("user_id", viewerId).eq("status", "accepted").in("connected_user_id", ids),
+    supabase.from("profiles").select("user_id, full_name, role, location, avatar_url").in("user_id", ids),
+  ]);
+  if (accepted.error || people.error) throw accepted.error ?? people.error;
+  const connected = new Set((accepted.data ?? []).map((r) => r.connected_user_id));
+  const byId = new Map((people.data ?? []).map((p) => [p.user_id, p]));
+
+  return waiting.flatMap((r) => {
+    const person = byId.get(r.user_id);
+    if (!person || connected.has(r.user_id)) return [];
+    return [{ userId: r.user_id, name: person.full_name, role: person.role, location: person.location, avatarUrl: person.avatar_url, askedAt: r.created_at }];
+  });
+}
+
 /** The viewer's answer to a request sent to them. False when nothing was recorded (the request is gone, or the write failed). */
 export async function answerConnectionRequest(viewerId: string, requesterId: string, accept: boolean): Promise<boolean> {
   const { data, error } = await supabase
