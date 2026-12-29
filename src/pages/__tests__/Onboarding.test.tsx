@@ -10,6 +10,8 @@ const state = vi.hoisted(() => ({
   updateUser: vi.fn(),
   rpc: vi.fn(),
   invoke: vi.fn(),
+  creditsInsert: vi.fn(),
+  ownCredits: [] as { project_name: string; role: string }[],
   auth: { user: { id: "creator-1", email: "", user_metadata: {}, app_metadata: {} } },
 }));
 vi.mock("@/lib/onboardingUsername", async original => ({
@@ -21,7 +23,10 @@ vi.mock("@/hooks/useAuth", () => ({ useAuth: () => state.auth }));
 vi.mock("react-router-dom", async orig => ({ ...(await orig<typeof import("react-router-dom")>()), useNavigate: () => state.navigate }));
 vi.mock("@/lib/onboardingProfile", () => ({ ONBOARDING_PASSPORT_PATH: "/profile", saveOnboardingProfile: (...args: unknown[]) => state.save(...args) }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
-  from: () => ({
+  from: (table: string) => table === "credits" ? {
+    insert: (rows: unknown) => state.creditsInsert(rows),
+    select: () => ({ eq: async () => ({ data: state.ownCredits, error: null }) }),
+  } : ({
     select: () => ({ eq: () => ({
       single: async () => ({ data: { full_name: "Creator Test", username: "creator_test", onboarding_started_at: "2026-10-30", onboarding_step: 3, role: "Creator", onboarding_completed: false } }),
       maybeSingle: async () => ({ data: { user_id: "creator-1" } }),
@@ -58,6 +63,8 @@ beforeEach(() => {
   state.rpc.mockImplementation(() => new Promise(() => {}));
   state.invoke.mockResolvedValue({ data: null, error: null });
   state.auth.user.user_metadata = {};
+  state.creditsInsert.mockResolvedValue({ error: null });
+  state.ownCredits = [];
 });
 
 async function launch() {
@@ -185,5 +192,44 @@ describe("Terms and Conditions at onboarding", () => {
     fireEvent.click(launchButton);
     await waitFor(() => expect(state.save).toHaveBeenCalled());
     expect(state.updateUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("the first credits, picked during onboarding", () => {
+  const found = [
+    { project_name: "Harbour Film", role: "Editor", project_type: "film", year: 2021, source: "imdb" },
+    { project_name: "Not Mine", role: "Editor" },
+    { project_name: "Night Bus", role: "Colorist" },
+  ];
+  beforeEach(() => {
+    sessionStorage.setItem("onboarding_draft:creator-1", JSON.stringify({ ts: Date.now(), fullName: "Creator Test", discoveredCredits: found, selectedCredits: [0, 2] }));
+  });
+  const names = (call: number) => (state.creditsInsert.mock.calls[call][0] as { project_name: string }[]).map((r) => r.project_name);
+  const failure = () => state.toast.mock.calls.map(([t]) => t).find((t) => t.title === "Your selected credits were not saved.");
+
+  it("writes the ones the member kept, as unconfirmed", async () => {
+    await launch();
+    await waitFor(() => expect(state.rpc).toHaveBeenCalledWith("auto_join_circles_for_role", expect.anything()));
+    expect(state.creditsInsert).toHaveBeenCalledTimes(1);
+    expect(names(0)).toEqual(["Harbour Film", "Night Bus"]);
+    expect(state.creditsInsert.mock.calls[0][0][0]).toMatchObject({ user_id: "creator-1", role: "Editor", year: 2021, source: "imdb", verification_status: "pending" });
+    expect(state.creditsInsert.mock.calls[0][0][1]).toMatchObject({ year: null, project_type: null, source: "onboarding" });
+    expect(failure()).toBeUndefined();
+  });
+
+  it.each([
+    ["refused", async () => ({ error: { message: "row refused" } })],
+    ["cut off", async () => { throw new Error("offline"); }],
+  ])("when the write is %s, the Passport still opens, the member is told, and can try again without doubling anything", async (_why, answer) => {
+    state.creditsInsert.mockImplementationOnce(answer);
+    await launch();
+    await waitFor(() => expect(failure()).toBeDefined());
+    expect(state.navigate).toHaveBeenCalledWith("/profile", expect.anything());
+    // The rest of the follow-up is not lost with it.
+    await waitFor(() => expect(state.rpc).toHaveBeenCalledWith("auto_join_circles_for_role", expect.anything()));
+    state.ownCredits = [{ project_name: "Harbour Film", role: "Editor" }]; // it had arrived after all
+    failure().action.props.onClick();
+    await waitFor(() => expect(state.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: "2 credits added to your Passport" })));
+    expect(names(1)).toEqual(["Night Bus"]);
   });
 });
