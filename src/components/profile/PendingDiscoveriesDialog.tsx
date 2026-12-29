@@ -81,7 +81,7 @@ export const PendingDiscoveriesDialog = ({ open, onOpenChange, onChanged, onResc
           setActingId(null);
           return;
         }
-        const { data: inserted } = await supabase.from("credits").insert({
+        const { data: inserted, error: insertErr } = await supabase.from("credits").insert({
           user_id: user.id,
           project_name: item.title,
           role: item.payload?.role || "Creator",
@@ -92,6 +92,7 @@ export const PendingDiscoveriesDialog = ({ open, onOpenChange, onChanged, onResc
           year: item.payload?.year || null,
           verification_status: "pending",
         } as any).select("id").maybeSingle();
+        if (insertErr) throw insertErr;
         undoData = { kind: "credit", insertedId: inserted?.id };
       } else if (item.kind === "upload") {
         // An "upload" is a single piece of content (YouTube video, Vimeo, SoundCloud track, etc.).
@@ -141,13 +142,14 @@ export const PendingDiscoveriesDialog = ({ open, onOpenChange, onChanged, onResc
           setActingId(null);
           return;
         }
-        const { data: inserted } = await supabase.from("awards").insert({
+        const { data: inserted, error: insertErr } = await supabase.from("awards").insert({
           user_id: user.id,
           title: item.title,
           organization: item.source_domain || "Unknown",
           verification_url: item.source_url,
           year: item.payload?.year || null,
         } as any).select("id").maybeSingle();
+        if (insertErr) throw insertErr;
         undoData = { kind: "award", insertedId: inserted?.id };
       } else if (item.kind === "press") {
         const { data: prof } = await supabase

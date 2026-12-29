@@ -160,6 +160,8 @@ export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCredit
   // ICDB canonical project matches
   const [icdbMatches, setIcdbMatches] = useState<any[]>([]);
   const [icdbSuggestions, setIcdbSuggestions] = useState<any[]>([]);
+  // A role picked in the shared project database. It is only claimed once the credit itself is saved.
+  const [pickedRole, setPickedRole] = useState<{ id: string; project: string; role: string } | null>(null);
 
   // Collaborator state
   const [collabSearch, setCollabSearch] = useState("");
@@ -295,36 +297,24 @@ export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCredit
     } catch { /* ignore */ }
   }, []);
 
-  // Claim an ICDB canonical project role
-  const claimIcdbRole = async (project: any, role: any) => {
-    try {
-      // Claim the role in ICDB
-      if (role?.id) {
-        await supabase.from('icdb_project_roles').update({
-          claimed_by: userId,
-          is_claimed: true,
-        }).eq('id', role.id);
-      }
-
-      // Auto-fill the form with project details
-      setForm(prev => ({
-        ...prev,
-        project_name: project.title,
-        project_type: project.type || '',
-        role: role?.role_title || '',
-        description: project.description || '',
-        start_date: project.year ? `${project.year}-01-01` : '',
-        location: project.location || '',
-        platform: project.platform || '',
-        url: project.external_url || '',
-        client_brand: project.client_brand || '',
-        credit_category: project.type || '',
-      }));
-      setStep("details");
-      toast.success("Project found in Kretopia Credits! Confirm your details.");
-    } catch {
-      toast.error("Failed to claim — try manual entry");
-    }
+  // Pick an ICDB canonical project role: fills the form. The role stays free for others until the credit is saved.
+  const pickIcdbRole = (project: any, role: any) => {
+    setPickedRole(role?.id ? { id: role.id, project: project.title, role: role.role_title } : null);
+    setForm(prev => ({
+      ...prev,
+      project_name: project.title,
+      project_type: project.type || '',
+      role: role?.role_title || '',
+      description: project.description || '',
+      start_date: project.year ? `${project.year}-01-01` : '',
+      location: project.location || '',
+      platform: project.platform || '',
+      url: project.external_url || '',
+      client_brand: project.client_brand || '',
+      credit_category: project.type || '',
+    }));
+    setStep("details");
+    toast.success("Project found in Kretopia Credits! Confirm your details.");
   };
 
   // AI-powered web search (works for both text queries and URLs)
@@ -436,20 +426,23 @@ export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCredit
   };
 
   const handleSubmit = async () => {
-    if (!form.project_name || !form.role) {
+    const projectName = form.project_name.trim();
+    const role = form.role.trim();
+    if (!projectName || !role) {
       toast.error("Project name and role are required");
       return;
     }
 
     setSaving(true);
     try {
-      const year = form.start_date ? new Date(form.start_date).getFullYear() : new Date().getFullYear();
+      // Read from the text: as a Date, "2019-01-01" is still 2018 anywhere west of Greenwich. No date given means no year.
+      const year = form.start_date ? Number(form.start_date.slice(0, 4)) : null;
       const collaboratorIds = selectedCollaborators.map(c => c.user_id);
 
       const insertData: any = {
         user_id: userId,
-        project_name: form.project_name,
-        role: form.role,
+        project_name: projectName,
+        role,
         year,
         description: form.description || null,
         project_type: form.project_type || null,
@@ -480,20 +473,28 @@ export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCredit
         supabase.functions.invoke('verify-credit', {
           body: {
             credit_id: insertedData.id,
-            project_name: form.project_name,
-            role: form.role,
+            project_name: projectName,
+            role,
             year,
             platform: form.platform,
           },
         }).catch(err => console.log('AI verification queued:', err));
+
+        // The shared role is this member's only if they saved that project with that role.
+        if (pickedRole && pickedRole.project.trim() === projectName && pickedRole.role.trim() === role) {
+          void (async () => {
+            const { error: claimError } = await supabase.from('icdb_project_roles').update({ claimed_by: userId, is_claimed: true }).eq('id', pickedRole.id);
+            if (claimError) console.error("Role not claimed:", claimError);
+          })().catch(err => console.error("Role not claimed:", err));
+        }
       }
 
       const outcome = insertedData
         ? await requestCreditConfirmations({
             creditId: insertedData.id,
             userId,
-            projectName: form.project_name,
-            role: form.role,
+            projectName,
+            role,
             members: selectedCollaborators,
             externals: externalCollabs,
           })
@@ -520,7 +521,7 @@ export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCredit
         });
       }
       const added = insertedData
-        ? { id: insertedData.id as string, project_name: form.project_name, role: form.role, year }
+        ? { id: insertedData.id as string, project_name: projectName, role, year: year ?? undefined }
         : null;
       resetForm();
       onOpenChange(false);
@@ -548,6 +549,7 @@ export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCredit
     setWebResults([]);
     setIcdbMatches([]);
     setIcdbSuggestions([]);
+    setPickedRole(null);
     setHasSearched(false);
     setShowMore(false);
     setUploadedFile(null);
@@ -720,7 +722,7 @@ export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCredit
                                 variant="outline"
                                 size="sm"
                                 className="h-5 text-[9px] gap-0.5 px-2"
-                                onClick={() => claimIcdbRole(project, role)}
+                                onClick={() => pickIcdbRole(project, role)}
                               >
                                 <UserPlus className="h-2.5 w-2.5" /> {role.role_title}
                               </Button>
@@ -733,7 +735,7 @@ export function ICDBCreditForm({ open, onOpenChange, onSuccess, userId, onCredit
                             variant="outline"
                             size="sm"
                             className="h-6 text-[10px] gap-1 mt-1"
-                            onClick={() => claimIcdbRole(project, { role_title: '' })}
+                            onClick={() => pickIcdbRole(project, { role_title: '' })}
                           >
                             <Plus className="h-3 w-3" /> Add my role on this project
                           </Button>

@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { FeaturePageHeader } from "@/components/features/FeaturePageHeader";
 import { StudioFeatureShell } from "@/components/studio-reference/StudioFeatureShell";
+import { saveOnboardingCredits } from "@/lib/onboardingCredits";
 import { saveOnboardingProfile, ONBOARDING_PASSPORT_PATH } from "@/lib/onboardingProfile";
 import { KretoMark } from "@/components/brand/KretoMark";
 import { Input } from "@/components/ui/input";
@@ -729,7 +730,20 @@ export default function Onboarding() {
         }));
 
       if (creditsToInsert.length > 0) {
-        await supabase.from("credits").insert(creditsToInsert);
+        const saveCredits = async (retry = false) => {
+          const saved = await saveOnboardingCredits(user.id, creditsToInsert, retry);
+          if (!saved) {
+            toast({
+              title: "Your selected credits were not saved.",
+              description: "Your Passport is live. Try again to add them.",
+              variant: "destructive",
+              action: <ToastAction altText="Try saving the credits again" onClick={() => void saveCredits(true)}>Try again</ToastAction>,
+            });
+          } else if (retry) {
+            toast({ title: `${creditsToInsert.length} credit${creditsToInsert.length === 1 ? "" : "s"} added to your Passport` });
+          }
+        };
+        await saveCredits();
       }
 
       // Auto-join circles based on role
