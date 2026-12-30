@@ -56,7 +56,7 @@ const createAccount = async (password = "Summer-2024-Night") => {
   fireEvent.click(screen.getByRole("button", { name: /Continue/ }));
   fireEvent.change(await screen.findByLabelText("Create password"), { target: { value: password } });
   fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: password } });
-  fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+  fireEvent.click(screen.getByRole("button", { name: "Create my account" }));
 };
 const signUpData = () => (m.signUp.mock.calls[0]?.[0] as { options: { data: Record<string, unknown>; emailRedirectTo: string } }).options;
 

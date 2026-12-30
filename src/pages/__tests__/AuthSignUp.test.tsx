@@ -67,7 +67,7 @@ const draw = (children?: ReactNode) => {
 
 const toasted = (title: string) => m.toast.mock.calls.map(([arg]) => arg).find((arg) => arg.title === title);
 
-/** Fills step 1 (email) and step 2 (password twice), without pressing Create Account. */
+/** Fills step 1 (email) and step 2 (password twice), without pressing Create my account. */
 const fill = async (password: string, email = "Dee@Example.com ") => {
   draw();
   fireEvent.change(await screen.findByLabelText("Email address"), { target: { value: email } });
@@ -75,7 +75,7 @@ const fill = async (password: string, email = "Dee@Example.com ") => {
   fireEvent.change(await screen.findByLabelText("Create password"), { target: { value: password } });
   fireEvent.change(screen.getByLabelText("Confirm password"), { target: { value: password } });
 };
-const submit = () => fireEvent.click(screen.getByRole("button", { name: "Create Account" }));
+const submit = () => fireEvent.click(screen.getByRole("button", { name: "Create my account" }));
 
 const GOOD = "Summer-2024-Night";
 
@@ -157,7 +157,7 @@ describe("sign-up: what is done with the server's answer", () => {
     expect(toast).toMatchObject({ variant: "destructive" });
     expect(toast.description).toMatch(/try again/i);
     // the form is usable again, with what the person typed still in it
-    expect(screen.getByRole("button", { name: "Create Account" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Create my account" })).toBeEnabled();
     expect(screen.getByLabelText("Create password")).toHaveValue(GOOD);
   });
 
@@ -167,7 +167,7 @@ describe("sign-up: what is done with the server's answer", () => {
     submit();
     await waitFor(() => expect(toasted("Sign-up failed")).toBeTruthy());
     expect(toasted("Sign-up failed")).toMatchObject({ variant: "destructive" });
-    expect(screen.getByRole("button", { name: "Create Account" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Create my account" })).toBeEnabled();
   });
 
   it("a network failure is reported as one", async () => {

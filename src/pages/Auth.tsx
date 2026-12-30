@@ -4,7 +4,7 @@ import { createDirectMatch } from "@/lib/createDirectMatch";
 import { readConnectionState } from "@/lib/connectionRequests";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
@@ -713,7 +713,7 @@ const Auth = () => {
   return (
     <div className="flex min-h-screen" style={{ backgroundColor: "hsl(var(--background))" }}>
       <AuthBrandingPanel
-        audience={activeTab === "signup" && accountType === "company" ? "company" : "creative"}
+        audience={accountType === "company" ? "company" : "creative"}
         mode={activeTab === "signup" ? "signup" : "signin"}
       />
 
@@ -737,13 +737,23 @@ const Auth = () => {
           transition={{ duration: 0.6, ease: [0.2, 0.65, 0.3, 0.95] }}
           className="relative w-full max-w-md"
         >
-          <a
-            href={SITE_URL}
-            className="mb-6 inline-flex items-center gap-2 rounded-md text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <KretopiaIcon name="arrow-left" size={16} />
-            Back to kretopia.com
-          </a>
+          {activeTab === "signup" && !isPasswordReset && !pendingVerificationEmail ? (
+            <Link
+              to="/auth?tab=signin"
+              className="mb-6 inline-flex items-center gap-2 rounded-md text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <KretopiaIcon name="arrow-left" size={16} />
+              Back to sign in
+            </Link>
+          ) : (
+            <a
+              href={SITE_URL}
+              className="mb-6 inline-flex items-center gap-2 rounded-md text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <KretopiaIcon name="arrow-left" size={16} />
+              Back to kretopia.com
+            </a>
+          )}
           <div className="mb-6 sm:mb-8 text-center">
             <div className="lg:hidden mb-4">
               <BrandLogo size="lg" showBeta linkToHome />
@@ -768,6 +778,23 @@ const Auth = () => {
                   : "Sign in to your Creative Passport."}
             </p>
           </div>
+
+          {!isPasswordReset && !pendingVerificationEmail && (
+            <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted/40 p-1" role="group" aria-label="I am">
+              {([["individual", "A creative", "profile"], ["company", "A company", "company"]] as const).map(([value, label, icon]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setAccountType(value)}
+                  aria-pressed={accountType === value}
+                  className={`flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold transition-colors ${accountType === value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  <KretopiaIcon name={icon} size={16} />
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Editorial form shell — same language as the Hire Talent brief form */}
           <div className="rounded-lg border border-border bg-foreground/[0.02] overflow-hidden">
@@ -849,18 +876,19 @@ const Auth = () => {
 
               <TabsContent value="signin">
                   {appleEnabled && (
-                    <div className="mb-5 space-y-2">
-                      <div className="grid grid-cols-2 gap-2">
-                        <OAuthButton provider="apple" label="Apple" onClick={() => handleOAuthSignIn("apple")} loading={oauthLoading === "apple"} />
+                    <>
+                      <div className="mb-5 space-y-2">
+                        <div className="grid grid-cols-2 gap-2">
+                          <OAuthButton provider="apple" label="Apple" onClick={() => handleOAuthSignIn("apple")} loading={oauthLoading === "apple"} />
+                        </div>
                       </div>
-                    </div>
+                      <div className="mb-5 flex items-center gap-2">
+                        <div className="h-px flex-1 bg-border" />
+                        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">or</span>
+                        <div className="h-px flex-1 bg-border" />
+                      </div>
+                    </>
                   )}
-
-                  <div className="mb-5 flex items-center gap-2">
-                  <div className="h-px flex-1 bg-border" />
-                  <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">or</span>
-                  <div className="h-px flex-1 bg-border" />
-                </div>
 
                 <SignInForm
                   email={email} setEmail={setEmail}
@@ -882,6 +910,13 @@ const Auth = () => {
                   <KretopiaIcon name="mail" size={14} />
                   {magicLinkLoading ? "Sending secure link…" : "Email me a sign-in link instead"}
                 </button>
+
+                <p className="mt-4 text-center text-sm text-muted-foreground">
+                  New to Kretopia?{" "}
+                  <button type="button" onClick={() => setActiveTab("signup")} className="font-semibold text-primary hover:underline">
+                    Create an account
+                  </button>
+                </p>
               </TabsContent>
 
               <TabsContent value="signup">
@@ -904,17 +939,19 @@ const Auth = () => {
                 ) : (
                   <>
                     {appleEnabled && (
-                      <div className="mb-5 space-y-2">
-                        <div className="grid grid-cols-2 gap-2">
-                          <OAuthButton provider="apple" label="Apple" onClick={() => handleOAuthSignIn("apple")} loading={oauthLoading === "apple"} />
+                      <>
+                        <div className="mb-5 space-y-2">
+                          <div className="grid grid-cols-2 gap-2">
+                            <OAuthButton provider="apple" label="Apple" onClick={() => handleOAuthSignIn("apple")} loading={oauthLoading === "apple"} />
+                          </div>
                         </div>
-                      </div>
+                        <div className="mb-5 flex items-center gap-2">
+                          <div className="h-px flex-1 bg-border" />
+                          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">or</span>
+                          <div className="h-px flex-1 bg-border" />
+                        </div>
+                      </>
                     )}
-                    <div className="mb-5 flex items-center gap-2">
-                      <div className="h-px flex-1 bg-border" />
-                      <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">or</span>
-                      <div className="h-px flex-1 bg-border" />
-                    </div>
                     <SignUpWizard
                       email={email} setEmail={setEmail}
                       password={password} setPassword={setPassword}

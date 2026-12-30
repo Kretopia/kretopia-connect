@@ -188,7 +188,7 @@ export const SignInForm = ({
           onClick={() => setMode("username")}
           className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${mode === "username" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
         >
-          @Username
+          @username
           {lastMethod === "username" && <LastUsedPill />}
         </button>
       </div>
@@ -277,7 +277,7 @@ export const SignInForm = ({
               onClick={onForgotPassword}
               className="text-xs text-muted-foreground hover:text-primary underline-offset-4 hover:underline"
             >
-              Forgot?
+              Forgot password?
             </button>
           </div>
           <div className="relative">
@@ -302,7 +302,7 @@ export const SignInForm = ({
       )}
 
       {!oauthOnlyProvider && (
-        <Button type="submit" variant="hero" size="lg" className="w-full h-12" disabled={loading}>
+        <Button type="submit" variant="gradient" size="lg" className="w-full h-12" disabled={loading}>
           {loading ? <><KretopiaSpinner className="mr-2 h-4 w-4" />Signing in...</> : "Sign in"}
         </Button>
       )}
