@@ -4,6 +4,8 @@ import { OutlineCta } from "@/components/public/PublicCta";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Flow, type FlowStep } from "@/components/flows";
 import { SectionHead } from "@/components/landing/kretopia/SectionHead";
+import { ClosingCta } from "@/components/landing/kretopia/ClosingCta";
+import { JOIN_LABEL } from "@/components/public/PublicCta";
 import "@/components/landing/kretopia/landing-sections.css";
 import "./FeatureValueFlow.css";
 
@@ -15,6 +17,7 @@ export interface AudienceCopy {
 export interface FeatureValueFlowContent {
   value: { title: string; accent: string; side: string; creative: AudienceCopy; company: AudienceCopy; note?: string };
   flow: { title: string; accent: string; side: string; label: string; steps: FlowStep[] };
+  closing: { lead: string; phrases: readonly string[]; text: string };
 }
 
 const SIGN_UP = "/auth?tab=signup";
@@ -64,8 +67,8 @@ const AudienceSwitch = ({ creative, company }: { creative: AudienceCopy; company
   );
 };
 
-/** Sections II (What you get) and III (How it flows) of a feature page, as the public site draws them. `idPrefix` keeps the heading ids unique on a page. */
-export const FeatureValueFlow = ({ value, flow, idPrefix }: FeatureValueFlowContent & { idPrefix: string }) => (
+/** Sections II (What you get) and III (How it flows) of a feature page, then its closing call, as the public site draws them. `idPrefix` keeps the heading ids unique on a page. */
+export const FeatureValueFlow = ({ value, flow, closing, idPrefix }: FeatureValueFlowContent & { idPrefix: string }) => (
   <div className="landing-theme isolate kt">
     <section className="kt-sec" aria-labelledby={`${idPrefix}-value-title`}>
       <div className="kt-wrap">
@@ -80,5 +83,12 @@ export const FeatureValueFlow = ({ value, flow, idPrefix }: FeatureValueFlowCont
         <Flow label={flow.label} title={flow.label} steps={flow.steps} layout="horizontal" playback actionLabel="What you do" outcomeLabel="Good to know" />
       </div>
     </section>
+    <ClosingCta
+      lead={closing.lead}
+      phrases={closing.phrases}
+      text={closing.text}
+      primary={{ label: JOIN_LABEL, to: SIGN_UP }}
+      secondary={{ label: "Sign in", to: "/auth" }}
+    />
   </div>
 );

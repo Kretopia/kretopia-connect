@@ -36,6 +36,7 @@ export const EVENTS_VALUE_FLOW: FeatureValueFlowContent = {
           { id: "pass", icon: "calendar", title: "Your pass", summary: "Once it is confirmed", action: "Open your confirmation or guest pass after your RSVP is confirmed.", outcome: "No confirmation, no pass." },
         ],
       },
+  closing: { lead: "Find your next", phrases: ["creative moment.", "workshop.", "meetup."], text: "Browse for free. Join Kretopia to save your spot and host." },
 };
 
 export const SEARCH_VALUE_FLOW: FeatureValueFlowContent = {
@@ -73,6 +74,7 @@ export const SEARCH_VALUE_FLOW: FeatureValueFlowContent = {
         { id: "none", icon: "check", title: "No exact match?", summary: "Next steps, not guesses", action: "Try a broader search or browse by role and skill.", outcome: "Search says so plainly and never invents a result." },
       ],
     },
+  closing: { lead: "Find the people,", phrases: ["the gigs.", "the moments."], text: "Search is open to everyone. Join Kretopia to save and connect." },
 };
 
 export const STAGES_VALUE_FLOW: FeatureValueFlowContent = {
@@ -111,6 +113,7 @@ export const STAGES_VALUE_FLOW: FeatureValueFlowContent = {
         { id: "outcome", icon: "check", title: "See the outcome", summary: "Recap where one is offered", action: "Open your speed-session recap where one is offered.", outcome: "Only hosts review auditions." },
       ],
     },
+  closing: { lead: "Step into the room", phrases: ["when you are ready.", "to listen.", "to host."], text: "Create your Passport first. Then join, host or listen." },
 };
 
 export const MATCH_VALUE_FLOW: FeatureValueFlowContent = {
@@ -148,4 +151,5 @@ export const MATCH_VALUE_FLOW: FeatureValueFlowContent = {
         { id: "connected", icon: "chat", title: "Talk", summary: "Once you are connected", action: "Open a conversation with the people you are connected to.", outcome: "Check your connection status before you write." },
       ],
     },
+  closing: { lead: "Find your people,", phrases: ["one Passport at a time.", "when it's mutual."], text: "Join Kretopia to get your deck." },
 };

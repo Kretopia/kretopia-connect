@@ -3,9 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { SEO } from "@/components/SEO";
 import { KretopiaIcon, type KretopiaIconName } from "@/components/pricing/KretopiaIcon";
 import { FeaturePageHeader } from "@/components/public/PublicPageHeader";
-import { JOIN_LABEL, JoinCta, OutlineCta } from "@/components/public/PublicCta";
+import { JoinCta, OutlineCta } from "@/components/public/PublicCta";
 import { SectionHead } from "@/components/landing/kretopia/SectionHead";
-import { ClosingCta } from "@/components/landing/kretopia/ClosingCta";
 import { WrappedShell } from "@/components/wrapped/WrappedShell";
 import { FeatureSectionNav } from "@/components/features/FeatureSectionNav";
 import { FeatureValueFlow } from "@/components/features/FeatureValueFlow";
@@ -123,13 +122,6 @@ export default function MatchPublic() {
         </section>
       </div>
       <FeatureValueFlow idPrefix="match" {...MATCH_VALUE_FLOW} />
-      <ClosingCta
-        lead="Find your people,"
-        phrases={["one Passport at a time.", "when it's mutual."]}
-        text="Join Kretopia to get your deck."
-        primary={{ label: JOIN_LABEL, to: SIGN_UP }}
-        secondary={{ label: "Sign in", to: SIGN_IN }}
-      />
     </div>
   );
 }
