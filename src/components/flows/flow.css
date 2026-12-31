@@ -87,3 +87,5 @@
 }
 
 .kf-dot.plain{width:.625rem;height:.625rem}
+/* the play button sits in the bar */
+.kf-bar .kf-note{gap:var(--space-3)}

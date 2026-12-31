@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { KretopiaIcon } from "@/components/pricing/KretopiaIcon";
 import { GlassCtaButton, OutlineCtaButton } from "@/components/public/PublicCta";
 import { cn } from "@/lib/utils";
@@ -248,6 +248,8 @@ export interface FlowProps {
   /** What the items are called in the count ("steps", "features"…). */
   unit?: string;
   initial?: number;
+  /** A Play button that walks the steps every 4.5 seconds, only when the visitor presses it. Needs numbered steps. */
+  playback?: boolean;
   className?: string;
 }
 
@@ -255,21 +257,61 @@ export interface FlowProps {
  * A flow of steps the visitor can walk: pick a step (or use the arrow keys, Home and End), read what the visitor does and what the page does,
  * then go to the next. Data in, nothing live out: no step opens an account, sends a form or calls the app.
  */
-export const Flow = ({ label, title, steps, layout = "alternating", hub = 0, note, actionLabel = "What the visitor does", outcomeLabel = "What the page does", numbered = true, pager = true, unit, initial = 0, className }: FlowProps) => {
+export const Flow = ({ label, title, steps, layout = "alternating", hub = 0, note, actionLabel = "What the visitor does", outcomeLabel = "What the page does", numbered = true, pager = true, unit, initial = 0, playback = false, className }: FlowProps) => {
   const [selected, setSelected] = useState(Math.min(Math.max(initial, 0), steps.length - 1));
   // A loop holds a hub and five spaces; more than that reads better as a matrix than with steps dropped.
   const used: FlowLayout = layout === "loop" && steps.length > 6 ? "matrix" : layout;
   const Layout = LAYOUTS[used];
   const step = steps[selected];
   const stage = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const last = steps.length - 1;
+  const canPlay = playback && numbered && last > 0;
+  const [playing, setPlaying] = useState(false);
+  const [onScreen, setOnScreen] = useState(true);
+  const [tabVisible, setTabVisible] = useState(true);
+
+  // Playback starts only on request. It waits while the panel is off screen or the tab is hidden, and stops if the motion preference changes.
+  useEffect(() => {
+    if (!canPlay) return;
+    const watch = typeof IntersectionObserver === "undefined" || !panel.current ? null : new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), { threshold: 0.25 });
+    if (watch && panel.current) watch.observe(panel.current);
+    const onVisibility = () => setTabVisible(!document.hidden);
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const stop = () => setPlaying(false);
+    document.addEventListener("visibilitychange", onVisibility);
+    motion.addEventListener("change", stop);
+    return () => {
+      watch?.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      motion.removeEventListener("change", stop);
+    };
+  }, [canPlay]);
+
+  useEffect(() => {
+    if (!playing || !onScreen || !tabVisible) return;
+    const timer = window.setTimeout(() => {
+      if (selected >= last) setPlaying(false);
+      else setSelected(selected + 1);
+    }, 4500);
+    return () => window.clearTimeout(timer);
+  }, [playing, onScreen, tabVisible, selected, last]);
+
+  const togglePlay = () => {
+    if (playing) return setPlaying(false);
+    if (selected >= last) setSelected(0);
+    setPlaying(true);
+  };
+
 
   const select = (i: number, focus = false) => {
+    setPlaying(false);
     setSelected(i);
     if (focus) requestAnimationFrame(() => stage.current?.querySelector<HTMLElement>(`[data-step="${i}"]`)?.focus());
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape" && playing) setPlaying(false);
     if (!(e.target as HTMLElement).closest("[data-step]")) return;
-    const last = steps.length - 1;
     const next = { ArrowRight: selected + 1, ArrowDown: selected + 1, ArrowLeft: selected - 1, ArrowUp: selected - 1, Home: 0, End: last }[e.key];
     if (next === undefined) return;
     e.preventDefault();
@@ -277,7 +319,7 @@ export const Flow = ({ label, title, steps, layout = "alternating", hub = 0, not
   };
 
   return (
-    <div className={cn("kf-panel", className)}>
+    <div ref={panel} className={cn("kf-panel", className)}>
       <div className="kf-bar">
         <strong>{title}</strong>
         <span className="kf-note">
@@ -287,6 +329,15 @@ export const Flow = ({ label, title, steps, layout = "alternating", hub = 0, not
             </span>
           )}
           {note}
+          {canPlay && (
+            <OutlineCtaButton size="md" icon={null} className="!w-11 !min-w-0 !px-0" aria-label={playing ? "Pause flow" : "Play flow"} title={playing ? "Pause flow" : "Play flow"} onClick={togglePlay}>
+              {playing ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" /></svg>
+              )}
+            </OutlineCtaButton>
+          )}
         </span>
       </div>
       <div ref={stage} className="kf-stage" role="group" aria-label={label} onKeyDown={onKeyDown}>
@@ -323,7 +374,7 @@ export const Flow = ({ label, title, steps, layout = "alternating", hub = 0, not
             <KretopiaIcon name="arrow-left" size={16} />
             Previous
           </OutlineCtaButton>
-          <GlassCtaButton disabled={selected === steps.length - 1} onClick={() => select(selected + 1, true)}>
+          <GlassCtaButton disabled={selected === last} onClick={() => select(selected + 1, true)}>
             Next step
           </GlassCtaButton>
             </>

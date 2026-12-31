@@ -1,3 +1,5 @@
+import { FeatureValueFlow } from "@/components/features/FeatureValueFlow";
+import { STAGES_VALUE_FLOW } from "@/components/features/featureValueFlowContent";
 import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType, type LazyExoticComponent } from "react";
 import { getShareUrl } from "@/lib/constants";
 import { ROUTES } from "@/lib/routes";
@@ -38,7 +40,7 @@ const VIEWS: Record<Exclude<StagesView, "sound">, LazyExoticComponent<ComponentT
  * no tabs: Match, Browse and the accepted-connections list live on /match, and the old /circle?tab= links lead there.
  */
 export default function Stages({ view }: { view?: StagesView }) {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { pathname, search, hash } = useLocation();
   const [searchParams] = useSearchParams();
   const [profileVisibility, setProfileVisibility] = useState<{ isVisible: boolean; missingFields: string[] }>({ isVisible: true, missingFields: [] });
@@ -123,6 +125,8 @@ export default function Stages({ view }: { view?: StagesView }) {
             </>
           )}
         </StudioFeatureShell>
+
+        {!authLoading && !user && active === "sound" && <FeatureValueFlow idPrefix="stages" {...STAGES_VALUE_FLOW} />}
       </div>
     </PageTransition>
   );

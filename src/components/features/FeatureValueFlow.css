@@ -1,0 +1,20 @@
+/* Sections II and III on the public face of Search, Events, Stages and Match: layout only. Type scale, rhythm and heads come from landing-sections.css. */
+.kt-ft-tabs { display: flex; width: fit-content; max-width: 100%; height: auto; gap: var(--space-1); overflow-x: auto; padding: var(--space-1); border: 1px solid hsl(var(--border)); border-radius: var(--radius-control); background: hsl(var(--card)); scrollbar-width: none; }
+.kt-ft-tabs::-webkit-scrollbar { display: none; }
+.kt-ft-tab { min-height: 2.75rem; flex-shrink: 0; border-radius: var(--kt-radius-sm) !important; padding: .375rem .875rem; font-size: var(--text-xs, .75rem); font-weight: 600; color: hsl(var(--muted-foreground)); gap: var(--space-2); }
+.kt-ft-tab:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.kt-ft-tab[data-state="active"] { background: hsl(var(--foreground)); color: hsl(var(--background)); box-shadow: none; }
+.kt-ft-ico { display: inline-flex; height: 2.25rem; width: 2.25rem; flex-shrink: 0; align-items: center; justify-content: center; border: 1px solid hsl(var(--border)); border-radius: var(--kt-radius-md, 14px); background: hsl(var(--muted) / .4); color: hsl(var(--energy)); }
+.kt-ft-foot { margin: 0; text-align: center; font-size: var(--text-xs, .75rem); color: hsl(var(--muted-foreground)); }
+.kt-ft-note { margin-top: var(--space-4); }
+.kt-ft-aud { padding: var(--space-6); border: 1px solid hsl(var(--border)); border-radius: var(--radius); background: hsl(var(--card)); }
+.kt-ft-pan { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: var(--space-6); align-items: center; margin-top: var(--space-6); }
+.kt-ft-pan:not([hidden]) { display: grid; }
+.kt-ft-pan-l { display: grid; gap: var(--space-4); justify-items: start; }
+.kt-ft-pan-l h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); font-weight: 900; line-height: 1.15; letter-spacing: -.02em; }
+.kt-ft-rows { display: grid; gap: var(--space-4); list-style: none; margin: 0; padding: 0; }
+.kt-ft-rows li { display: flex; gap: var(--space-3); }
+.kt-ft-rows strong { display: block; font-size: var(--text-sm, .875rem); }
+.kt-ft-rows p { margin: 0; font-size: var(--text-sm, .875rem); color: hsl(var(--muted-foreground)); }
+@media (max-width: 900px) { .kt-ft-pan { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .kt-ft-aud { padding: var(--space-4); } }

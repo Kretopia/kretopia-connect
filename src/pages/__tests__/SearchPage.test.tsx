@@ -82,8 +82,10 @@ describe("the Search Page", () => {
     });
     renderPage("/search?q=bali");
     await screen.findByRole("region", { name: "Opportunities" });
-    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    // The results sit in the page's <main>; a visitor's sections II and III come after it and are not results.
+    const headings = within(screen.getByRole("main")).getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual(["Opportunities", "People", "Work", "Events"]);
+    expect(screen.getByRole("heading", { level: 2, name: /Less guessing/ })).toBeInTheDocument();
 
     const opp = screen.getByRole("link", { name: /Hotel Campaign Bali.*Paid Job/ });
     expect(opp).toHaveAttribute("href", "/opportunity/g1");
