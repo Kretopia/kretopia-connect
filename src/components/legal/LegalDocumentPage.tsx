@@ -1,7 +1,6 @@
-import { KretopiaIcon } from "@/components/pricing/KretopiaIcon";
-import { useEffect, type MouseEvent, type ReactNode } from "react";
+import "./LegalDocumentPage.css";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-
 
 import { SEO } from "@/components/SEO";
 import { KretoScene } from "@/components/brand/KretoScene";
@@ -25,6 +24,7 @@ const prefersReducedMotion = () => typeof window !== "undefined" && !!window.mat
 function scrollToSection(id: string, updateUrl: boolean) {
   const target = document.getElementById(id);
   if (!target) return;
+  target.focus({ preventScroll: true });
   target.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
   if (updateUrl) window.history.replaceState(window.history.state, "", `#${id}`);
 }
@@ -86,17 +86,21 @@ interface LegalDocumentPageProps {
 
 export function LegalDocumentPage({ doc, scene, after }: LegalDocumentPageProps) {
   const { hash } = useLocation();
+  const [current, setCurrent] = useState(hash.slice(1));
 
   // A link that arrives with #s05 lands on that section once the page is laid out.
   useEffect(() => {
     const id = hash.replace(/^#/, "");
+    setCurrent(id);
     if (!id) return;
     const frame = requestAnimationFrame(() => scrollToSection(id, false));
     return () => cancelAnimationFrame(frame);
   }, [hash]);
 
   const onIndexClick = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    setCurrent(id);
     scrollToSection(id, true);
   };
 
@@ -118,52 +122,59 @@ export function LegalDocumentPage({ doc, scene, after }: LegalDocumentPageProps)
           status={<WrappedStatus active={false} label={doc.updated} />}
           aside={<KretoScene scene={scene} size="thumb" className="hidden h-16 w-32 shrink-0 rounded-xl border border-border sm:block" />}
         >
-          <nav aria-label={`${doc.name}: sections`}>
-            {/* One scrolling row on a phone, so fifteen sections do not push the text below the fold; wrapped from `sm`. */}
-            <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
-              {doc.sections.map((section) => (
-                <li key={section.id} className="shrink-0">
-                  <a
-                    href={`#${section.id}`}
-                    onClick={(event) => onIndexClick(event, section.id)}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50"
-                  >
-                    {section.title}
-                    <KretopiaIcon name="chevron-right" className="h-3 w-3 opacity-60" aria-hidden />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-
-          <div className="border-t border-border">
+          <div className="legal-reader">
+            <nav className="legal-index" id="contents" tabIndex={-1} aria-label={`${doc.name}: sections`}>
+              <label htmlFor="legal-jump">Contents</label>
+              <select id="legal-jump" value={current === "contents" ? "" : current} onChange={(e) => {
+                setCurrent(e.target.value);
+                scrollToSection(e.target.value, true);
+              }}>
+                <option value="" disabled>Choose a section</option>
+                {doc.sections.map((section) => <option key={section.id} value={section.id}>{section.title}</option>)}
+              </select>
+              <ol>
+                {doc.sections.map((section) => (
+                  <li key={section.id}>
+                    <a href={`#${section.id}`} onClick={(event) => onIndexClick(event, section.id)}
+                      aria-current={current === section.id ? "location" : undefined}>
+                      <span>{section.num}</span>{section.title}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+            <div className="legal-body">
             {doc.sections.map((section) => (
               <section
                 key={section.id}
                 id={section.id}
+                tabIndex={-1}
                 aria-labelledby={`${section.id}-title`}
-                className="grid scroll-mt-24 gap-3 border-b border-border py-7 lg:grid-cols-[minmax(0,220px)_minmax(0,1fr)] lg:gap-10"
+                className="legal-topic"
               >
                 <header>
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-muted-foreground">{section.num}</p>
+                  <p className="landing-eyebrow">{section.num}</p>
                   <h3 id={`${section.id}-title`} className="mt-2 text-lg font-semibold leading-snug text-foreground">
                     {section.title}
                   </h3>
                 </header>
-                <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
+                <div className="space-y-4 leading-relaxed text-foreground">
                   {section.blocks.map((block, i) => (
                     <Block key={i} block={block} />
                   ))}
                 </div>
+                <a className="legal-return" href="#contents" onClick={(e) => onIndexClick(e, "contents")}>Back to contents</a>
               </section>
             ))}
+          </div>
+
           </div>
 
           {after}
 
           <div className="space-y-4 text-center">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{doc.closing.eyebrow}</p>
-            <h3 className="text-xl font-bold leading-tight text-foreground sm:text-2xl">
+            <p className="landing-eyebrow">{doc.closing.eyebrow}</p>
+            <h3 className="text-xl font-semibold leading-tight text-foreground sm:text-2xl">
               {doc.closing.heading.before}
               <span className="k-gradient-text">{doc.closing.heading.accent}</span>
             </h3>
@@ -174,7 +185,7 @@ export function LegalDocumentPage({ doc, scene, after }: LegalDocumentPageProps)
                   to={page.to}
                   size="sm"
                   aria-current={page.slug === doc.slug ? "page" : undefined}
-                  className={cn("min-h-11 w-full sm:min-h-0", page.slug === doc.slug && "bg-muted/50")}
+                  className={cn("min-h-11 w-full", page.slug === doc.slug && "bg-muted/50")}
                 >
                   {page.label}
                 </OutlineCta>
