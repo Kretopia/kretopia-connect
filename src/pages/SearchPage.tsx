@@ -1,3 +1,5 @@
+import { FeatureValueFlow } from "@/components/features/FeatureValueFlow";
+import { SEARCH_VALUE_FLOW } from "@/components/features/featureValueFlowContent";
 import { ROUTES } from "@/lib/routes";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -34,7 +36,7 @@ const kindOf = (r: PublicSearchResult): RoutableResult["kind"] => (r.type === "c
  */
 export default function SearchPage() {
   const [params, setParams] = useSearchParams();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const query = (params.get("q") ?? "").trim().slice(0, MAX_QUERY);
   const family = familyFromScope(params.get("scope"));
   const [draft, setDraft] = useState(query);
@@ -193,6 +195,8 @@ export default function SearchPage() {
           </div>
         ) : null}
       </main>
+
+      {!authLoading && !user && <FeatureValueFlow idPrefix="search" {...SEARCH_VALUE_FLOW} />}
     </div>
   );
 }

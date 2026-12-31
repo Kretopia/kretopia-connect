@@ -87,6 +87,7 @@ const Stages = lazy(() => import("./pages/Stages"));
 const Discover = lazy(() => import("./pages/Discover"));
 // The public Discover page: /discover for a visitor, and /discover-preview for anyone (a member too) until it is approved.
 const DiscoverPublic = lazy(() => import("./pages/DiscoverPublic"));
+const MatchPublic = lazy(() => import("./pages/MatchPublic"));
 
 const Match = lazy(() => import("./pages/Match"));
 const CircleDetailPage = lazy(() => import("./pages/CircleDetail"));
@@ -270,6 +271,13 @@ const DiscoverRoute = () => {
   const { user, loading } = useAuth();
   if (loading) return <LoadingFallback />;
   return user ? <Discover /> : <DiscoverPublic />;
+};
+
+// /match: a visitor sees the public Match page; a member keeps the Match workspace.
+const MatchRoute = () => {
+  const { user, loading } = useAuth();
+  if (loading) return <LoadingFallback />;
+  return user ? <Match /> : <MatchPublic />;
 };
 
 // Catch-all: authenticated users go to mode-aware home
@@ -593,7 +601,7 @@ const AppContent = () => {
 
             <Route path="/discover" element={<DiscoverRoute />} />
             <Route path="/discover-preview" element={<DiscoverPublic />} />
-            <Route path="/match" element={<Match />} />
+            <Route path="/match" element={<MatchRoute />} />
             {/* Retired addresses (/desk, /thrivepay, /circle, /meetup, ...): one redirector, derived from LEGACY_REDIRECTS. */}
             {LEGACY_ROUTE_PATTERNS.map((pattern) => <Route key={pattern} path={pattern} element={<LegacyRedirect />} />)}
             <Route path="/opportunities" element={<Opportunities />} />

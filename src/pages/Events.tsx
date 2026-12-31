@@ -1,3 +1,5 @@
+import { FeatureValueFlow } from "@/components/features/FeatureValueFlow";
+import { EVENTS_VALUE_FLOW } from "@/components/features/featureValueFlowContent";
 import { ROUTES } from "@/lib/routes";
 import { lazy, Suspense, useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -124,7 +126,7 @@ export const EventCard = ({ event, onClick }: { event: EventItem; onClick: () =>
 };
 
 const Events = ({ embedded }: { embedded?: boolean }) => {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { geo: currentGeo } = useCurrentGeoCountry();
   const [loading, setLoading] = useState(true);
@@ -644,6 +646,8 @@ const Events = ({ embedded }: { embedded?: boolean }) => {
           </Tabs>
         </div>
       </div>
+
+      {!embedded && !authLoading && !user && <FeatureValueFlow idPrefix="events" {...EVENTS_VALUE_FLOW} />}
 
       <CreateSessionDialog open={showCreate} onOpenChange={setShowCreate} onCreated={fetchEvents} />
 
