@@ -13,6 +13,7 @@ import { AgencyTemplate } from "@/components/creator-site/AgencyTemplate";
 import { MinimalCleanTemplate } from "@/components/creator-site/MinimalCleanTemplate";
 import { PhotographerTemplate } from "@/components/creator-site/PhotographerTemplate";
 import HandleResolver from "@/pages/HandleResolver";
+import NotFound from "@/pages/NotFound";
 import { useSiteViewTracker } from "@/hooks/useSiteAnalytics";
 import type { CreatorSiteData } from "@/pages/CreatorSite";
 import { fetchPublicCredits } from "@/lib/passport/publicCredits";
@@ -29,6 +30,7 @@ const CreatorSiteByUsername = () => {
   const [data, setData] = useState<CreatorSiteData | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSite, setIsSite] = useState(false);
+  const [notFound, setNotFound] = useState(false);
 
   useSiteViewTracker(!loading && data ? data.profile.user_id : undefined);
 
@@ -41,6 +43,7 @@ const CreatorSiteByUsername = () => {
   }, [isSite]);
 
   useEffect(() => {
+    setNotFound(false);
     const resolve = async () => {
       if (!username || isHandle) {
         if (!username) navigate("/", { replace: true });
@@ -71,12 +74,15 @@ const CreatorSiteByUsername = () => {
       // owner to read their row directly, so a visitor loading someone
       // else's public site by username would otherwise get zero rows back.
       let profile: any = null;
+      let failed = false;
       if (isUuid) {
-        const { data } = await supabase.from("public_profiles_safe").select(SELECT_COLS).eq("user_id", username).maybeSingle();
+        const { data, error } = await supabase.from("public_profiles_safe").select(SELECT_COLS).eq("user_id", username).maybeSingle();
         profile = data;
+        failed = !!error;
       } else {
-        const { data } = await supabase.from("public_profiles_safe").select(SELECT_COLS).eq("username", username.toLowerCase()).maybeSingle();
+        const { data, error } = await supabase.from("public_profiles_safe").select(SELECT_COLS).eq("username", username.toLowerCase()).maybeSingle();
         profile = data;
+        failed = !!error;
       }
 
       // If passed a UUID, always send to the canonical profile page (creator-site only works via username).
@@ -86,7 +92,9 @@ const CreatorSiteByUsername = () => {
       }
 
       if (!profile) {
-        navigate("/", { replace: true });
+        // A failed read says nothing about the address: only a read that found nobody is a page that does not exist.
+        if (failed) navigate("/", { replace: true });
+        else setNotFound(true);
         return;
       }
 
@@ -136,6 +144,8 @@ const CreatorSiteByUsername = () => {
   if (isHandle) {
     return <HandleResolver mode="handle" />;
   }
+
+  if (notFound) return <NotFound />;
 
   if (loading) {
     return (

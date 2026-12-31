@@ -138,6 +138,7 @@ const NewYear = lazy(() => import("./pages/NewYear"));
 const KrePay = lazy(() => import("./pages/KrePay"));
 const CreativePassport = lazy(() => import("./pages/CreativePassport"));
 const PublicPricing = lazy(() => import("./pages/Pricing"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 const ClaimProfile = lazy(() => import("./pages/ClaimProfile"));
 const Claim = lazy(() => import("./pages/Claim"));
 const ExternalListing = lazy(() => import("./pages/ExternalListing"));
@@ -279,15 +280,6 @@ const MatchRoute = () => {
   const { user, loading } = useAuth();
   if (loading) return <LoadingFallback />;
   return user ? <Match /> : <MatchPublic />;
-};
-
-// Catch-all: authenticated users go to mode-aware home
-const CatchAllRedirect = () => {
-  const { user } = useAuth();
-  if (!user) return <Navigate to="/" replace />;
-  let mode = "create";
-  try { mode = localStorage.getItem("thrivein-nav-mode") || "create"; } catch {}
-  return <Navigate to={mode === "work" ? ROUTES.studio : "/"} replace />;
 };
 
 // /studio/:projectId is one address for two things. A project id (a UUID) opens the signed-in project workspace; anything else is the token of a
@@ -654,8 +646,8 @@ const AppContent = () => {
             {/* Vanity URL for creator sites — must be before catch-all */}
             <Route path="/:username" element={<CreatorSiteByUsername />} />
 
-            {/* 404 - Catch all: redirect to main app */}
-            <Route path="*" element={<CatchAllRedirect />} />
+            {/* An address that is not a page says so (a creator's /:username without a match shows the same page). */}
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
         </SharedFooterProvider>

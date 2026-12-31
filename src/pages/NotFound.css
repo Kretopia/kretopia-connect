@@ -1,0 +1,24 @@
+/* Page not found: one screen. Kreto, unsure, stands where the zero would be. */
+/* The page has one header, the centred logo: the navigation bars step aside, as they do on a creator's own site. */
+body:has(.k-404) nav{display:none}
+.k-404{display:flex;flex-direction:column;min-height:max(36rem,100svh);overflow:hidden}
+.k-404__header{display:flex;align-items:center;justify-content:center;flex:none;min-height:var(--header-height);padding:env(safe-area-inset-top) var(--page-gutter) 0;border-bottom:1px solid hsl(var(--border)/.5)}
+.k-404__body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:var(--space-8) var(--page-gutter) var(--space-12);text-align:center}
+.k-404__sign{--d:clamp(9rem,min(24vw,34svh),19rem);display:flex;align-items:center;justify-content:center;margin-bottom:var(--space-5);user-select:none}
+.k-404__digit{font-size:var(--d);font-weight:700;line-height:.86;letter-spacing:-.05em;color:transparent;-webkit-background-clip:text;background-clip:text;padding-inline:.04em}
+.k-404__digit--start{background-image:linear-gradient(135deg,var(--k-t-1),var(--k-t-2))}
+.k-404__digit--end{background-image:linear-gradient(135deg,var(--k-g-3),var(--k-t-4))}
+.k-404__kreto{position:relative;z-index:1;width:auto;height:calc(var(--d)*1.02);margin-inline:calc(var(--d)*-.055) calc(var(--d)*-.085);transform-origin:50% 100%;animation:k-404-look 5s ease-in-out infinite}
+@keyframes k-404-look{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
+.k-404 .landing-eyebrow{margin-bottom:var(--space-3)}
+.k-404 .kt-sub{margin-top:var(--space-4);text-wrap:balance}
+.k-404 .kt-actions{justify-content:center;margin-top:var(--space-6)}
+@media (max-width:480px){.k-404 .kt-actions{width:100%}.k-404 .kt-actions>a{flex:1 1 100%;width:100%}}
+/* The current button design of the public site (owner, 2026-12-30): neutral glass, no pink, 11px corners. The app's shared buttons still
+   wear the earlier pink glass, so it is scoped to this page. */
+.k-404 .kt-actions>a{border-radius:.6875rem}
+.k-404 .glass-cta{--btn-glass-accent:var(--btn-glass-neutral-tint);--btn-glass-bg-1:rgba(var(--btn-glass-neutral-tint),.07);--btn-glass-bg-2:rgba(var(--btn-glass-neutral-tint),.02);--btn-glass-border:rgba(var(--btn-glass-neutral-tint),.14);-webkit-backdrop-filter:blur(14px) saturate(.3);backdrop-filter:blur(14px) saturate(.3)}
+.k-404 .glass-cta,.k-404 .glass-cta:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 16px 40px -28px rgba(0,0,0,.4)}
+:root:not(.dark) .k-404 .glass-cta,:root:not(.dark) .k-404 .glass-cta:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.68),0 16px 40px -28px rgba(18,18,23,.3)}
+.k-404 .glass-cta:hover{border-color:rgba(var(--btn-glass-neutral-tint),.38)}
+.k-404 .glass-cta:focus-visible{box-shadow:0 0 0 2px hsl(var(--background)),0 0 0 4px hsl(var(--ring))}
