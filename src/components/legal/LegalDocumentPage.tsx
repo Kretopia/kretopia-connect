@@ -84,51 +84,6 @@ interface LegalDocumentPageProps {
  * only lays it out: an index of its sections, then each section as a numbered row, then the three legal pages.
  */
 
-const LEGAL_PUBLIC_TUTORIALS: Record<string, { title: string; body: string }[]> = {
-  terms: [
-    {
-      title: "Find a section",
-      body: "Use the document index to navigate directly to the relevant section."
-    },
-    {
-      title: "Read the terms",
-      body: "Review each numbered section and its complete text."
-    },
-    {
-      title: "Check related information",
-      body: "Consult the update information and links to related policies."
-    }
-  ],
-  privacy: [
-    {
-      title: "Find a topic",
-      body: "Use the section index to locate the information you need."
-    },
-    {
-      title: "Read the policy",
-      body: "Review the full text describing Kretopia's handling of information."
-    },
-    {
-      title: "Explore related documents",
-      body: "Use the links at the bottom to access other public policies."
-    }
-  ],
-  community: [
-    {
-      title: "Explore the guidelines",
-      body: "Choose a topic from the section index."
-    },
-    {
-      title: "Understand expectations",
-      body: "Read the complete guidelines for participation and collaboration."
-    },
-    {
-      title: "Review related policies",
-      body: "Continue to the Terms of Service or Privacy Policy when needed."
-    }
-  ]
-};
-
 export function LegalDocumentPage({ doc, scene, after }: LegalDocumentPageProps) {
   const { hash } = useLocation();
 
@@ -148,9 +103,7 @@ export function LegalDocumentPage({ doc, scene, after }: LegalDocumentPageProps)
   return (
     <div className="min-h-screen bg-background">
       <SEO title={`${doc.name} — Kretopia`} description={doc.seoDescription} />
-      <FeaturePageHeader eyebrow={doc.name} title={doc.title} accentTitle={doc.accentTitle} subtitle={doc.subtitle}
-        tutorial={{ featureKey: `public-${doc.slug}`, label: `How to navigate ${doc.name}`, steps: LEGAL_PUBLIC_TUTORIALS[doc.slug] ?? [] }}
-      />
+      <FeaturePageHeader eyebrow={doc.name} title={doc.title} accentTitle={doc.accentTitle} subtitle={doc.subtitle} />
 
       <StudioFeatureShell>
         <WrappedShell
