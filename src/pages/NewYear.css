@@ -1,0 +1,68 @@
+/* The New Year page: one screen between the site header and footer. The scene (Earth, stars, fireworks) sits behind the title and the timer. */
+.kt-nyp{--edge:clamp(1rem,4vw,4.5rem);--inset:clamp(1rem,3.6svh,2.75rem);position:relative;overflow:hidden;min-height:max(34rem,calc(100svh - 4.5rem));background:hsl(var(--background));color:hsl(var(--foreground))}
+.kt-nyp__scene{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 90%,color-mix(in srgb,var(--k-g-1) 14%,transparent),transparent 67%)}
+.dark .kt-nyp__scene{background:hsl(var(--background))}
+.kt-nyp__planet{position:absolute;width:max(100%,136svh);height:100%;left:50%;translate:-50% 0;max-width:none;object-fit:cover;
+  /* Daylight fades the night sky of the Earth artwork along its curve. */
+  mask-image:radial-gradient(ellipse 90% 120% at 50% 191%,black 100%,color-mix(in srgb,black 80%,transparent) 101.6%,color-mix(in srgb,black 26%,transparent) 104.8%,color-mix(in srgb,black 7%,transparent) 108%,transparent 115%)}
+.dark .kt-nyp__planet{mask-image:none}
+/* Stars and sparks stay clear of the title, the timer and the local time. */
+.kt-nyp__sky{position:absolute;inset:0;width:100%;height:100%;--title-area:32% 20% at 50% 24%;--greeting-area:30% 25% at 50% 41%;
+  mask-image:radial-gradient(ellipse var(--title-area),transparent 82%,black),linear-gradient(black 28%,color-mix(in srgb,black 6%,transparent) 34% 55%,black 64%);
+  mask-composite:intersect}
+.kt-nyp[data-celebrating] .kt-nyp__sky{mask-image:radial-gradient(ellipse var(--greeting-area),transparent 82%,black)}
+
+.kt-nyp__controls{position:absolute;z-index:1;top:var(--inset);right:var(--edge);display:flex;gap:.625rem}
+.kt-nyp__display{position:absolute;top:41%;left:50%;translate:-50% -50%;width:100%;text-align:center}
+.kt-nyp__title{margin:0;font-size:clamp(1.75rem,min(4.7vw,7.5svh),5.25rem);line-height:1.15;font-weight:600;letter-spacing:-.052em}
+.kt-nyp__year{padding-inline-end:.04em}
+.kt-nyp[data-celebrating] .kt-nyp__year{display:block;margin-inline:auto;width:fit-content;font-size:3em;font-weight:700;letter-spacing:-.035em;line-height:1.07}
+
+.kt-nyp__timer{--digits:min(11vw,18svh,13rem);display:flex;justify-content:center;align-items:flex-start;margin-top:clamp(1.25rem,4svh,3.25rem)}
+.kt-nyp__timer[data-long]{--digits:min(10.25vw,18svh,13rem)}
+.kt-nyp__group{display:flex;align-items:flex-start}
+.kt-nyp__unit{display:grid;justify-items:center;width:calc(1.43*var(--digits));gap:clamp(.5rem,1.5svh,1.25rem);font-size:clamp(.875rem,min(1.45vw,2.4svh),1.5rem);font-weight:500;color:hsl(var(--foreground)/.76)}
+.kt-nyp__timer[data-long] .kt-nyp__group:first-child .kt-nyp__unit{width:calc(1.95*var(--digits))}
+.kt-nyp__number{display:flex;justify-content:center;color:hsl(var(--foreground));font-size:var(--digits);font-weight:500;line-height:1;font-variant-numeric:tabular-nums lining-nums}
+.kt-nyp__number span{width:.6em;text-align:center}
+.kt-nyp__colon{font-size:var(--digits);height:1em;width:.55em;display:grid;gap:.19em;place-content:center;color:var(--k-t-1)}
+.kt-nyp__group:nth-child(3) .kt-nyp__colon{color:var(--k-t-2)}
+.kt-nyp__group:nth-child(4) .kt-nyp__colon{color:var(--k-g-3)}
+.kt-nyp__colon::before,.kt-nyp__colon::after{content:"";width:.077em;height:.077em;border-radius:50%;background:currentColor;box-shadow:0 0 .18em color-mix(in srgb,currentColor 55%,transparent)}
+.kt-nyp__zone{display:flex;align-items:center;justify-content:center;gap:.625rem;margin:clamp(1.625rem,5.7svh,4rem) 0 0;font-size:clamp(.875rem,1.12vw,1.125rem);font-weight:500;color:hsl(var(--foreground)/.78)}
+.kt-nyp__dot{width:.22em;height:.22em;border-radius:50%;background:currentColor;opacity:.65}
+.kt-nyp__action{position:absolute;left:50%;bottom:max(calc(var(--inset) + .5rem),env(safe-area-inset-bottom));translate:-50% 0;white-space:nowrap}
+
+/* The film: the whole window, never cropped. It is always dark, whatever the page theme. */
+.kt-nyf-open{overflow:hidden}
+.kt-nyf{position:fixed;inset:0;z-index:100;display:grid;place-items:center;overflow:hidden;background:#090a0e;color:hsl(var(--foreground));animation:kt-nyf-in .35s ease-out both}
+.kt-nyf[hidden]{display:none}
+@keyframes kt-nyf-in{from{opacity:0}to{opacity:1}}
+.kt-nyf__video{display:block;width:100%;height:100%;max-height:100%;object-fit:contain;background:#090a0e}
+.kt-nyf__bar{position:absolute;z-index:2;inset:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) auto max(1rem,env(safe-area-inset-left));display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;pointer-events:none}
+.kt-nyf__bar>*{pointer-events:auto;background:hsl(var(--background)/.82)}
+.kt-nyf__notice{position:absolute;z-index:3;top:50%;left:50%;translate:-50% -50%;display:flex;flex-direction:column;align-items:center;gap:.75rem;text-align:center;max-width:min(90%,32rem);width:max-content;padding:1.5rem;border-radius:var(--radius-control);background:hsl(var(--background)/.92);box-shadow:0 8px 36px hsl(var(--background)/.5)}
+.kt-nyf__notice p{margin:0}
+
+@media (max-width:720px){
+  .kt-nyp__sky{--title-area:58% 10% at 50% 32%;--greeting-area:57% 25% at 50% 43%}
+  .kt-nyp__title{font-size:min(8.8vw,8.5svh)}
+  .kt-nyp__display{top:43%}
+  .kt-nyp__timer{--digits:min(12.4vw,16svh);margin-top:4svh}
+  .kt-nyp__timer[data-long]{--digits:min(11.6vw,16svh)}
+  .kt-nyp__unit{font-size:clamp(.75rem,3.3vw,1rem);gap:.625rem}
+  .kt-nyp__zone{margin-top:5svh}
+  .kt-nyp__colon::before,.kt-nyp__colon::after{width:.096em;height:.096em}
+  .kt-nyp__planet{width:max(135%,100svh)}
+}
+@media (max-width:480px){.kt-nyf__bar{gap:.5rem}.kt-nyf__bar>*{padding-inline:.75rem}}
+@media (max-height:560px){
+  .kt-nyp{--inset:.75rem;min-height:21rem}
+  .kt-nyp__display{top:46%}
+  .kt-nyp__title{font-size:min(7svh,7.5vw)}
+  .kt-nyp__timer,.kt-nyp__timer[data-long]{--digits:min(15svh,11vw);margin-top:2svh}
+  .kt-nyp__unit{gap:.25rem;font-size:.75rem}
+  .kt-nyp__zone{margin-top:2.5svh;font-size:.8125rem}
+}
+@media (prefers-reduced-motion:reduce){.kt-nyf{animation:none}}
+@media (forced-colors:active){.kt-nyp__scene{display:none}}
