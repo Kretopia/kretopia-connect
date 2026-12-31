@@ -3,6 +3,9 @@ export const FILM_YEAR = 2027;
 
 /** Midnight at the start of 2027 in the visitor's own time zone: everyone counts down to their own New Year. */
 export const NEW_YEAR_AT = new Date(2027, 0, 1, 0, 0, 0).getTime();
+/** The New Year Kreto replaces the hero drawing on 31 December and 1 January only (the visitor's own days), so the Christmas drawing keeps its own days. */
+export const NEW_YEAR_PARTY_FROM = new Date(2026, 11, 31, 0, 0, 0).getTime();
+export const NEW_YEAR_PARTY_UNTIL = new Date(2027, 0, 2, 0, 0, 0).getTime();
 /** The strip goes away a week into the year. */
 export const NEW_YEAR_STRIP_UNTIL = new Date(2027, 0, 8, 0, 0, 0).getTime();
 

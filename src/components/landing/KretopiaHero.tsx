@@ -98,7 +98,7 @@ import kretoArmUrl from "@/assets/brand/kreto/hero-wave-hd-arm.webp";
 import christmasBodyUrl from "@/assets/brand/kreto/christmas-wave-body.webp";
 import christmasArmUrl from "@/assets/brand/kreto/christmas-wave-arm.webp";
 import newYearPartyUrl from "@/assets/brand/kreto/kreto-new-year-party.webp";
-import { NEW_YEAR_STRIP_UNTIL } from "@/components/newyear/clock";
+import { NEW_YEAR_PARTY_FROM, NEW_YEAR_PARTY_UNTIL } from "@/components/newyear/clock";
 
 /* -------------------------------------------------------------------------- */
 /*  Kreto mascot — the official 3D render, waving: still body, waving hand     */
@@ -137,7 +137,7 @@ const CHRISTMAS: KretoArt = {
 };
 
 /** The New Year Kreto (party hat, popper, waving) is one picture with no separate forearm: he turns toward the pointer like the others but does not wave
- *  (`armUrl` is empty). Same box, same helmet size; shown for as long as the New Year strip is up. */
+ *  (`armUrl` is empty). Same box, same helmet size; shown on 31 December and 1 January only. */
 const NEW_YEAR: KretoArt = {
   bodyUrl: newYearPartyUrl, armUrl: "", w: 820, h: 1093,
   arm: { x: 0, y: 0, w: 0, h: 0, pivotX: 0, pivotY: 0 },
@@ -364,7 +364,7 @@ export const KretopiaHero = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [christmas] = useState(() => isChristmasKretoOn());
   // The New Year Kreto stays as long as the New Year strip does.
-  const [newYear] = useState(() => Date.now() < NEW_YEAR_STRIP_UNTIL);
+  const [newYear] = useState(() => { const now = Date.now(); return now >= NEW_YEAR_PARTY_FROM && now < NEW_YEAR_PARTY_UNTIL; });
 
   // Pause the sky in place and stop the prompt timer while the hero is out of view.
   useEffect(() => {
