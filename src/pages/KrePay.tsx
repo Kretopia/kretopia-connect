@@ -21,8 +21,8 @@ interface Item {
 const INTRO = "Create invoices, share payment links where available and keep your payment records organised around your creative work.";
 
 // The same sample invoices appear in the tool previews, the workflow and the activity panel.
-const OUTSTANDING = { name: "Creative direction", amount: "£1,250", status: "Awaiting payment" };
-const CONFIRMED = { name: "Brand identity", amount: "£850", status: "Confirmed by provider", receipt: "Receipt available" };
+const OUTSTANDING = { name: "Creative direction", amount: "$1,250", status: "Awaiting payment" };
+const CONFIRMED = { name: "Brand identity", amount: "$850", status: "Confirmed by provider", receipt: "Receipt available" };
 
 const TOOLS = [
   { icon: "file", name: "Invoices", text: "Create invoices that identify your work and the amount due.",
@@ -46,10 +46,10 @@ const ACTIVITY = [
     entries: [
       { ...OUTSTANDING, kind: "Invoice", icon: "timeline", extra: "Payment link shared" },
       { ...CONFIRMED, kind: "Invoice", icon: "success", extra: CONFIRMED.receipt },
-      { name: "Sound design", kind: "Invoice", amount: "£420", status: "Payment reported", icon: "timeline", extra: "Awaiting provider confirmation" },
+      { name: "Sound design", kind: "Invoice", amount: "$420", status: "Payment reported", icon: "timeline", extra: "Awaiting provider confirmation" },
     ],
   },
-  { group: "Expenses", entries: [{ name: "Studio rental", kind: "Expense", amount: "£120", status: "Recorded", icon: "file", extra: "Receipt available" }] },
+  { group: "Expenses", entries: [{ name: "Studio rental", kind: "Expense", amount: "$120", status: "Recorded", icon: "file", extra: "Receipt available" }] },
 ] as const;
 
 const PAYOUTS: Item[] = [
@@ -89,7 +89,7 @@ const KrePay = () => {
       <div className="kt">
         <section className="kt-sec kt-after-hero" id="tools" aria-labelledby="tools-title">
           <div className="kt-wrap">
-            <SectionHead id="tools-title" eyebrow="I — Get Paid" title="From invoice" accent="to proof of payment." side="Request payment, share the relevant payment information with your client and keep a clear record of what happens next." />
+            <SectionHead id="tools-title" eyebrow="I — Get paid" title="From invoice" accent="to proof of payment." side="Request payment, share the relevant payment information with your client and keep a clear record of what happens next." />
             <ul className="kt-kp-tools">
               {TOOLS.map((tool) => (
                 <li key={tool.name}>
@@ -114,7 +114,7 @@ const KrePay = () => {
 
         <section className="kt-sec" id="how" aria-labelledby="how-title">
           <div className="kt-wrap">
-            <SectionHead id="how-title" eyebrow="II — How It Works" title="Four steps." accent="One clear trail." />
+            <SectionHead id="how-title" eyebrow="II — How it works" title="Four steps." accent="One clear trail." />
             <div ref={trail.ref}>
               <ol className="kt-tl kt-tl--4 kt-tl--live" style={{ "--prog": trail.step < 0 ? 0 : trail.step / (STEPS.length - 1) } as CSSProperties}>
                 {STEPS.map((step, index) => (
@@ -213,7 +213,7 @@ const KrePay = () => {
               <p>Illustrative preview. Availability, fees and payout details are shown in KrePay.</p>
             </figure>
             <div>
-              <SectionHead id="payouts-title" eyebrow="IV — Payouts and Fees" title="Your work." accent="Your payment preferences." />
+              <SectionHead id="payouts-title" eyebrow="IV — Payouts and fees" title="Your work." accent="Your payment preferences." />
               <p className="kt-sub">Review the payment methods, payout information and applicable fees available for your account.</p>
               <p className="kt-kp-note">Stripe processes card payments. Kretopia does not hold or guarantee payments.</p>
             </div>
@@ -224,7 +224,7 @@ const KrePay = () => {
           <div className="kt-wrap">
             <SectionHead
               id="continuity-title"
-              eyebrow="V — Creative Work"
+              eyebrow="V — Creative work"
               title="Three tools."
               accent="One creative account."
               side="Studio, KrePay and your Creative Passport each have their own role within your creative journey."
