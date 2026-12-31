@@ -5,7 +5,7 @@
 .kf-note{display:inline-flex;align-items:center;gap:var(--space-2)}
 .kf-stage{position:relative;padding:var(--space-8) clamp(var(--space-4),4vw,var(--space-12))}
 .kf-eb{font:700 .625rem/1 ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:hsl(var(--muted-foreground))}
-.kf-chip{display:inline-flex;align-items:center;gap:var(--space-1);padding:.25rem .5rem;border:1px solid hsl(var(--border));border-radius:var(--radius-field);background:hsl(var(--muted)/.5);font-size:.625rem;font-weight:700;letter-spacing:.025em;color:hsl(var(--muted-foreground))}
+.kf-chip{display:inline-flex;align-items:center;gap:var(--space-1);padding:.25rem .5rem;border:1px solid hsl(var(--border));border-radius:calc(var(--radius) - 4px);background:hsl(var(--muted)/.5);font-size:.625rem;font-weight:700;letter-spacing:.025em;color:hsl(var(--muted-foreground))}
 .kf-alt,.kf-hz,.kf-v,.kf-mx,.kf-cols,.kf-tbl,.kf-slim,.kf-loop-list{list-style:none;margin:0;padding:0}
 /* node: the site's outline button; the chosen one is raised on the card surface */
 .kf-panel .kf-n{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:var(--space-3);width:100%;min-width:0;height:auto;min-height:3.5rem;padding:var(--space-3) var(--space-4);white-space:normal;text-align:left}
@@ -13,7 +13,7 @@
 .kf-n b{display:block;font-size:.9375rem;font-weight:700;letter-spacing:-.02em}
 .kf-n small{display:block;font-size:.75rem;font-weight:400;color:hsl(var(--muted-foreground));line-height:1.35}
 .kf-desc{display:block;margin-top:var(--space-2);font-size:.8125rem;font-weight:400;color:hsl(var(--muted-foreground));line-height:1.4}
-.kf-ico{display:grid;place-items:center;flex:none;width:2.25rem;height:2.25rem;border:1px solid hsl(var(--border));border-radius:var(--radius-field);color:hsl(var(--foreground))}
+.kf-ico{display:grid;place-items:center;flex:none;width:2.25rem;height:2.25rem;border:1px solid hsl(var(--border));border-radius:calc(var(--radius) - 4px);color:hsl(var(--foreground))}
 .kf-num{margin-left:auto;font:700 .625rem/1 ui-monospace,monospace;letter-spacing:.1em;color:hsl(var(--muted-foreground))}
 .kf-panel .kf-n.is-on{border-color:hsl(var(--foreground)/.5);background:hsl(var(--background))}
 .kf-panel .kf-n.is-on .kf-ico{border-color:hsl(var(--foreground))}
@@ -66,7 +66,7 @@
 /* compact */
 .kf-slim{display:grid;gap:var(--space-2);max-width:30rem;margin-inline:auto}
 .kf-slim>li{display:flex;align-items:center;gap:var(--space-3)}
-.kf-slim>li>.kf-n{flex:1;border-radius:var(--radius-field);padding:var(--space-2) var(--space-4)}
+.kf-slim>li>.kf-n{flex:1;border-radius:calc(var(--radius) - 4px);padding:var(--space-2) var(--space-4)}
 /* detail */
 .kf-ins{display:grid;gap:var(--space-4);padding:var(--space-6);border-top:1px solid hsl(var(--border));background:hsl(var(--background)/.4)}
 .kf-ins h3{font-size:1.5rem;font-weight:700;letter-spacing:-.025em}
@@ -87,6 +87,5 @@
 }
 
 .kf-dot.plain{width:.625rem;height:.625rem}
-/* position counter and play button in the bar */
-.kf-position{font-variant-numeric:tabular-nums;color:hsl(var(--muted-foreground))}
+/* the play button sits in the bar */
 .kf-bar .kf-note{gap:var(--space-3)}

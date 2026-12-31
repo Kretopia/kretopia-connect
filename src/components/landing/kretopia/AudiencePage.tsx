@@ -2,6 +2,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { FeaturePageHeader } from "@/components/public/PublicPageHeader";
 import { GlassCta, JOIN_LABEL, JoinCta, OutlineCta } from "@/components/public/PublicCta";
+import { Showcase, type FlowStep } from "@/components/flows";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { useHashScroll } from "@/hooks/useHashScroll";
 import { ClosingCta, type ClosingCtaProps } from "./ClosingCta";
@@ -43,6 +44,8 @@ export interface AudienceStep {
 export interface AudiencePageProps {
   hero: Heading & { text: string; primary: Action; secondary: Action };
   journey: Heading & { side: string; steps: AudienceStep[] };
+  /** After the journey: the spaces around one hub, used as a design (no order, no counter). Optional. */
+  longRun?: Heading & { side: string } & ({ content: ReactNode } | { label: string; hub?: number; steps: FlowStep[] });
   closing: ClosingCtaProps;
 }
 
@@ -51,7 +54,7 @@ const NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 const Cta = ({ label, to }: Action) => (label === JOIN_LABEL ? <JoinCta to={to} /> : <GlassCta to={to}>{label}</GlassCta>);
 
 /** A journey stage is a secondary action: only Join Kretopia carries the primary weight. */
-const StepCta = ({ label, to }: Action) => (label === JOIN_LABEL ? <JoinCta to={to} /> : <GlassCta to={to}>{label}</GlassCta>);
+const StepCta = ({ label, to }: Action) => (label === JOIN_LABEL ? <JoinCta to={to} /> : <OutlineCta to={to}>{label}</OutlineCta>);
 
 /**
  * Drives the vertical timeline from the scroll position, without taking the scroll over:
@@ -134,7 +137,7 @@ const Actions = ({ primary, secondary }: { primary: Action; secondary: Action })
   </div>
 );
 
-export const AudiencePage = ({ hero, journey, closing }: AudiencePageProps) => {
+export const AudiencePage = ({ hero, journey, longRun, closing }: AudiencePageProps) => {
   useHashScroll();
   const list = useRef<HTMLOListElement>(null);
   useJourneyMotion(list);
@@ -179,6 +182,16 @@ export const AudiencePage = ({ hero, journey, closing }: AudiencePageProps) => {
           </ol>
         </div>
       </section>
+
+
+      {longRun && (
+        <section id="long-run" className="kt-sec" aria-labelledby="long-run-title">
+          <div className="kt-wrap">
+            <SectionHead id="long-run-title" eyebrow={longRun.eyebrow} title={longRun.title} accent={longRun.accent} side={longRun.side} />
+            {"content" in longRun ? longRun.content : <Showcase label={longRun.label} title={longRun.label} steps={longRun.steps} layout="loop" hub={longRun.hub ?? 0} unit="spaces" actionLabel="What you do" outcomeLabel="Good to know" />}
+          </div>
+        </section>
+      )}
 
       <ClosingCta {...closing} />
       </div>

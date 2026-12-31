@@ -51,13 +51,11 @@
 .k-contact__form-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; margin-top: 26px; }
 .k-contact__disclaimer { flex: 1 1 200px; max-width: 280px; color: hsl(var(--muted-foreground)); font-size: .75rem; line-height: 1.6; }
 .k-contact__aside { min-width: 0; padding-top: 8px; }
-.k-contact__routes { margin-top: 26px; border-top: 1px solid hsl(var(--border)); }
-.k-contact__route { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding-block: 22px; border-bottom: 1px solid hsl(var(--border)); text-align: left; }
+.k-contact__routes { display: grid; gap: var(--space-2); margin-top: var(--space-6); }
+.k-contact__routes .k-contact__route { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-3); width: 100%; padding-inline: var(--space-4); text-align: left; }
 .k-contact__route > svg { color: hsl(var(--muted-foreground)); }
-.k-contact__route strong { display: block; font-size: 1rem; font-weight: 500; }
-.k-contact__route span span { display: block; margin-top: 6px; font-size: .875rem; line-height: 1.6; color: hsl(var(--muted-foreground)); }
-.k-contact__route:hover strong { text-decoration: underline; text-underline-offset: 4px; }
-.k-contact__route:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 4px; }
+.k-contact__route strong { display: block; font-size: 1rem; font-weight: 600; }
+.k-contact__route span span { font-weight: 400; display: block; margin-top: 6px; font-size: .875rem; line-height: 1.6; color: hsl(var(--muted-foreground)); }
 .k-contact__aside-note { font-size: .875rem; margin-top: 24px; }
 .k-contact__preview-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
 @media (max-width: 1023px) {
@@ -98,7 +96,6 @@
 .k-contact__steps li{display:flex;align-items:center;gap:var(--space-2);counter-increment:step}
 .k-contact__steps li::before{content:counter(step);display:grid;place-items:center;width:1.5rem;height:1.5rem;border:1px solid hsl(var(--foreground)/.3);border-radius:50%;font-size:var(--text-small);font-weight:700}
 .k-contact__route[aria-pressed="true"]{border-color:hsl(var(--foreground)/.5);background:hsl(var(--secondary))}
-.k-contact__route:focus-visible{outline:2px solid hsl(var(--ring));outline-offset:2px}
 
 /* Topic: a compact selector on small screens; on wide screens the list beside the form selects, and this line reflects it. */
 .k-contact__topic-field{display:flex;flex-direction:column;gap:10px;margin-bottom:22px}
@@ -113,9 +110,6 @@
 .k-contact__field-note{margin:0}
 .k-contact__field input:focus-visible,.k-contact__field textarea:focus-visible{outline-offset:2px}
 .k-contact__steps li:not(:last-child)::after{content:"→";margin-left:var(--space-2);color:hsl(var(--muted-foreground))}
-.k-contact__route{min-height:44px}
-.k-contact__route:hover{background:hsl(var(--secondary)/.6)}
-.k-contact__route:hover strong{text-decoration:none}
 .k-contact__mark{display:grid;place-items:center;width:1.25rem;height:1.25rem;border:1px solid hsl(var(--border));border-radius:9999px;color:hsl(var(--background))}
 .k-contact__route[aria-pressed="true"] .k-contact__mark{background:hsl(var(--foreground));border-color:hsl(var(--foreground))}
 /* Direct contact. */

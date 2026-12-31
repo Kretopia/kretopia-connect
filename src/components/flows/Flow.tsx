@@ -47,8 +47,7 @@ const Node = ({ step, index, selected, select, tall, hideNumber, ordered = true,
   <OutlineCtaButton
     data-step={index}
     className={cn("kf-n justify-start", selected && "is-on", tall && "tall", className)}
-    aria-current={ordered && selected ? "step" : undefined}
-    aria-pressed={ordered ? undefined : selected}
+    aria-current={selected ? (ordered ? "step" : "true") : undefined}
     tabIndex={selected ? 0 : -1}
     onClick={() => select(index)}
   >
@@ -184,8 +183,7 @@ const Table = (p: LayoutProps) => (
         <OutlineCtaButton
           data-step={i}
           className={cn("kf-n kf-tr", p.selected === i && "is-on")}
-          aria-current={p.numbered && p.selected === i ? "step" : undefined}
-          aria-pressed={p.numbered ? undefined : p.selected === i}
+          aria-current={p.selected === i ? (p.numbered ? "step" : "true") : undefined}
           tabIndex={p.selected === i ? 0 : -1}
           onClick={() => p.select(i)}
         >
@@ -267,8 +265,6 @@ export const Flow = ({ label, title, steps, layout = "alternating", hub = 0, not
   const step = steps[selected];
   const stage = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const prevButton = useRef<HTMLButtonElement>(null);
-  const nextButton = useRef<HTMLButtonElement>(null);
   const last = steps.length - 1;
   const canPlay = playback && numbered && last > 0;
   const [playing, setPlaying] = useState(false);
@@ -307,14 +303,9 @@ export const Flow = ({ label, title, steps, layout = "alternating", hub = 0, not
     setPlaying(true);
   };
 
-  /** Previous and Next keep focus on the pager: at an end, it moves to the button that is still enabled. */
-  const go = (to: number) => {
-    setSelected(to);
-    setPlaying(false);
-    requestAnimationFrame(() => (to === 0 ? nextButton : to === last ? prevButton : null)?.current?.focus());
-  };
 
   const select = (i: number, focus = false) => {
+    setPlaying(false);
     setSelected(i);
     if (focus) requestAnimationFrame(() => stage.current?.querySelector<HTMLElement>(`[data-step="${i}"]`)?.focus());
   };
@@ -332,16 +323,10 @@ export const Flow = ({ label, title, steps, layout = "alternating", hub = 0, not
       <div className="kf-bar">
         <strong>{title}</strong>
         <span className="kf-note">
-          {numbered ? (
-            <span className="kf-position">
-              Step {selected + 1} of {steps.length}
+          {(numbered || unit) && (
+            <span>
+              {steps.length} {unit ?? "steps"}
             </span>
-          ) : (
-            unit !== undefined && (
-              <span>
-                {steps.length} {unit}
-              </span>
-            )
           )}
           {note}
           {canPlay && (
@@ -385,11 +370,11 @@ export const Flow = ({ label, title, steps, layout = "alternating", hub = 0, not
           {step.access && <Chip access={step.access} />}
           {pager && (
             <>
-          <OutlineCtaButton ref={prevButton} disabled={selected === 0} onClick={() => go(selected - 1)}>
+          <OutlineCtaButton disabled={selected === 0} onClick={() => select(selected - 1, true)}>
             <KretopiaIcon name="arrow-left" size={16} />
             Previous
           </OutlineCtaButton>
-          <GlassCtaButton ref={nextButton} disabled={selected === last} onClick={() => go(selected + 1)}>
+          <GlassCtaButton disabled={selected === last} onClick={() => select(selected + 1, true)}>
             Next step
           </GlassCtaButton>
             </>

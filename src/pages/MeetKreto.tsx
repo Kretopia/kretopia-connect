@@ -5,6 +5,7 @@ import { SEO } from "@/components/SEO";
 import { ClosingCta } from "@/components/landing/kretopia/ClosingCta";
 import { KretoPerspectives } from "@/components/brand/kreto-perspectives/KretoPerspectives";
 import { SectionHead } from "@/components/landing/kretopia/SectionHead";
+import { KretoChatWindow } from "@/components/landing/kretopia/KretoMoveStack";
 import { KretopiaIcon, type KretopiaIconName } from "@/components/pricing/KretopiaIcon";
 import { GlassCta, JOIN_LABEL, OutlineCta } from "@/components/public/PublicCta";
 import { useHashScroll } from "@/hooks/useHashScroll";
@@ -192,27 +193,26 @@ const MeetKreto = () => {
                 Daily Kreto Talk time depends on your plan. <Link to="/pricing" className="underline underline-offset-4 hover:text-foreground">See plans</Link>
               </p>
             </div>
-            <figure className="kt-chat" id="kreto-demo" aria-live="polite" aria-atomic="true">
-              <figcaption>
-                <strong>Kreto</strong>
-                <span>Example · {demo.name}</span>
-              </figcaption>
-              <div className="kt-chat-body" key={demo.name}>
-                <p className="kt-msg kt-msg--you">{demo.request}</p>
-                <div className="kt-msg kt-msg--kreto">
-                  <p>{demo.lead}</p>
-                  {demo.list ? (
-                    <ul className="kt-chat-list">
-                      {demo.draft.map((line) => <li key={line}>{line}</li>)}
-                    </ul>
-                  ) : (
-                    <blockquote>{demo.draft[0]}</blockquote>
-                  )}
-                  <p className="kt-chat-state"><KretopiaIcon name="info" /> {demo.review}</p>
+            <div id="kreto-demo" className="kt-demo" aria-live="polite" aria-atomic="true">
+              <KretoChatWindow label={`Kreto chat, example: ${demo.name}`} className="kt-demo-window">
+                <div className="kt-chat-body" key={demo.name}>
+                  <p className="kt-chat-tag">Example · {demo.name}</p>
+                  <p className="kt-msg kt-msg--you">{demo.request}</p>
+                  <div className="kt-msg kt-msg--kreto">
+                    <p>{demo.lead}</p>
+                    {demo.list ? (
+                      <ul className="kt-chat-list">
+                        {demo.draft.map((line) => <li key={line}>{line}</li>)}
+                      </ul>
+                    ) : (
+                      <blockquote>{demo.draft[0]}</blockquote>
+                    )}
+                    <p className="kt-chat-state"><KretopiaIcon name="info" /> {demo.review}</p>
+                  </div>
                 </div>
-              </div>
-              <p className="kt-chat-note">Illustrative conversation — no live AI response or external action.</p>
-            </figure>
+              </KretoChatWindow>
+              <p className="kt-chat-note">Illustrative conversation. No live AI response or external action.</p>
+            </div>
           </div>
         </section>
 
