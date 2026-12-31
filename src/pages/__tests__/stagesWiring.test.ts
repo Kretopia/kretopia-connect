@@ -16,7 +16,9 @@ describe("Stages wiring", () => {
     // Every retired address (/circle, /soundstages, /events/backstage, crew links under /circle/:id) goes through the one legacy map.
     expect(app).toContain("LEGACY_ROUTE_PATTERNS.map");
     expect(app).not.toContain("CircleToCrewRedirect");
-    expect(app).toContain('<Route path="/match" element={<Match />} />');
+    // /match: a visitor gets the public Match page, a member keeps the Match workspace.
+    expect(app).toContain('<Route path="/match" element={<MatchRoute />} />');
+    expect(app).toContain("return user ? <Match /> : <MatchPublic />;");
   });
 
   it("the two pages Stages replaced are gone and nothing imports them", () => {
