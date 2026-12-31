@@ -82,11 +82,26 @@ const ForCreatives = () => {
           secondary: { label: "Explore your journey", to: "#journey" },
         }}
         journey={{
-          eyebrow: "Your journey, connected",
+          eyebrow: "I — Your journey, connected",
           title: "Your creative journey.",
           accent: "Connected at every step.",
           side: "From the work you do today to the opportunities you pursue tomorrow, Kretopia connects every stage of your professional journey.",
           steps: steps(signUp),
+        }}
+        longRun={{
+          eyebrow: "II — In the long run",
+          title: "Your Passport at the centre.",
+          accent: "Everything else around it.",
+          side: "There is no fixed order. Use the space that fits what you are doing today.",
+          label: "Creative spaces around your Passport",
+          steps: [
+            { id: "passport", icon: "passport", title: "Creative Passport", summary: "Your professional identity", action: "Keep your roles, skills, work and credits in one place.", outcome: "Your Passport helps Scout find gigs and Match suggest collaborators. Finished work in Studio can add to your record." },
+            { id: "scout", icon: "scout", title: "Scout", summary: "Find gigs", action: "Browse opportunities from public job boards and save the ones worth a second look.", outcome: "Scout uses the skills and credits on your Passport to explain each match. It never applies for you." },
+            { id: "match", icon: "match", title: "Match", summary: "Find collaborators", action: "Meet people and see why they might be a good fit for your next project.", outcome: "Match reads your Passport to suggest collaborators based on your work and skills." },
+            { id: "studio", icon: "studio", title: "Studio", summary: "Run a project", action: "Bring your team together and organise the work from brief to delivery.", outcome: "When a project wraps, add the work and your role to your Passport." },
+            { id: "stages", icon: "soundstage", title: "Stages and Events", summary: "Meet the community", action: "Discover live rooms and events near you. You can browse publicly and sign in to take part.", outcome: "Share your Passport with the people you meet so they can see your work." },
+            { id: "krepay", icon: "krepay", title: "KrePay", summary: "Manage invoices", action: "Send invoices and track payments for your work.", outcome: "Keep payment records in KrePay and project credits on your Passport. Kretopia does not hold or guarantee payments." },
+          ],
         }}
         closing={{
           lead: "Your creative career deserves",
