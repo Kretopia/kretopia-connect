@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { Mic, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -90,8 +90,8 @@ const Activity = () => (
  * Kreto's chat window, as it opens in the app. A picture of it: the suggestions and the box are not controls here.
  * The window itself is part of the app's floating assistant (ThriveAgentFab) and cannot be drawn alone, so this is its one public drawing.
  */
-const Chat = () => (
-  <section aria-label="Kreto chat, sample" className="k-today-face relative flex h-full min-h-[26rem] min-w-0 flex-col overflow-hidden rounded-2xl border-[1.5px] border-border bg-card text-left">
+export const KretoChatWindow = ({ label, children, className }: { label: string; children: ReactNode; className?: string }) => (
+  <section aria-label={label} className={`k-today-face relative flex h-full min-h-[26rem] min-w-0 flex-col overflow-hidden rounded-2xl border-[1.5px] border-border bg-card text-left${className ? ` ${className}` : ""}`}>
     <header className="kt-ck-head">
       <span aria-hidden className="kt-ck-avatar"><BrandLogo iconOnly size="sm" className="[&_img]:h-5 [&_img]:w-5" /></span>
       <div className="min-w-0">
@@ -99,19 +99,23 @@ const Chat = () => (
         <p className="kt-ck-role">Your Executive Producer</p>
       </div>
     </header>
-    <div className="kt-ck-body">
-      <h2 className="kt-ck-q">What should we work on?</h2>
-      <p className="kt-ck-lead">Kreto knows your Passport, projects, money and events, and follows you across Kretopia. Anything that goes out waits for your approval.</p>
-      <ul className="kt-ck-asks" aria-label="Examples of what to ask">
-        {ASKS.map((ask) => <li key={ask}>{ask}</li>)}
-      </ul>
-      <Link to="/meet-kreto" className="kt-ck-more">See everything Kreto can do</Link>
-    </div>
+    <div className="kt-ck-body">{children}</div>
     <div aria-hidden className="kt-ck-box">
       <span>Ask Kreto anything…</span>
       <span className="kt-ck-talk"><Mic />Talk</span>
     </div>
   </section>
+);
+
+const Chat = () => (
+  <KretoChatWindow label="Kreto chat, sample">
+    <h2 className="kt-ck-q">What should we work on?</h2>
+    <p className="kt-ck-lead">Kreto knows your Passport, projects, money and events, and follows you across Kretopia. Anything that goes out waits for your approval.</p>
+    <ul className="kt-ck-asks" aria-label="Examples of what to ask">
+      {ASKS.map((ask) => <li key={ask}>{ask}</li>)}
+    </ul>
+    <Link to="/meet-kreto" className="kt-ck-more">See everything Kreto can do</Link>
+  </KretoChatWindow>
 );
 
 const CARDS = [
