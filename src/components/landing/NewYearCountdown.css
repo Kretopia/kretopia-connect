@@ -1,0 +1,14 @@
+/* The New Year strip at the top of Home: one centred row, no rule under it (sections are separated by space only). */
+.kt-ny{background:hsl(var(--background))}
+.kt-ny__row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem 1rem;padding:.5rem 1rem;text-align:center}
+.kt-ny__text{margin:0;font-size:.875rem;line-height:1.4;color:hsl(var(--muted-foreground))}
+.kt-ny__clock{font-variant-numeric:tabular-nums;font-weight:600;color:hsl(var(--foreground));letter-spacing:.01em}
+.kt-ny[data-state="arrived"] .kt-ny__text{color:hsl(var(--foreground));font-weight:600}
+.kt-ny__video{display:block;width:100%;aspect-ratio:16/9;border-radius:var(--radius-panel);background:hsl(var(--background))}
+.kt-ny__link{display:inline-flex;align-items:center;min-height:2rem;font-size:.875rem;font-weight:600;color:hsl(var(--foreground));text-decoration:none}
+.kt-ny__link:hover{text-decoration:underline;text-underline-offset:.25em}
+.kt-ny__kreto{display:block;flex:none;height:48px;width:auto}
+@media (max-width:640px){.kt-ny__kreto{height:40px}}
+/* While the strip is up the hero gives up its height, so Home still fills one screen and Kreto is not pushed below the fold (header 4rem, strip about 4rem). */
+.kt-ny + #kretopia-hero{min-height:calc(100svh - 8rem)}
+@media (min-width:640px){.kt-ny + #kretopia-hero{min-height:calc(100svh - 9rem)}}

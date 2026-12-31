@@ -133,6 +133,7 @@ const Contact = lazy(() => import("./pages/Contact"));
 const ForCreatives = lazy(() => import("./pages/ForCreatives"));
 const ForCompanies = lazy(() => import("./pages/ForCompanies"));
 const MeetKreto = lazy(() => import("./pages/MeetKreto"));
+const NewYear = lazy(() => import("./pages/NewYear"));
 const KrePay = lazy(() => import("./pages/KrePay"));
 const CreativePassport = lazy(() => import("./pages/CreativePassport"));
 const PublicPricing = lazy(() => import("./pages/Pricing"));
@@ -551,6 +552,7 @@ const AppContent = () => {
             <Route path="/for-creatives" element={<ForCreatives />} />
             <Route path="/for-companies" element={<ForCompanies />} />
             <Route path="/meet-kreto" element={<MeetKreto />} />
+            <Route path="/new-year" element={<NewYear />} />
             {/* The public KrePay page. /krepay itself is the signed-in tool (ROUTES.krepay), so the public page has its own address. */}
             <Route path="/meet-krepay" element={<KrePay />} />
             <Route path="/creative-passport" element={<CreativePassport />} />
@@ -679,7 +681,8 @@ const PUBLIC_SITE_ROUTES = new Set([
   "/creative-passport",
   "/about",
   "/contact",
-  "/pricing"
+  "/pricing",
+  "/new-year"
 ]);
 
 const PUBLIC_NO_UNDERLINE_ROUTES = new Set([
@@ -693,7 +696,8 @@ const PUBLIC_NO_UNDERLINE_ROUTES = new Set([
   "/for-companies",
   "/meet-kreto",
   "/meet-krepay",
-  "/creative-passport"
+  "/creative-passport",
+  "/new-year"
 ]);
 
 const App = () => {

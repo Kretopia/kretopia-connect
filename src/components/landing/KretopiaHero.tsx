@@ -97,6 +97,8 @@ import kretoBodyUrl from "@/assets/brand/kreto/hero-wave-hd-body.webp";
 import kretoArmUrl from "@/assets/brand/kreto/hero-wave-hd-arm.webp";
 import christmasBodyUrl from "@/assets/brand/kreto/christmas-wave-body.webp";
 import christmasArmUrl from "@/assets/brand/kreto/christmas-wave-arm.webp";
+import newYearPartyUrl from "@/assets/brand/kreto/kreto-new-year-party.webp";
+import { NEW_YEAR_PARTY_FROM, NEW_YEAR_PARTY_UNTIL } from "@/components/newyear/clock";
 
 /* -------------------------------------------------------------------------- */
 /*  Kreto mascot — the official 3D render, waving: still body, waving hand     */
@@ -132,6 +134,14 @@ const CHRISTMAS: KretoArt = {
   bodyUrl: christmasBodyUrl, armUrl: christmasArmUrl, w: 920, h: 1187,
   arm: { x: 706, y: 526, w: 214, h: 261, pivotX: 37, pivotY: 206 },
   helmetPx: 667, right: "-0.8%", shadow: "left-[36%] w-[51%]",
+};
+
+/** The New Year Kreto (party hat, popper, waving) is one picture with no separate forearm: he turns toward the pointer like the others but does not wave
+ *  (`armUrl` is empty). Same box, same helmet size; shown on 31 December and 1 January only. */
+const NEW_YEAR: KretoArt = {
+  bodyUrl: newYearPartyUrl, armUrl: "", w: 820, h: 1093,
+  arm: { x: 0, y: 0, w: 0, h: 0, pivotX: 0, pivotY: 0 },
+  helmetPx: 580, right: "-2%", shadow: "left-[30%] w-[48%]",
 };
 
 /** Waving and Flying share one box (180px, 300px from 1440px). The figure is fitted so his helmet is
@@ -225,16 +235,17 @@ const KretoWave = memo(function KretoWave({
   const checkReady = useCallback(() => {
     const body = bodyRef.current;
     const arm = armRef.current;
-    if (!(body?.complete && body.naturalWidth > 0 && arm?.complete && arm.naturalWidth > 0)) return;
+    const hasArm = Boolean(art.armUrl);
+    if (!(body?.complete && body.naturalWidth > 0 && (!hasArm || (arm?.complete && arm.naturalWidth > 0)))) return;
     const show = () => {
       if (alive.current) setReady(true);
     };
-    if (typeof body.decode === "function" && typeof arm.decode === "function") {
-      Promise.all([body.decode(), arm.decode()]).then(show, show);
+    if (typeof body.decode === "function" && (!hasArm || (arm && typeof arm.decode === "function"))) {
+      Promise.all([body.decode(), hasArm ? arm?.decode() : undefined]).then(show, show);
     } else {
       show();
     }
-  }, []);
+  }, [art.armUrl]);
 
   useEffect(() => {
     alive.current = true;
@@ -306,19 +317,21 @@ const KretoWave = memo(function KretoWave({
             onLoad={checkReady}
             className="absolute inset-0 h-full w-full select-none"
           />
-          <div className="absolute" style={reducedMotion ? armStyle(art) : { ...armStyle(art), ...armFrontStyle(art) }}>
-            <img
-              ref={armRef}
-              src={art.armUrl}
-              alt=""
-              loading="eager"
-              decoding="async"
-              draggable={false}
-              onLoad={checkReady}
-              style={armImgStyle(art)}
-              className="block h-full w-full select-none"
-            />
-          </div>
+          {art.armUrl && (
+            <div className="absolute" style={reducedMotion ? armStyle(art) : { ...armStyle(art), ...armFrontStyle(art) }}>
+              <img
+                ref={armRef}
+                src={art.armUrl}
+                alt=""
+                loading="eager"
+                decoding="async"
+                draggable={false}
+                onLoad={checkReady}
+                style={armImgStyle(art)}
+                className="block h-full w-full select-none"
+              />
+            </div>
+          )}
         </motion.div>
       </div>
 
@@ -350,6 +363,8 @@ export const KretopiaHero = () => {
   const [paused, setPaused] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [christmas] = useState(() => isChristmasKretoOn());
+  // The New Year Kreto stays as long as the New Year strip does.
+  const [newYear] = useState(() => { const now = Date.now(); return now >= NEW_YEAR_PARTY_FROM && now < NEW_YEAR_PARTY_UNTIL; });
 
   // Pause the sky in place and stop the prompt timer while the hero is out of view.
   useEffect(() => {
@@ -539,7 +554,7 @@ export const KretopiaHero = () => {
 
       {/* Big main Kreto figure — Kreto_06_Waving (HD), still body + waving hand, same
           sizes and position as the former KretoCharacter: 180px (lg) → 300px (≥1440px). */}
-      <KretoWave art={christmas ? CHRISTMAS : WAVING} reducedMotion={reducedMotion} pointerX={smoothX} pointerY={smoothY} />
+      <KretoWave art={newYear ? NEW_YEAR : christmas ? CHRISTMAS : WAVING} reducedMotion={reducedMotion} pointerX={smoothX} pointerY={smoothY} />
 
       {/* bottom dissolve to next section */}
       <div
