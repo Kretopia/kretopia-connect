@@ -11,8 +11,8 @@
 .kt-founder h3{font-size:1.5rem;font-weight:700;line-height:1.25;letter-spacing:-.02em}
 .kt-founder-role{margin-top:var(--space-2);font-size:var(--text-body-sm);line-height:1.55;color:hsl(var(--foreground)/.82)}
 .kt-founder-fields{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-4)}
-.kt-founder-fields li{padding:var(--space-1-5) var(--space-2-5);border:1px solid hsl(var(--border));border-radius:9999px;background:hsl(var(--secondary));color:hsl(var(--secondary-foreground));font-size:var(--text-small);line-height:1.4}
-.kt-founder-bio{display:grid;gap:.875rem;margin-top:var(--space-5);font-size:var(--text-body-sm);line-height:1.65;color:hsl(var(--muted-foreground))}
+.kt-founder-fields li{padding:var(--space-1-5) var(--space-2-5);border:1px solid hsl(var(--border));border-radius:calc(var(--radius) - 4px);background:hsl(var(--secondary));color:hsl(var(--secondary-foreground));font-size:var(--text-small);line-height:1.4}
+.kt-founder-bio{display:grid;gap:.875rem;margin-top:var(--space-5);font-size:var(--text-body-sm);line-height:1.65;color:hsl(var(--foreground)/.74)}
 @media (max-width:950px){
   .kt-founders{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kt-founders>li:last-child{grid-column:1/-1;width:min(100%,30rem);justify-self:center}
@@ -21,9 +21,9 @@
 /* Three short editorial columns, used for the perspectives and for what we are building. */
 .kt-trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-8) clamp(var(--space-8),5vw,5rem);margin-top:var(--space-2)}
 .kt-trio li{min-width:0}
-.kt-trio h3{margin-bottom:var(--space-3);font-size:1.5rem;font-weight:600;line-height:1.2;letter-spacing:-.02em}
+.kt-trio h3{color:hsl(var(--foreground));margin-bottom:var(--space-3);font-size:1.5rem;font-weight:600;line-height:1.2;letter-spacing:-.02em}
 .kt-trio p{max-width:38ch;font-size:var(--text-body);line-height:1.65;color:hsl(var(--muted-foreground))}
-.kt-about-note{max-width:52ch;margin-top:var(--space-8);font-size:var(--text-body);line-height:1.65;color:hsl(var(--foreground)/.82)}
+.kt-about-note{max-width:72ch;margin-top:var(--space-8);font-size:var(--text-body);line-height:1.65;color:hsl(var(--foreground)/.82)}
 .kt-founder-bio{align-content:start}
 .kt-about [data-seen]{opacity:1;transform:none}
 .kt-about[data-motion] .kt-rv{opacity:0;transform:translateY(1rem);transition:opacity .6s ease var(--d,0ms),transform .6s ease var(--d,0ms)}
