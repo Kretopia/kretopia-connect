@@ -849,7 +849,7 @@ const Auth = () => {
                     toast({ title: "Could not resend", description: err?.message || "Try again in a moment.", variant: "destructive" });
                   }
                 }}
-                className="text-sm text-foreground font-semibold hover:text-[#A516C5] hover:underline transition-colors"
+                className="text-sm text-foreground font-semibold underline underline-offset-4 hover:text-foreground/70 transition-colors"
               >
                 Send the link again
               </button>
@@ -857,7 +857,7 @@ const Auth = () => {
                 <button
                   type="button"
                   onClick={() => { setPendingVerificationEmail(null); setActiveTab("signin"); }}
-                  className="text-xs text-foreground/60 hover:text-[#A516C5] underline-offset-4 hover:underline transition-colors"
+                  className="text-xs text-foreground/60 underline underline-offset-4 hover:text-foreground transition-colors"
                 >
                   Use another email
                 </button>
@@ -913,7 +913,7 @@ const Auth = () => {
 
                 <p className="mt-4 text-center text-sm text-muted-foreground">
                   New to Kretopia?{" "}
-                  <button type="button" onClick={() => setActiveTab("signup")} className="font-semibold text-primary hover:underline">
+                  <button type="button" onClick={() => setActiveTab("signup")} className="font-semibold text-primary underline underline-offset-4">
                     Create an account
                   </button>
                 </p>
@@ -930,7 +930,7 @@ const Auth = () => {
                       <button
                         type="button"
                         onClick={() => setSignupMode("classic")}
-                        className="text-xs text-foreground/60 hover:text-[#A516C5] underline-offset-4 hover:underline transition-colors"
+                        className="text-xs text-foreground/60 underline underline-offset-4 hover:text-foreground transition-colors"
                       >
                         Use email & password instead
                       </button>
@@ -970,7 +970,7 @@ const Auth = () => {
                       <button
                         type="button"
                         onClick={() => setSignupMode("claim")}
-                        className="text-xs text-foreground hover:text-[#A516C5] hover:underline font-semibold transition-colors"
+                        className="text-xs text-foreground underline underline-offset-4 hover:text-foreground/70 font-semibold transition-colors"
                       >
                         Find my public profile first instead
                       </button>

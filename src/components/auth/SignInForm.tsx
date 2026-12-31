@@ -275,7 +275,7 @@ export const SignInForm = ({
             <button
               type="button"
               onClick={onForgotPassword}
-              className="text-xs text-muted-foreground hover:text-primary underline-offset-4 hover:underline"
+              className="text-xs text-muted-foreground hover:text-primary underline underline-offset-4"
             >
               Forgot password?
             </button>
@@ -349,7 +349,7 @@ export const SignInForm = ({
             type="button"
             onClick={sendMagicLink}
             disabled={magicLoading}
-            className="w-full text-center text-xs text-muted-foreground hover:text-primary underline-offset-4 hover:underline pt-1 disabled:opacity-50 flex items-center justify-center gap-1.5"
+            className="w-full text-center text-xs text-muted-foreground hover:text-primary underline underline-offset-4 pt-1 disabled:opacity-50 flex items-center justify-center gap-1.5"
           >
             {magicLoading ? <KretopiaSpinner className="h-3 w-3" /> : <Sparkles className="h-3 w-3" />}
             Can't remember your password? Email me a sign-in link
