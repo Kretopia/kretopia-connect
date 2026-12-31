@@ -1,0 +1,52 @@
+.legal-reader {
+  display: grid;
+  grid-template-columns: minmax(14rem, .9fr) minmax(0, 2fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+}
+.legal-reader :is(a, select, section, nav):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+  border-radius: calc(var(--radius) - 4px);
+}
+.legal-index {
+  position: sticky;
+  top: 7rem;
+  max-height: calc(100svh - 9rem);
+  padding: .25rem;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.legal-index label { display: block; margin-bottom: .75rem; font-weight: 700; }
+.legal-index a, .legal-return {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: 2.75rem;
+  color: hsl(var(--muted-foreground));
+  font-size: .875rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.legal-index a { border-radius: calc(var(--radius) - 4px); padding: .5rem .75rem; }
+.legal-index a span { font-size: .75rem; font-variant-numeric: tabular-nums; }
+.legal-index a[aria-current], .legal-index a:hover { color: hsl(var(--foreground)); background: hsl(var(--secondary)); }
+.legal-index select { display: none; }
+.legal-body { max-width: 70ch; min-width: 0; overflow-wrap: anywhere; }
+.legal-topic { padding: 1.5rem 0; line-height: 1.75; scroll-margin-top: 1rem; }
+.legal-topic + .legal-topic { border-top: 1px solid hsl(var(--border)); }
+.legal-topic:first-child { padding-top: .25rem; }
+.legal-topic header { margin-bottom: 1rem; }
+.legal-topic h3 { font-size: clamp(1.25rem, 2vw, 1.5rem); }
+.legal-return { width: fit-content; margin-top: .5rem; }
+.legal-return:hover { color: hsl(var(--foreground)); }
+@media (max-width: 900px) {
+  .legal-reader { display: block; }
+  .legal-index { position: static; margin-bottom: 1.5rem; max-height: none; }
+  .legal-index ol { display: none; }
+  .legal-index select {
+    display: block; width: 100%; max-width: 100%; min-height: 2.75rem;
+    padding: .5rem .75rem; font: inherit; color: inherit;
+    background: hsl(var(--card)); border-radius: calc(var(--radius) - 4px); border: 1px solid hsl(var(--border));
+  }
+}
