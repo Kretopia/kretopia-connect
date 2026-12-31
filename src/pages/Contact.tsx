@@ -146,11 +146,11 @@ export default function Contact() {
               <SectionHead id="contact-topics-heading" eyebrow="II — Different conversations. One team." title="The right place" accent="to start." />
               <p className="kt-sub">Choose the topic that best describes your message.</p>
               <div className="k-contact__routes" role="group" aria-labelledby="contact-topics-heading">
-                {STARTING_POINTS.map(({ topic: value, description, icon }) => <button key={value} type="button" className="k-contact__route" aria-pressed={topic === value} onClick={() => setTopic(value)}>
+                {STARTING_POINTS.map(({ topic: value, description, icon }) => <OutlineCtaButton key={value} className="k-contact__route" aria-pressed={topic === value} onClick={() => setTopic(value)}>
                   <KretopiaIcon name={icon} size={19} aria-hidden="true" />
-                  <span><strong>{value}</strong><span>{description}</span></span>
+                  <span><strong>{value}</strong><span className="normal-case">{description}</span></span>
                   <span className="k-contact__mark" aria-hidden="true">{topic === value && <KretopiaIcon name="check" size={12} />}</span>
-                </button>)}
+                </OutlineCtaButton>)}
               </div>
             </div>
             <div className="k-contact__direct">
