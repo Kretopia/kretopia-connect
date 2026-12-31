@@ -86,36 +86,7 @@ export const SignUpWizard = ({
       {/* Step 1: Email (with social login on top) */}
       {step === 1 && (
         <div className="space-y-5 animate-in fade-in slide-in-from-bottom-3 duration-300">
-          {/* Creator vs Brand toggle */}
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-muted/50 border">
-            <button
-              type="button"
-              onClick={() => setAccountType("individual")}
-              className={`flex flex-col items-center gap-1 py-2.5 rounded-lg text-xs font-semibold transition-colors ${
-                accountType === "individual"
-                  ? "bg-background shadow-sm text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              aria-pressed={accountType === "individual"}
-            >
-              <KretopiaIcon name="profile" size={16} />
-              A creative
-            </button>
-            <button
-              type="button"
-              onClick={() => setAccountType("company")}
-              className={`flex flex-col items-center gap-1 py-2.5 rounded-lg text-xs font-semibold transition-colors ${
-                accountType === "company"
-                  ? "bg-background shadow-sm text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-              aria-pressed={accountType === "company"}
-            >
-              <KretopiaIcon name="company" size={16} />
-              A company
-            </button>
-          </div>
-          <p className="text-[11px] text-muted-foreground text-center -mt-2">
+          <p className="text-[11px] text-muted-foreground text-center">
             {accountType === "individual"
               ? "Build your verified Passport and get found through real work."
               : "Find creatives by verified credits and manage your briefs."}
@@ -185,7 +156,7 @@ export const SignUpWizard = ({
               <ArrowLeft className="mr-2 h-4 w-4" />Back
             </Button>
             <Button type="submit" variant="gradient" className="flex-1" disabled={loading}>
-              {loading ? <><KretopiaSpinner className="mr-2 h-4 w-4" />Creating...</> : "Create Account"}
+              {loading ? <><KretopiaSpinner className="mr-2 h-4 w-4" />Creating your account…</> : "Create my account"}
             </Button>
           </div>
         </form>
