@@ -79,11 +79,26 @@ const ForCompanies = () => {
           secondary: { label: "Post an opportunity", to: "/post-opportunity" },
         }}
         journey={{
-          eyebrow: "Your creative project journey",
+          eyebrow: "I — Your creative project journey",
           title: "From the right people",
           accent: "to meaningful results.",
           side: "Connect talent discovery, professional experience and project delivery in one creative ecosystem.",
           steps: steps(),
+        }}
+        longRun={{
+          eyebrow: "II — In the long run",
+          title: "Hire, run and pay",
+          accent: "from one company page.",
+          side: "There is no fixed order. Use the space that fits what you need today.",
+          label: "Company spaces around your company page",
+          steps: [
+            { id: "company", icon: "company", title: "Your company page", summary: "The face of your hiring", action: "Keep your profile, tagline and hiring goals up to date.", outcome: "People look here first." },
+            { id: "post", icon: "brief", title: "Post an opportunity", summary: "Say what you need", action: "Describe the role or commission and post it.", outcome: "Posting needs an account." },
+            { id: "browse", icon: "people", title: "Browse creators", summary: "Read real Passports", action: "Look at work and credits before you reach out.", outcome: "Browsing implies no hiring and no verified record." },
+            { id: "message", icon: "chat", title: "Message", summary: "Talk first", action: "Message a creator you would like to work with.", outcome: "Messages are for signed-in members." },
+            { id: "studio", icon: "studio", title: "Studio", summary: "Run the project", action: "Bring the team together in one project space.", outcome: "One place for the work." },
+            { id: "krepay", icon: "krepay", title: "KrePay", summary: "Pay and invoice", action: "Use the KrePay tool for invoices.", outcome: "Kretopia does not hold or guarantee payments." },
+          ],
         }}
         closing={{
           lead: "Great work starts",
