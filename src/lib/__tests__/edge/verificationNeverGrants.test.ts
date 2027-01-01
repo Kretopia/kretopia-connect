@@ -14,7 +14,6 @@ vi.mock("https://deno.land/x/zod@v3.22.4/mod.ts", () => import("zod"));
 vi.mock("../../../../supabase/functions/_shared/publicPerimeter.ts", () => ({ publicPerimeter: async () => {} }));
 vi.mock("../../../../supabase/functions/_shared/aiRateLimit.ts", () => ({ checkAiFeatureRateLimit: async () => ({ allowed: true, used: 1, cap: -1 }) }));
 
-const FORBIDDEN = ["verification_tier", "achievement_badges", "verified_credentials", "verified_at", "id_verified"];
 const BOAST = {
   credentials: [{ type: "award", source: "Grammy", title: "Best Album", value: "Winner", verified: true, url: "https://x.invalid" }, { type: "nonsense", title: "x", verified: true }],
   tier: "elite",
@@ -88,21 +87,19 @@ describe("verify-credentials", () => {
   });
 });
 
+// The automatic check is closed: an admin decides, on a request the member makes. Whatever the model would have answered, nobody is scored,
+// flagged, rejected or verified by it any more.
 describe("verify-profile", () => {
   const body = { fullName: "Ana Example", role: "Colorist", bio: "", accountType: "individual", portfolioCount: 99, awardsCount: 9, socialVerified: true };
   it.each([
     ["a perfect score", JSON.stringify({ score: 100, decision: "verify", reasoning: "ok" })],
     ["an unreadable answer", "sorry"],
     ["a middling score", JSON.stringify({ score: 65, decision: "review", reasoning: "ok" })],
-  ])("never verifies a member on %s", async (_label, answer) => {
+    ["a refusal", JSON.stringify({ score: 5, decision: "reject", reasoning: "no" })],
+  ])("asks no model and writes nothing, even where it would answer %s", async (_label, answer) => {
     modelSays(answer);
-    expect((await run("verify-profile", body)).status).toBe(200);
-    const [update] = profileWrites();
-    expect(["pending", "flagged", "rejected"]).toContain(update.verification_status);
-    for (const field of FORBIDDEN) expect(update).not.toHaveProperty(field);
-    const request = writes.find((w) => w.table === "verification_requests")!.payload as Record<string, unknown>;
-    expect(request.status).not.toBe("approved");
-    // The table refuses a request without it, and the admin would never see it.
-    expect(request.profile_data).toMatchObject({ fullName: "Ana Example" });
+    expect((await run("verify-profile", body)).status).toBe(410);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
   });
 });

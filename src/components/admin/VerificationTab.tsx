@@ -20,10 +20,12 @@ import {
 interface VerificationRequest {
   id: string;
   user_id: string;
+  /** "member" when the member asked from their Passport. Empty for a row created by something else. */
+  source?: string | null;
   profile_data: any;
-  ai_score: number;
-  ai_decision: string;
-  ai_reasoning: string;
+  ai_score: number | null;
+  ai_decision: string | null;
+  ai_reasoning: string | null;
   status: string;
   created_at: string;
   profiles: {
@@ -113,18 +115,6 @@ export const VerificationTab = () => {
   const handleApprove = async (request: VerificationRequest) => {
     setActionLoading(true);
     try {
-      // Update verification request
-      const { error: requestError } = await supabase
-        .from("verification_requests")
-        .update({
-          status: "approved",
-          reviewed_by: (await supabase.auth.getUser()).data.user?.id,
-          reviewed_at: new Date().toISOString(),
-        })
-        .eq("id", request.id);
-
-      if (requestError) throw requestError;
-
       // profiles.verification_status is admin-only, enforced server-side —
       // this RPC also fixes a latent bug: the raw .update() below used to
       // target another user's row with no admin RLS policy backing it, so
@@ -136,6 +126,18 @@ export const VerificationTab = () => {
       });
 
       if (profileError) throw profileError;
+
+      // The request closes last: if this fails it stays in the list, and approving again is harmless.
+      const { error: requestError } = await supabase
+        .from("verification_requests")
+        .update({
+          status: "approved",
+          reviewed_by: (await supabase.auth.getUser()).data.user?.id,
+          reviewed_at: new Date().toISOString(),
+        })
+        .eq("id", request.id);
+
+      if (requestError) throw requestError;
 
       toast({
         title: "Approved",
@@ -166,7 +168,15 @@ export const VerificationTab = () => {
 
     setActionLoading(true);
     try {
-      // Update verification request
+      // Same admin-only path and same order as approval above.
+      const { error: profileError } = await supabase.rpc("admin_verify_profile_identity", {
+        p_user_id: selectedRequest.user_id,
+        p_approved: false,
+        p_notes: rejectionReason,
+      });
+
+      if (profileError) throw profileError;
+
       const { error: requestError } = await supabase
         .from("verification_requests")
         .update({
@@ -178,15 +188,6 @@ export const VerificationTab = () => {
         .eq("id", selectedRequest.id);
 
       if (requestError) throw requestError;
-
-      // Same admin-only path as approval above.
-      const { error: profileError } = await supabase.rpc("admin_verify_profile_identity", {
-        p_user_id: selectedRequest.user_id,
-        p_approved: false,
-        p_notes: rejectionReason,
-      });
-
-      if (profileError) throw profileError;
 
       toast({
         title: "Rejected",
@@ -208,7 +209,8 @@ export const VerificationTab = () => {
     setActionLoading(false);
   };
 
-  const getScoreBadge = (score: number) => {
+  const getScoreBadge = (score: number | null) => {
+    if (score === null) return null;
     if (score >= 75) return <Badge className="bg-green-500">High: {score}</Badge>;
     if (score >= 50) return <Badge variant="secondary">Medium: {score}</Badge>;
     return <Badge variant="destructive">Low: {score}</Badge>;
@@ -234,20 +236,29 @@ export const VerificationTab = () => {
             </div>
           </div>
           <div className="flex-shrink-0">
-            {getScoreBadge(request.ai_score)}
+            {request.source === "member" ? <Badge variant="outline">Requested by the member</Badge> : getScoreBadge(request.ai_score)}
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-3 sm:space-y-4 p-4 sm:p-6 pt-0">
-        <div>
-          <h4 className="text-sm sm:text-base font-semibold mb-1 sm:mb-2">AI Analysis</h4>
-          <p className="text-xs sm:text-sm text-muted-foreground">{request.ai_reasoning}</p>
-        </div>
+        {request.ai_reasoning && (
+          <div>
+            <h4 className="text-sm sm:text-base font-semibold mb-1 sm:mb-2">AI Analysis</h4>
+            <p className="text-xs sm:text-sm text-muted-foreground">{request.ai_reasoning}</p>
+          </div>
+        )}
 
         <div>
           <h4 className="text-sm sm:text-base font-semibold mb-1 sm:mb-2">Profile Data</h4>
           <div className="text-xs sm:text-sm space-y-1">
-            <p><strong>Account Type:</strong> {request.profile_data.accountType}</p>
+            <p>
+              <a href={`/profile/${request.user_id}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                Open Passport <ExternalLink className="inline h-3 w-3" />
+              </a>
+            </p>
+            {request.profile_data.accountType && (
+              <p><strong>Account Type:</strong> {request.profile_data.accountType}</p>
+            )}
             {request.profile_data.bio && (
               <p><strong>Bio:</strong> {request.profile_data.bio}</p>
             )}
@@ -338,7 +349,7 @@ export const VerificationTab = () => {
 
   return (
     <>
-      <Tabs defaultValue="flagged" className="w-full">
+      <Tabs defaultValue={flaggedRequests.length > 0 ? "flagged" : "pending"} className="w-full">
         <TabsList className="grid w-full grid-cols-5 h-auto p-1">
           <TabsTrigger value="flagged" className="text-xs sm:text-sm px-1 sm:px-3 py-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
             <span className="hidden sm:inline">Flagged ({flaggedRequests.length})</span>

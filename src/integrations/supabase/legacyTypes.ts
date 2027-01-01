@@ -18210,6 +18210,7 @@ export type Database = {
           reviewed_by: string | null
           social_proof_score: number | null
           social_verified: boolean | null
+          source: string | null
           status: string | null
           user_id: string
         }
@@ -18238,6 +18239,7 @@ export type Database = {
           reviewed_by?: string | null
           social_proof_score?: number | null
           social_verified?: boolean | null
+          source?: string | null
           status?: string | null
           user_id: string
         }
@@ -18266,6 +18268,7 @@ export type Database = {
           reviewed_by?: string | null
           social_proof_score?: number | null
           social_verified?: boolean | null
+          source?: string | null
           status?: string | null
           user_id?: string
         }
@@ -20742,6 +20745,7 @@ export type Database = {
           verified_credits: number
         }[]
       }
+      my_verification_request: { Args: never; Returns: Json }
       notify_application_status: {
         Args: { _application_id: string; _status: string }
         Returns: Json
@@ -20806,6 +20810,7 @@ export type Database = {
         Returns: undefined
       }
       request_id_verification: { Args: never; Returns: undefined }
+      request_profile_verification: { Args: never; Returns: Json }
       resolve_project_share_link: {
         Args: { _password?: string; _token: string }
         Returns: {

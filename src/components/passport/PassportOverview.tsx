@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button";
 import { SurfaceProactiveCards } from "@/components/agent/SurfaceProactiveCards";
 import { analytics } from "@/lib/analytics";
 import type { Standing } from "@/lib/passport/standing";
+import { verificationRequestEnabled } from "@/config/verificationRequest";
 import { PassportMomentum } from "./PassportMomentum";
+import { PassportVerificationRequest } from "./PassportVerificationRequest";
 import { RecentlyWorkedWith } from "./RecentlyWorkedWith";
 import { ThriveRemembersChip } from "./ThriveRemembersChip";
 
@@ -63,6 +65,8 @@ export function PassportOverview({ userId, credits, verified, cosigns, standing,
           </div>
         ))}
       </div>
+
+      {verificationRequestEnabled() && <PassportVerificationRequest userId={userId} />}
 
       <div className="space-y-3 px-4 py-4 sm:px-5">
         <div className="flex items-center gap-2 text-[11px] font-semibold uppercase text-muted-foreground">
