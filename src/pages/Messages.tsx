@@ -16,6 +16,7 @@ import { PageTransition } from "@/components/PageTransition";
 import type { GroupRoom } from "@/components/messages/GroupsList";
 
 import { useConversations } from "./messages/useConversations";
+import { useMessageRequests } from "@/hooks/useMessageRequests";
 import { useChatMessages } from "./messages/useChatMessages";
 import { useSendMessage } from "./messages/useSendMessage";
 import { ConversationListPanel } from "./messages/ConversationListPanel";
@@ -42,7 +43,7 @@ const Messages = () => {
   const [newMessage, setNewMessage] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<'inbox' | 'groups' | 'calls' | 'requests'>('inbox');
-  const [requestCount] = useState(0);
+  const requestCount = useMessageRequests().requests.length;
   const [selectedGroup, setSelectedGroup] = useState<GroupRoom | null>(null);
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [groupsRefreshKey, setGroupsRefreshKey] = useState(0);

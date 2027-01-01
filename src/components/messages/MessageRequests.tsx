@@ -1,187 +1,56 @@
-import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { StatusAvatar } from "@/components/ui/status-avatar";
-import { type StatusTier } from "@/lib/statusEngine";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Inbox, Check, X, MessageCircle, Clock } from "lucide-react";
-import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
+import { useState } from "react";
 import { formatDistanceToNow } from "date-fns";
+import { Check, Clock, Inbox, X } from "lucide-react";
+import { KretopiaSpinner } from "@/components/brand/KretopiaLoader";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { StatusAvatar } from "@/components/ui/status-avatar";
+import { useMessageRequests } from "@/hooks/useMessageRequests";
 import { useToast } from "@/hooks/use-toast";
-
-interface MessageRequest {
-  id: string;
-  sender_id: string;
-  content: string;
-  created_at: string;
-  sender_name: string;
-  sender_avatar: string;
-  sender_role: string;
-}
+import type { MessageRequest } from "@/lib/messageRequests";
 
 interface MessageRequestsProps {
-  currentUserId: string;
   onAccept: (senderId: string) => void;
   onSelectConversation: (userId: string) => void;
 }
 
-export const MessageRequests = ({ 
-  currentUserId, 
-  onAccept, 
-  onSelectConversation 
-}: MessageRequestsProps) => {
+/** Messages from people the viewer is not connected with. Nothing is announced before it is recorded. */
+export const MessageRequests = ({ onAccept, onSelectConversation }: MessageRequestsProps) => {
   const { toast } = useToast();
-  const [requests, setRequests] = useState<MessageRequest[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { requests, loading, failed, retry, answer } = useMessageRequests();
+  const [answering, setAnswering] = useState<ReadonlySet<string>>(new Set());
 
-  useEffect(() => {
-    fetchMessageRequests();
-  }, [currentUserId]);
-
-  const fetchMessageRequests = async () => {
-    if (!currentUserId) return;
-    
-    try {
-      // Get all messages received
-      const { data: allMessages, error: messagesError } = await supabase
-        .from('messages')
-        .select(`
-          id,
-          sender_id,
-          content,
-          created_at
-        `)
-        .eq('receiver_id', currentUserId)
-        .order('created_at', { ascending: false });
-
-      if (messagesError) throw messagesError;
-
-      // Get connected user IDs
-      const { data: connections } = await supabase
-        .from('connections')
-        .select('user_id, connected_user_id')
-        .or(`user_id.eq.${currentUserId},connected_user_id.eq.${currentUserId}`)
-        .eq('status', 'accepted');
-
-      const connectedIds = new Set<string>();
-      connections?.forEach(c => {
-        if (c.user_id === currentUserId) connectedIds.add(c.connected_user_id);
-        else connectedIds.add(c.user_id);
-      });
-
-      // Filter to only messages from non-connected users
-      const messages = allMessages?.filter(m => !connectedIds.has(m.sender_id)) || [];
-
-      // Get unique sender IDs
-      const senderIds = [...new Set(messages?.map(m => m.sender_id) || [])];
-      
-      if (senderIds.length === 0) {
-        setRequests([]);
-        setLoading(false);
-        return;
-      }
-
-      // Fetch sender profiles
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('user_id, full_name, avatar_url, role')
-        .in('user_id', senderIds);
-
-      const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
-
-      // Get only the latest message from each sender
-      const latestMessages = new Map<string, any>();
-      messages?.forEach(msg => {
-        if (!latestMessages.has(msg.sender_id)) {
-          latestMessages.set(msg.sender_id, msg);
-        }
-      });
-
-      const requestList: MessageRequest[] = Array.from(latestMessages.values()).map(msg => {
-        const profile = profileMap.get(msg.sender_id);
-        return {
-          id: msg.id,
-          sender_id: msg.sender_id,
-          content: msg.content,
-          created_at: msg.created_at,
-          sender_name: profile?.full_name || 'Unknown',
-          sender_avatar: profile?.avatar_url || '',
-          sender_role: profile?.role || 'Creator'
-        };
-      });
-
-      setRequests(requestList);
-    } catch (error) {
-      console.error('Error fetching message requests:', error);
-    } finally {
-      setLoading(false);
+  const respond = async (request: MessageRequest, accept: boolean) => {
+    setAnswering((ids) => new Set(ids).add(request.senderId));
+    const recorded = await answer(request, accept);
+    setAnswering((ids) => { const next = new Set(ids); next.delete(request.senderId); return next; });
+    if (!recorded) {
+      toast({ title: "Error", description: accept ? "Failed to accept message" : "Failed to decline request", variant: "destructive" });
+      return;
     }
-  };
-
-  const handleAccept = async (senderId: string) => {
-    try {
-      // Create bidirectional connection (auto-accept when replying)
-      await supabase.rpc('create_bidirectional_connection', {
-        user1_uuid: currentUserId,
-        user2_uuid: senderId,
-        connection_status: 'accepted'
-      });
-
-      // Create bidirectional connection (auto-accept when replying)
-      await supabase.rpc('create_bidirectional_connection', {
-        user1_uuid: currentUserId,
-        user2_uuid: senderId,
-        connection_status: 'accepted'
-      });
-
-      toast({
-        title: "Message accepted",
-        description: "Conversation moved to your inbox",
-      });
-
-      onAccept(senderId);
-      onSelectConversation(senderId);
-      fetchMessageRequests();
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to accept message",
-        variant: "destructive",
-      });
+    if (!accept) {
+      toast({ title: "Request declined", description: "The sender won't be notified" });
+      return;
     }
-  };
-
-  const handleDecline = async (senderId: string) => {
-    try {
-      // Delete message requests from this sender
-      await supabase
-        .from('messages')
-        .delete()
-        .eq('sender_id', senderId)
-        .eq('receiver_id', currentUserId)
-        .eq('is_message_request', true);
-
-      toast({
-        title: "Request declined",
-        description: "The sender won't be notified",
-      });
-
-      fetchMessageRequests();
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to decline request",
-        variant: "destructive",
-      });
-    }
+    toast({ title: "Message accepted", description: "Conversation moved to your inbox" });
+    onAccept(request.senderId);
+    onSelectConversation(request.senderId);
   };
 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-8">
         <KretopiaSpinner className="h-6 w-6" />
+      </div>
+    );
+  }
+
+  if (failed && requests.length === 0) {
+    return (
+      <div className="space-y-3 px-4 py-8 text-center" role="alert">
+        <p className="text-sm text-destructive">Your message requests could not be loaded.</p>
+        <Button type="button" variant="outline" onClick={() => void retry()} className="min-h-11">Try again</Button>
       </div>
     );
   }
@@ -197,60 +66,36 @@ export const MessageRequests = ({
   }
 
   return (
-    <ScrollArea className="h-[400px]">
-      <div className="space-y-3 p-1">
-        {requests.map((request) => (
-          <Card key={request.id} className="hover:bg-muted/50 transition-colors">
-            <CardContent className="p-4">
-              <div className="flex items-start gap-3">
-                <StatusAvatar
-                  src={request.sender_avatar}
-                  fallback={request.sender_name?.charAt(0) || 'U'}
-                  size="lg"
-                />
-                
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="font-semibold truncate">{request.sender_name}</span>
-                    <Badge variant="secondary" className="text-xs">
-                      {request.sender_role}
-                    </Badge>
-                  </div>
-                  
-                  <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
-                    {request.content}
-                  </p>
-                  
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      {formatDistanceToNow(new Date(request.created_at), { addSuffix: true })}
-                    </span>
-                    
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => handleDecline(request.sender_id)}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="gradient"
-                        onClick={() => handleAccept(request.sender_id)}
-                      >
-                        <Check className="h-4 w-4 mr-1" />
-                        Accept
-                      </Button>
+    <ul className="space-y-3 p-3">
+      {requests.map((request) => {
+        const busy = answering.has(request.senderId);
+        return (
+          <li key={request.senderId}>
+            <Card>
+              <CardContent className="p-4">
+                <div className="flex items-start gap-3">
+                  <StatusAvatar src={request.avatarUrl ?? undefined} fallback={request.name.charAt(0)} size="lg" />
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="max-w-full truncate font-semibold">{request.name}</span>
+                      {request.role && <Badge variant="secondary" className="max-w-full text-xs"><span className="truncate">{request.role}</span></Badge>}
                     </div>
+                    <p className="mb-2 line-clamp-2 break-words text-sm text-muted-foreground">{request.content}</p>
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <Clock className="h-3 w-3" aria-hidden />
+                      {formatDistanceToNow(new Date(request.sentAt), { addSuffix: true })}
+                    </span>
                   </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    </ScrollArea>
+                <div role="group" aria-label={`Answer ${request.name}'s message request`} className="mt-3 grid grid-cols-2 gap-2">
+                  <Button variant="gradient" disabled={busy} onClick={() => void respond(request, true)} className="min-h-11 gap-1.5"><Check className="h-4 w-4 shrink-0" />Accept</Button>
+                  <Button variant="outline" disabled={busy} onClick={() => void respond(request, false)} className="min-h-11 gap-1.5"><X className="h-4 w-4 shrink-0" />Decline</Button>
+                </div>
+              </CardContent>
+            </Card>
+          </li>
+        );
+      })}
+    </ul>
   );
 };
