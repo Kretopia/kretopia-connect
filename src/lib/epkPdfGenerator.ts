@@ -15,7 +15,10 @@ import kMarkAsset from "@/assets/brand/kretopia-k-mark.png.asset.json";
 import wordmarkAsset from "@/assets/brand/kretopia-wordmark.png.asset.json";
 import { APP_URL } from "@/lib/constants";
 import { buildEPKDefaults, EPK_TOPICS, suggestedEPKTemplate } from "@/lib/epkDraft";
-import { STANDING_LABEL, standingOf } from "@/lib/profileStanding";
+import { trustLabelsEnabled } from "@/config/trustLabels";
+import type { CreditEvidenceStatus } from "@/lib/passport/creditEvidence";
+import { standingPills } from "@/lib/profileStanding";
+import { COSIGNED_LABEL, countCreditMarks, creditMark } from "@/lib/trustLabels";
 
 interface EPKProfileData {
   full_name: string;
@@ -44,6 +47,11 @@ interface EPKCredit {
   year?: number;
   platform?: string;
   isVerified?: boolean;
+  /** The credit's own proof fields: what its trust label is decided from. */
+  verification_status?: string | null;
+  endorsement_count?: number | null;
+  source?: string | null;
+  evidence?: CreditEvidenceStatus;
   verificationTier?: string;
   credit_category?: string;
   thumbnail_url?: string;
@@ -518,11 +526,7 @@ export async function generateEPKPdf(input: EPKPdfInput, brandingOptions?: EPKBr
   if (profile.location) {
     pillX += drawPill(profile.location, pillX, pillY, C.muted) + 4;
   }
-  const standing = standingOf(profile);
-  if (standing) {
-    const badge = standing === 'verified' ? 'Verified Creator' : STANDING_LABEL[standing];
-    pillX += drawPill(badge, pillX, pillY, C.primary) + 4;
-  }
+  for (const badge of standingPills(profile)) pillX += drawPill(badge, pillX, pillY, C.primary) + 4;
   if (profile.collab_intent) {
     drawPill(`Open to ${profile.collab_intent.replace(/_/g, ' ')}`, pillX, pillY, C.gold);
   }
@@ -534,8 +538,9 @@ export async function generateEPKPdf(input: EPKPdfInput, brandingOptions?: EPKBr
   // right edge of the page whenever all 4 stats were present).
   const statItems: { label: string; value: string }[] = [];
   if (credits.length > 0) statItems.push({ label: 'Credits', value: String(credits.length) });
-  const verifiedCount = credits.filter(c => c.isVerified).length;
-  if (verifiedCount > 0) statItems.push({ label: 'Verified', value: String(verifiedCount) });
+  const threeLabels = trustLabelsEnabled();
+  const confirmedCount = threeLabels ? countCreditMarks(credits).cosigned : credits.filter(c => c.isVerified).length;
+  if (confirmedCount > 0) statItems.push({ label: threeLabels ? COSIGNED_LABEL : 'Verified', value: String(confirmedCount) });
   if (awards.length > 0) statItems.push({ label: 'Awards', value: String(awards.length) });
   if (profile.average_rating) statItems.push({ label: 'Rating', value: profile.average_rating.toFixed(1) });
 
@@ -703,11 +708,14 @@ export async function generateEPKPdf(input: EPKPdfInput, brandingOptions?: EPKBr
         doc.text(nameLines.slice(0, 2), padX, textY);
         textY += Math.min(nameLines.length, 2) * 5 + 3;
 
-        if (credit.isVerified) {
+        // With the three trust labels on, every credit says what it is, a self-declared one included, in a quieter colour.
+        const mark = threeLabels ? creditMark(credit) : null;
+        const markText = mark ? mark.label.toUpperCase() : credit.isVerified ? 'VERIFIED' : null;
+        if (markText) {
           doc.setFontSize(6);
           doc.setFont("helvetica", "bold");
-          doc.setTextColor(...C.primary);
-          doc.text('VERIFIED', cx + totalCardW - 5, cy + 7, { align: 'right' });
+          doc.setTextColor(...(mark?.level === 'self_declared' ? C.muted : C.primary));
+          doc.text(markText, cx + totalCardW - 5, cy + 7, { align: 'right' });
         }
 
         doc.setFontSize(8);

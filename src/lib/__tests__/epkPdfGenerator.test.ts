@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * The press kit PDF keeps the conversation on Kretopia: whatever social,
@@ -98,5 +98,30 @@ describe("generateEPKPdf", () => {
     const data = input();
     await generateEPKPdf({ ...data, profile: { ...data.profile, ...facts } } as never);
     expect(texts.filter((t) => /Verified/.test(t))).toEqual(expected);
+  });
+
+  const credits = [
+    { project_name: "One", role: "Editor", isVerified: true, verification_status: "verified", endorsement_count: 2 },
+    { project_name: "Two", role: "Editor", isVerified: false, verification_status: "unverified", endorsement_count: 0 },
+    { project_name: "Three", role: "Editor", isVerified: true, verification_status: "verified", endorsement_count: 0, source: "youtube" },
+  ];
+  const WORDS = /^(VERIFIED.*|CO-SIGNED|SELF-DECLARED)$/;
+
+  it("keeps today's words on the credits while the three trust labels are off", async () => {
+    await generateEPKPdf({ ...input(), credits } as never);
+    expect(texts.filter((t) => WORDS.test(t))).toEqual(["VERIFIED", "VERIFIED", "VERIFIED"]);
+  });
+
+  describe("with the three trust labels on", () => {
+    beforeEach(() => vi.stubEnv("VITE_FEATURE_TRUST_LABELS", "true"));
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("keeps the identity on the cover and says of every credit whether it is Co-Signed or self-declared", async () => {
+      const data = input();
+      await generateEPKPdf({ ...data, profile: { ...data.profile, verification_tier: "industry", id_verified: true }, credits } as never);
+      expect(texts).toEqual(expect.arrayContaining(["Identity verified", "Industry Verified"]));
+      // The first is the cover's figure, the rest are the three credits.
+      expect(texts.filter((t) => WORDS.test(t))).toEqual(["CO-SIGNED", "CO-SIGNED", "SELF-DECLARED", "VERIFIED ON YOUTUBE"]);
+    });
   });
 });

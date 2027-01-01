@@ -29,6 +29,9 @@ export interface GlanceProof {
   year: number | null;
   evidence: CreditEvidenceStatus;
   basis: string;
+  /** What the three trust labels are decided from, beside the evidence. */
+  endorsements?: number | null;
+  source?: string | null;
 }
 
 export interface HiringGlance {
@@ -96,6 +99,8 @@ export function buildHiringGlance(credits: GlanceCreditInput[], counts: GlanceCo
       year: c.year ?? null,
       evidence,
       basis,
+      endorsements: c.endorsement_count ?? null,
+      source: c.source ?? null,
     }));
 
   return {

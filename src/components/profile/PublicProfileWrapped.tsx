@@ -1,3 +1,5 @@
+import { trustLabelsEnabled } from "@/config/trustLabels";
+import { IDENTITY_LABEL } from "@/lib/trustLabels";
 import { useMemo, type ReactNode } from "react";
 
 import { BrandLogo } from "@/components/BrandLogo";
@@ -43,7 +45,7 @@ export function PublicProfileWrapped({ userId, fullName, verified, passport, chi
       status={
         <WrappedStatus
           active={verified}
-          label={verified ? "Verified on Kretopia" : "On Kretopia"}
+          label={verified ? (trustLabelsEnabled() ? IDENTITY_LABEL : "Verified on Kretopia") : "On Kretopia"}
           detail={passportId ? <>· {passportId}</> : null}
         />
       }

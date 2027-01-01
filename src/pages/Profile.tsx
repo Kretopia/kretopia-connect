@@ -64,6 +64,7 @@ import { isFeatureEnabled } from "@/lib/featureFlags";
 import { PassportCollaborationCta } from "@/components/passport/PassportCollaborationCta";
 import { KretoPassportBuilder } from "@/components/passport/KretoPassportBuilder";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { reviewerLabel } from "@/lib/trustLabels";
 import { computeStanding } from "@/lib/passport/standing";
 import { useTaggedCredits } from "@/hooks/useTaggedCredits";
 
@@ -823,6 +824,9 @@ const ProfileContent = () => {
               year: c.year,
               platform: c.platform,
               isVerified: c.verification_status === 'verified',
+              verification_status: c.verification_status,
+              endorsement_count: c.endorsement_count,
+              source: c.source,
             })),
             awards: (awards || []).map((a: any) => ({
               title: a.title,
@@ -840,7 +844,7 @@ const ProfileContent = () => {
               issuer: s.issuer,
             })),
             reviews: (reviews || []).map((r: any) => ({
-              reviewer_name: r.reviewer_name || 'Verified Client',
+              reviewer_name: r.reviewer_name || reviewerLabel(),
               rating: r.rating,
               review_text: r.review_text,
             })),

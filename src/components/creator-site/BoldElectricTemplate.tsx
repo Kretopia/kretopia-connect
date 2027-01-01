@@ -1,3 +1,5 @@
+import { trustLabelsEnabled } from '@/config/trustLabels';
+import { creditMark, reviewerLabel } from '@/lib/trustLabels';
 import { CreatorSiteData } from "@/pages/CreatorSite";
 import { resolveCreditThumbnail } from "@/lib/thumbnailExtractor";
 import { BlockRenderer } from "./blocks/BlockRenderer";
@@ -38,7 +40,7 @@ export const BoldElectricTemplate = ({ data }: { data: CreatorSiteData }) => {
     })),
     ...reviews.filter(r => r.review_text).map(r => ({
       text: r.review_text,
-      name: 'Verified Client',
+      name: reviewerLabel(),
       role: `${r.rating}★ Review`,
     })),
   ];
@@ -173,7 +175,9 @@ export const BoldElectricTemplate = ({ data }: { data: CreatorSiteData }) => {
                 <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-3 md:p-4">
                   <p className="text-xs md:text-sm font-bold truncate">{credit.project_name}</p>
                   <p className="text-[10px] md:text-xs text-zinc-400">{credit.role} {credit.year ? `· ${credit.year}` : ''}</p>
-                  {credit.verification_status === 'verified' && (
+                  {trustLabelsEnabled() ? (
+                    <span className="text-[10px] text-[#00ffff] uppercase tracking-wider">{creditMark(credit).label}</span>
+                  ) : credit.verification_status === 'verified' && (
                     <span className="text-[8px] text-[#00ffff] uppercase tracking-wider">✓ Verified</span>
                   )}
                 </div>

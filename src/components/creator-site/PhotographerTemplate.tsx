@@ -1,3 +1,4 @@
+import { reviewerLabel } from '@/lib/trustLabels';
 import { CreatorSiteData } from "@/pages/CreatorSite";
 import { BlockRenderer } from "./blocks/BlockRenderer";
 import { useState } from "react";
@@ -25,7 +26,7 @@ export const PhotographerTemplate = ({ data }: { data: CreatorSiteData }) => {
     })),
     ...reviews.filter(r => r.review_text).map(r => ({
       text: r.review_text,
-      name: 'Verified Client',
+      name: reviewerLabel(),
       role: `${r.rating}★ Review`,
     })),
   ];

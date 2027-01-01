@@ -9,7 +9,7 @@ import { QRCodeSVG } from "qrcode.react";
 import html2canvas from "html2canvas";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { standingOf } from "@/lib/profileStanding";
+import { standingOf, standingText } from "@/lib/profileStanding";
 
 interface ShareableProfileCardProps {
   open: boolean;
@@ -91,7 +91,7 @@ export const ShareableProfileCard = ({
       case "industry":
         return { icon: Shield, label: "Industry Verified", color: "text-primary" };
       case "verified":
-        return { icon: CheckCircle, label: "Verified", color: "text-emerald-400" };
+        return { icon: CheckCircle, label: standingText("verified"), color: "text-emerald-400" };
       default:
         return null;
     }

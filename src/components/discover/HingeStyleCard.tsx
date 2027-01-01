@@ -1,3 +1,5 @@
+import { trustLabelsEnabled } from '@/config/trustLabels';
+import { creditMark } from '@/lib/trustLabels';
 import { useState, useEffect, useCallback } from 'react';
 import { BrandLogo } from '@/components/BrandLogo';
 import { extractSkillsArray } from '@/lib/matchScoring';
@@ -42,6 +44,8 @@ interface CreditItem {
   role: string;
   project_type: string | null;
   verification_status: string | null;
+  endorsement_count?: number | null;
+  source?: string | null;
   primary_media_url: string | null;
   thumbnail_url: string | null;
 }
@@ -260,7 +264,9 @@ export function HingeStyleCard({ profile, onLike, onPass, onViewProfile, onMessa
                     <p className="text-xs font-medium truncate">{credit.project_name}</p>
                     <p className="text-[10px] text-muted-foreground truncate">{credit.role}</p>
                   </div>
-                  {credit.verification_status === 'verified' && (
+                  {trustLabelsEnabled() ? (
+                    <Badge variant="outline" className="h-4 shrink-0 px-1.5 text-[10px] font-medium text-muted-foreground">{creditMark(credit).label}</Badge>
+                  ) : credit.verification_status === 'verified' && (
                     <Badge variant="outline" className="text-[8px] h-4 shrink-0 border-success/30 text-success">✓</Badge>
                   )}
                   <Eye className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
