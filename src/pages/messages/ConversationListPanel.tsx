@@ -112,7 +112,6 @@ export const ConversationListPanel = ({
           <GroupsList currentUserId={currentUserId} selectedGroupId={selectedGroupId} onSelect={onSelectGroup} onCreate={onCreateGroup} refreshKey={groupsRefreshKey} />
         ) : activeTab === 'requests' ? (
           <MessageRequests
-            currentUserId={currentUserId}
             onAccept={onAcceptRequest}
             onSelectConversation={(userId) => { setActiveTab('inbox'); setSelectedConversation(userId); }}
           />

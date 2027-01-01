@@ -9963,6 +9963,24 @@ export type Database = {
           },
         ]
       }
+      message_request_declines: {
+        Row: {
+          declined_up_to: string
+          sender_id: string
+          user_id: string
+        }
+        Insert: {
+          declined_up_to: string
+          sender_id: string
+          user_id: string
+        }
+        Update: {
+          declined_up_to?: string
+          sender_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           attachment_duration: number | null
