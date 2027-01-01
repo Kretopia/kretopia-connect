@@ -38,6 +38,7 @@ export interface ShowcaseCredit {
   credit_category?: string | null;
   evidence?: CreditEvidenceStatus;
   endorsement_count?: number | null;
+  source?: string | null;
 }
 
 export interface MediaShowcaseItem<P extends ShowcasePiece = ShowcasePiece> {
@@ -61,6 +62,9 @@ export interface ProjectShowcaseItem {
   category: string | null;
   /** Present for credits only: a portfolio piece has no verification to show. */
   proof: CreditEvidenceStatus | null;
+  /** What the three trust labels are decided from, beside the proof. */
+  endorsements?: number | null;
+  recordedFrom?: string | null;
 }
 
 export type ShowcaseItem<P extends ShowcasePiece = ShowcasePiece> = MediaShowcaseItem<P> | ProjectShowcaseItem;
@@ -128,6 +132,8 @@ export function buildShowcase<P extends ShowcasePiece>(
       thumbnailUrl: isHttpUrl(credit.thumbnail_url) ? credit.thumbnail_url!.trim() : null,
       category: clean(credit.credit_category) || null,
       proof: credit.evidence ?? null,
+      endorsements: credit.endorsement_count ?? null,
+      recordedFrom: credit.source ?? null,
     });
   }
 

@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { fetchPublicCredits } from "@/lib/passport/publicCredits";
+import { trustLabelsEnabled } from "@/config/trustLabels";
+import { fetchPublicCredits, isPortfolioPiece } from "@/lib/passport/publicCredits";
+import { COSIGNED_LABEL, countCreditMarks, IDENTITY_LABEL, SELF_DECLARED_LABEL } from "@/lib/trustLabels";
 import { Card } from "@/components/ui/card";
 import { ShieldCheck, Star, Award, Users, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -12,34 +14,35 @@ interface TrustPanelProps {
 
 /**
  * The headline differentiator for ThriveFund.
- * Backers see verified credits, vouches, and ThriveStatus before pledging —
+ * Backers see the creator's credits and who confirmed them before pledging —
  * something Kickstarter / Indiegogo cannot show.
  */
 export const TrustPanel = ({ creatorId }: TrustPanelProps) => {
   const { data, isLoading } = useQuery({
     queryKey: ["thrivefund", "trust", creatorId],
     queryFn: async () => {
-      const [profileRes, publicCredits, vouchesRes] = await Promise.all([
+      const [profileRes, publicCredits] = await Promise.all([
         supabase
           .from("profiles")
           .select(
-            "user_id, full_name, avatar_url, role, location, verification_status, verification_tier, badge, id_verified"
+            "user_id, full_name, avatar_url, role, location, id_verified"
           )
           .eq("user_id", creatorId)
           .maybeSingle(),
         fetchPublicCredits(creatorId),
-        supabase
-          .from("credit_endorsements")
-          .select("id, status")
-          .eq("status", "approved"),
       ]);
 
       const profile = profileRes.data;
       const credits = (publicCredits ?? []).slice(0, 6);
-      const verifiedCredits = credits.filter((c) => c.verification_status === "verified").length;
-      const vouches = vouchesRes.data?.length ?? 0;
+      // Every figure is this creator's own, over the whole record. Null when the read failed: an unknown is not a zero.
+      const own = publicCredits?.filter((c) => !isPortfolioPiece(c)) ?? null;
+      const totals = own && {
+        ...countCreditMarks(own),
+        verified: own.filter((c) => c.verification_status === "verified").length,
+        vouches: own.reduce((sum, c) => sum + (c.endorsement_count ?? 0), 0),
+      };
 
-      return { profile, credits, verifiedCredits, vouches };
+      return { profile, credits, totals };
     },
   });
 
@@ -51,18 +54,21 @@ export const TrustPanel = ({ creatorId }: TrustPanelProps) => {
     );
   }
 
-  const { profile, credits, verifiedCredits, vouches } = data;
-  const isVerified =
-    profile.verification_status === "verified" || (profile as any).id_verified;
+  const { profile, credits, totals } = data;
+  // Said about the person only when an admin approved their identity.
+  const isVerified = profile.id_verified === true;
+  const threeLabels = trustLabelsEnabled();
 
   return (
     <Card className="p-6 rounded-2xl border-border/60 shadow-none bg-card">
       <div className="flex items-center gap-2 mb-4">
         <ShieldCheck className="h-5 w-5 text-primary" />
         <h3 className="text-lg font-black tracking-tight">Trust Panel</h3>
-        <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border backdrop-blur-sm bg-energy/15 text-energy border-energy/35">
-          Verified
-        </span>
+        {isVerified && (
+          <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border backdrop-blur-sm bg-energy/15 text-energy border-energy/35">
+            {threeLabels ? IDENTITY_LABEL : "Verified"}
+          </span>
+        )}
       </div>
 
       {/* Creator identity */}
@@ -90,9 +96,18 @@ export const TrustPanel = ({ creatorId }: TrustPanelProps) => {
 
       {/* Trust stats */}
       <div className="grid grid-cols-3 gap-2 mb-5">
-        <Stat icon={Award} value={verifiedCredits} label="Verified Credits" />
-        <Stat icon={Users} value={vouches} label="Vouches" />
-        <Stat icon={Star} value={credits.length} label="Total Works" />
+        {threeLabels ? (
+          <>
+            <Stat icon={Users} value={totals?.cosigned} label={COSIGNED_LABEL} />
+            <Stat icon={Award} value={totals?.selfDeclared} label={SELF_DECLARED_LABEL} />
+          </>
+        ) : (
+          <>
+            <Stat icon={Award} value={totals?.verified} label="Verified Credits" />
+            <Stat icon={Users} value={totals?.vouches} label="Vouches" />
+          </>
+        )}
+        <Stat icon={Star} value={totals?.total} label="Total Works" />
       </div>
 
       {/* Recent verified work */}
@@ -140,10 +155,10 @@ export const TrustPanel = ({ creatorId }: TrustPanelProps) => {
   );
 };
 
-const Stat = ({ icon: Icon, value, label }: { icon: any; value: number; label: string }) => (
+const Stat = ({ icon: Icon, value, label }: { icon: any; value: number | undefined; label: string }) => (
   <div className="text-center bg-card/80 border border-border/60 rounded-xl p-2.5 backdrop-blur-sm">
     <Icon className="h-4 w-4 mx-auto mb-1 text-primary" />
-    <p className="font-bold text-base">{value}</p>
+    <p className="font-bold text-base">{value ?? "—"}</p>
     <p className="text-[10px] text-muted-foreground leading-tight">{label}</p>
   </div>
 );

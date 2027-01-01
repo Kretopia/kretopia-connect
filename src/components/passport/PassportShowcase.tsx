@@ -4,6 +4,8 @@ import { KretoScene } from "@/components/brand/KretoScene";
 import { Badge } from "@/components/ui/badge";
 import { GlassCarousel, GlassCarouselItem } from "@/components/ui/glass/GlassCarousel";
 import { creditSceneFor } from "@/lib/passport/creditArt";
+import { trustLabelsEnabled } from "@/config/trustLabels";
+import { creditMark } from "@/lib/trustLabels";
 import { creditEvidenceLabel, creditEvidenceMeaning } from "@/lib/passport/creditEvidence";
 import {
   buildShowcase,
@@ -84,6 +86,7 @@ function MediaCard<P extends ShowcasePiece>({ item, onOpen }: { item: MediaShowc
 }
 
 function ProjectCard({ item, onOpen }: { item: ProjectShowcaseItem; onOpen?: () => void }) {
+  const mark = item.proof && trustLabelsEnabled() ? creditMark({ evidence: item.proof, endorsement_count: item.endorsements, source: item.recordedFrom }) : null;
   return (
     <article className={cn("w-full", onOpen && "group relative")}>
       {/* Keyed by the image too, so a refreshed cover starts from its own image again. */}
@@ -105,8 +108,8 @@ function ProjectCard({ item, onOpen }: { item: ProjectShowcaseItem; onOpen?: () 
       </h4>
       {item.subtitle && <p className="mt-0.5 truncate text-xs text-muted-foreground">{item.subtitle}</p>}
       {item.proof && (
-        <Badge variant="outline" className="mt-1.5 h-5 px-1.5 text-[10px] font-medium" title={creditEvidenceMeaning(item.proof)}>
-          {creditEvidenceLabel(item.proof)}
+        <Badge variant="outline" className="mt-1.5 h-5 px-1.5 text-[10px] font-medium" title={mark?.meaning ?? creditEvidenceMeaning(item.proof)}>
+          {mark?.label ?? creditEvidenceLabel(item.proof)}
         </Badge>
       )}
     </article>

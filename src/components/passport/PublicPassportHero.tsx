@@ -1,3 +1,5 @@
+import { trustLabelsEnabled } from "@/config/trustLabels";
+import { IDENTITY_LABEL } from "@/lib/trustLabels";
 import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { passportViewSwitchIcon, type PassportNavAction } from "@/lib/passport/passportNav";
@@ -189,8 +191,8 @@ export function PublicPassportHero({
             <div className="flex flex-wrap items-center gap-1.5">
               {/* An h2: the page's own h1 is the shared Passport header above the document (PassportPageHeader). */}
               <h2 className="break-words text-xl font-black leading-tight tracking-normal">{profile.full_name}</h2>
-              {profile.verification_status === "verified" && (
-                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary" title="Verified creator">
+              {profile.id_verified === true && (
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary" title={trustLabelsEnabled() ? IDENTITY_LABEL : "Verified creator"}>
                   <CheckCircle2 className="h-2.5 w-2.5 text-primary-foreground" />
                 </span>
               )}

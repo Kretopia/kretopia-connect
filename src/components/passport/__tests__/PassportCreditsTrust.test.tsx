@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { PassportCreditsTrust } from "../PassportCreditsTrust";
@@ -51,5 +51,29 @@ describe("PassportCreditsTrust", () => {
     unmount();
     mount({ trust: empty, proof: [], isOwner: true });
     expect(screen.getByText(/No credits yet/)).toBeInTheDocument();
+  });
+});
+
+describe("PassportCreditsTrust with the three trust labels on", () => {
+  beforeEach(() => vi.stubEnv("VITE_FEATURE_TRUST_LABELS", "true"));
+  afterEach(() => vi.unstubAllEnvs());
+  const chip = (text: string) => screen.getByText(text, { selector: "span.rounded-full" });
+
+  it("tells a visitor what is Co-Signed and what is self-declared, over the whole record", () => {
+    mount({ marks: { total: 20, cosigned: 6, recorded: 0, selfDeclared: 14 } });
+    const figures = within(screen.getAllByRole("list")[0]);
+    expect(figures.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Credits20", "Co-Signed6", "Self-declared14"]);
+    expect(figures.queryByText("Verified")).toBeNull();
+  });
+
+  it("labels each credit with one of the three, and never with the bare word Verified", () => {
+    mount({ proof: [{ ...proof[0], endorsements: 2 }, { ...proof[2] }, { ...proof[0], id: "d", project: "Clip", source: "youtube" }] });
+    expect([chip("Co-Signed"), chip("Self-declared"), chip("Verified on YouTube")]).toHaveLength(3);
+    expect(screen.queryByText("Verified", { selector: "span.rounded-full" })).toBeNull();
+  });
+
+  it("explains the labels, the person's included", () => {
+    mount();
+    expect(screen.getByText("Identity verified", { selector: "dt" })).toBeInTheDocument();
   });
 });

@@ -27,7 +27,9 @@ import { EPKDocumentViewer } from "./EPKDocumentViewer";
 import { editEPKDocument, epkDraftStorage, epkPassportPath, type EPKPageEdit } from "@/lib/epkDocument";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { STANDING_LABEL, standingOf } from "@/lib/profileStanding";
+import { trustLabelsEnabled } from "@/config/trustLabels";
+import { standingPills } from "@/lib/profileStanding";
+import { COSIGNED_LABEL, countCreditMarks, creditMark } from "@/lib/trustLabels";
 
 // Editable sections for the EPK
 interface EPKSection {
@@ -742,7 +744,8 @@ const EPKPreview = ({
   const primary = branding?.primaryColor || rgbToHex(template.palette.primary);
   const dark = branding?.darkColor || rgbToHex(template.palette.bg);
   const { profile, credits, awards, pressLinks, industryStats, reviews } = data;
-  const standing = standingOf(profile);
+  const threeLabels = trustLabelsEnabled();
+  const cosigned = threeLabels ? countCreditMarks(credits).cosigned : 0;
   // Content-driven sections (credits/awards/press/credentials/reviews) are
   // already filtered into empty arrays by buildModifiedData() when hidden,
   // so pages below check array length only -- re-checking visibleIds too
@@ -775,17 +778,18 @@ const EPKPreview = ({
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {profile.location && <PdfPill label={profile.location} />}
-          {standing && (
-            <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[7px] font-semibold" style={{ backgroundColor: `${primary}22`, color: primary }}>
-              {standing === "verified" ? "Verified Creator" : STANDING_LABEL[standing]}
+          {standingPills(profile).map((pill) => (
+            <span key={pill} className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[7px] font-semibold" style={{ backgroundColor: `${primary}22`, color: primary }}>
+              {pill}
             </span>
-          )}
+          ))}
         </div>
         {profile.bio && <p className="mt-3 max-w-lg text-[9px] leading-relaxed text-[var(--epk-muted)] line-clamp-4">{profile.bio}</p>}
         {data.narratives?.practice && <p className="mt-2 text-[8px] text-[var(--epk-muted)] line-clamp-2">{data.narratives.practice}</p>}
         <div className="mt-auto flex gap-2 self-end">
           {[
             credits.length > 0 && { l: "Credits", v: credits.length },
+            cosigned > 0 && { l: COSIGNED_LABEL, v: cosigned },
             awards.length > 0 && { l: "Awards", v: awards.length },
             profile.average_rating && { l: "Rating", v: profile.average_rating.toFixed(1) },
           ].filter(Boolean).map((s: any) => (
@@ -841,6 +845,7 @@ const EPKPreview = ({
                 <div className="p-1.5">
                   <p className="text-[7px] font-bold text-[var(--epk-ink)] truncate">{c.project_name || c.title}</p>
                   <p className="text-[6px] text-[var(--epk-muted)] truncate">{c.role}</p>
+                  {threeLabels && <p className="text-[5px] font-bold uppercase text-[var(--epk-muted)] truncate">{creditMark(c).label}</p>}
                 </div>
               </PdfCard>
             ))}

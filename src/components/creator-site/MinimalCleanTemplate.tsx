@@ -1,3 +1,4 @@
+import { reviewerLabel } from '@/lib/trustLabels';
 import { CreatorSiteData } from "@/pages/CreatorSite";
 import { resolveCreditThumbnail } from "@/lib/thumbnailExtractor";
 import { BlockRenderer } from "./blocks/BlockRenderer";
@@ -25,7 +26,7 @@ export const MinimalCleanTemplate = ({ data }: { data: CreatorSiteData }) => {
     })),
     ...reviews.filter(r => r.review_text).map(r => ({
       text: r.review_text,
-      name: 'Verified Client',
+      name: reviewerLabel(),
       role: `${r.rating}★ Review`,
     })),
   ];

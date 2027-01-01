@@ -2,15 +2,19 @@ import { Link } from "react-router-dom";
 import { BadgeCheck, Clock, PenLine, Users } from "lucide-react";
 
 import { VerificationLegend } from "./VerificationLegend";
+import { trustLabelsEnabled } from "@/config/trustLabels";
+import { COSIGNED_LABEL, creditMark, SELF_DECLARED_LABEL, type CreditMarkCounts } from "@/lib/trustLabels";
 import { creditEvidenceLabel, publicCreditBadge, type CreditEvidenceStatus } from "@/lib/passport/creditEvidence";
 import type { CreditsTrust } from "@/lib/passport/creditsTrust";
 import { cn } from "@/lib/utils";
 
-export interface TrustProof { id: string; project: string; role: string; year: number | null; evidence: CreditEvidenceStatus; basis: string }
+export interface TrustProof { id: string; project: string; role: string; year: number | null; evidence: CreditEvidenceStatus; basis: string; endorsements?: number | null; source?: string | null }
 
 interface PassportCreditsTrustProps {
   trust: CreditsTrust;
   proof: readonly TrustProof[];
+  /** How many credits carry each of the three trust labels, over the whole record. Read only while those labels are on. */
+  marks?: CreditMarkCounts;
   isOwner: boolean;
   onOpenCredit?: (project: string) => void;
 }
@@ -30,10 +34,12 @@ function Figure({ Icon, value, label, note }: { Icon: typeof BadgeCheck; value: 
  * the status each really has, and what the words mean. A visitor sees only what is confirmed; the owner also sees what is still open and the
  * one next step (add a credit, or ask for a Co-Sign). Nothing is invented: a figure the data does not support is not drawn.
  */
-export function PassportCreditsTrust({ trust, proof, isOwner, onOpenCredit }: PassportCreditsTrustProps) {
+export function PassportCreditsTrust({ trust, proof, marks, isOwner, onOpenCredit }: PassportCreditsTrustProps) {
   if (trust.total === 0 && !isOwner) return null;
   const lowerBound = trust.cosignedIsLowerBound ? "+" : "";
   const open = trust.pending + trust.unconfirmed;
+  const threeLabels = trustLabelsEnabled();
+  const counts: CreditMarkCounts | null = threeLabels ? marks ?? { total: trust.verified + trust.cosigned + open, cosigned: trust.cosigned, recorded: trust.verified, selfDeclared: open } : null;
 
   return (
     <section aria-labelledby="passport-credits-trust" className="relative space-y-3 overflow-hidden rounded-2xl border border-[hsl(var(--energy)/0.3)] bg-card p-4 sm:p-5">
@@ -48,6 +54,13 @@ export function PassportCreditsTrust({ trust, proof, isOwner, onOpenCredit }: Pa
         <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted-foreground">
           No credits yet. Add the work you have done: each one can be confirmed, and a Co-Sign from someone who worked on it is what makes it count.
         </p>
+      ) : counts ? (
+        <ul className={cn("grid gap-2", counts.recorded > 0 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
+          <Figure Icon={PenLine} value={String(counts.total)} label="Credits" />
+          <Figure Icon={Users} value={String(counts.cosigned)} label={COSIGNED_LABEL} />
+          {counts.recorded > 0 ? <Figure Icon={BadgeCheck} value={String(counts.recorded)} label="Verified" note="By a platform or Kretopia" /> : null}
+          <Figure Icon={PenLine} value={String(counts.selfDeclared)} label={SELF_DECLARED_LABEL} />
+        </ul>
       ) : (
         <ul className={cn("grid gap-2", isOwner ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
           <Figure Icon={PenLine} value={String(trust.total)} label="Credits" />
@@ -62,7 +75,7 @@ export function PassportCreditsTrust({ trust, proof, isOwner, onOpenCredit }: Pa
           <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Strongest credits</h3>
           <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
             {proof.map((p) => {
-              const badge = publicCreditBadge(p.evidence);
+              const badge = threeLabels ? creditMark({ evidence: p.evidence, endorsement_count: p.endorsements, source: p.source }) : publicCreditBadge(p.evidence);
               return (
                 <li key={p.id}>
                   <button

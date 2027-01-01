@@ -17,8 +17,9 @@ import { buildPassportDetails } from "@/lib/passport/passportDetails";
 import { PassportPageHeader } from "@/components/passport/PassportPageHeader";
 import { passportNavFor } from "@/lib/passport/passportNav";
 import { PassportCreditsTrust } from "@/components/passport/PassportCreditsTrust";
+import { countCreditMarks, reviewerLabel, type CreditMarkCounts } from "@/lib/trustLabels";
 import { summarizeCreditsTrust } from "@/lib/passport/creditsTrust";
-import { creditTotals, fetchPublicCredits, latestPortfolio } from "@/lib/passport/publicCredits";
+import { creditTotals, fetchPublicCredits, isPortfolioPiece, latestPortfolio } from "@/lib/passport/publicCredits";
 import { PassportClaimCreditsDialog } from "@/components/passport/PassportClaimCreditsDialog";
 import { useEpkPdfDownload } from "@/hooks/useEpkPdfDownload";
 import { PassportOriginalEPK } from "@/components/epk/PassportOriginalEPK";
@@ -210,6 +211,8 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
             year: c.year,
             forcedEvidence: c.evidence,
             forcedBasis: c.basis,
+            endorsement_count: c.endorsement_count,
+            source: c.source,
           })),
         glanceCounts,
       ),
@@ -220,6 +223,7 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
     () => summarizeCreditsTrust(credits.filter((c) => c.source !== 'portfolio').map((c) => ({ evidence: (c.evidence ?? 'self_claimed') as CreditEvidenceStatus })), glanceCounts),
     [credits, glanceCounts],
   );
+  const [creditMarks, setCreditMarks] = useState<CreditMarkCounts>();
   const [industryStats, setIndustryStats] = useState<IndustryStat[]>([]);
   const [digitalProducts, setDigitalProducts] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
@@ -373,7 +377,7 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
         setDigitalProducts(productsRes.data || []);
         setReviews((reviewsRes.data || []).map((r: any) => ({
           ...r,
-          reviewer_name: 'Verified Client',
+          reviewer_name: reviewerLabel(),
         })));
         
         // Process credits with verification tiers
@@ -402,6 +406,9 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
           isVerified: false,
         }));
         
+        // Over the whole record, not only the credits listed below.
+        if (publicCredits) setCreditMarks(countCreditMarks([...icdbClaimed, ...creditRows.filter((c) => !isPortfolioPiece(c))]));
+
         // Combine and sort by year
         const allCredits = [...icdbClaimed, ...manualCredits]
           .sort((a, b) => (b.year || 0) - (a.year || 0))
@@ -528,20 +535,6 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
     );
   }
 
-  const getVerificationBadge = () => {
-    if (profile.verification_tier === 'elite') {
-      return { label: 'Elite Verified', color: 'bg-scout' };
-    }
-    if (profile.verification_tier === 'industry') {
-      return { label: 'Industry Verified', color: 'bg-primary' };
-    }
-    if (profile.verification_status === 'verified') {
-      return { label: 'Verified', color: 'bg-primary' };
-    }
-    return null;
-  };
-
-  const verificationBadge = getVerificationBadge();
   const isOwner = currentUserId === userId;
   // The card's controls come from the owner's page; the PDF is made here, where the data is, so it joins them here.
   const heroOwner: PublicPassportOwner | undefined = isOwner && owner
@@ -603,7 +596,7 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
         <PublicProfileWrapped
           userId={profile.user_id}
           fullName={profile.full_name}
-          verified={profile.verification_status === 'verified'}
+          verified={profile.id_verified === true}
           passport={
           <PublicPassportHero
             profile={profile}
@@ -700,6 +693,7 @@ export const PublicPassportView = ({ userId, embedded = false, refreshKey, owner
           {/* Credits and Co-Signs first: what the Passport can prove, before the CV-style summary and the work. */}
           <PassportCreditsTrust
             trust={creditsTrust}
+            marks={creditMarks}
             proof={glance.proof}
             isOwner={isOwner}
             onOpenCredit={(project) => openProject(project)}

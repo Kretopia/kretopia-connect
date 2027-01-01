@@ -1,3 +1,5 @@
+import { trustLabelsEnabled } from "@/config/trustLabels";
+import { IDENTITY_LABEL } from "@/lib/trustLabels";
 import { ROUTES } from "@/lib/routes";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -22,6 +24,9 @@ interface TrustSignalsProps {
   isOwnProfile?: boolean;
   compact?: boolean;
 }
+
+/** With the three trust labels on, the identity signal uses the same words as everywhere else. */
+const signalLabel = (signal: { key: string; label: string }) => (signal.key === "id" && trustLabelsEnabled() ? IDENTITY_LABEL : signal.label);
 
 const signals = [
   { key: "email", icon: Mail, label: "Email Verified", unverifiedLabel: "Verify Email" },
@@ -222,7 +227,7 @@ export function TrustSignals({ emailVerified, phoneVerified, idVerified, payment
                     "text-xs font-medium truncate",
                     verified ? "text-foreground" : "text-muted-foreground"
                   )}>
-                    {verified ? s.label : s.unverifiedLabel}
+                    {verified ? signalLabel(s) : s.unverifiedLabel}
                   </p>
                   {verified ? (
                     <div className="flex items-center gap-1 text-green-600 dark:text-green-400">

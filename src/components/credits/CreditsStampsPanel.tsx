@@ -1,3 +1,5 @@
+import { trustLabelsEnabled } from "@/config/trustLabels";
+import { creditMark } from "@/lib/trustLabels";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowUpRight, Clock3, FileWarning, Globe, Handshake, Link2, Paperclip, Plus, ShieldCheck, UserCheck } from "lucide-react";
@@ -111,7 +113,8 @@ export function CreditsStampsPanel({ credits, loading, query, index, missingEvid
         <ul className="space-y-2">
           {credits.map((c) => {
             const status = classifyCreditEvidence(c);
-            const chip = STATUS_CHIP[status];
+            const mark = trustLabelsEnabled() && status !== "pending" && status !== "publicly_sourced" ? creditMark(c) : null;
+            const chip = STATUS_CHIP[mark?.level === "co_signed" ? "co_signed" : status];
             const hasEvidence = Boolean(c.url || c.primary_media_url);
             const nextStep = creditNextStep(status, hasEvidence);
             const img = resolveCreditThumbnail(c.thumbnail_url, c.primary_media_url, c.url);
@@ -173,12 +176,12 @@ export function CreditsStampsPanel({ credits, loading, query, index, missingEvid
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1.5">
                     <span
-                      title={creditEvidenceMeaning(status)}
+                      title={mark?.meaning ?? creditEvidenceMeaning(status)}
                       className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-semibold", chip.cls)}
                     >
                       <chip.icon className="h-3 w-3" aria-hidden />
-                      {creditEvidenceLabel(status)}
-                      {status === "co_signed" && c.endorsement_count > 0 ? ` · ${c.endorsement_count}` : ""}
+                      {mark?.label ?? creditEvidenceLabel(status)}
+                      {(mark ? mark.level === "co_signed" : status === "co_signed") && c.endorsement_count > 0 ? ` · ${c.endorsement_count}` : ""}
                     </span>
                     {status !== "verified" && !hasEvidence && (
                       <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/25 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
