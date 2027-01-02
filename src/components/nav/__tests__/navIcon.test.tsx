@@ -1,11 +1,12 @@
 import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+const counts = vi.hoisted(() => ({ unread: 0 }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
-vi.mock("@/pages/messages/useConversations", () => ({ useConversations: () => ({ unreadCounts: new Map() }) }));
+vi.mock("@/pages/messages/useConversations", () => ({ useConversations: () => ({ unreadCounts: new Map(counts.unread ? [["u2", counts.unread - 1], ["u3", 1]] : []) }) }));
 vi.mock("@/hooks/useNotifications", () => ({
-  useNotifications: () => ({ notifications: [], unreadCount: 0, loading: false, markAsRead: vi.fn(), markAllAsRead: vi.fn(), deleteNotification: vi.fn(), vouchOnCredit: vi.fn() }),
+  useNotifications: () => ({ notifications: [], unreadCount: counts.unread, loading: false, markAsRead: vi.fn(), markAllAsRead: vi.fn(), deleteNotification: vi.fn(), vouchOnCredit: vi.fn() }),
 }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ setTheme: vi.fn() }) }));
 
@@ -75,5 +76,33 @@ describe("the top bar's action icons share one size, one stroke and one box", ()
     expect(svg.getAttribute("viewBox")).toBe(SEARCH_ICON.viewBox);
     expect(svg.getAttribute("stroke-width")).toBe(String(SEARCH_ICON.strokeWidth));
     expect(svg).toHaveClass("h-4", "w-4");
+  });
+});
+
+describe("the unread counts sit on the corner of their icon, whole", () => {
+  afterEach(() => { counts.unread = 0; });
+  const names = ["messages", "notifications"] as const;
+
+  // .btn-glass clips its content and sets `position: relative` on its direct children, which beats the `absolute` utility:
+  // a count placed straight in the button lands beside the icon and is cut. Measured in a browser.
+  it("are not clipped by the button and are not its direct child", () => {
+    counts.unread = 3;
+    for (const name of names) {
+      const button = drawn[name]().querySelector("button") as HTMLButtonElement;
+      const count = button.querySelector(".bg-destructive") as HTMLElement;
+      expect(count, name).toHaveTextContent(/^3$/);
+      expect(button.style.overflow, name).toBe("visible");
+      expect(count.parentElement, name).not.toBe(button);
+      expect(count.parentElement, name).toHaveClass("relative");
+      expect(count.parentElement?.querySelector("svg"), name).not.toBeNull();
+    }
+  });
+
+  it("draw the same way on both icons, 9+ above nine, and nothing at zero", () => {
+    for (const name of names) expect(drawn[name]().querySelector(".bg-destructive"), name).toBeNull();
+    counts.unread = 12;
+    const [messages, notifications] = names.map((name) => drawn[name]().querySelector(".bg-destructive") as HTMLElement);
+    expect(messages).toHaveTextContent(/^9\+$/);
+    expect(messages.className).toBe(notifications.className);
   });
 });
