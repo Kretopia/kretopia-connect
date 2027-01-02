@@ -30,19 +30,23 @@ export const MessagesDrawer = ({ triggerClassName }: { triggerClassName?: string
     <Button
       variant="ghost"
       size="icon"
+      // .btn-glass clips what leaves the button and turns its direct children into relative ones: the count needs both undone, as on the bell beside it.
+      style={{ overflow: "visible" }}
       className={cn(NAV_ICON_BUTTON, triggerClassName)}
       aria-label="Messages"
       onClick={() => navigate("/messages")}
     >
-      <MessageCircle className={NAV_ICON} strokeWidth={NAV_ICON_STROKE} />
-      {totalUnread > 0 && (
-        <Badge
-          variant="destructive"
-          className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-[10px]"
-        >
-          {totalUnread > 9 ? "9+" : totalUnread}
-        </Badge>
-      )}
+      <span className="relative inline-flex h-5 w-5 items-center justify-center">
+        <MessageCircle className={NAV_ICON} strokeWidth={NAV_ICON_STROKE} />
+        {totalUnread > 0 && (
+          <Badge
+            variant="destructive"
+            className="absolute -top-1 -right-1 min-w-[17px] h-[17px] flex items-center justify-center px-1 text-[9px] leading-none tabular-nums pointer-events-none"
+          >
+            {totalUnread > 9 ? "9+" : totalUnread}
+          </Badge>
+        )}
+      </span>
     </Button>
   );
 };
