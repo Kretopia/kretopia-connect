@@ -1,4 +1,5 @@
-import { ROUTES } from "@/lib/routes";
+import { ROUTES, routePath } from "@/lib/routes";
+import { SCOUT_PATH } from "@/lib/opportunityRoutes";
 import { loadTopPersonalGigs } from "@/lib/scoutPersonalization";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -105,7 +106,7 @@ export const PersonaCardsRow = ({ className }: Props) => {
             ? `${sample}${scoutGigs.length > 1 ? ` + ${scoutGigs.length - 1} more` : ""}`
             : "Fresh leads matched to you.",
           ctaLabel: "See gigs",
-          to: "/gigs",
+          to: SCOUT_PATH,
         });
       }
 
@@ -142,7 +143,7 @@ export const PersonaCardsRow = ({ className }: Props) => {
             ? "Review, caption, and post your latest cuts."
             : "Your producer queued up next steps.",
           ctaLabel: clipsCount ? "Review clips" : "Open Studio",
-          to: projectId ? `/projects/${projectId}?tab=podcast` : "/projects",
+          to: projectId ? routePath.studioProject(projectId) : ROUTES.studio,
         });
       }
 

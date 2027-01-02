@@ -88,7 +88,7 @@ export const FeatureValueFlow = ({ value, flow, closing, idPrefix }: FeatureValu
       phrases={closing.phrases}
       text={closing.text}
       primary={{ label: JOIN_LABEL, to: SIGN_UP }}
-      secondary={{ label: "Sign in", to: "/auth" }}
+      secondary={{ label: "Sign in", to: "/auth?tab=signin" }}
     />
   </div>
 );

@@ -1,3 +1,4 @@
+import { routePath } from "@/lib/routes";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -119,7 +120,7 @@ export const EventInlineChat = ({ roomId, currentUserId, archived = false }: Pro
             <p className="font-semibold">Event chat moved to Messages</p>
             <p className="text-xs text-muted-foreground">Keep the conversation going with everyone you met.</p>
           </div>
-          <Button onClick={() => navigate(`/messages/${roomId}`)} variant="outline" className="shrink-0">
+          <Button onClick={() => navigate(routePath.groupChat(roomId))} variant="outline" className="shrink-0">
             Open chat <ExternalLink className="h-4 w-4 ml-2" />
           </Button>
         </CardContent>
@@ -136,7 +137,7 @@ export const EventInlineChat = ({ roomId, currentUserId, archived = false }: Pro
             <p className="font-semibold text-sm">Event chat</p>
           </div>
           <button
-            onClick={() => navigate(`/messages/${roomId}`)}
+            onClick={() => navigate(routePath.groupChat(roomId))}
             className="text-xs text-muted-foreground hover:text-energy inline-flex items-center gap-1"
           >
             Full screen <ExternalLink className="h-3 w-3" />

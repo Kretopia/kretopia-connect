@@ -97,6 +97,7 @@ import { RedirectKeepingSearch } from "./components/RedirectKeepingSearch";
 import { StartMyPassport } from "./components/auth/StartMyPassport";
 import { SCOUT_PATH } from "@/lib/opportunityRoutes";
 import { LEGACY_ROUTE_PATTERNS, ROUTES } from "@/lib/routes";
+import { GroupChatRedirect } from "./components/messages/GroupChatRedirect";
 import { LegacyRedirect } from "./components/LegacyRedirect";
 import { FOUNDING_STATUS_PATH } from "@/lib/foundingMember";
 import { privateFirstCreditsEnabled } from "@/config/privateFirstCredits";
@@ -428,6 +429,7 @@ const AppContent = () => {
             <Route path="/website-builder" element={<ProtectedRoute><WebsiteBuilder /></ProtectedRoute>} />
 
             <Route path="/messages" element={<ProtectedRoute><Messages /></ProtectedRoute>} />
+            <Route path="/messages/:groupId" element={<GroupChatRedirect />} />
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/settings/copilot-memory" element={<ProtectedRoute><CopilotMemory /></ProtectedRoute>} />
             <Route path="/my-analytics" element={<Navigate to="/profile" replace />} />

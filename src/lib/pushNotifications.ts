@@ -160,6 +160,6 @@ export async function notifyMilestone(userId: string, projectTitle: string, mile
     title: "Milestone Update",
     body: `${milestoneTitle} in ${projectTitle}`,
     type: "milestone",
-    link: projectId ? `${ROUTES.studio}/${projectId}` : "/projects",
+    link: projectId ? `${ROUTES.studio}/${projectId}` : ROUTES.studio,
   });
 }

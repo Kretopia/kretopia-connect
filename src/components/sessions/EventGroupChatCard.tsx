@@ -1,3 +1,4 @@
+import { routePath } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -112,7 +113,7 @@ export const EventGroupChatCard = ({
       setIsMember(true);
       setMemberCount((c) => c + 1);
       toast({ title: "You're in", description: "Opening the group chat…" });
-      navigate(`/messages/${groupChatRoomId}`);
+      navigate(routePath.groupChat(groupChatRoomId));
     } catch (e: any) {
       toast({ title: "Couldn't join chat", description: e.message, variant: "destructive" });
     } finally {
@@ -169,7 +170,7 @@ export const EventGroupChatCard = ({
           title: `You've been added to the chat for "${eventTitle}"`,
           message: "Tap to say hi to the host and other guests.",
           type: "event_update",
-          action_url: `/messages/${groupChatRoomId}`,
+          action_url: routePath.groupChat(groupChatRoomId),
         }));
         try { await supabase.from("notifications").insert(notifs); } catch { /* non-blocking */ }
       }
@@ -187,7 +188,7 @@ export const EventGroupChatCard = ({
     }
   };
 
-  const openChat = () => groupChatRoomId && navigate(`/messages/${groupChatRoomId}`);
+  const openChat = () => groupChatRoomId && navigate(routePath.groupChat(groupChatRoomId));
 
   // Hidden entirely from non-hosts when chat is off
   if (!isHost && !groupChatEnabled) return null;

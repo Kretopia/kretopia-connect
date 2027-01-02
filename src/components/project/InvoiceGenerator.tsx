@@ -1,3 +1,4 @@
+import { invoicePayLink } from "@/lib/invoicePayLink";
 import { useState, useEffect, useMemo } from "react";
 import { paidProvenanceNote, type PaidNote } from "@/lib/invoiceProvenance";
 import { supabase } from "@/integrations/supabase/client";
@@ -838,18 +839,7 @@ export function InvoiceGenerator({ projectId }: InvoiceGeneratorProps) {
 
       // Clickable "Pay with KrePay" link (only for unpaid invoices, not quotes)
       if (!isQuoteDoc && invoice.status !== "paid") {
-        let payUrl = "";
-        try {
-          const { data: sess } = await supabase.auth.getSession();
-          const res = await fetch(
-            `https://kwmcocsitwssrtzkdojh.supabase.co/functions/v1/invoice-pay-info?id=${encodeURIComponent(invoice.id)}&mint=1`,
-            { headers: { Authorization: `Bearer ${sess.session?.access_token ?? ""}` } },
-          );
-          const json = await res.json();
-          if (res.ok && typeof json.token === "string") {
-            payUrl = `https://www.kretopia.com/pay/invoice/${invoice.id}?t=${encodeURIComponent(json.token)}`;
-          }
-        } catch { /* PDF still downloads without the pay link */ }
+        const payUrl = await invoicePayLink(invoice.id); // the PDF still downloads without it
         if (payUrl) {
         doc.setFillColor(rgb[0], rgb[1], rgb[2]);
         doc.roundedRect(20, 270, 75, 10, 2, 2, "F");

@@ -176,7 +176,7 @@ const Intel = () => {
               <>
                 {digest.payload?.summary && <p className="text-sm font-semibold">{digest.payload.summary}</p>}
                 {(digest.payload?.gigs || []).map((g: any) => (
-                  <Card key={g.id} className="p-3 cursor-pointer" onClick={() => navigate(`/gigs/${g.id}`)}>
+                  <Card key={g.id} className="p-3 cursor-pointer" onClick={() => navigate(`/opportunity/${g.id}`)}>
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <p className="text-sm font-bold line-clamp-1">{g.title}</p>
                       {g.fit != null && <Badge>{g.fit}%</Badge>}
@@ -185,7 +185,7 @@ const Intel = () => {
                   </Card>
                 ))}
                 {(digest.payload?.matches || []).map((m: any) => (
-                  <Card key={m.user_id} className="p-3 flex items-center gap-3 cursor-pointer" onClick={() => navigate(`/u/${m.user_id}`)}>
+                  <Card key={m.user_id} className="p-3 flex items-center gap-3 cursor-pointer" onClick={() => navigate(`/profile/${m.user_id}`)}>
                     <div className="h-10 w-10 rounded-full bg-muted overflow-hidden shrink-0">
                       {m.avatar_url ? <img src={m.avatar_url} className="h-full w-full object-cover" /> : <div className="h-full w-full bg-gradient-to-br from-primary/20 to-energy/20" />}
                     </div>

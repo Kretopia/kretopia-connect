@@ -19,9 +19,7 @@ describe("navigation points at current routes", () => {
     expect(LEGACY_ROUTE_PATTERNS).toEqual(expect.arrayContaining(["/desk/*", "/thrivepay/*", "/circle/*", "/meetup/*"]));
   });
 
-  it.each(["src/components/nav/menuSections.ts", "src/components/KretopiaBottomNav.tsx", "src/components/Navbar.tsx"])("%s uses ROUTES, not an old literal", (file) => {
-    let text = "";
-    try { text = readFileSync(file, "utf8"); } catch { return; }
-    expect(text).not.toMatch(/["'`]\/(desk|thrivepay|circle|meetup)(["'`/?])/);
+  it.each(["src/components/nav/menuSections.ts", "src/components/nav/KretopiaBottomNav.tsx", "src/components/Navbar.tsx"])("%s uses ROUTES, not an old literal", (file) => {
+    expect(readFileSync(file, "utf8")).not.toMatch(/["'`]\/(desk|thrivepay|circle|meetup)(["'`/?])/);
   });
 });

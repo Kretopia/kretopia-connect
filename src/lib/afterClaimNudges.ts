@@ -152,7 +152,7 @@ export async function seedAfterClaimNudges(userId: string, opts: {
           title: "🗂️ Set up your workspace",
           message: "Spin up your first project workspace — invoices, files, and tasks in one place.",
           action_text: "Open Studios",
-          action_url: "/projects",
+          action_url: ROUTES.studio,
           read: false,
         });
       }

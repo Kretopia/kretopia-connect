@@ -46,7 +46,7 @@ export function ShareableCreatorCard({ open, onOpenChange, profile }: CreatorCar
     if (profile.user_id) {
       return `${APP_URL}/profile/${profile.user_id}`;
     }
-    return `${APP_URL}/u/${profile.full_name?.replace(/\s+/g, "-").toLowerCase() || "creator"}`;
+    return APP_URL; // no id: the site, never an address made up from the name
   };
 
   const getShareText = () => {

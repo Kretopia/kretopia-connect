@@ -17,7 +17,7 @@ import "@/components/features/FeatureValueFlow.css";
 import "./MatchPublic.css";
 
 const SIGN_UP = "/auth?tab=signup";
-const SIGN_IN = "/auth";
+const SIGN_IN = "/auth?tab=signin";
 
 const ACCESS: { icon: KretopiaIconName; label: string; text: string }[] = [
   { icon: "globe", label: "Public", text: "How Match works" },

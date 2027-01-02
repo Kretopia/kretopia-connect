@@ -1,3 +1,4 @@
+import { ROUTES, routePath } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -185,7 +186,7 @@ export function CircleOverviewTab({ circle, members, events, isMember, onSwitchT
             <FolderKanban className="h-8 w-8 mx-auto text-muted-foreground/40 mb-2" />
             <p className="text-sm text-muted-foreground mb-3">No active projects.</p>
             {isMember && (
-              <Button size="sm" variant="gradient" onClick={() => navigate("/projects/new")}>
+              <Button size="sm" variant="gradient" onClick={() => navigate(`${ROUTES.studio}/new-room`)}>
                 <Plus className="h-3.5 w-3.5 mr-1" /> Start a project
               </Button>
             )}
@@ -195,7 +196,7 @@ export function CircleOverviewTab({ circle, members, events, isMember, onSwitchT
             {projects.map(p => (
               <button
                 key={p.id}
-                onClick={() => navigate(`/project/${p.id}`)}
+                onClick={() => navigate(routePath.studioProject(p.id))}
                 className="w-full flex items-center gap-3 p-3 rounded-xl border border-border/50 bg-card hover:border-primary/30 transition-all text-left"
               >
                 <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">

@@ -38,6 +38,8 @@ export const routePath = {
   backstage: () => `${ROUTES.stages}/backstage`,
   event: (id: string) => `${ROUTES.event}/${id}`,
   crew: (id: string) => `${ROUTES.crew}/${id}`,
+  /** One group conversation (an event's chat included). */
+  groupChat: (id: string) => `${ROUTES.messages}?group=${id}`,
   crewChat: (id: string) => `${ROUTES.crew}/${id}/chat`,
 } as const;
 
@@ -83,6 +85,15 @@ export const LEGACY_REDIRECTS: readonly LegacyRule[] = [
   { from: "/meetups", to: "/events" },
   { from: "/meetup/*", to: "/events/*" },
   { from: "/events/:id", to: "/event/:id" },
+  // Addresses older code linked to but that never had a page. Stored notifications and shared links still carry them.
+  { from: "/projects", to: "/studio" },
+  { from: "/projects/new", to: "/studio/new-room" },
+  { from: "/projects/:id", to: "/studio/:id" },
+  { from: "/project/:id", to: "/studio/:id" },
+  { from: "/gigs", to: "/opportunities" },
+  { from: "/gigs/new", to: "/post-opportunity" },
+  { from: "/gigs/:id", to: "/opportunity/:id" },
+  { from: "/u/:id", to: "/:id" }, // a username or a user id: /:username resolves both
 ];
 
 /** Paths that belong to the new /events feature and must never be treated as an event id by the `/events/:id` rule. */

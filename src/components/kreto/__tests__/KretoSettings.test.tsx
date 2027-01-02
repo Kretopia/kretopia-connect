@@ -77,7 +77,7 @@ describe("Kreto settings", () => {
     const reset = vi.fn();
     render(<KretoSettings onResetDefaults={reset} />);
     await open();
-    expect(screen.getByRole("link", { name: "See and delete what I remember" })).toHaveAttribute("href", "/copilot-memory");
+    expect(screen.getByRole("link", { name: "See and delete what I remember" })).toHaveAttribute("href", "/settings/copilot-memory");
     fireEvent.click(screen.getByRole("button", { name: "Reset defaults" }));
     expect(reset).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("status")).toHaveTextContent("Done");

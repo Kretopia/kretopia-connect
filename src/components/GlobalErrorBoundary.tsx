@@ -46,12 +46,12 @@ export class GlobalErrorBoundary extends Component<Props, State> {
   handleReload = () => {
     // CDO audit: "Go Home is ambiguous inside a multi-surface product --
     // use a contextual destination." This is the app-wide catch-all
-    // boundary (no specific section to return to), so /today is the one
-    // safe, always-meaningful destination rather than "/" -- a hard
+    // boundary (no specific section to return to), so Home ("/",
+    // which is Today for a member) is the one safe destination -- a hard
     // reload (not a soft navigate) is deliberate here: the React tree
     // that just threw may be in a genuinely broken state, and a full
     // reload is the one recovery path that doesn't depend on it.
-    window.location.href = '/today';
+    window.location.href = '/';
   };
 
   handleRefresh = () => {

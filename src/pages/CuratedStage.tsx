@@ -317,7 +317,7 @@ const CuratedStage = ({ embedded = false }: { embedded?: boolean }) => {
               </Avatar>
               <div className="flex-1 min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Hosted by</p>
-                <Link to={host.username ? `/u/${host.username}` : `/profile/${stage.host_user_id}`}
+                <Link to={`/profile/${stage.host_user_id}`}
                   className="font-bold text-sm hover:underline">
                   {host.full_name || "Host"}
                 </Link>
