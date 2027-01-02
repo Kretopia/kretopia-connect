@@ -1,3 +1,4 @@
+import { routePath } from "@/lib/routes";
 import { csvCell } from "@/lib/csvCell";
 import { getEventTiming } from "@/lib/eventTime";
 import { useEffect, useState, useCallback, useMemo } from "react";
@@ -322,7 +323,7 @@ const EventBackstage = ({ embedded = false }: { embedded?: boolean }) => {
             title: `You've been added to the group chat for "${ev.title}"`,
             message: "Tap to say hi and keep the conversation going.",
             type: "event_update",
-            action_url: `/messages/${roomId}`,
+            action_url: routePath.groupChat(roomId),
           }));
           try { await supabase.from("notifications").insert(notifs); } catch { /* non-blocking */ }
         }
@@ -335,7 +336,7 @@ const EventBackstage = ({ embedded = false }: { embedded?: boolean }) => {
           : "Everyone was already in. Opening the chat…",
       });
       fetchEvents();
-      navigate(`/messages/${roomId}`);
+      navigate(routePath.groupChat(roomId));
     } catch (e: any) {
       console.error("[backstage] convert-to-group failed", e);
       toast({ title: "Couldn't create the group", description: e.message, variant: "destructive" });

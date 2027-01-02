@@ -127,7 +127,7 @@ export function KretoSettings({ onResetDefaults, disabled }: KretoSettingsProps)
             I ask each time before looking outside Kretopia. What I can see in a chat is set from the composer, and memory can be
             switched off there for any chat.
           </p>
-          <Link to="/copilot-memory" className="inline-block text-sm font-medium text-foreground underline underline-offset-4 hover:text-primary">
+          <Link to="/settings/copilot-memory" className="inline-block text-sm font-medium text-foreground underline underline-offset-4 hover:text-primary">
             See and delete what I remember
           </Link>
         </section>

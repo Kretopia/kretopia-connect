@@ -38,6 +38,14 @@ describe("legacy redirects", () => {
     ["/meetups", "/events"],
     ["/meetup/manage", "/events/manage"],
     ["/events/ev-123", "/event/ev-123"],
+    ["/projects", "/studio"],
+    ["/projects/new", "/studio/new-room"],
+    ["/projects/p1", "/studio/p1"],
+    ["/project/p1", "/studio/p1"],
+    ["/gigs", "/opportunities"],
+    ["/gigs/new", "/post-opportunity"],
+    ["/gigs/g1", "/opportunity/g1"],
+    ["/u/ada", "/ada"],
   ])("%s -> %s", (from, expected) => {
     expect(to(from)).toBe(expected);
   });
@@ -95,6 +103,7 @@ describe("route table snapshot", () => {
     expect(routePath.stage("s")).toBe("/stages/stage/s");
     expect(routePath.event("e")).toBe("/event/e");
     expect(routePath.crewChat("c")).toBe("/crew/c/chat");
+    expect(routePath.groupChat("g")).toBe("/messages?group=g");
   });
 });
 

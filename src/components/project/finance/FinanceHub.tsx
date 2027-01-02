@@ -29,7 +29,7 @@ import { Landmark } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { APP_URL } from "@/lib/constants";
+import { copyInvoicePayLink, invoicePayLink } from "@/lib/invoicePayLink";
 
 interface FinanceHubProps {
   projectId: string;
@@ -127,13 +127,17 @@ export function FinanceHub({
 
   // ===== Outside-client share link =====
   const handleShareInvoice = async (invoice: InvoiceLite) => {
-    const url = `${APP_URL}/invoice/${invoice.id}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.success("Pay link copied", { description: "Share with anyone — no login needed." });
-    } catch {
-      toast.error("Couldn't copy link");
-    }
+    const result = await copyInvoicePayLink(invoice.id);
+    if (result === "copied") toast.success("Pay link copied", { description: "Share with anyone — no login needed." });
+    else if (result === "no-link") toast.error("Couldn't get the pay link", { description: "Please try again." });
+    else toast.error("Couldn't copy link");
+  };
+
+  // The client's own way in. The server gives the link to the issuer only, so a refusal points to the one they were sent.
+  const handlePayInvoice = async (invoice: InvoiceLite) => {
+    const url = await invoicePayLink(invoice.id);
+    if (url) window.location.assign(url);
+    else toast.error("Couldn't open the payment page", { description: "Use the pay link in your invoice email, or ask the sender for it." });
   };
 
   // ===== Bill this milestone (AI-suggested line items) =====
@@ -430,7 +434,7 @@ export function FinanceHub({
 
                   {/* Quick actions */}
                   <div className="flex gap-1.5 mt-2 pt-2 border-t flex-wrap">
-                    {inv.status !== "draft" && inv.status !== "paid" && (
+                    {inv.issued_by === currentUserId && !isQuote && !["draft", "paid", "cancelled"].includes(inv.status) && (
                       <Button
                         size="sm"
                         variant="ghost"
@@ -452,10 +456,10 @@ export function FinanceHub({
                         Mark paid · bank
                       </Button>
                     )}
-                    {userRole === "client" && ["sent", "viewed", "overdue"].includes(inv.status) && (
+                    {userRole === "client" && !isQuote && ["sent", "viewed", "overdue"].includes(inv.status) && (
                       <Button
                         size="sm"
-                        onClick={() => navigate(`/invoice/${inv.id}`)}
+                        onClick={() => handlePayInvoice(inv)}
                         className="h-7 text-xs gap-1 ml-auto"
                       >
                         <DollarSign className="h-3 w-3" />

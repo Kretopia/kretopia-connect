@@ -89,7 +89,7 @@ export function CircleMediaTab({ circleId, members }: Props) {
             <p className="text-[10px] font-bold uppercase tracking-wider text-primary">Top Creator</p>
           </div>
           <button
-            onClick={() => navigate(`/u/${topCreator.user_id}`)}
+            onClick={() => navigate(`/profile/${topCreator.user_id}`)}
             className="flex items-center gap-3 w-full text-left"
           >
             <Avatar className="h-12 w-12 ring-2 ring-primary/30">
@@ -117,7 +117,7 @@ export function CircleMediaTab({ circleId, members }: Props) {
           {featured.map((c: any) => (
             <button
               key={c.id}
-              onClick={() => navigate(`/credit/${c.id}`)}
+              onClick={() => navigate(`/profile/${c.user_id}`)}
               className="group relative aspect-[2/3] rounded-lg overflow-hidden bg-muted border border-border/50 hover:border-primary/50 transition-all"
             >
               <img

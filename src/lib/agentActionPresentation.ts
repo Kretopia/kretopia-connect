@@ -88,7 +88,7 @@ export const resultCardForAction = (action: OrchAction): AgentResultCardData | n
         icon: "outreach",
         title: p.gig_title ? `Application drafted: ${p.gig_title}` : "Gig application drafted",
         subtitle: "Tweak the cover letter, then submit.",
-        href: p.action_url || (p.gig_id ? `/gigs/${p.gig_id}` : "/gigs"),
+        href: p.action_url || (p.gig_id ? `/opportunity/${p.gig_id}` : "/opportunities"),
         cta: "Review",
       };
     }
@@ -243,7 +243,7 @@ export const resultCardForAction = (action: OrchAction): AgentResultCardData | n
         icon: "generic",
         title: p.credit_title ? `Credit drafted: ${p.credit_title}` : "Credit drafted",
         subtitle: "Add collaborators and publish to your Passport.",
-        href: p.action_url || (p.credit_id ? `/credits/${p.credit_id}` : "/profile"),
+        href: p.action_url || (p.credit_id ? `/credits?credit=${p.credit_id}` : "/profile"),
         cta: "Open credit",
       };
     }
@@ -275,7 +275,7 @@ export const resultCardForAction = (action: OrchAction): AgentResultCardData | n
         icon: "outreach",
         title: p.gig_title ? `Gig posted: ${p.gig_title}` : "Gig drafted",
         subtitle: "Review the brief and publish when ready.",
-        href: p.action_url || (p.gig_id ? `/gigs/${p.gig_id}` : "/gigs"),
+        href: p.action_url || (p.gig_id ? `/opportunity/${p.gig_id}` : "/opportunities"),
         cta: "Open gig",
       };
     }

@@ -199,9 +199,7 @@ export const EventGuestRoster = ({
   };
 
   const openProfile = (g: Guest) => {
-    if (!g.user_id) return;
-    if (g.username) navigate(`/u/${g.username}`);
-    else navigate(`/profile/${g.user_id}`);
+    if (g.user_id) navigate(`/profile/${g.user_id}`);
   };
 
   if (!canSee) {

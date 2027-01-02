@@ -109,7 +109,7 @@ const Notifications = () => {
                 variant="ghost"
                 size="sm"
                 className="gap-2 rounded-full text-muted-foreground hover:text-foreground"
-                onClick={() => navigate(isBusiness ? "/gigs/new" : ROUTES.studio)}
+                onClick={() => navigate(isBusiness ? "/post-opportunity" : ROUTES.studio)}
               >
                 {pick("Open Studios", "Post a gig")}
               </Button>

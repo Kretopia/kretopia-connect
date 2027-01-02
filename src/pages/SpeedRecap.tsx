@@ -144,7 +144,7 @@ export default function SpeedRecap({ embedded = false }: { embedded?: boolean })
                     <AvatarFallback>{(p.full_name ?? "?").slice(0, 1)}</AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
-                    <Link to={`/u/${p.id}`} className="font-semibold text-sm hover:underline truncate block">
+                    <Link to={`/profile/${p.id}`} className="font-semibold text-sm hover:underline truncate block">
                       {p.full_name ?? "A creator"}
                     </Link>
                     {p.role && <p className="text-xs text-muted-foreground truncate">{p.role}</p>}

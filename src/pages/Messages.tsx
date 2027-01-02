@@ -139,6 +139,26 @@ const Messages = () => {
     })();
   }, [searchParams, currentUserId, toast]);
 
+  // Open one group from its link (an event's chat, a notification). Only members can read a group, so nothing found means no access.
+  useEffect(() => {
+    const groupId = searchParams.get("group");
+    if (!groupId || !currentUserId) return;
+    let stale = false;
+    (async () => {
+      const { data: room } = await supabase
+        .from("spark_rooms")
+        .select("id,title,icon_emoji,member_count,message_count,updated_at,created_by,circle_type")
+        .eq("id", groupId)
+        .maybeSingle();
+      if (stale) return;
+      setActiveTab("groups");
+      if (room) setSelectedGroup(room as GroupRoom);
+      else toast({ title: "Couldn't open this group chat", description: "It may have been removed, or you are not a member.", variant: "destructive" });
+    })();
+    return () => { stale = true; };
+    // location.key: following the same link again reopens the group after going back to the list.
+  }, [searchParams, location.key, currentUserId, toast]);
+
   useEffect(() => {
     if (selectedConversation && currentUserId) {
       setReplyTo(null);
